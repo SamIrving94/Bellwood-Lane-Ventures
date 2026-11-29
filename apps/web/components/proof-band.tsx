@@ -7,6 +7,9 @@ import Link from 'next/link';
  * that can verify the claim, the way Muve's footer carries a live
  * "authenticate" link. Claims mirror the FAQ/regulatory wording exactly —
  * no member numbers or scheme details are invented here.
+ *
+ * No ICO card: Kept is not registered with the ICO (founder, 29 Nov 2026).
+ * Add one back only with a registration number a visitor can look up.
  */
 
 const PROOFS: Array<{
@@ -36,13 +39,6 @@ const PROOFS: Array<{
     href: '/legal/fca-disclosure',
     cta: 'See our full regulatory status',
   },
-  {
-    t: 'ICO registered',
-    d: 'Registered with the Information Commissioner’s Office as a data controller. Your details are handled under UK data-protection law.',
-    href: 'https://ico.org.uk/ESDWebPages/Search',
-    cta: 'Search the ICO register',
-    external: true,
-  },
 ];
 
 export function ProofBand({ id }: { id?: string }) {
@@ -57,7 +53,7 @@ export function ProofBand({ id }: { id?: string }) {
         <h2 className="mt-4 max-w-2xl font-semibold font-serif text-3xl leading-tight tracking-[-0.02em] md:text-4xl">
           Don&rsquo;t take our word for any of this.
         </h2>
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {PROOFS.map((p) => (
             <div
               key={p.t}

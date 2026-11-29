@@ -413,8 +413,7 @@ export function SituationOfferForm({
       )}
 
       <p className="mt-4 border-[#EFE9DB] border-t pt-4 font-serif text-[12.5px] text-stone-500 leading-[1.6]">
-        Property Redress Scheme &middot; HMRC AML supervised &middot; ICO
-        registered
+        Property Redress Scheme &middot; HMRC AML supervised
       </p>
     </div>
   );

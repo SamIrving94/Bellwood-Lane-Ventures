@@ -110,7 +110,7 @@ export async function POST(request: Request) {
       <p style="margin:32px 0"><a href="${link}" style="display:inline-block;background:#2E7D5B;color:#ffffff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">Sign in to the portal →</a></p>
       <p style="color:#4C5A50;font-size:13px;line-height:1.6">Or paste this link into your browser: <br/><a href="${link}" style="color:#2E7D5B">${link}</a></p>
       <p style="color:#4C5A50;font-size:13px;line-height:1.6;margin-top:40px">Your referral code is <strong style="color:#1F332B">${escapeHtml(agent.referralCode)}</strong> — any seller who uses it on our indicative-offer tool is automatically credited to you.</p>
-      <p style="color:#4C5A50;font-size:12px;margin-top:40px;border-top:1px solid #E2DCCB;padding-top:16px">${escapeHtml(brand.legalName)} · Property Redress Scheme (PRS) · HMRC AML supervised · ICO registered</p>
+      <p style="color:#4C5A50;font-size:12px;margin-top:40px;border-top:1px solid #E2DCCB;padding-top:16px">${escapeHtml(brand.legalName)} · Property Redress Scheme (PRS) · HMRC AML supervised</p>
     </div>
   `;
 

@@ -80,7 +80,7 @@ const SECTIONS: Array<{
           government-approved independent redress body — and voluntarily follow
           The Property Ombudsman code for seller-facing communications. We are
           HMRC-registered for AML supervision under the Money Laundering
-          Regulations 2017 and ICO-registered as a data controller. These commit
+          Regulations 2017. These commit
           us to, among other things: never making an offer we cannot honour,
           never reducing the price we confirm without one of three documented
           exceptions, and giving you clear written terms before you commit.

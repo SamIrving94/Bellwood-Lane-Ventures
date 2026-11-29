@@ -195,7 +195,7 @@ const FAQ = [
   },
   {
     q: 'Are you regulated?',
-    a: 'Cash property buying is unregulated by the FCA. We are members of the Property Redress Scheme (PRS), a government-approved independent redress body. We voluntarily follow The Property Ombudsman code, are HMRC-registered for AML supervision, and ICO-registered as a data controller. The independent verification links are on our regulatory status page.',
+    a: 'Cash property buying is unregulated by the FCA. We are members of the Property Redress Scheme (PRS), a government-approved independent redress body. We voluntarily follow The Property Ombudsman code and are HMRC-registered for AML supervision. The independent verification links are on our regulatory status page.',
   },
 ];
 
@@ -299,16 +299,16 @@ export default function SellPage() {
             {/* On phones the trust marks caption the photograph, set beside
                 the seal. On lg they sit under the form, as in the handoff. */}
             <figcaption className="mt-3 pl-[64px] font-serif text-[13px] text-stone-500 leading-[1.6] lg:hidden">
-              Property Redress Scheme &middot; HMRC AML supervised &middot; ICO
-              registered &middot; No fees to you
+              Property Redress Scheme &middot; HMRC AML supervised &middot; No
+              fees to you
             </figcaption>
           </figure>
 
           <div className="lg:col-start-1 lg:row-start-2">
             <OfferForm />
             <p className="mt-5 hidden font-serif text-[13px] text-stone-500 leading-[1.6] lg:block">
-              Property Redress Scheme &middot; HMRC AML supervised &middot; ICO
-              registered &middot; No fees to you
+              Property Redress Scheme &middot; HMRC AML supervised &middot; No
+              fees to you
             </p>
           </div>
         </section>

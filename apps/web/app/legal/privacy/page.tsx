@@ -23,8 +23,10 @@ export const metadata: Metadata = {
  * and the retention periods are the ones our AML duty actually imposes.
  *
  * The registered-entity facts (company number, registered office) are
- * verified against Companies House, 2026-07-31. No ICO registration number
- * or registration claim on this page (founder, 29 Nov 2026).
+ * verified against Companies House, 2026-07-31. Kept is not registered with
+ * the ICO (founder, 29 Nov 2026), so no page may claim it: no registration
+ * number here and no "ICO registered" anywhere else on the site. The right to
+ * complain to the ICO, below, stands either way.
  *
  * v1.1 (Oct 2026) adds Google Analytics; v1.2 adds advertising cookies
  * (Google Ads tag + Meta Pixel) for the paid channels. Some claims below
@@ -76,7 +78,8 @@ export const metadata: Metadata = {
  *
  * v1.8 (29 Nov 2026, founder): the AI processor is OpenRouter, which the
  * code has used for every model call since 3 Oct 2026 (docs/LLM-ROUTING.md);
- * the Anthropic line was stale. The ICO registration sentence is removed.
+ * the Anthropic line was stale. The ICO registration sentence is removed:
+ * Kept is not registered with the ICO.
  * The training claim is not restated: it holds only where a route has
  * PII-safe pinning ticked in Settings → AI models, so add it back only
  * once every route that sees enquiry details has it.

@@ -108,7 +108,7 @@ export async function POST(request: Request) {
         <p style="color:#1F332B;font-size:16px;line-height:1.6;margin-top:32px">Your Keyhole report for <strong>${escapeHtml(report.addressLine)}, ${escapeHtml(report.postcode)}</strong> is ready.</p>
         <p style="margin:32px 0"><a href="${link}" style="display:inline-block;background:#2E7D5B;color:#ffffff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">Open the report</a></p>
         <p style="color:#4C5A50;font-size:13px;line-height:1.6">The link is yours to share with your client. The report shows public-register data and typical refurbishment cost bands. It is not a valuation.</p>
-        <p style="color:#4C5A50;font-size:12px;margin-top:40px;border-top:1px solid #E2DCCB;padding-top:16px">${escapeHtml(brand.legalName)} · Property Redress Scheme (PRS) · HMRC AML supervised · ICO registered</p>
+        <p style="color:#4C5A50;font-size:12px;margin-top:40px;border-top:1px solid #E2DCCB;padding-top:16px">${escapeHtml(brand.legalName)} · Property Redress Scheme (PRS) · HMRC AML supervised</p>
       </div>
     `;
     const sent = await sendEmail({ to: email, subject, html });

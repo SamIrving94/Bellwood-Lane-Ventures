@@ -59,7 +59,7 @@ const CHANGE_A =
 const MIND_A =
   'Yes. The offer is binding upon Kept for a week. It is not binding upon you until exchange of contracts. You can withdraw at any point before exchange at no cost.';
 const REG_A =
-  'Cash property buying is unregulated by the FCA. We are members of the Property Redress Scheme (PRS), a government-approved independent redress body. We voluntarily follow The Property Ombudsman code, are HMRC-registered for AML supervision, and ICO-registered as a data controller.';
+  'Cash property buying is unregulated by the FCA. We are members of the Property Redress Scheme (PRS), a government-approved independent redress body. We voluntarily follow The Property Ombudsman code and are HMRC-registered for AML supervision.';
 
 const KEPT_STEPS: SituationContent['steps'] = [
   {

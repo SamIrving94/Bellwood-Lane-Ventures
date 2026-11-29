@@ -182,7 +182,7 @@ export function renderUpdateEmail(ctx: UpdateEmailContext): {
         ${escapeHtml(brand.mark)} · <a href="${brand.url}" style="color:#4C5A50">${escapeHtml(brand.domain)}</a> · ${escapeHtml(brand.dealsEmail)}
       </p>
       <p style="margin:8px 0 0;font-family:'Courier New',monospace;font-size:11px;color:#4C5A50;line-height:1.6">
-        ${escapeHtml(brand.name)} is the trading name of ${escapeHtml(brand.legalName)}, registered in England &amp; Wales (Company No. ${escapeHtml(brand.companyNumber)}). Property Redress Scheme (PRS) · HMRC AML supervised · ICO registered
+        ${escapeHtml(brand.name)} is the trading name of ${escapeHtml(brand.legalName)}, registered in England &amp; Wales (Company No. ${escapeHtml(brand.companyNumber)}). Property Redress Scheme (PRS) · HMRC AML supervised
       </p>
     </div>
   `;

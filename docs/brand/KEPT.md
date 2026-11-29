@@ -1,6 +1,6 @@
 # Kept. — brand & design system
 
-_Last verified against the live site: 2026-10-18._
+_Last verified against the live site: 2026-11-29 (copy truth rules; the other sections were last checked 2026-10-18)._
 
 **Status:** exploration approved by both founders, July 2026. Domain secured:
 **wearekept.co.uk**. Legal/trading structure TBC (trademark class 36 search
@@ -149,6 +149,9 @@ Also binding, from the Aug 2026 founder review:
   split the sentence. En dashes in number ranges (24–48) are fine.
 - **Never "advice"** — we are not FCA authorised. Use "an honest steer".
 - **Never "legally binding"** — "binding upon Kept for a week".
+- **Never claim ICO registration.** Kept is not registered with the ICO
+  (founder, 29 Nov 2026). No "ICO registered" in footers, FAQs, emails or
+  trust bands until there is a registration number a visitor can look up.
 - **No numbers in probate copy.** No IHT interest, no carrying costs. Closure,
   not a deadline.
 - Sellers pay their own legal costs; we pay ours. Never imply the offer figure

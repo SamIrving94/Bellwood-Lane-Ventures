@@ -167,7 +167,7 @@ _Last verified against the live site: 2026-11-29._ (Read from the site's source 
 
 1. **Merge PR #174.**
 2. **Create the Vercel project** `kept-plugin` (`06-go-live.md`, step 1). Add `EPC_API_TOKEN`. No other key is needed.
-3. **Privacy page: done 29 Nov (v1.8).** The AI line names OpenRouter, and the page no longer mentions an ICO number (founder's choice).
+3. **Privacy page: done 29 Nov (v1.8).** The AI line names OpenRouter. Kept is not registered with the ICO, so no page claims it any more.
 4. **Test it yourself** in Claude and ChatGPT as a custom connector (`06-go-live.md`, steps 2 and 3).
 5. **Claude:** on a paid plan, go to **claude.ai/directory/manage** and submit with the listing pack.
 6. **ChatGPT:**
