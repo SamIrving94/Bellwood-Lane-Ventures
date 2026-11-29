@@ -131,6 +131,18 @@ describe('one channel per enquiry', () => {
     ).toBe('ai_assistant');
   });
 
+  it('files plugin links from any assistant as AI, even one named like a platform', () => {
+    // clientSource keeps other assistants' own names (apps/plugin/lib/links.ts)
+    expect(
+      channelOf(
+        '/chain-break?utm_source=meta-muse&utm_medium=plugin&utm_campaign=get_enquiry_link'
+      )
+    ).toBe('ai_assistant');
+    expect(channelOf('/sell?utm_source=agent&utm_medium=plugin')).toBe(
+      'ai_assistant'
+    );
+  });
+
   it('files any other tagged link as a tagged link', () => {
     expect(channelOf('/sell?utm_source=leaflet&utm_medium=print')).toBe(
       'tagged_link'

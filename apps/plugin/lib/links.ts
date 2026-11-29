@@ -4,9 +4,9 @@ import { SITUATION_INFO, type Situation } from '@repo/kept-tools';
 /**
  * Handoff links from the plugin to the live site, UTM-tagged so the site's
  * lead-source capture (#168) records which assistant and which tool sent
- * the visit. ChatGPT and Claude land as "AI assistant" on the dashboard's
- * "Where enquiries came from" card (packages/analytics/lead-source.ts),
- * with the tool as the campaign. Nothing is collected inside the assistant:
+ * the visit. Every plugin link lands as "AI assistant" on the dashboard's
+ * "Where enquiries came from" card (utm_medium=plugin decides it, in
+ * packages/analytics/lead-source.ts), with the tool as the campaign. Nothing is collected inside the assistant:
  * the user finishes on our own page, with our own consent copy.
  */
 
