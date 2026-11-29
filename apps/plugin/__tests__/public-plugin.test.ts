@@ -181,6 +181,9 @@ describe('public plugin', () => {
       FROM_CLAUDE
     );
     const next = body.result.structuredContent.nextStep;
+    expect(body.result.content[0].text).toContain(
+      'The offer is binding upon Kept for a week, and Kept can complete in as little as two weeks.'
+    );
     expect(next.url).toContain('/chain-break?utm_source=claude');
     expect(next.context).toContain(
       'the open market will almost certainly get you a better price'

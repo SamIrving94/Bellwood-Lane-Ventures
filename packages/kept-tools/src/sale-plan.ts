@@ -263,7 +263,11 @@ function notesFor(
 }
 
 function sourcesFor(situation: PlanSituation, hasMoney: boolean): Source[] {
-  const sources: Source[] = [SOURCES.agentTime, SOURCES.keptCompletion];
+  const sources: Source[] = [
+    SOURCES.agentTime,
+    SOURCES.keptCompletion,
+    SOURCES.keptOffer,
+  ];
   if (situation === 'chain_break') {
     sources.push(SOURCES.fallThrough);
   }
