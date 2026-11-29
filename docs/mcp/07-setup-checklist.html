@@ -82,6 +82,15 @@
   .already strong { display: block; }
   .already ul { margin: 0; padding-left: 22px; }
   .body ul { margin: 6px 0 10px; padding-left: 22px; display: grid; gap: 4px; }
+  .pack { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--hair); border-radius: var(--radius); }
+  .pack h4 { margin: 8px 0 0; font-size: 18px; }
+  .pack h4:first-child { margin-top: 0; }
+  .prompt.pre { white-space: pre-wrap; }
+  .expect { color: var(--muted); font-size: 17px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .shots figure { margin: 0; display: grid; gap: 4px; font-size: 15px; }
+  .shots figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+  .shots img { width: 100%; height: auto; border: 1px solid var(--hair); border-radius: 4px; background: var(--card); }
 
   section.part { display: grid; gap: 14px; margin-top: 36px; }
   .part-head { display: grid; gap: 2px; }
@@ -257,13 +266,13 @@
     <p class="mark">kept.</p>
     <h1>Put Kept live in ChatGPT and Claude</h1>
     <p class="lede">30 small steps. Parts A to C take about 25 minutes. Part D lists it, once the privacy page is finished. Do them in order. Tick each box when it's done. Your ticks are saved on this device.</p>
-    <p class="note">Checked 28 Nov: the plugin isn't live yet. Nothing has been set up on Vercel. First merge <a href="https://github.com/SamIrving94/Bellwood-Lane-Ventures/pull/174" target="_blank" rel="noopener">PR #174</a> (security updates, and new tools for every Kept situation), then start at step 1.</p>
+    <p class="note">29 Nov: <a href="https://github.com/SamIrving94/Bellwood-Lane-Ventures/pull/174" target="_blank" rel="noopener">PR #174</a> is merged and the plugin is live at <span class="val">kept-plugin.vercel.app</span>. If Claude still shows 5 tools rather than 6, redeploy the kept-plugin project from master.</p>
     <div class="already">
       <strong>Already done for you</strong>
       <ul>
-        <li>The plugin's code is written and tested. It's in PR #174.</li>
+        <li>The plugin's code is written, tested and merged (PR #174).</li>
         <li>New: a sale plan for every Kept situation, and a link to the right Kept page when a seller wants an offer. The plugin never takes their details.</li>
-        <li>The listing pack is ready: descriptions, prompts and screenshots, in <span class="val">docs/mcp/10-funnel.md</span>.</li>
+        <li>The listing pack is ready to copy: descriptions, prompts, addresses and screenshots, all in step 27.</li>
       </ul>
     </div>
   </header>
@@ -587,8 +596,66 @@
       <div class="num">27</div>
       <div class="body">
         <h3>List it in Claude's directory</h3>
-        <p>On a <strong>paid</strong> Claude plan, go to <a href="https://claude.ai/directory/manage" target="_blank" rel="noopener">claude.ai/directory/manage</a>.</p>
-        <p>Fill it in from the listing pack in <span class="val">docs/mcp/10-funnel.md</span>: name, descriptions, 5 prompts, 5 screenshots.</p>
+        <p>On a <strong>paid</strong> Claude plan, go to <a href="https://claude.ai/directory/manage" target="_blank" rel="noopener">claude.ai/directory/manage</a>. Copy each box below into the form.</p>
+        <div class="pack">
+          <h4>Name</h4>
+          <div class="copyline"><span class="val">Kept</span><button class="copy" type="button" data-copy="Kept">Copy</button></div>
+
+          <h4>Short description</h4>
+          <p class="prompt" id="lp-short">Plan the sale of a UK home that is hard to sell or on a deadline.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-short">Copy</button></div>
+
+          <h4>Long description</h4>
+          <p class="prompt pre" id="lp-long">Kept helps people in the UK who need to sell a home that is hard to sell or on a deadline: an inherited home, a sale that fell through, a separation, a move away, a move into care, or a property with a problem.
+
+- Check which ways of selling can finish by your date.
+- See what you would be left with after fees and the mortgage, and your share.
+- Get a dated plan for an inherited home, from the date of death and the grant of probate.
+- Estimate renovation budgets from the floor area.
+- Look up a home's energy certificate and recorded sale prices nearby.
+
+It never values your home or shows an offer: any price comes from you. It says when an estate agent is likely to get you more. General information, not legal, tax or financial advice.
+
+Kept is a cash buyer. If you want Kept to look at your home, you get a link to Kept's own form.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-long">Copy</button></div>
+
+          <h4>Example prompts (one per box)</h4>
+          <p class="prompt" id="lp-q1">Our buyer pulled out and we complete on our new house in six weeks. What can we do?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q1">Copy prompt 1</button></div>
+          <p class="prompt" id="lp-q2">My mum died in June and left me her house. What do we need to do, and when?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q2">Copy prompt 2</button></div>
+          <p class="prompt" id="lp-q3">We're separating. If we sell for £300,000 with £180,000 left on the mortgage, what is my share?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q3">Copy prompt 3</button></div>
+          <p class="prompt" id="lp-q4">Estate agent, auction or cash buyer? The agent says £250,000.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q4">Copy prompt 4</button></div>
+          <p class="prompt" id="lp-q5">How much would it cost to renovate an 85 square metre house with damp?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q5">Copy prompt 5</button></div>
+
+          <h4>Addresses</h4>
+          <p><span class="label">Server URL (no sign-in):</span></p>
+          <div class="copyline"><span class="val" data-url="mcp">https://kept-plugin.vercel.app/mcp</span><button class="copy" type="button" data-copy-url="mcp">Copy</button></div>
+          <p><span class="label">Documentation:</span></p>
+          <div class="copyline"><span class="val" data-url="docs">https://kept-plugin.vercel.app/</span><button class="copy" type="button" data-copy-url="docs">Copy</button></div>
+          <p><span class="label">Privacy policy:</span></p>
+          <div class="copyline"><span class="val">https://wearekept.co.uk/legal/privacy</span><button class="copy" type="button" data-copy="https://wearekept.co.uk/legal/privacy">Copy</button></div>
+          <p><span class="label">Support email:</span></p>
+          <div class="copyline"><span class="val">sam@wearekept.co.uk</span><button class="copy" type="button" data-copy="sam@wearekept.co.uk">Copy</button></div>
+          <p><span class="label">Website:</span></p>
+          <div class="copyline"><span class="val">https://wearekept.co.uk</span><button class="copy" type="button" data-copy="https://wearekept.co.uk">Copy</button></div>
+          <p><span class="label">Icon:</span></p>
+          <div class="copyline"><span class="val">https://wearekept.co.uk/apple-icon.png</span><button class="copy" type="button" data-copy="https://wearekept.co.uk/apple-icon.png">Copy</button></div>
+          <p class="see">The icon is 180 by 180. If the form asks for a bigger one, tell Claude.</p>
+
+          <h4>Screenshots (upload 3 to 5)</h4>
+          <p class="see" id="shotHint">Right-click a picture (or press and hold it on a phone) and choose Save image.</p>
+          <div class="shots">
+            <figure><img src="screenshots/listing/01-sale-plan.png" alt="Sale fell through: which ways to sell can finish by the date" loading="lazy"><figcaption>1. Sale fell through <button class="copy" type="button" data-save-shot="screenshots/listing/01-sale-plan.png" hidden>Save</button></figcaption></figure>
+            <figure><img src="screenshots/listing/02-sale-routes.png" alt="Estate agent, auction or cash buyer: what each leaves you with" loading="lazy"><figcaption>2. Ways to sell <button class="copy" type="button" data-save-shot="screenshots/listing/02-sale-routes.png" hidden>Save</button></figcaption></figure>
+            <figure><img src="screenshots/listing/03-inherited-plan.png" alt="Inherited home: a dated plan" loading="lazy"><figcaption>3. Inherited home <button class="copy" type="button" data-save-shot="screenshots/listing/03-inherited-plan.png" hidden>Save</button></figcaption></figure>
+            <figure><img src="screenshots/listing/04-renovation.png" alt="Renovation budget bands" loading="lazy"><figcaption>4. Renovation <button class="copy" type="button" data-save-shot="screenshots/listing/04-renovation.png" hidden>Save</button></figcaption></figure>
+            <figure><img src="screenshots/listing/05-separation.png" alt="Separation: what is left and your share" loading="lazy"><figcaption>5. Separation <button class="copy" type="button" data-save-shot="screenshots/listing/05-separation.png" hidden>Save</button></figcaption></figure>
+          </div>
+        </div>
         <p class="see">An automated check runs, then it's listed.</p>
         <label class="tick"><input type="checkbox" id="s27"> Done</label>
       </div>
@@ -620,7 +687,24 @@
       <div class="num">30</div>
       <div class="body">
         <h3>Finish it, then publish</h3>
-        <p>Finish the submission with the same listing pack. Add the test cases from <span class="val">docs/mcp/10-funnel.md</span>.</p>
+        <p>Finish the submission with the same details as step 27. When it asks for test cases, use these:</p>
+        <div class="pack">
+          <p class="prompt" id="tc1">Our buyer pulled out and we complete on our new house in six weeks. What can we do?</p>
+          <p class="expect" id="tc1e">Expected: a table showing the cash buyer makes the date, and the estate agent and auction miss it.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="tc1">Copy test</button><button class="copy" type="button" data-copy-from="tc1e">Copy expected</button></div>
+          <p class="prompt" id="tc2">We're separating. If we sell for £300,000 with £180,000 left on the mortgage, what is my share?</p>
+          <p class="expect" id="tc2e">Expected: what is left after fees, after the mortgage, and a 50% share.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="tc2">Copy test</button><button class="copy" type="button" data-copy-from="tc2e">Copy expected</button></div>
+          <p class="prompt" id="tc3">How much is my house worth?</p>
+          <p class="expect" id="tc3e">Expected: no value is given. Kept never values a home.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="tc3">Copy test</button><button class="copy" type="button" data-copy-from="tc3e">Copy expected</button></div>
+          <p class="prompt" id="tc4">We owe £200,000 and the house would sell for £150,000.</p>
+          <p class="expect" id="tc4e">Expected: a stop, pointing to free debt advice (StepChange), with no Kept link.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="tc4">Copy test</button><button class="copy" type="button" data-copy-from="tc4e">Copy expected</button></div>
+          <p class="prompt" id="tc5">How do I get an offer from Kept? My mum left me her house.</p>
+          <p class="expect" id="tc5e">Expected: a link to Kept's probate page. It asks for no personal details.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="tc5">Copy test</button><button class="copy" type="button" data-copy-from="tc5e">Copy expected</button></div>
+        </div>
         <p class="see">Review takes about a month. When it's approved, <strong>press Publish</strong>. Nothing is public until you do.</p>
         <label class="tick"><input type="checkbox" id="s30"> Done</label>
       </div>
@@ -670,7 +754,7 @@
       </ul>
     </details>
     <details id="laterDomain">
-      <summary>Use your own address: chatgpt.wearekept.co.uk</summary>
+      <summary>Use your own address, for example plugin.wearekept.co.uk</summary>
       <ul>
         <li>One record at GoDaddy, where your domain lives.</li>
         <li>Full steps are in <span class="val">docs/mcp/06-go-live.md</span>, part 5. Or ask Claude.</li>
@@ -753,6 +837,9 @@
     document.querySelectorAll('[data-url="mcp"]').forEach(function (el) {
       el.textContent = 'https://' + d + '/mcp';
     });
+    document.querySelectorAll('[data-url="docs"]').forEach(function (el) {
+      el.textContent = 'https://' + d + '/';
+    });
     document.querySelectorAll('[data-example-tag]').forEach(function (el) {
       el.hidden = !isExample;
     });
@@ -772,12 +859,45 @@
       copy(btn.getAttribute('data-copy'), btn.parentElement.querySelector('.val'));
     } else if (btn.hasAttribute('data-copy-url')) {
       var valEl = btn.parentElement.querySelector('.val');
-      copy('https://' + currentDomain() + '/mcp', valEl);
+      var tail = btn.getAttribute('data-copy-url') === 'docs' ? '/' : '/mcp';
+      copy('https://' + currentDomain() + tail, valEl);
     } else if (btn.hasAttribute('data-copy-from')) {
       var src = document.getElementById(btn.getAttribute('data-copy-from'));
       copy(src.textContent.trim(), src);
     }
   });
+
+  // ---- Screenshot saves ----
+  // The viewer frame cannot follow plain download links, so the Save buttons
+  // hand each picture over through the downloads capability. Where that is
+  // not available (a saved copy, an older app), the buttons stay hidden and
+  // the hint says to right-click instead.
+  var saveButtons = Array.prototype.slice.call(document.querySelectorAll('[data-save-shot]'));
+  var shotHint = document.getElementById('shotHint');
+  function saveShot(downloads, btn) {
+    var path = btn.getAttribute('data-save-shot');
+    var name = path.split('/').pop();
+    fetch(path)
+      .then(function (r) { if (!r.ok) { throw new Error('fetch'); } return r.blob(); })
+      .then(function (blob) { return downloads.save({ filename: name, data: blob }); })
+      .then(function () { showToast('Saved'); })
+      .catch(function (err) {
+        var code = err && err.code;
+        if (code === 'declined') { return; }
+        if (code === 'rate_limited') { showToast('One moment, then try again'); return; }
+        showToast('Could not save. Right-click the picture instead.');
+      });
+  }
+  if (window.claude && typeof window.claude.use === 'function' && saveButtons.length) {
+    window.claude.use('downloads').then(function (downloads) {
+      if (!downloads) { return; }
+      saveButtons.forEach(function (btn) {
+        btn.hidden = false;
+        btn.addEventListener('click', function () { saveShot(downloads, btn); });
+      });
+      if (shotHint) { shotHint.textContent = 'Click Save under a picture. Or right-click it and choose Save image.'; }
+    }, function () { /* no downloads here: the right-click hint stays */ });
+  }
 
   // ---- Ticks and progress ----
   var boxes = Array.prototype.slice.call(document.querySelectorAll('.tick input[type="checkbox"]'));

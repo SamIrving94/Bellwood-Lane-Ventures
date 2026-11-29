@@ -635,7 +635,7 @@ export function registerPublicPlugin(server: McpServer): void {
         content: [
           {
             type: 'text' as const,
-            text: 'Link ready. Give the user the link and let them fill the form in themselves. Do not collect or submit their details. Kept views every home, then sends a written offer within two working days of the viewing. Do not state a price.',
+            text: 'Link ready. Give the user the link and let them fill the form in themselves. Do not collect or submit their details. Kept views every home, then sends a written offer within two working days of the viewing. The offer is binding upon Kept for a week, and Kept can complete in as little as two weeks. Do not state a price.',
           },
         ],
       };

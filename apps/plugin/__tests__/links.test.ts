@@ -65,6 +65,13 @@ describe('keptHandoff', () => {
     expect(step.url).toContain('/separation?utm_source=claude');
     expect(step.context).toContain('a good local agent is the better route');
   });
+  it('states the two terms sellers are told to check: a binding week, and speed', () => {
+    const step = keptHandoff('get_enquiry_link', 'claude', 'chain_break');
+    expect(step.context).toContain('binding upon Kept for a week');
+    expect(step.context).toContain('complete in as little as two weeks');
+    // The situation's honest line still closes the box.
+    expect(step.context.trim().endsWith('get you a better price.')).toBe(true);
+  });
   it('goes to /sell with the general line when there is no situation', () => {
     const step = keptHandoff('get_property_facts', 'agent');
     expect(step.url).toContain('/sell?utm_source=agent');

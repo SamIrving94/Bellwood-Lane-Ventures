@@ -51,6 +51,12 @@ export const SOURCES = {
     url: 'https://wearekept.co.uk/chain-break',
     checked: CHECKED,
   },
+  keptOffer: {
+    label:
+      "Kept's written offer is binding upon Kept for a week, and not binding upon the seller until exchange of contracts",
+    url: 'https://wearekept.co.uk/sell',
+    checked: '2026-11-29',
+  },
   auctionFees: {
     label:
       'Auction seller commission is usually 2% to 4% of the sale price plus VAT, plus an entry fee',
