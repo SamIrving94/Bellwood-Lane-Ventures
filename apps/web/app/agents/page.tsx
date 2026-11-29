@@ -50,7 +50,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Are you regulated?',
-    a: 'Cash property buying is unregulated by the FCA. We are members of the Property Redress Scheme (PRS) — a government-approved independent redress body — voluntarily follow The Property Ombudsman code, are HMRC-registered for AML supervision, and ICO-registered as a data controller. See our regulatory disclosure for full detail.',
+    a: 'Cash property buying is unregulated by the FCA. We are members of the Property Redress Scheme (PRS), a government-approved independent redress body. We voluntarily follow The Property Ombudsman code and are HMRC-registered for AML supervision. See our regulatory disclosure for full detail.',
   },
 ];
 
@@ -309,7 +309,7 @@ export default function AgentsPage() {
           <div className="mt-14 border-hair border-t pt-5">
             <p className="font-serif text-[13px] text-stone-500">
               Property Redress Scheme &middot; HMRC AML supervised &middot;
-              ICO registered &middot; Fees disclosed per NTSELAT guidance
+              Fees disclosed per NTSELAT guidance
             </p>
           </div>
         </div>

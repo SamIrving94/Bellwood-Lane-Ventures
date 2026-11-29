@@ -245,8 +245,7 @@ export default async function TrackPage({
         </section>
 
         <p className="mt-12 font-serif text-[13px] text-stone-400">
-          Kept · Property Redress Scheme (PRS) · HMRC AML supervised · ICO
-          registered
+          Kept · Property Redress Scheme (PRS) · HMRC AML supervised
         </p>
       </div>
     </main>

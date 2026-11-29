@@ -181,12 +181,12 @@ export default function PartnerBriefPage() {
         <p>
           {brand.name} is a UK cash property buyer, a trading name of{' '}
           {brand.legalName} (registered in England &amp; Wales, company no.{' '}
-          {brand.companyNumber}). Member of the Property Redress Scheme (PRS),
-          HMRC-registered for AML supervision under the Money Laundering
-          Regulations 2017, and ICO-registered as a data controller. Fees
-          disclosed to sellers in writing per NTSELAT / National Trading
-          Standards guidance and the Digital Markets, Competition and Consumers
-          Act 2024. This document is intended for professional recipients only.
+          {brand.companyNumber}). Member of the Property Redress Scheme (PRS)
+          and HMRC-registered for AML supervision under the Money Laundering
+          Regulations 2017. Fees disclosed to sellers in writing per NTSELAT /
+          National Trading Standards guidance and the Digital Markets,
+          Competition and Consumers Act 2024. This document is intended for
+          professional recipients only.
         </p>
       </footer>
     </div>

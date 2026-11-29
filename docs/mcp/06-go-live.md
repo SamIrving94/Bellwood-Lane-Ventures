@@ -162,7 +162,7 @@ Unlisted, almost nobody can find it. Listing is how sellers find it. Full listin
 3. kept-plugin → **Settings → Environment Variables** → add **`OPENAI_APPS_CHALLENGE`** = the token. **Redeploy.**
 4. Finish the submission. When it's approved, **press Publish**.
 
-**Privacy page:** done 29 Nov (v1.8). The AI line names OpenRouter, and the page no longer mentions an ICO number (founder's choice).
+**Privacy page:** done 29 Nov (v1.8). The AI line names OpenRouter. Kept is not registered with the ICO, so no page claims it any more.
 
 ---
 
@@ -194,7 +194,7 @@ Unlisted, almost nobody can find it. Listing is how sellers find it. Full listin
 
 - **Not reviewed by OpenAI.** Fine for testing. A directory listing needs a review later.
 - **UK availability not confirmed** from OpenAI's own pages. Very likely fine (Rightmove and Zoopla have ChatGPT apps). Your first test settles it.
-- **Privacy page shows no ICO number** (founder's choice, 29 Nov). Other pages still say "ICO registered": keep that only if Kept is registered.
+- **Kept is not registered with the ICO** (founder, 29 Nov). Every "ICO registered" claim is gone from the site and the emails. Paying the ICO's data protection fee is a separate legal duty for most UK businesses that hold personal data. Once it is paid, the claim can come back, with the registration number.
 - **No compliance opinion yet.** The tools make no legal claims and give general information only.
 - **The public endpoint is open to anyone with the URL.** It reads free public registers only and stores nothing. It never takes a seller's details: the link tool sends them to Kept's own form.
 - **Pro's sign-in server is custom-built.** It's tested end to end, but there's been no outside security review.

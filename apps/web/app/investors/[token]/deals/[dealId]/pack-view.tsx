@@ -289,7 +289,7 @@ export function PackView({
         </p>
         <p className="mt-2">
           {brand.legalName} · Company no. {brand.companyNumber} · Property
-          Redress Scheme (PRS) · HMRC AML supervised · ICO registered
+          Redress Scheme (PRS) · HMRC AML supervised
         </p>
       </footer>
     </Shell>

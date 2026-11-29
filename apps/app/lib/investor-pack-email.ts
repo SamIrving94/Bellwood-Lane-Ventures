@@ -82,7 +82,7 @@ export function renderPackEmail(ctx: PackEmailContext): {
         This link is yours alone. Please don't forward it. If the deal isn't for you, no reply is needed.
       </p>
       <p style="margin:32px 0 0;font-family:'Courier New',monospace;font-size:11px;color:#4C5A50;border-top:1px solid #E2DCCB;padding-top:16px">
-        ${escapeHtml(brand.legalName)} · Property Redress Scheme (PRS) · HMRC AML supervised · ICO registered
+        ${escapeHtml(brand.legalName)} · Property Redress Scheme (PRS) · HMRC AML supervised
       </p>
     </div>
   `;

@@ -220,7 +220,7 @@ export default async function OfferCertificatePage({
       <footer className="mt-12 border-stone-200 border-t pt-6 font-mono text-[10px] text-stone-500 leading-relaxed">
         <p>
           Kept · Registered in England &amp; Wales · Property
-          Redress Scheme (PRS) · HMRC AML supervised · ICO registered. Kept is
+          Redress Scheme (PRS) · HMRC AML supervised. Kept is
           a cash property buyer, not an FCA-authorised firm. This offer
           does not constitute financial or legal advice. The seller is
           encouraged to seek independent legal advice. Full regulatory

@@ -461,7 +461,7 @@ async function priceQuote(
           followUpLine,
           '',
           brand.name,
-          'Member of the Property Redress Scheme (PRS) · HMRC AML supervised · ICO registered',
+          'Member of the Property Redress Scheme (PRS) · HMRC AML supervised',
           brand.email,
         ].join('\n'),
       });
