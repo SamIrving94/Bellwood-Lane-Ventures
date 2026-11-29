@@ -345,6 +345,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.4.0
         version: 2.4.0
+      '@posthog/mcp':
+        specifier: 1.8.2
+        version: 1.8.2(@modelcontextprotocol/server@2.4.0)(posthog-node@6.2.0(@opentelemetry/api@1.9.0)(rxjs@7.8.2))
       '@repo/brand':
         specifier: workspace:*
         version: link:../../packages/brand
@@ -372,6 +375,9 @@ importers:
       next:
         specifier: 15.5.29
         version: 15.5.29(@opentelemetry/api@1.9.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+      posthog-node:
+        specifier: ^6.2.0
+        version: 6.2.0(@opentelemetry/api@1.9.0)(rxjs@7.8.2)
       react:
         specifier: 19.0.0
         version: 19.0.0
@@ -3749,6 +3755,25 @@ packages:
 
   '@popperjs/core@2.11.8':
     resolution: {integrity: sha512-P1st0aksCrn9sGZhp8GMYwBnQsbvAWsZAX44oXNNvLHGqAOcoVxmjZiohstwQ7SqKnbR47akdNi+uleWD8+g6A==}
+
+  '@posthog/core@1.69.2':
+    resolution: {integrity: sha512-toMfPKklwLW+a4ZY3/EzM3GNMVXmk2ylGb8NPJXRH4igXMoI8wgNL2jqXOiglWAXqFBLZGYFN1oQx6LVmUTxTg==}
+
+  '@posthog/mcp@1.8.2':
+    resolution: {integrity: sha512-b54s8FR4dFzATgZU6B+19uMmVX5hO4yuc7DaeDJn+iFwm/3KpXbeG6yT4rIRdJPBopxI6XZO6p+ZmuNCepV+EA==}
+    engines: {node: ^20.20.0 || >=22.22.0}
+    peerDependencies:
+      '@modelcontextprotocol/sdk': '>=1.26.0'
+      '@modelcontextprotocol/server': '>=2.0.0'
+      posthog-node: ^5.0.0 || ^6.0.0
+    peerDependenciesMeta:
+      '@modelcontextprotocol/sdk':
+        optional: true
+      '@modelcontextprotocol/server':
+        optional: true
+
+  '@posthog/types@1.427.2':
+    resolution: {integrity: sha512-86GJtdFt7zkk6tDpCFKfxyTtuXyLpiWPmTn5nlLDGlxGeky4s4l2fiWSRvYi6Lfn5MRrjiHE24RgKR4A75K+xA==}
 
   '@prisma/adapter-neon@6.4.1':
     resolution: {integrity: sha512-9pgh5OR+tJfWCm6VNh6uxtUiBHvSKUBhCfrONMSMKmnYtPiY38bYwb5UXMwR+3CG+f4xmcACv0K7+UHWX8gaSw==}
@@ -9146,6 +9171,21 @@ packages:
     resolution: {integrity: sha512-Jg4YmHTzUUJ/lrwPAvYQcF6xpfaW/l11UJISlTqajj1+xANv3WJXRtBml+atWVqbwTvSBlkzXwEq9rd0Sy188A==}
     engines: {node: '>=15.0.0'}
 
+  posthog-node@6.2.0:
+    resolution: {integrity: sha512-JCmtC5Uejbn47gNQqbyNx2YDueLMnsAQ/CIvUaHqghkmOSXGdy4OaQSSUv1Yx7hRZvKDmTKjGwAM+rdMLQ4qjw==}
+    engines: {node: ^20.20.0 || >=22.22.0}
+    peerDependencies:
+      '@opentelemetry/api': ^1.2.0
+      '@react-email/render': ^2.1.0
+      rxjs: ^7.0.0
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+      '@react-email/render':
+        optional: true
+      rxjs:
+        optional: true
+
   preact@10.26.4:
     resolution: {integrity: sha512-KJhO7LBFTjP71d83trW+Ilnjbo+ySsaAgCfXOXUlmGzJ4ygYPWmysm77yg4emwfmoz3b22yvH5IsVFHbhUaH5w==}
 
@@ -13063,6 +13103,19 @@ snapshots:
   '@polka/url@1.0.0-next.29': {}
 
   '@popperjs/core@2.11.8': {}
+
+  '@posthog/core@1.69.2':
+    dependencies:
+      '@posthog/types': 1.427.2
+
+  '@posthog/mcp@1.8.2(@modelcontextprotocol/server@2.4.0)(posthog-node@6.2.0(@opentelemetry/api@1.9.0)(rxjs@7.8.2))':
+    dependencies:
+      '@posthog/core': 1.69.2
+      posthog-node: 6.2.0(@opentelemetry/api@1.9.0)(rxjs@7.8.2)
+    optionalDependencies:
+      '@modelcontextprotocol/server': 2.4.0
+
+  '@posthog/types@1.427.2': {}
 
   '@prisma/adapter-neon@6.4.1(@neondatabase/serverless@0.10.4)':
     dependencies:
@@ -19324,6 +19377,13 @@ snapshots:
       axios: 1.8.1
     transitivePeerDependencies:
       - debug
+
+  posthog-node@6.2.0(@opentelemetry/api@1.9.0)(rxjs@7.8.2):
+    dependencies:
+      '@posthog/core': 1.69.2
+    optionalDependencies:
+      '@opentelemetry/api': 1.9.0
+      rxjs: 7.8.2
 
   preact@10.26.4: {}
 

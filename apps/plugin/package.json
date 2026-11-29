@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
+    "@posthog/mcp": "1.8.2",
     "@repo/brand": "workspace:*",
     "@repo/database": "workspace:*",
     "@repo/deal-updates": "workspace:*",
@@ -20,6 +21,7 @@
     "@repo/property-data": "workspace:*",
     "mcp-handler": "^2.4.0",
     "next": "15.5.29",
+    "posthog-node": "^6.2.0",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "zod": "^4.6.7"
