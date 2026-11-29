@@ -377,7 +377,7 @@
           <input type="text" id="domain" inputmode="url" autocomplete="off" spellcheck="false" placeholder="kept-plugin.vercel.app">
           <p class="see">Your plugin link is:</p>
           <div class="copyline"><span class="val" data-url="mcp">https://kept-plugin.vercel.app/mcp</span><button class="copy" type="button" data-copy-url="mcp">Copy</button></div>
-          <p class="example-tag" data-example-tag>Example shown until you paste your own address.</p>
+          <p class="example-tag" data-example-tag>This is Kept's live address. Only change it if Vercel shows a different one.</p>
         </div>
         <label class="tick"><input type="checkbox" id="s9"> Done</label>
       </div>
@@ -772,7 +772,9 @@ Kept is a cash buyer. If you want Kept to look at your home, you get a link to K
   // v3: steps were renumbered again on 28 Nov (link only: no database step),
   // so ticks saved against the old numbers are not carried over.
   var KEY_TICKS = 'kept-setup-ticks-v3';
-  var KEY_DOMAIN = 'kept-setup-domain-v1';
+  // v2: the plugin moved to kept-plugin.vercel.app on 29 Nov, so an address
+  // saved before then (bellwood-lane-ventures.vercel.app) is not carried over.
+  var KEY_DOMAIN = 'kept-setup-domain-v2';
   var EXAMPLE_DOMAIN = 'kept-plugin.vercel.app';
 
   function load(key) {
