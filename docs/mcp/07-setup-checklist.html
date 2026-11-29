@@ -630,6 +630,20 @@ Kept is a cash buyer. If you want Kept to look at your home, you get a link to K
           <h4>Capabilities</h4>
           <p><strong>Read-only.</strong> All 6 tools only read. They work out answers from what the user types, or look up free public records (energy certificates, Land Registry prices). None of them writes, sends or changes anything, and the enquiry tool only gives a link. No sign-in.</p>
 
+          <h4>Data handling (form step 5)</h4>
+          <p><span class="label">API ownership:</span> <strong>We proxy a partner's API with permission.</strong> Two tools read official UK public registers we are allowed to use. The other four call nothing outside.</p>
+          <p><span class="label">Personal health data:</span> <strong>Other.</strong> One sale reason is "a move into care or a change in health". The tools never ask for medical details and store nothing.</p>
+          <p><span class="label">Sponsored or promoted content:</span> <strong>No.</strong> No ads or paid placements. Results may end with a link to Kept's own form.</p>
+          <p><span class="label">Additional notes (paste this in):</span></p>
+          <p class="prompt pre" id="lp-notes">Four of the six tools run only our own code and call nothing outside. Two (estimate_renovation_cost and get_property_facts) read official UK public registers: the energy certificate (EPC) register, with our registered API key, and HM Land Registry Price Paid data (Open Government Licence). No other third-party APIs.
+
+One sale reason the tools accept is "a move into care or a change in health". It only shapes the sale plan: the tools never ask for medical details.
+
+Nothing a user types is stored. We log only the tool name, the assistant, the outcome and the time.
+
+Results are Kept's own. Where relevant they offer a link to Kept's own enquiry form, and say when an estate agent would get more. No third-party ads, sponsored content or paid placements.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-notes">Copy</button></div>
+
           <h4>Addresses</h4>
           <p><span class="label">Server URL (no sign-in):</span></p>
           <div class="copyline"><span class="val" data-url="mcp">https://kept-plugin.vercel.app/mcp</span><button class="copy" type="button" data-copy-url="mcp">Copy</button></div>
