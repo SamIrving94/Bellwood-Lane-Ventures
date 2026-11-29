@@ -5,6 +5,11 @@ import { PostHogProvider as PostHogProviderRaw, usePostHog } from 'posthog-js/re
 import type { ReactNode } from 'react';
 import { useCallback, useEffect } from 'react';
 import { keys } from '../keys';
+import {
+  INTERNAL_PROPERTY,
+  isInternalVisitor,
+  setInternalVisitor,
+} from './internal';
 import { type IsPrivatePath, redactPrivateUrls } from './redact';
 
 type PostHogProviderProps = {
@@ -72,6 +77,11 @@ export const PostHogProvider = ({
           : {}),
         ...(privatePath ? { before_send: redactEvent(privatePath) } : {}),
       }) as PostHog;
+      // A team browser (see ./internal.ts): tag every event so the
+      // project's test-account filter leaves it out.
+      if (isInternalVisitor()) {
+        posthog.register({ [INTERNAL_PROPERTY]: true });
+      }
     }
   }, [posthogKey, cookieless, privatePath]);
 
@@ -99,6 +109,30 @@ export const useTrack = () => {
       if (enabled) {
         client?.capture(event, properties);
       }
+    },
+    [client, enabled]
+  );
+};
+
+/**
+ * Flip the team's "don't count this browser" switch (see ./internal.ts) and
+ * apply it to the running PostHog straight away, so the rest of this visit
+ * is tagged (or untagged) too. Returns whether the switch held.
+ */
+export const useInternalSwitch = () => {
+  const client = usePostHog();
+  const enabled = Boolean(keys().NEXT_PUBLIC_POSTHOG_KEY);
+  return useCallback(
+    (on: boolean) => {
+      const held = setInternalVisitor(on);
+      if (held && enabled) {
+        if (on) {
+          client?.register({ [INTERNAL_PROPERTY]: true });
+        } else {
+          client?.unregister(INTERNAL_PROPERTY);
+        }
+      }
+      return held;
     },
     [client, enabled]
   );
