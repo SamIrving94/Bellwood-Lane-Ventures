@@ -22,9 +22,9 @@ export const metadata: Metadata = {
  * lifted from a template: every processor named below is one we really call,
  * and the retention periods are the ones our AML duty actually imposes.
  *
- * DRAFT — one fact still needs the founder before this is relied on: the ICO
- * registration number. The registered-entity facts (company number,
- * registered office) are verified against Companies House, 2026-07-31.
+ * The registered-entity facts (company number, registered office) are
+ * verified against Companies House, 2026-07-31. No ICO registration number
+ * or registration claim on this page (founder, 29 Nov 2026).
  *
  * v1.1 (Oct 2026) adds Google Analytics; v1.2 adds advertising cookies
  * (Google Ads tag + Meta Pixel) for the paid channels. Some claims below
@@ -73,9 +73,16 @@ export const metadata: Metadata = {
  * like any other source. Its logs hold the tool, the assistant, the outcome
  * and the time, never the inputs (apps/plugin/lib/usage.ts). Widen any of
  * that and this page changes first.
+ *
+ * v1.8 (29 Nov 2026, founder): the AI processor is OpenRouter, which the
+ * code has used for every model call since 3 Oct 2026 (docs/LLM-ROUTING.md);
+ * the Anthropic line was stale. The ICO registration sentence is removed.
+ * The training claim is not restated: it holds only where a route has
+ * PII-safe pinning ticked in Settings → AI models, so add it back only
+ * once every route that sees enquiry details has it.
  */
-const LAST_UPDATED = '28 November 2026';
-const VERSION = '1.7';
+const LAST_UPDATED = '29 November 2026';
+const VERSION = '1.8';
 
 /** Verified against the Companies House register, 2026-07-31. */
 const REGISTERED_OFFICE = '20 Wenlock Road, London N1 7GU';
@@ -99,9 +106,7 @@ const SECTIONS: Array<{
           {brand.name} is the trading name of {brand.legalName}, registered in
           England &amp; Wales (Company No. {brand.companyNumber}, registered
           office {REGISTERED_OFFICE}). We decide why and how your personal data
-          is used, which makes us the data controller under UK GDPR, and we are
-          registered with the Information Commissioner&rsquo;s Office as a data
-          controller.
+          is used, which makes us the data controller under UK GDPR.
         </p>
         <p>
           Questions, requests, or complaints about your data:{' '}
@@ -266,8 +271,10 @@ const SECTIONS: Array<{
           </li>
           <li>WhatsApp (Meta) — only if you choose to contact us that way.</li>
           <li>
-            Anthropic — we pass submission details to an AI model to summarise
-            them for our team. Anthropic does not use this data to train models.
+            OpenRouter — we pass submission details through OpenRouter to an AI
+            model, to summarise them for our team. OpenRouter sends each request
+            to the provider of the model we choose for that task, for example
+            Anthropic.
           </li>
           <li>
             Ordnance Survey and property-data providers — address lookup and
