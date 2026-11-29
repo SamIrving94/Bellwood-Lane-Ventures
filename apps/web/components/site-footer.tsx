@@ -74,8 +74,7 @@ export function SiteFooter({
             </a>
           </p>
           <p className="font-serif text-[12px] text-stone-500">
-            Property Redress Scheme (PRS) &middot; HMRC AML supervised &middot;
-            ICO registered
+            Property Redress Scheme (PRS) &middot; HMRC AML supervised
           </p>
           <p className="mt-4 max-w-[96ch] text-[11px] text-stone-500 leading-[1.7]">
             {disclaimer ??

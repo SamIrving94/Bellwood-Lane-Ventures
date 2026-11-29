@@ -1,7 +1,7 @@
 # 09. Claude's directory: will it bring sellers?
 
 _Written: 2026-11-28, prompted by the "Claude brought us 24,000+ users in 5 weeks" post (SlickTrip, r/mcp)._
-_Last verified against the live site: 2026-11-28._
+_Last verified against the live site: 2026-11-29._
 
 > **Update, later on 28 Nov:** changes 2 (docs page, icon, 1200 px screenshots), 5 and 6 are built, for **every** Kept situation, not just probate. **Change 4 is a link, not an in-chat form:** the founder chose link only (#177, `get_enquiry_link`), so the plugin never takes a seller's details. Our two lines that told Claude how to behave are gone; the link tool has its own guard lines (see `10-funnel.md`). ChatGPT review, the full funnel and the listing pack: **`10-funnel.md`**.
 
@@ -46,7 +46,7 @@ From Claude's own docs (sources at the end):
 
 1. **Go live.** Create the Vercel project (checklist steps 1 to 10).
 2. **List on Claude first.** It needs:
-   - a finished privacy page (it still needs the **ICO number**) that covers the plugin;
+   - a finished privacy page that covers the plugin (done 29 Nov, v1.8);
    - a documentation page, a support email and an icon;
    - at least 3 working example prompts (we have 30);
    - 3 to 5 screenshots, at least 1000 px wide (done: 5 at 1200 px, `screenshots/listing/`);

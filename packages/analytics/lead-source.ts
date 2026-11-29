@@ -216,6 +216,13 @@ const UNPAID_SEARCH_MEDIUM = /organic|search/i;
 const SOCIAL_MEDIUM = /social/i;
 const EMAIL = /e-?mail|newsletter/i;
 const AI_NAME = /chatgpt|openai|perplexity|claude|copilot|gemini/i;
+/**
+ * Our own ChatGPT and Claude plugin tags every link utm_medium=plugin
+ * (apps/plugin/lib/links.ts), and utm_source carries the calling
+ * assistant's own client name. Any other assistant keeps its name, so one
+ * called "meta-muse" would read as Meta. The medium decides first.
+ */
+const PLUGIN_MEDIUM = /^plugin$/i;
 
 type Platform = 'google' | 'meta' | 'microsoft' | 'tiktok';
 
@@ -262,6 +269,9 @@ const SOCIAL_HOSTS =
 const fromTags = (s: LeadSource): LeadChannel => {
   const medium = s.utmMedium ?? '';
   const named = `${s.utmSource ?? ''} ${medium}`;
+  if (PLUGIN_MEDIUM.test(medium)) {
+    return 'ai_assistant';
+  }
   if (EMAIL.test(named)) {
     return 'email';
   }
