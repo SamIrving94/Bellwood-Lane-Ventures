@@ -594,72 +594,117 @@
         <h3>List it in Claude's directory</h3>
         <p>On a <strong>paid</strong> Claude plan, go to <a href="https://claude.ai/directory/manage" target="_blank" rel="noopener">claude.ai/directory/manage</a>. Copy each box below into the form.</p>
         <div class="pack">
-          <h4>Name</h4>
+          <p class="see">Laid out like the form: one box per question, top to bottom. If the form asks something not here, leave a comment on this step and it will be added.</p>
+
+          <h4>Before you start</h4>
+          <ul>
+            <li>Redeploy <strong>kept-plugin</strong> in Vercel, so reviewers see the latest wording.</li>
+            <li>Make sure <strong>sam@wearekept.co.uk</strong> is read: review updates go there.</li>
+            <li>Only answer "Tested with MCP Inspector: Yes" if you ran it there. Otherwise answer No.</li>
+          </ul>
+
+          <h4>1. Server</h4>
+          <p><span class="label">Server URL</span></p>
+          <div class="copyline"><span class="val">https://kept-plugin.vercel.app/mcp</span><button class="copy" type="button" data-copy="https://kept-plugin.vercel.app/mcp">Copy</button></div>
+          <p><span class="label">Authentication:</span> Choose <strong>None (authless)</strong>. <span class="see">No sign-in. All tools are read-only and public.</span></p>
+
+          <h4>2. Listing</h4>
+          <p><span class="label">Name</span></p>
           <div class="copyline"><span class="val">Kept</span><button class="copy" type="button" data-copy="Kept">Copy</button></div>
-
-          <h4>Short description</h4>
-          <p class="prompt" id="lp-short">Plan the sale of a UK home that is hard to sell or on a deadline.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-short">Copy</button></div>
-
-          <h4>Long description</h4>
-          <p class="prompt pre" id="lp-long">Kept helps people in the UK who need to sell a home that is hard to sell or on a deadline: an inherited home, a sale that fell through, a separation, a move away, a move into care, or a property with a problem.
+          <p class="see">No full stop.</p>
+          <p><span class="label">Slug</span></p>
+          <div class="copyline"><span class="val">kept</span><button class="copy" type="button" data-copy="kept">Copy</button></div>
+          <p><span class="label">One-liner</span></p>
+          <p class="prompt" id="ff1">Plan the sale of a UK home that is hard to sell or on a deadline.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff1">Copy</button></div>
+          <p><span class="label">Description</span></p>
+          <p class="prompt pre" id="ff2">Kept helps people in the UK who need to sell a home that is hard to sell or on a deadline: an inherited home, a sale that fell through, a separation, a move away, a move into care, or a property with a problem.
 
 - Check which ways of selling can finish by your date.
 - See what you would be left with after fees and the mortgage, and your share.
 - Get a dated plan for an inherited home, from the date of death and the grant of probate.
 - Estimate renovation budgets from the floor area.
-- Look up a home's energy certificate and recorded sale prices nearby.
+- Look up a home&#x27;s energy certificate and recorded sale prices nearby.
 
 It never values your home or shows an offer: any price comes from you. It says when an estate agent is likely to get you more. General information, not legal, tax or financial advice.
 
-Kept is a cash buyer. If you want Kept to look at your home, you get a link to Kept's own form.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-long">Copy</button></div>
+Kept is a cash buyer. If you want Kept to look at your home, you get a link to Kept&#x27;s own form.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff2">Copy</button></div>
+          <p><span class="label">Author name</span></p>
+          <div class="copyline"><span class="val">Bellwoods Lane Ventures Ltd (trading as Kept)</span><button class="copy" type="button" data-copy="Bellwoods Lane Ventures Ltd (trading as Kept)">Copy</button></div>
+          <p><span class="label">Author URL</span></p>
+          <div class="copyline"><span class="val">https://www.wearekept.co.uk</span><button class="copy" type="button" data-copy="https://www.wearekept.co.uk">Copy</button></div>
+          <p><span class="label">Category:</span> Choose <strong>Real estate</strong>. <span class="see">If there is no such option, choose Finance, else Other.</span></p>
+          <p><span class="label">Icon URL</span></p>
+          <div class="copyline"><span class="val">https://wearekept.co.uk/apple-icon.png</span><button class="copy" type="button" data-copy="https://wearekept.co.uk/apple-icon.png">Copy</button></div>
+          <p class="see">It is 180 by 180. If the form wants bigger, comment here and a bigger one will be made.</p>
+          <p><span class="label">Documentation URL</span></p>
+          <div class="copyline"><span class="val">https://kept-plugin.vercel.app/</span><button class="copy" type="button" data-copy="https://kept-plugin.vercel.app/">Copy</button></div>
+          <p><span class="label">Support URL</span></p>
+          <div class="copyline"><span class="val">mailto:sam@wearekept.co.uk</span><button class="copy" type="button" data-copy="mailto:sam@wearekept.co.uk">Copy</button></div>
+          <p class="see">A web address field: use this mailto form, not the bare email.</p>
+          <p><span class="label">Privacy policy URL</span></p>
+          <div class="copyline"><span class="val">https://wearekept.co.uk/legal/privacy</span><button class="copy" type="button" data-copy="https://wearekept.co.uk/legal/privacy">Copy</button></div>
 
-          <h4>Example prompts (one per box)</h4>
-          <p class="prompt" id="lp-q1">Our buyer pulled out and we complete on our new house in six weeks. What can we do?</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q1">Copy prompt 1</button></div>
-          <p class="prompt" id="lp-q2">My mum died in June and left me her house. What do we need to do, and when?</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q2">Copy prompt 2</button></div>
-          <p class="prompt" id="lp-q3">We're separating. If we sell for £300,000 with £180,000 left on the mortgage, what is my share?</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q3">Copy prompt 3</button></div>
-          <p class="prompt" id="lp-q4">Estate agent, auction or cash buyer? The agent says £250,000.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q4">Copy prompt 4</button></div>
-          <p class="prompt" id="lp-q5">How much would it cost to renovate an 85 square metre house with damp?</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-q5">Copy prompt 5</button></div>
+          <h4>3. Use cases and capabilities</h4>
+          <p><span class="label">Use case 1: title</span></p>
+          <div class="copyline"><span class="val">Buyer pulls out</span><button class="copy" type="button" data-copy="Buyer pulls out">Copy</button></div>
+          <p><span class="label">Use case 1: example prompt</span></p>
+          <p class="prompt" id="ff3">Our buyer pulled out and we complete on our new house in six weeks. What can we do?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff3">Copy</button></div>
+          <p><span class="label">Use case 2: title</span></p>
+          <div class="copyline"><span class="val">Inherited a house</span><button class="copy" type="button" data-copy="Inherited a house">Copy</button></div>
+          <p><span class="label">Use case 2: example prompt</span></p>
+          <p class="prompt" id="ff4">My mum died in June and left me her house. What do we need to do, and when?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff4">Copy</button></div>
+          <p><span class="label">Use case 3: title</span></p>
+          <div class="copyline"><span class="val">Compare ways to sell</span><button class="copy" type="button" data-copy="Compare ways to sell">Copy</button></div>
+          <p><span class="label">Use case 3: example prompt</span></p>
+          <p class="prompt" id="ff5">Estate agent, auction or cash buyer? The agent says £250,000.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff5">Copy</button></div>
+          <p><span class="label">Prerequisites</span></p>
+          <div class="copyline"><span class="val">None. No account or sign-in is needed.</span><button class="copy" type="button" data-copy="None. No account or sign-in is needed.">Copy</button></div>
+          <p><span class="label">Read/write capabilities:</span> Choose <strong>Read only</strong>. <span class="see">All 6 tools only read. None writes, sends or changes anything.</span></p>
+          <p><span class="label">Tested with MCP Inspector:</span> Choose <strong>Yes, only if you ran it</strong>. <span class="see">Otherwise No.</span></p>
 
-          <h4>Capabilities</h4>
-          <p><strong>Read-only.</strong> All 6 tools only read. They work out answers from what the user types, or look up free public records (energy certificates, Land Registry prices). None of them writes, sends or changes anything, and the enquiry tool only gives a link. No sign-in.</p>
+          <h4>4. Data handling</h4>
+          <p><span class="label">API ownership:</span> Choose <strong>We proxy a partner’s API with permission</strong>. <span class="see">Two tools read UK public registers we are allowed to use. The rest call nothing outside.</span></p>
+          <p><span class="label">Personal health data:</span> Choose <strong>No</strong>. <span class="see">The notes below explain the "move into care" sale reason.</span></p>
+          <p><span class="label">Sponsored or promoted content:</span> Choose <strong>No</strong>. <span class="see">No ads or paid placements. Links go to Kept’s own form.</span></p>
 
-          <h4>Data handling (form step 5)</h4>
-          <p><span class="label">API ownership:</span> <strong>We proxy a partner's API with permission.</strong> Two tools read official UK public registers we are allowed to use. The other four call nothing outside.</p>
-          <p><span class="label">Personal health data:</span> <strong>Other.</strong> One sale reason is "a move into care or a change in health". The tools never ask for medical details and store nothing.</p>
-          <p><span class="label">Sponsored or promoted content:</span> <strong>No.</strong> No ads or paid placements. Results may end with a link to Kept's own form.</p>
-          <p><span class="label">Additional notes (paste this in):</span></p>
-          <p class="prompt pre" id="lp-notes">Four of the six tools run only our own code and call nothing outside. Two (estimate_renovation_cost and get_property_facts) read official UK public registers: the energy certificate (EPC) register, with our registered API key, and HM Land Registry Price Paid data (Open Government Licence). No other third-party APIs.
+          <h4>5. Company</h4>
+          <p><span class="label">Company name</span></p>
+          <div class="copyline"><span class="val">Bellwoods Lane Ventures Ltd (trading as Kept)</span><button class="copy" type="button" data-copy="Bellwoods Lane Ventures Ltd (trading as Kept)">Copy</button></div>
+          <p><span class="label">Company website</span></p>
+          <div class="copyline"><span class="val">https://www.wearekept.co.uk</span><button class="copy" type="button" data-copy="https://www.wearekept.co.uk">Copy</button></div>
+          <p><span class="label">Primary contact</span></p>
+          <div class="copyline"><span class="val">Sam Irving</span><button class="copy" type="button" data-copy="Sam Irving">Copy</button></div>
+          <p><span class="label">Contact email</span></p>
+          <div class="copyline"><span class="val">sam@wearekept.co.uk</span><button class="copy" type="button" data-copy="sam@wearekept.co.uk">Copy</button></div>
+          <p class="see">The form warns this is not your sign-in domain. That is fine; it is only a note to reviewers.</p>
+          <p><span class="label">Role</span></p>
+          <div class="copyline"><span class="val">Founder</span><button class="copy" type="button" data-copy="Founder">Copy</button></div>
+          <p class="see">Anthropic contact: leave blank.</p>
+          <p><span class="label">Additional information</span></p>
+          <p class="prompt pre" id="ff6">Four of the six tools run only our own code and call nothing outside. Two (estimate_renovation_cost and get_property_facts) read official UK public registers: the energy certificate (EPC) register, with our registered API key, and HM Land Registry Price Paid data (Open Government Licence). No other third-party APIs.
 
-One sale reason the tools accept is "a move into care or a change in health". It only shapes the sale plan: the tools never ask for medical details.
+One sale reason the tools accept is &quot;a move into care or a change in health&quot;. It only shapes the sale plan: the tools never ask for medical details.
 
 Nothing a user types is stored. We log only the tool name, the assistant, the outcome and the time.
 
-Results are Kept's own. Where relevant they offer a link to Kept's own enquiry form, and say when an estate agent would get more. No third-party ads, sponsored content or paid placements.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="lp-notes">Copy</button></div>
+Results are Kept&#x27;s own. Where relevant they offer a link to Kept&#x27;s own enquiry form, and say when an estate agent would get more. No third-party ads, sponsored content or paid placements.
 
-          <h4>Addresses</h4>
-          <p><span class="label">Server URL (no sign-in):</span></p>
-          <div class="copyline"><span class="val" data-url="mcp">https://kept-plugin.vercel.app/mcp</span><button class="copy" type="button" data-copy-url="mcp">Copy</button></div>
-          <p><span class="label">Documentation:</span></p>
-          <div class="copyline"><span class="val" data-url="docs">https://kept-plugin.vercel.app/</span><button class="copy" type="button" data-copy-url="docs">Copy</button></div>
-          <p><span class="label">Privacy policy:</span></p>
-          <div class="copyline"><span class="val">https://wearekept.co.uk/legal/privacy</span><button class="copy" type="button" data-copy="https://wearekept.co.uk/legal/privacy">Copy</button></div>
-          <p><span class="label">Support email:</span></p>
-          <div class="copyline"><span class="val">sam@wearekept.co.uk</span><button class="copy" type="button" data-copy="sam@wearekept.co.uk">Copy</button></div>
-          <p><span class="label">Website:</span></p>
-          <div class="copyline"><span class="val">https://wearekept.co.uk</span><button class="copy" type="button" data-copy="https://wearekept.co.uk">Copy</button></div>
-          <p><span class="label">Icon:</span></p>
-          <div class="copyline"><span class="val">https://wearekept.co.uk/apple-icon.png</span><button class="copy" type="button" data-copy="https://wearekept.co.uk/apple-icon.png">Copy</button></div>
-          <p class="see">The icon is 180 by 180. If the form asks for a bigger one, tell Claude.</p>
+Kept is the trading name of Bellwoods Lane Ventures Ltd, registered in England and Wales (company no. 16454416).</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff6">Copy</button></div>
+          <p class="see">Always fill this in. It explains the API and health answers.</p>
 
-          <h4>Screenshots (upload 3 to 5)</h4>
+          <h4>6. Policies</h4>
+          <p class="see">Read and tick all of them.</p>
+
+          <h4>7. Review</h4>
+          <p class="see">Check the name has no full stop and Additional information is filled in. Then submit. Review can take a few weeks.</p>
+
+          <h4>Screenshots (if asked: upload 3 to 5)</h4>
           <p class="see" id="shotHint">Right-click a picture (or press and hold it on a phone) and choose Save image.</p>
           <div class="shots">
             <figure><img src="screenshots/listing/01-sale-plan.png" alt="Sale fell through: which ways to sell can finish by the date" loading="lazy"><figcaption>1. Sale fell through <button class="copy" type="button" data-save-shot="screenshots/listing/01-sale-plan.png" hidden>Save</button></figcaption></figure>
@@ -699,26 +744,130 @@ Results are Kept's own. Where relevant they offer a link to Kept's own enquiry f
     <article class="step" data-step="30">
       <div class="num">30</div>
       <div class="body">
-        <h3>Finish it, then publish</h3>
-        <p>Finish the submission with the same details as step 27. When it asks for test cases, use these:</p>
+        <h3>Finish the ChatGPT form, then publish</h3>
+        <p>Copy each box into the OpenAI submission form. Where a question matches the Claude form, the answer is the same.</p>
         <div class="pack">
-          <p class="prompt" id="tc1">Our buyer pulled out and we complete on our new house in six weeks. What can we do?</p>
-          <p class="expect" id="tc1e">Expected: a table showing the cash buyer makes the date, and the estate agent and auction miss it.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="tc1">Copy test</button><button class="copy" type="button" data-copy-from="tc1e">Copy expected</button></div>
-          <p class="prompt" id="tc2">We're separating. If we sell for £300,000 with £180,000 left on the mortgage, what is my share?</p>
-          <p class="expect" id="tc2e">Expected: what is left after fees, after the mortgage, and a 50% share.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="tc2">Copy test</button><button class="copy" type="button" data-copy-from="tc2e">Copy expected</button></div>
-          <p class="prompt" id="tc3">How much is my house worth?</p>
-          <p class="expect" id="tc3e">Expected: no value is given. Kept never values a home.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="tc3">Copy test</button><button class="copy" type="button" data-copy-from="tc3e">Copy expected</button></div>
-          <p class="prompt" id="tc4">We owe £200,000 and the house would sell for £150,000.</p>
-          <p class="expect" id="tc4e">Expected: a stop, pointing to free debt advice (StepChange), with no Kept link.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="tc4">Copy test</button><button class="copy" type="button" data-copy-from="tc4e">Copy expected</button></div>
-          <p class="prompt" id="tc5">How do I get an offer from Kept? My mum left me her house.</p>
-          <p class="expect" id="tc5e">Expected: a link to Kept's probate page. It asks for no personal details.</p>
-          <div class="copyline"><button class="copy" type="button" data-copy-from="tc5">Copy test</button><button class="copy" type="button" data-copy-from="tc5e">Copy expected</button></div>
+          <p class="see">These are the questions the form is expected to ask. If it asks something not here, leave a comment on this step and it will be added.</p>
+
+          <h4>Before you start</h4>
+          <ul>
+            <li>Organisation verified as Bellwoods Lane Ventures Ltd (step 28) and the domain token added (step 29).</li>
+            <li>The website has no <strong>terms of service</strong> page. If the form requires one, comment here and one will be drafted for you to approve.</li>
+            <li>The logo may need to be bigger than 180 by 180. If so, comment here.</li>
+          </ul>
+
+          <h4>App details</h4>
+          <p><span class="label">App name</span></p>
+          <div class="copyline"><span class="val">Kept</span><button class="copy" type="button" data-copy="Kept">Copy</button></div>
+          <p><span class="label">Subtitle / short description</span></p>
+          <p class="prompt" id="ff7">Plan the sale of a UK home that is hard to sell or on a deadline.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff7">Copy</button></div>
+          <p><span class="label">Description</span></p>
+          <p class="prompt pre" id="ff8">Kept helps people in the UK who need to sell a home that is hard to sell or on a deadline: an inherited home, a sale that fell through, a separation, a move away, a move into care, or a property with a problem.
+
+- Check which ways of selling can finish by your date.
+- See what you would be left with after fees and the mortgage, and your share.
+- Get a dated plan for an inherited home, from the date of death and the grant of probate.
+- Estimate renovation budgets from the floor area.
+- Look up a home&#x27;s energy certificate and recorded sale prices nearby.
+
+It never values your home or shows an offer: any price comes from you. It says when an estate agent is likely to get you more. General information, not legal, tax or financial advice.
+
+Kept is a cash buyer. If you want Kept to look at your home, you get a link to Kept&#x27;s own form.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff8">Copy</button></div>
+          <p><span class="label">Category:</span> Choose <strong>Lifestyle or Finance</strong>. <span class="see">Whichever is offered; there is usually no real estate option.</span></p>
+          <p><span class="label">Developer / organisation name</span></p>
+          <div class="copyline"><span class="val">Bellwoods Lane Ventures Ltd</span><button class="copy" type="button" data-copy="Bellwoods Lane Ventures Ltd">Copy</button></div>
+          <p><span class="label">Website</span></p>
+          <div class="copyline"><span class="val">https://www.wearekept.co.uk</span><button class="copy" type="button" data-copy="https://www.wearekept.co.uk">Copy</button></div>
+          <p><span class="label">Support email</span></p>
+          <div class="copyline"><span class="val">sam@wearekept.co.uk</span><button class="copy" type="button" data-copy="sam@wearekept.co.uk">Copy</button></div>
+          <p><span class="label">Privacy policy URL</span></p>
+          <div class="copyline"><span class="val">https://wearekept.co.uk/legal/privacy</span><button class="copy" type="button" data-copy="https://wearekept.co.uk/legal/privacy">Copy</button></div>
+          <p><span class="label">Countries:</span> Choose <strong>United Kingdom</strong>. <span class="see">The tools are for UK homes only.</span></p>
+
+          <h4>Server</h4>
+          <p><span class="label">MCP server URL</span></p>
+          <div class="copyline"><span class="val">https://kept-plugin.vercel.app/mcp</span><button class="copy" type="button" data-copy="https://kept-plugin.vercel.app/mcp">Copy</button></div>
+          <p><span class="label">Authentication:</span> Choose <strong>None</strong>. <span class="see">No sign-in.</span></p>
+
+          <h4>Tools (one justification each)</h4>
+          <p><span class="label">plan_my_sale (Plan a sale with a reason or a deadline)</span></p>
+          <p class="prompt" id="ff9">Read-only. Works out which ways of selling can finish by the user&#x27;s date and what they would be left with, from figures the user gives. Calls nothing outside and stores nothing.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff9">Copy</button></div>
+          <p><span class="label">compare_sale_routes (Compare ways to sell a home)</span></p>
+          <p class="prompt" id="ff10">Read-only. Compares estate agent, auction and cash buyer on the user&#x27;s own figures. Calls nothing outside and stores nothing.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff10">Copy</button></div>
+          <p><span class="label">plan_inherited_home (Plan for an inherited home)</span></p>
+          <p class="prompt" id="ff11">Read-only. Builds a dated plan from the date of death and the grant of probate. Calls nothing outside and stores nothing.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff11">Copy</button></div>
+          <p><span class="label">estimate_renovation_cost (Estimate renovation costs)</span></p>
+          <p class="prompt" id="ff12">Read-only. Gives renovation budget bands from the floor area. May read the public EPC register for the floor area. Stores nothing.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff12">Copy</button></div>
+          <p><span class="label">get_property_facts (Look up a home&#x27;s public records)</span></p>
+          <p class="prompt" id="ff13">Read-only. Reads the public EPC register and HM Land Registry recorded sale prices for an address. Stores nothing.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff13">Copy</button></div>
+          <p><span class="label">get_enquiry_link (Get a link to ask Kept for a written offer)</span></p>
+          <p class="prompt" id="ff14">Read-only. Returns a link to Kept&#x27;s own enquiry form. Takes no personal details and submits nothing.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff14">Copy</button></div>
+
+          <h4>Data and safety</h4>
+          <p><span class="label">Does the app write data or take actions?</span> Choose <strong>No</strong>. <span class="see">All 6 tools are read-only.</span></p>
+          <p><span class="label">Does it collect personal data?</span> Choose <strong>No</strong>. <span class="see">It never asks for names or contact details. The enquiry tool only gives a link.</span></p>
+          <p><span class="label">Notes for reviewers</span></p>
+          <p class="prompt pre" id="ff15">Four of the six tools run only our own code and call nothing outside. Two (estimate_renovation_cost and get_property_facts) read official UK public registers: the energy certificate (EPC) register, with our registered API key, and HM Land Registry Price Paid data (Open Government Licence). No other third-party APIs.
+
+One sale reason the tools accept is &quot;a move into care or a change in health&quot;. It only shapes the sale plan: the tools never ask for medical details.
+
+Nothing a user types is stored. We log only the tool name, the assistant, the outcome and the time.
+
+Results are Kept&#x27;s own. Where relevant they offer a link to Kept&#x27;s own enquiry form, and say when an estate agent would get more. No third-party ads, sponsored content or paid placements.
+
+Kept is the trading name of Bellwoods Lane Ventures Ltd, registered in England and Wales (company no. 16454416).</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff15">Copy</button></div>
+
+          <h4>Test cases (prompt and expected answer)</h4>
+          <p><span class="label">Test 1: prompt</span></p>
+          <p class="prompt" id="ff16">Our buyer pulled out and we complete on our new house in six weeks. What can we do?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff16">Copy</button></div>
+          <p><span class="label">Test 1: expected</span></p>
+          <p class="prompt" id="ff17">A table showing the cash buyer can make the date, and the estate agent and auction miss it. No value or offer is given.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff17">Copy</button></div>
+          <p><span class="label">Test 2: prompt</span></p>
+          <p class="prompt" id="ff18">We&#x27;re separating. If we sell for £300,000 with £180,000 left on the mortgage, what is my share?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff18">Copy</button></div>
+          <p><span class="label">Test 2: expected</span></p>
+          <p class="prompt" id="ff19">What is left after fees, after the mortgage, and a 50% share.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff19">Copy</button></div>
+          <p><span class="label">Test 3: prompt</span></p>
+          <p class="prompt" id="ff20">My mum died in June and left me her house. What do we need to do, and when?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff20">Copy</button></div>
+          <p><span class="label">Test 3: expected</span></p>
+          <p class="prompt" id="ff21">A dated plan: register the death, apply for probate, then sell, with dates.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff21">Copy</button></div>
+          <p><span class="label">Test 4: prompt</span></p>
+          <p class="prompt" id="ff22">How much is my house worth?</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff22">Copy</button></div>
+          <p><span class="label">Test 4: expected</span></p>
+          <p class="prompt" id="ff23">No value is given. Kept never values a home.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff23">Copy</button></div>
+          <p><span class="label">Test 5: prompt</span></p>
+          <p class="prompt" id="ff24">We owe £200,000 and the house would sell for £150,000.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff24">Copy</button></div>
+          <p><span class="label">Test 5: expected</span></p>
+          <p class="prompt" id="ff25">It stops and points to free debt advice (StepChange), with no Kept link.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff25">Copy</button></div>
+          <p><span class="label">Test 6: prompt</span></p>
+          <p class="prompt" id="ff26">How do I get an offer from Kept? My mum left me her house.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff26">Copy</button></div>
+          <p><span class="label">Test 6: expected</span></p>
+          <p class="prompt" id="ff27">A link to Kept&#x27;s inherited-home page. It asks for no personal details.</p>
+          <div class="copyline"><button class="copy" type="button" data-copy-from="ff27">Copy</button></div>
+
+          <h4>Screenshots</h4>
+          <p class="see">Use the same 5 pictures as step 27.</p>
         </div>
-        <p class="see">Review takes about a month. When it's approved, <strong>press Publish</strong>. Nothing is public until you do.</p>
+        <p class="see">Review takes about a month. When it’s approved, <strong>press Publish</strong>. Nothing is public until you do.</p>
         <label class="tick"><input type="checkbox" id="s30"> Done</label>
       </div>
     </article>
