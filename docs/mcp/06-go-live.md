@@ -1,7 +1,7 @@
 # Go live: Kept in ChatGPT
 
 _Updated: 2026-11-28. ✅ = done by Claude. 👤 = needs you._
-_Last verified against the live site: 2026-11-28._
+_Last verified against the live site: 2026-11-29._
 
 > **Checked 28 Nov: not live yet.** There is no `kept-plugin` project on Vercel, so nothing answers at the plugin address. **Step 1 below is still to do.** Full review: `08-review-2026-11.md`.
 >
@@ -162,7 +162,7 @@ Unlisted, almost nobody can find it. Listing is how sellers find it. Full listin
 3. kept-plugin → **Settings → Environment Variables** → add **`OPENAI_APPS_CHALLENGE`** = the token. **Redeploy.**
 4. Finish the submission. When it's approved, **press Publish**.
 
-**Before either:** the privacy page needs its **ICO number**, and its AI line fixed (see `10-funnel.md`).
+**Privacy page:** done 29 Nov (v1.8). The AI line names OpenRouter, and the page no longer mentions an ICO number (founder's choice).
 
 ---
 
@@ -194,7 +194,7 @@ Unlisted, almost nobody can find it. Listing is how sellers find it. Full listin
 
 - **Not reviewed by OpenAI.** Fine for testing. A directory listing needs a review later.
 - **UK availability not confirmed** from OpenAI's own pages. Very likely fine (Rightmove and Zoopla have ChatGPT apps). Your first test settles it.
-- **Privacy page is still marked DRAFT** and has no ICO number. Fix before any wider sharing.
+- **Privacy page shows no ICO number** (founder's choice, 29 Nov). Other pages still say "ICO registered": keep that only if Kept is registered.
 - **No compliance opinion yet.** The tools make no legal claims and give general information only.
 - **The public endpoint is open to anyone with the URL.** It reads free public registers only and stores nothing. It never takes a seller's details: the link tool sends them to Kept's own form.
 - **Pro's sign-in server is custom-built.** It's tested end to end, but there's been no outside security review.

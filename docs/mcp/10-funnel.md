@@ -1,7 +1,7 @@
 # 10. The funnel: from a question in ChatGPT or Claude to a Kept enquiry
 
 _Written: 2026-11-28. Follows `09-claude-directory.md`. Updated the same day: **link only** (founder decision, #177)._
-_Last verified against the live site: 2026-11-28._ (Read from the site's source in `apps/web` on master. The live pages could not be fetched from Claude's sandbox that day.)
+_Last verified against the live site: 2026-11-29._ (Read from the site's source in `apps/web` on master. The live pages could not be fetched from Claude's sandbox that day.)
 
 ## The short answer
 
@@ -167,9 +167,7 @@ _Last verified against the live site: 2026-11-28._ (Read from the site's source 
 
 1. **Merge PR #174.**
 2. **Create the Vercel project** `kept-plugin` (`06-go-live.md`, step 1). Add `EPC_API_TOKEN`. No other key is needed.
-3. **Finish the privacy page:**
-   - add the **ICO number** (it is still marked DRAFT);
-   - fix the AI line: it names **Anthropic**, but the code has used **OpenRouter** since 3 Oct. Confirm which models handle enquiry summaries, then reword.
+3. **Privacy page: done 29 Nov (v1.8).** The AI line names OpenRouter, and the page no longer mentions an ICO number (founder's choice).
 4. **Test it yourself** in Claude and ChatGPT as a custom connector (`06-go-live.md`, steps 2 and 3).
 5. **Claude:** on a paid plan, go to **claude.ai/directory/manage** and submit with the listing pack.
 6. **ChatGPT:**
@@ -208,7 +206,7 @@ _Last verified against the live site: 2026-11-28._ (Read from the site's source 
 ## Also found (not fixed here)
 
 - **Stale figure on the live site.** `/why-we-wont-buy-any-home` says "IHT clock at 8.75% interest". HMRC's late-payment interest is the Bank Rate plus 4%; search results say **8.00% from 24 Nov 2026**. Check HMRC's rates page, then fix or drop the number.
-- **Privacy notice names Anthropic** as the AI processor (step 3 above).
+- **Privacy notice named Anthropic** as the AI processor: fixed in v1.8 (OpenRouter).
 - **"Indicative offer"** in the privacy notice: fixed in v1.7 ("ask us for an offer").
 - **No "What's new" entry yet.** Add one when the plugin goes live, not before.
 - **Plugin enquiries skip the quote-ops automation**, which only picks up `agent_quick_form`. That's intended: a person makes the call.
