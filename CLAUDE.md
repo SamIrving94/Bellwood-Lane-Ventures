@@ -284,7 +284,9 @@ Run a task for one workspace with a filter, e.g.
   `apps/web/lib/llms-txt.ts` (`PROMISE`, served at `/llms.txt`) restates the
   promise for AI assistants: change it in the same commit as the site copy.
   Landing-page FAQ JSON-LD reads straight from `situation-content.ts`, so it
-  cannot drift. AI crawlers are named on purpose in `apps/web/app/robots.ts`
+  cannot drift. `/llms.txt` links the MCP server only when `MCP_PUBLIC_URL`
+  is set on `bellwood-web` (the plugin's own `PLUGIN_PUBLIC_URL`, on
+  `kept-plugin`, is a separate setting). AI crawlers are named on purpose in `apps/web/app/robots.ts`
   (founder, 28 Nov 2026: be the source assistants quote). The plugin tags
   `utm_source` with the calling assistant's name (`clientSource`, else the
   User-Agent via `callSource` in `apps/plugin/lib/links.ts`), falling back
