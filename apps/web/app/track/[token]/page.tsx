@@ -2,7 +2,7 @@
 // update in real time. This is the transparency moat made literal.
 
 import { BookCallLink } from '@/components/book-call-link';
-import { findBookedCall } from '@repo/calendly/booking';
+import { findBookedCall, formatUkTime } from '@repo/calendly/booking';
 import { getSellerBookingLink } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
@@ -121,8 +121,23 @@ export default async function TrackPage({
   // no call already booked. Null when no booking page is switched on for
   // sellers (Settings → Booking), so the page reads as before.
   const quoteRequest = trackToken.quoteRequest;
+  // A call already booked (logged from Ant's calendar or Calendly): shown
+  // as its own card at the top, so the seller sees it before anything else.
+  const bookedCall = quoteRequest ? findBookedCall(updates) : null;
+  const bookedMeta = (bookedCall?.metadata ?? {}) as Record<string, unknown>;
+  const bookedStart =
+    typeof bookedMeta.startTime === 'string'
+      ? new Date(bookedMeta.startTime)
+      : null;
+  const bookedWhen =
+    bookedStart && !Number.isNaN(bookedStart.getTime())
+      ? formatUkTime(bookedStart)
+      : null;
+  const callStillAhead =
+    !bookedStart || bookedStart.getTime() > Date.now() - 60 * 60 * 1000;
+
   const booking =
-    quoteRequest && !offerSentByPerson && !findBookedCall(updates)
+    quoteRequest && !offerSentByPerson && !bookedCall
       ? await getSellerBookingLink({
           refId: quoteRequest.id,
           name: quoteRequest.contactName,
@@ -175,6 +190,26 @@ export default async function TrackPage({
                 Target {offer.completionDays} days to completion
               </span>
             </div>
+          </div>
+        )}
+
+        {bookedCall && callStillAhead && !offerSentByPerson && (
+          <div className="mt-10 rounded-2xl border-2 border-leaf/40 bg-soft p-7">
+            <p className="font-serif text-[13px] text-leaf">
+              Your call is booked
+            </p>
+            <p className="mt-2 font-semibold font-serif text-[28px] text-forest leading-tight">
+              {bookedWhen ?? 'See your invite for the time'}
+            </p>
+            {bookedWhen && (
+              <p className="mt-1 font-mono text-[12px] text-stone-500">
+                UK time
+              </p>
+            )}
+            <p className="mt-3 text-[14px] text-stone-600 leading-relaxed">
+              The invite is in your email. Need to change it? Use that
+              invite. This page catches up within half an hour.
+            </p>
           </div>
         )}
 

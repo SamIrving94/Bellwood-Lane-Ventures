@@ -19,6 +19,12 @@ export type BookingSettings = {
   hostName: string | null;
   /** Off by default: the link shows to sellers only once a person says so. */
   showToSellers: boolean;
+  /**
+   * The Google calendar the bookings land in (Ant's Google email). The
+   * google-sync cron reads it for bookings by an enquiry's seller. Null:
+   * no reading, so no automatic logging.
+   */
+  calendarEmail: string | null;
 };
 
 /**
@@ -55,6 +61,16 @@ export const normaliseHostName = (
   return trimmed.slice(0, HOST_NAME_MAX);
 };
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A Google account email, lower-cased; null if it is not one. */
+export const normaliseCalendarEmail = (
+  raw: string | null | undefined
+): string | null => {
+  const trimmed = (raw ?? '').trim().toLowerCase();
+  return EMAIL_RE.test(trimmed) ? trimmed : null;
+};
+
 /** Read the stored Setting value. Anything malformed reads as "not set". */
 export const parseBookingSettings = (
   value: unknown
@@ -73,6 +89,9 @@ export const parseBookingSettings = (
       typeof v.hostName === 'string' ? v.hostName : null
     ),
     showToSellers: v.showToSellers === true,
+    calendarEmail: normaliseCalendarEmail(
+      typeof v.calendarEmail === 'string' ? v.calendarEmail : null
+    ),
   };
 };
 
@@ -138,3 +157,16 @@ export const findBookedCall = <T extends { metadata: unknown }>(
   const latest = updates.find((u) => bookingMarker(u.metadata) !== null);
   return latest && bookingMarker(latest.metadata) === 'booked' ? latest : null;
 };
+
+/** "Thu 3 Dec, 10:30" in UK time, whatever zone the server runs in. */
+export const formatUkTime = (d: Date): string =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+    .format(d)
+    .replace(' at ', ', ');

@@ -19,13 +19,38 @@ schedule**, not Calendly. No new tool, and bookings land in Ant's calendar.
    Calendar → Create → Appointment schedule. Set call length and hours.
    Busy times are blocked automatically.
 2. **Share → copy the booking page link.**
-3. **Settings → Booking.** Paste the link, add who takes the call ("Ant"),
-   tick **Show it to sellers**, save.
+3. **Let Kept read the calendar.** If Ant's account is not the connected
+   Kept Google account, Ant shares the calendar with it ("See all event
+   details"). The existing `calendar.events` scope covers shared
+   calendars, so no new sign-in is needed.
+4. **Settings → Booking.** Paste the link, name "Ant", Ant's Google email
+   in **Calendar the bookings land in**, tick **Show it to sellers**, save.
+5. The **Automatic logging** box says "Working" after the next
+   google-sync run (every 30 minutes).
 
-What Google's page does not do (only Calendly does): report bookings back
-to us, and fill in the seller's name and email. So with Google, bookings
-are not logged on the quote or in Actions, and the track page keeps its
-"Book a call" button until an offer is sent.
+Guide to hand to Ant: `docs/BOOKING-SETUP-ANT.md`.
+
+## Automatic logging from Google Calendar
+
+Google's booking page sends no webhook, so the `google-sync` cron reads
+the calendar instead (`apps/api/app/cron/_lib/call-bookings.ts`, pure
+parts in `packages/google/src/call-bookings.ts`).
+
+- Reads events changed since the last run (`google:call-bookings`
+  Setting holds the cursor and the status shown in Settings).
+- **Acts only on an event with a guest whose email is exactly one
+  enquiry's email** (`matchBookingToQuote`). Two enquiries with that email:
+  a FounderAction to check, never a guess. No match: ignored, nothing
+  stored. Same rule as the email log.
+- Logs "Call booked" (or "Call moved" when the time changes) as a `note`
+  on the seller's timeline with `metadata.booking` and `googleEventId`,
+  plus a FounderAction. A cancelled event we logged becomes "Call
+  cancelled". No email from us: Google already sent the invite.
+- Each FounderAction's `dedupKey` is `gcal:<event id>:<start>`, so a
+  re-read never logs twice.
+
+What still only Calendly does: fill in the seller's name and email on
+the booking page.
 
 **If Calendly is wanted later** (paid plan): add a webhook in Calendly to
    `https://<api site>/webhooks/calendly` for `invitee.created` and
@@ -41,7 +66,7 @@ and email filled in.
 | Place | Who sees it | When |
 |:--|:--|:--|
 | Thank-you screen after an enquiry (`/instant-offer`, homepage form, situation pages) | Seller | Booking page set and **Show it to sellers** on |
-| Track page `/track/<token>` | Seller | Same, and no offer sent yet, and no call booked |
+| Track page `/track/<token>` | Seller | Same, and no offer sent yet, and no call booked. Once booked: a green **Your call is booked** card with the time instead |
 | Quote page `/quotes/<id>` (Copy booking link) | Founder | Booking page set |
 | Lead and deal pages | Founder | Booking page set (else `CALENDLY_EVENT_URL` if set explicitly) |
 

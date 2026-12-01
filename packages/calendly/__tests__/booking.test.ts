@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   bookingLinkFor,
   findBookedCall,
+  formatUkTime,
+  normaliseCalendarEmail,
   normaliseBookingUrl,
   normaliseHostName,
   parseBookingSettings,
@@ -50,6 +52,7 @@ describe('parseBookingSettings', () => {
       url: 'https://calendly.com/ant/call',
       hostName: 'Ant',
       showToSellers: true,
+      calendarEmail: null,
     });
   });
 
@@ -164,5 +167,38 @@ describe('findBookedCall', () => {
 
   it('is null with no booking updates', () => {
     expect(findBookedCall([note(), { title: 'y', metadata: null }])).toBeNull();
+  });
+});
+
+describe('normaliseCalendarEmail', () => {
+  it('accepts and lower-cases an email', () => {
+    expect(normaliseCalendarEmail('  Ant@WeAreKept.co.uk ')).toBe(
+      'ant@wearekept.co.uk'
+    );
+  });
+  it('refuses anything else', () => {
+    expect(normaliseCalendarEmail('ant')).toBeNull();
+    expect(normaliseCalendarEmail('')).toBeNull();
+    expect(normaliseCalendarEmail(null)).toBeNull();
+  });
+  it('is read back from the saved setting', () => {
+    expect(
+      parseBookingSettings({
+        url: 'https://calendar.app.google/abc',
+        calendarEmail: 'Ant@Example.com',
+      })?.calendarEmail
+    ).toBe('ant@example.com');
+  });
+});
+
+describe('formatUkTime', () => {
+  it('shows UK time in winter and summer', () => {
+    expect(formatUkTime(new Date('2026-12-03T10:30:00Z'))).toBe(
+      'Thu 3 Dec, 10:30'
+    );
+    // BST: 09:30 UTC is 10:30 in London.
+    expect(formatUkTime(new Date('2026-06-04T09:30:00Z'))).toBe(
+      'Thu 4 Jun, 10:30'
+    );
   });
 });

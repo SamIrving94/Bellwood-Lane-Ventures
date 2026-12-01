@@ -47,7 +47,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '✅',
-        text: 'Bookings land straight in **Ant’s calendar**. Google emails you both.',
+        text: 'Bookings land in **Ant’s calendar**, and show up on the **quote**, in **Actions** and on the seller’s **track page** by themselves.',
       },
     ],
     cta: { label: 'Set up booking', href: '/settings/booking' },

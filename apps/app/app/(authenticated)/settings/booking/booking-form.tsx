@@ -12,6 +12,9 @@ type Props = { initial: BookingSettings | null };
 export function BookingForm({ initial }: Props) {
   const [url, setUrl] = useState(initial?.url ?? '');
   const [hostName, setHostName] = useState(initial?.hostName ?? '');
+  const [calendarEmail, setCalendarEmail] = useState(
+    initial?.calendarEmail ?? ''
+  );
   const [showToSellers, setShowToSellers] = useState(
     initial?.showToSellers ?? false
   );
@@ -28,6 +31,7 @@ export function BookingForm({ initial }: Props) {
         url,
         hostName,
         showToSellers,
+        calendarEmail,
       });
       if (!result.ok) {
         setStatus({ kind: 'error', text: result.error });
@@ -42,6 +46,7 @@ export function BookingForm({ initial }: Props) {
       }
       setUrl(result.settings.url);
       setHostName(result.settings.hostName ?? '');
+      setCalendarEmail(result.settings.calendarEmail ?? '');
       setStatus({
         kind: 'saved',
         text: result.settings.showToSellers
@@ -78,6 +83,24 @@ export function BookingForm({ initial }: Props) {
         />
         <p className="text-muted-foreground text-xs">
           Sellers see “Book a call with Ant”. Leave empty for “Book a call”.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="booking-calendar">Calendar the bookings land in</Label>
+        <Input
+          id="booking-calendar"
+          inputMode="email"
+          placeholder="ant@…"
+          value={calendarEmail}
+          onChange={(e) => setCalendarEmail(e.target.value)}
+          className="max-w-sm"
+        />
+        <p className="text-muted-foreground text-xs">
+          Ant’s Google email. Every 30 minutes we check it for bookings by a
+          seller who has enquired, and log them on the quote, in Actions and on
+          the seller’s track page. Other events are ignored. Leave empty to turn
+          this off.
         </p>
       </div>
 

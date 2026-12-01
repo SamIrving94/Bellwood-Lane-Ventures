@@ -5,6 +5,7 @@ import {
   BOOKING_SETTING_KEY,
   type BookingSettings,
   normaliseBookingUrl,
+  normaliseCalendarEmail,
   normaliseHostName,
 } from '@repo/calendly/booking';
 import { database } from '@repo/database';
@@ -22,6 +23,7 @@ export async function saveBookingSettings(input: {
   url: string;
   hostName: string;
   showToSellers: boolean;
+  calendarEmail: string;
 }): Promise<SaveBookingResult> {
   const userId = (await getFounderSession())?.userId;
   if (!userId) {
@@ -43,10 +45,19 @@ export async function saveBookingSettings(input: {
     };
   }
 
+  const calendarEmail = normaliseCalendarEmail(input.calendarEmail);
+  if (input.calendarEmail.trim() && !calendarEmail) {
+    return {
+      ok: false,
+      error: 'That calendar email does not look right. Use Ant’s Google email.',
+    };
+  }
+
   const settings: BookingSettings = {
     url,
     hostName: normaliseHostName(input.hostName),
     showToSellers: input.showToSellers === true,
+    calendarEmail,
   };
 
   await database.setting.upsert({

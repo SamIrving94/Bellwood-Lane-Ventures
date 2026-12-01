@@ -2,7 +2,11 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
-import { bookingLinkFor, findBookedCall } from '@repo/calendly/booking';
+import {
+  bookingLinkFor,
+  findBookedCall,
+  formatUkTime,
+} from '@repo/calendly/booking';
 import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { loadSource } from '@/lib/lead-source-queries';
@@ -110,6 +114,12 @@ export default async function QuoteDetailPage({
       })
     : null;
   const callBooked = findBookedCall(updates);
+  const callStartRaw = (callBooked?.metadata as Record<string, unknown> | null)
+    ?.startTime;
+  const callWhen =
+    typeof callStartRaw === 'string'
+      ? formatUkTime(new Date(callStartRaw))
+      : null;
 
   const approveMeta =
     (approveAction?.metadata ?? {}) as Record<string, unknown>;
@@ -330,12 +340,16 @@ export default async function QuoteDetailPage({
               </p>
               {callBooked ? (
                 <p className="mt-2 text-sm">
-                  {callBooked.title}.{' '}
-                  {callBooked.detail && (
-                    <span className="text-muted-foreground">
-                      {callBooked.detail}
-                    </span>
+                  <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                    {callBooked.title}
+                  </span>
+                  {callWhen && (
+                    <>
+                      {' '}
+                      for <strong>{callWhen}</strong> (UK time)
+                    </>
                   )}
+                  .
                 </p>
               ) : bookingLink ? (
                 <div className="mt-3 space-y-2">

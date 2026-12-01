@@ -10,6 +10,13 @@ export {
   saveGoogleConnection,
 } from './connection';
 export {
+  type BookingEventRead,
+  type BookingMatch,
+  type CalendarEventLike,
+  matchBookingToQuote,
+  readBookingEvent,
+} from './call-bookings';
+export {
   type DealMailStatus,
   LOGGED_LABEL,
   LOG_LABEL,
@@ -34,3 +41,5 @@ export {
   googleRedirectUri,
   isPersonalGoogleAccount,
 } from './oauth';
+export { GoogleApiError, listChangedCalendarEvents } from './api';
+export { getGoogleSession, getLink, setLink } from './connection';
