@@ -1,12 +1,14 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 
 type Props = {
   bookingLink: string;
 };
 
-export const CalendlyButton = ({ bookingLink }: Props) => {
+/** Copy a seller's booking link to paste into an email or text. */
+export const BookingLinkButton = ({ bookingLink }: Props) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -28,7 +30,7 @@ export const CalendlyButton = ({ bookingLink }: Props) => {
           onClick={handleCopy}
           className="rounded-md bg-secondary px-4 py-2 font-medium text-secondary-foreground text-sm hover:bg-secondary/80"
         >
-          {copied ? 'Copied!' : 'Send Calendly Link'}
+          {copied ? 'Copied!' : 'Copy booking link'}
         </button>
         <a
           href={bookingLink}
@@ -43,3 +45,14 @@ export const CalendlyButton = ({ bookingLink }: Props) => {
     </div>
   );
 };
+
+/** Shown where a booking link would be, until one is saved in Settings. */
+export const NoBookingPage = () => (
+  <p className="text-muted-foreground text-xs">
+    No booking page yet.{' '}
+    <Link href="/settings/booking" className="text-primary hover:underline">
+      Add it in Settings → Booking
+    </Link>
+    .
+  </p>
+);

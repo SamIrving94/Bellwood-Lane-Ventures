@@ -97,6 +97,21 @@ const SettingsPage = async () => {
             </li>
             <li>
               <Link
+                href="/settings/booking"
+                className="flex items-center justify-between p-5 transition hover:bg-accent"
+              >
+                <div>
+                  <p className="font-medium">Booking · Calls with sellers</p>
+                  <p className="text-sm text-muted-foreground">
+                    Paste Ant’s Google Calendar booking link so sellers pick
+                    a time for a call themselves.
+                  </p>
+                </div>
+                <span aria-hidden className="text-muted-foreground">→</span>
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/settings/scouting"
                 className="flex items-center justify-between p-5 transition hover:bg-accent"
               >

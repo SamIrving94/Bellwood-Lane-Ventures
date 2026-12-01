@@ -7,6 +7,7 @@ import {
 } from '@repo/google';
 import { log } from '@repo/observability/log';
 import { NextResponse } from 'next/server';
+import { syncCallBookings } from '../_lib/call-bookings';
 import { digestPendingDealEmails } from '../_lib/deal-email-digest';
 import { recordCronHeartbeat } from '../_lib/heartbeat';
 
@@ -22,6 +23,9 @@ import { recordCronHeartbeat } from '../_lib/heartbeat';
 //    mail on its deal (`importDealMail`). Read-only, apart from adding the
 //    `Kept/Logged` label to what it stored. Then write the two-line read
 //    for new emails (`deal_email_digest`); that part needs no Google.
+// 4. Call bookings: read Ant's calendar (Settings → Booking) for sellers'
+//    bookings from the Google booking page, and log them on the quote,
+//    the seller's track page and in Actions (`syncCallBookings`).
 export const maxDuration = 300;
 
 /** Two-line reads written per run. A burst catches up over a few runs. */
@@ -88,8 +92,18 @@ export const POST = async (request: Request) => {
     log.warn('google-sync: deal email reads failed', digests);
   }
 
+  let callBookings:
+    | Awaited<ReturnType<typeof syncCallBookings>>
+    | { error: string };
+  try {
+    callBookings = await syncCallBookings();
+  } catch (err) {
+    callBookings = { error: describe(err) };
+    log.warn('google-sync: call bookings failed', callBookings);
+  }
+
   await recordCronHeartbeat('google-sync', {
-    note: `inbox ${JSON.stringify(inbox)}, ${viewingsSynced} viewings, ${viewingErrors} errors, deal mail ${JSON.stringify(dealMail)}, reads ${JSON.stringify(digests)}`,
+    note: `inbox ${JSON.stringify(inbox)}, ${viewingsSynced} viewings, ${viewingErrors} errors, deal mail ${JSON.stringify(dealMail)}, reads ${JSON.stringify(digests)}, calls ${JSON.stringify(callBookings)}`,
   });
 
   return NextResponse.json({
@@ -99,6 +113,7 @@ export const POST = async (request: Request) => {
     viewingErrors,
     dealMail,
     digests,
+    callBookings,
   });
 };
 

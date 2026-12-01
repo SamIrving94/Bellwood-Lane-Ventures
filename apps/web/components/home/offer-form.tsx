@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  BookCallLink,
+  type BookingLink,
+  readBookingLink,
+} from '@/components/book-call-link';
 import { sendLead } from '@/components/cookie-consent';
 import { leadSource } from '@/lib/lead-source';
 import { useFunnelTrack } from '@/lib/use-funnel-track';
@@ -126,6 +131,7 @@ type Step =
 
 export function OfferForm() {
   const [step, setStep] = useState<Step>('address');
+  const [booking, setBooking] = useState<BookingLink | null>(null);
   const [address, setAddress] = useState('');
   const [propertyType, setPropertyType] = useState('');
   const [bedrooms, setBedrooms] = useState<number | null>(null);
@@ -200,6 +206,7 @@ export function OfferForm() {
       }
       track('sell_form_submitted', funnel);
       void sendLead('homepage_offer_form', { name, email, phone, postcode });
+      setBooking(readBookingLink(await res.json().catch(() => null)));
       setStep('done');
     } catch {
       setError(
@@ -226,6 +233,7 @@ export function OfferForm() {
           property. No figure until we&rsquo;ve stood in the house; once we
           have, your written offer follows within two working days.
         </p>
+        <BookCallLink booking={booking} place="homepage_offer_form" />
       </div>
     );
   }

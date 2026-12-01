@@ -1,5 +1,6 @@
 'use client';
 
+import { BookCallLink, readBookingLink } from '@/components/book-call-link';
 import { sendLead, sendTagEvent } from '@/components/cookie-consent';
 import { leadSource } from '@/lib/lead-source';
 import { useFunnelTrack } from '@/lib/use-funnel-track';
@@ -207,7 +208,7 @@ const SHOW_ONSCREEN_OFFER = false;
 
 /** What a seller sees once we have their details: an acknowledgement and a
  *  promise to come back to them — never a figure. */
-function EnquiryReceived() {
+function EnquiryReceived({ offer }: { offer: OfferResult }) {
   return (
     <div className="rounded-[2px] border border-leaf/40 bg-soft p-6">
       <DocLabel>ENQUIRY RECEIVED</DocLabel>
@@ -226,6 +227,7 @@ function EnquiryReceived() {
           held for a week, with no obligation on you at all.
         </p>
       </div>
+      <BookCallLink booking={readBookingLink(offer)} place="instant_offer" />
     </div>
   );
 }
@@ -734,7 +736,7 @@ export function ChatFlow({ defaultRole }: ChatFlowProps = {}) {
           {SHOW_ONSCREEN_OFFER ? (
             <OfferCard offer={offer} />
           ) : (
-            <EnquiryReceived />
+            <EnquiryReceived offer={offer} />
           )}
         </div>
       )}

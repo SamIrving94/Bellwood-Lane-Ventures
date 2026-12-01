@@ -1,6 +1,11 @@
 'use client';
 
 import type { SituationValue } from '@/lib/situations';
+import {
+  BookCallLink,
+  type BookingLink,
+  readBookingLink,
+} from '@/components/book-call-link';
 import { sendLead } from '@/components/cookie-consent';
 import { leadSource } from '@/lib/lead-source';
 import { useFunnelTrack } from '@/lib/use-funnel-track';
@@ -94,6 +99,7 @@ export function SituationOfferForm({
   source: string;
 }) {
   const [step, setStep] = useState<Step>('address');
+  const [booking, setBooking] = useState<BookingLink | null>(null);
   const [address, setAddress] = useState('');
   const [propertyType, setPropertyType] = useState('');
   const [bedrooms, setBedrooms] = useState<number | null>(null);
@@ -172,6 +178,7 @@ export function SituationOfferForm({
       }
       track('situation_form_submitted', funnel);
       void sendLead(source, { name, email, phone, postcode });
+      setBooking(readBookingLink(await res.json().catch(() => null)));
       setStep('done');
     } catch {
       setError(
@@ -403,6 +410,7 @@ export function SituationOfferForm({
             the property. No figure until we&rsquo;ve stood in the house; once
             we have, your written offer follows within two working days.
           </p>
+          <BookCallLink booking={booking} place="situation_offer_form" />
         </div>
       )}
 

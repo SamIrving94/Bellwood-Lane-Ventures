@@ -26,6 +26,33 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-01-book-a-call',
+    date: '2026-12-01',
+    emoji: '📅',
+    title: 'Sellers can book a call themselves',
+    intro:
+      'No more emails back and forth to find a slot. Paste a booking link once and sellers pick a time in your calendar.',
+    bullets: [
+      {
+        emoji: '🔗',
+        text: 'In **Google Calendar**, press **Create → Appointment schedule**. Copy its link into **Settings → Booking** and tick **Show it to sellers**.',
+      },
+      {
+        emoji: '🙋',
+        text: 'Sellers see **Book a call** right after they enquire, in our **“We have your details” email**, and on their **track page** until a call is booked.',
+      },
+      {
+        emoji: '📋',
+        text: 'Every **quote** has a **Copy booking link** button for your replies and texts.',
+      },
+      {
+        emoji: '✅',
+        text: 'Bookings land in **Ant’s calendar**, and show up on the **quote**, in **Actions** and on the seller’s **track page** by themselves.',
+      },
+    ],
+    cta: { label: 'Set up booking', href: '/settings/booking' },
+  },
+  {
     id: '2026-11-27-more-mailboxes',
     date: '2026-11-28',
     emoji: '📮',

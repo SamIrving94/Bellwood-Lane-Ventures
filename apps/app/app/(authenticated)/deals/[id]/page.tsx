@@ -2,6 +2,8 @@ import { loadDealEmails } from '@/lib/deal-emails';
 import { getEmailLogState } from '@/lib/email-log-db';
 import { auth } from '@repo/auth/server';
 import { getBookingLink } from '@repo/calendly';
+import { getBookingSettings } from '@repo/calendly/settings';
+import { NoBookingPage } from '../../components/booking-link-button';
 import { database } from '@repo/database';
 import { canonicalPropertyType } from '@repo/property-data/src/property-type';
 import type { Metadata } from 'next';
@@ -113,6 +115,13 @@ const DealDetailPage = async ({
   ]);
 
   if (!deal) notFound();
+
+  // Only the booking page saved in Settings → Booking (Ant's), never a
+  // hard-coded calendar.
+  const bookingLink = getBookingLink(
+    deal.id,
+    (await getBookingSettings())?.url
+  );
 
   // Only asked when the log could not be read: missing, or older than the code.
   const emailLogState = emails === null ? await getEmailLogState() : 'current';
@@ -478,14 +487,18 @@ const DealDetailPage = async ({
           ) : (
             <div className="space-y-2">
               <p className="text-muted-foreground text-sm">No call yet.</p>
-              <a
-                href={getBookingLink(deal.id)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block font-medium text-primary text-xs hover:underline"
-              >
-                Open booking link
-              </a>
+              {bookingLink ? (
+                <a
+                  href={bookingLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block font-medium text-primary text-xs hover:underline"
+                >
+                  Open booking link
+                </a>
+              ) : (
+                <NoBookingPage />
+              )}
             </div>
           )}
         </div>

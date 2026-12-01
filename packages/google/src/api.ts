@@ -220,6 +220,46 @@ export const upsertCalendarEvent = async (
   return (await call<{ id: string }>(session, CALENDAR, { json: event })).id;
 };
 
+/** One page of a calendar's events, as the Calendar API returns them. */
+type CalendarEventsPage = {
+  items?: Record<string, unknown>[];
+  nextPageToken?: string;
+};
+
+/**
+ * Events in `calendarId` changed since `updatedMin`, cancelled ones
+ * included. `calendarId` is the calendar owner's email: the Kept account's
+ * own, or one shared with it. A calendar not shared with the Kept account
+ * comes back as 404. Capped at five pages (1,250 events).
+ */
+export const listChangedCalendarEvents = async (
+  session: GoogleSession,
+  calendarId: string,
+  updatedMin: Date
+): Promise<Record<string, unknown>[]> => {
+  const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`;
+  const events: Record<string, unknown>[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < 5; page++) {
+    const params = new URLSearchParams({
+      updatedMin: updatedMin.toISOString(),
+      showDeleted: 'true',
+      singleEvents: 'true',
+      maxResults: '250',
+    });
+    if (pageToken) {
+      params.set('pageToken', pageToken);
+    }
+    const result = await call<CalendarEventsPage>(session, `${base}?${params}`);
+    events.push(...(result.items ?? []));
+    pageToken = result.nextPageToken;
+    if (!pageToken) {
+      break;
+    }
+  }
+  return events;
+};
+
 export const deleteCalendarEvent = async (
   session: GoogleSession,
   eventId: string
