@@ -13,6 +13,7 @@ import {
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
 import { recordDealUpdate } from '@repo/deal-updates';
+import { getSellerBookingLink } from '@repo/calendly/settings';
 import { sendEmail } from '@repo/email';
 import {
   type InstantOfferSituation,
@@ -722,7 +723,14 @@ export async function POST(request: Request) {
         }
       }
     });
-    return NextResponse.json({ quoteId: quoteRequest.id, trackUrl });
+    // The founder's booking page, when one is set and switched on for
+    // sellers (Settings → Booking): lets them pick a call time themselves.
+    const booking = await getSellerBookingLink({
+      refId: quoteRequest.id,
+      name: input.contactName,
+      email: input.contactEmail,
+    });
+    return NextResponse.json({ quoteId: quoteRequest.id, trackUrl, booking });
   }
 
   try {

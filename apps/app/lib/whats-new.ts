@@ -26,6 +26,33 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-01-book-a-call',
+    date: '2026-12-01',
+    emoji: '📅',
+    title: 'Sellers can book a call themselves',
+    intro:
+      'No more emails back and forth to find a slot. Paste a booking link once and sellers pick a time in your calendar.',
+    bullets: [
+      {
+        emoji: '🔗',
+        text: 'Go to **Settings → Booking**. Paste your **Calendly** link, add your name, tick **Show it to sellers**.',
+      },
+      {
+        emoji: '🙋',
+        text: 'Sellers see **Book a call** right after they enquire, and on their **track page** until a call is booked.',
+      },
+      {
+        emoji: '📋',
+        text: 'Every **quote** has a **Copy booking link** button. Their name and email are already filled in.',
+      },
+      {
+        emoji: '✅',
+        text: 'On a paid Calendly plan, bookings show on the quote and in **Actions** by themselves.',
+      },
+    ],
+    cta: { label: 'Set up booking', href: '/settings/booking' },
+  },
+  {
     id: '2026-11-27-more-mailboxes',
     date: '2026-11-28',
     emoji: '📮',

@@ -1,19 +1,17 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { bookingLinkFor } from './booking';
 import { keys } from './keys';
 
 /**
- * Build a prefilled Calendly booking URL for a given lead/deal.
+ * Build a Calendly booking URL for a given lead/deal.
  *
- * The `utm_content` param carries our internal id so we can match it back
- * when the `invitee.created` webhook arrives.
+ * `base` is the booking page saved in Settings → Booking when there is one;
+ * otherwise the CALENDLY_EVENT_URL env var. The `utm_content` param carries
+ * our internal id so we can match it back when the `invitee.created`
+ * webhook arrives.
  */
-export const getBookingLink = (leadId: string): string => {
-  const base = keys().CALENDLY_EVENT_URL;
-  const url = new URL(base);
-  url.searchParams.set('utm_source', 'bellwood');
-  url.searchParams.set('utm_content', leadId);
-  return url.toString();
-};
+export const getBookingLink = (leadId: string, base?: string | null): string =>
+  bookingLinkFor(base || keys().CALENDLY_EVENT_URL, { refId: leadId });
 
 /**
  * Verify a Calendly webhook signature.
@@ -84,6 +82,10 @@ export type CalendlyInviteeEvent = {
       utm_medium?: string | null;
       utm_campaign?: string | null;
     };
+    /** The invitee's own URI: unique per booking, so used to dedupe retries. */
+    uri?: string;
+    /** On `invitee.canceled`: true when it was moved, not called off. */
+    rescheduled?: boolean;
     name?: string;
     email?: string;
     cancel_url?: string;

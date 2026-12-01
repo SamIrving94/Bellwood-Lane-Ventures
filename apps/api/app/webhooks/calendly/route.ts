@@ -6,6 +6,7 @@ import {
   verifyWebhookSignature,
 } from '@repo/calendly';
 import { database } from '@repo/database';
+import { recordDealUpdate } from '@repo/deal-updates';
 import { log } from '@repo/observability/log';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -16,12 +17,18 @@ import { NextResponse } from 'next/server';
  * Flow:
  *   1. Verify signature (skipped gracefully if no signing key configured).
  *   2. Parse `invitee.created` / `invitee.canceled`.
- *   3. Resolve our internal lead/deal id from `tracking.utm_content`.
- *   4. Update DB:
+ *   3. Resolve our internal id from `tracking.utm_content`. Booking links go
+ *      out from three places, so it may be a QuoteRequest (an enquiry: the
+ *      thank-you screen, the track page, the quote page), a Deal or a
+ *      ScoutLead.
+ *   4. Claim the event with a FounderAction keyed on the invitee's URI.
+ *      Calendly retries on any slow or failed delivery; the unique dedupKey
+ *      makes a replay a no-op instead of a second "Call booked" card.
+ *   5. Update the record:
+ *      - QuoteRequest: a `note` on the seller's own timeline (track page),
+ *        marked `metadata.booking`, so the "Book a call" button there goes
+ *        away. skipNotify: Calendly already emailed them a confirmation.
  *      - Deal: set `calendlyEventAt` (on created) and log DealActivity.
- *      - ScoutLead: nothing to timestamp (no field), but we still record
- *        the activity via a FounderAction.
- *   5. Create a FounderAction so the founder sees it in the Action Centre.
  */
 export const POST = async (request: Request): Promise<Response> => {
   const raw = await request.text();
@@ -44,12 +51,12 @@ export const POST = async (request: Request): Promise<Response> => {
     }
   } else if (process.env.NODE_ENV === 'production') {
     log.error(
-      'Calendly webhook: CALENDLY_WEBHOOK_SIGNING_KEY not set in production, refusing payload',
+      'Calendly webhook: CALENDLY_WEBHOOK_SIGNING_KEY not set in production, refusing payload'
     );
     return new Response('Webhook signing key not configured', { status: 503 });
   } else {
     log.warn(
-      'Calendly webhook: CALENDLY_WEBHOOK_SIGNING_KEY not set, skipping signature check (non-production)',
+      'Calendly webhook: CALENDLY_WEBHOOK_SIGNING_KEY not set, skipping signature check (non-production)'
     );
   }
 
@@ -61,6 +68,22 @@ export const POST = async (request: Request): Promise<Response> => {
     return new Response('Invalid payload', { status: 400 });
   }
 
+  const created = event.event === 'invitee.created';
+  const cancelled = event.event === 'invitee.canceled';
+  if (!created && !cancelled) {
+    // Unhandled event type — ack so Calendly doesn't retry.
+    log.info('Calendly: unhandled event type', { eventType: event.event });
+    return NextResponse.json({ ok: true, event: 'ignored' });
+  }
+
+  // A reschedule arrives as a cancel of the old slot plus a new
+  // invitee.created. Only the new booking is news; logging the cancel too
+  // could mark a moved call as called off if it lands second.
+  if (cancelled && event.payload?.rescheduled === true) {
+    log.info('Calendly: reschedule cancel ignored (the new booking is logged)');
+    return NextResponse.json({ ok: true, event: 'rescheduled' });
+  }
+
   const leadId = extractLeadId(event);
   if (!leadId) {
     log.warn('Calendly webhook: no utm_content/leadId on event', {
@@ -70,105 +93,153 @@ export const POST = async (request: Request): Promise<Response> => {
     return NextResponse.json({ ok: true, matched: false });
   }
 
-  // `leadId` may point to either a Deal or a ScoutLead (we send links from both).
-  const [deal, scoutLead] = await Promise.all([
+  const [quote, deal, scoutLead] = await Promise.all([
+    database.quoteRequest.findUnique({
+      where: { id: leadId },
+      select: { id: true, address: true, postcode: true },
+    }),
     database.deal.findUnique({ where: { id: leadId } }),
-    database.scoutLead.findUnique({ where: { id: leadId } }),
+    database.scoutLead.findUnique({
+      where: { id: leadId },
+      select: { id: true },
+    }),
   ]);
 
-  if (!deal && !scoutLead) {
-    log.warn('Calendly webhook: leadId not found in Deal or ScoutLead', {
-      leadId,
-      eventType: event.event,
-    });
+  if (!quote && !deal && !scoutLead) {
+    log.warn(
+      'Calendly webhook: id not found in QuoteRequest, Deal or ScoutLead',
+      {
+        leadId,
+        eventType: event.event,
+      }
+    );
     return NextResponse.json({ ok: true, matched: false });
   }
 
+  const source = quote ? 'quote_request' : deal ? 'deal' : 'scout_lead';
+  const address = quote
+    ? `${quote.address}, ${quote.postcode}`
+    : (deal?.address ?? null);
   const inviteeName = event.payload?.name ?? 'invitee';
   const startTime = extractEventStart(event);
+  const when = startTime ? formatUkTime(startTime) : null;
+  const inviteeUri = event.payload?.uri ?? null;
 
-  if (event.event === 'invitee.created') {
-    if (deal) {
+  // Claim this delivery. A retry hits the unique dedupKey and stops here.
+  const claimed = await claimEvent({
+    dedupKey: inviteeUri
+      ? `calendly:${inviteeUri}:${created ? 'created' : 'canceled'}`
+      : null,
+    data: {
+      type: 'general',
+      priority: created ? 'high' : 'medium',
+      title: created
+        ? `Call booked: ${address ?? `lead ${leadId}`}`
+        : `Call cancelled: ${address ?? `lead ${leadId}`}`,
+      description: created
+        ? `${inviteeName} booked a call${when ? ` for ${when}` : ''}.${quote ? ` Quote: /quotes/${quote.id}` : ''}`
+        : `${inviteeName} cancelled their call.${quote ? ` Quote: /quotes/${quote.id}` : ''}`,
+      agent: 'liaison',
+      dealId: deal?.id ?? undefined,
+      metadata: {
+        leadId,
+        quoteRequestId: quote?.id ?? null,
+        inviteeName,
+        inviteeEmail: event.payload?.email ?? null,
+        startTime: startTime?.toISOString() ?? null,
+        rescheduleUrl: event.payload?.reschedule_url ?? null,
+        cancelUrl: event.payload?.cancel_url ?? null,
+        source,
+      },
+    },
+  });
+  if (!claimed) {
+    log.info('Calendly: duplicate delivery ignored', { leadId, inviteeUri });
+    return NextResponse.json({ ok: true, matched: true, duplicate: true });
+  }
+
+  if (quote) {
+    // On the seller's own timeline. Failure is logged, never fatal: the
+    // FounderAction above already tells the founder.
+    await recordDealUpdate({
+      quoteRequestId: quote.id,
+      kind: 'note',
+      title: created ? 'Call booked' : 'Call cancelled',
+      detail: created
+        ? when
+          ? `${when}, UK time. Calendly has emailed you the details.`
+          : 'Calendly has emailed you the details.'
+        : 'You can book another time from this page whenever suits.',
+      metadata: {
+        booking: created ? 'booked' : 'cancelled',
+        startTime: startTime?.toISOString() ?? null,
+      },
+      skipNotify: true,
+      notifiedBy: 'calendly',
+    }).catch((error) =>
+      log.warn('Calendly: could not add timeline note', { leadId, error })
+    );
+  }
+
+  if (deal) {
+    if (created) {
       await database.deal.update({
         where: { id: deal.id },
-        data: {
-          calendlyEventAt: startTime ?? undefined,
-        },
+        data: { calendlyEventAt: startTime ?? undefined },
       });
-
-      await database.dealActivity.create({
-        data: {
-          dealId: deal.id,
-          action: 'call_booked',
-          detail: startTime
+    }
+    await database.dealActivity.create({
+      data: {
+        dealId: deal.id,
+        action: created ? 'call_booked' : 'call_cancelled',
+        detail: created
+          ? startTime
             ? `${inviteeName} booked initial call for ${startTime.toISOString()}`
-            : `${inviteeName} booked initial call`,
-        },
-      });
-    }
-
-    await database.founderAction.create({
-      data: {
-        type: 'general',
-        priority: 'high',
-        title: deal
-          ? `Call booked: ${deal.address}`
-          : `Call booked (lead ${leadId})`,
-        description: startTime
-          ? `${inviteeName} booked an initial call for ${startTime.toLocaleString('en-GB')}.`
-          : `${inviteeName} booked an initial call.`,
-        agent: 'liaison',
-        dealId: deal?.id ?? undefined,
-        metadata: {
-          leadId,
-          inviteeName,
-          inviteeEmail: event.payload?.email ?? null,
-          startTime: startTime?.toISOString() ?? null,
-          rescheduleUrl: event.payload?.reschedule_url ?? null,
-          cancelUrl: event.payload?.cancel_url ?? null,
-          source: scoutLead ? 'scout_lead' : 'deal',
-        },
+            : `${inviteeName} booked initial call`
+          : `${inviteeName} cancelled the initial call`,
       },
     });
-
-    log.info('Calendly: invitee.created processed', { leadId, startTime });
-    return NextResponse.json({ ok: true, matched: true, event: 'created' });
   }
 
-  if (event.event === 'invitee.canceled') {
-    if (deal) {
-      await database.dealActivity.create({
-        data: {
-          dealId: deal.id,
-          action: 'call_cancelled',
-          detail: `${inviteeName} cancelled the initial call`,
-        },
-      });
-    }
-
-    await database.founderAction.create({
-      data: {
-        type: 'general',
-        priority: 'medium',
-        title: deal
-          ? `Call cancelled: ${deal.address}`
-          : `Call cancelled (lead ${leadId})`,
-        description: `${inviteeName} cancelled their initial call.`,
-        agent: 'liaison',
-        dealId: deal?.id ?? undefined,
-        metadata: {
-          leadId,
-          inviteeName,
-          source: scoutLead ? 'scout_lead' : 'deal',
-        },
-      },
-    });
-
-    log.info('Calendly: invitee.canceled processed', { leadId });
-    return NextResponse.json({ ok: true, matched: true, event: 'canceled' });
-  }
-
-  // Unhandled event type — ack so Calendly doesn't retry.
-  log.info('Calendly: unhandled event type', { eventType: event.event });
-  return NextResponse.json({ ok: true, matched: true, event: 'ignored' });
+  log.info(`Calendly: ${event.event} processed`, { leadId, source, startTime });
+  return NextResponse.json({
+    ok: true,
+    matched: true,
+    event: created ? 'created' : 'canceled',
+  });
 };
+
+type FounderActionData = Parameters<
+  typeof database.founderAction.create
+>[0]['data'];
+
+/** Create the FounderAction; false if this exact delivery was already seen. */
+const claimEvent = async (input: {
+  dedupKey: string | null;
+  data: FounderActionData;
+}): Promise<boolean> => {
+  try {
+    await database.founderAction.create({
+      data: { ...input.data, dedupKey: input.dedupKey ?? undefined },
+    });
+    return true;
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'P2002') {
+      return false;
+    }
+    throw error;
+  }
+};
+
+/** "Tue 3 Dec, 10:30" in UK time, whatever zone the server runs in. */
+const formatUkTime = (d: Date): string =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+    .format(d)
+    .replace(' at ', ', ');

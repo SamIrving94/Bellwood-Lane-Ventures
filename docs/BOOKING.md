@@ -1,0 +1,52 @@
+# Booking calls with sellers
+
+_Last verified against the code: 2026-12-01_
+
+Sellers pick a time for a call themselves, in the founder's calendar.
+No emails back and forth to find a slot.
+
+## Set up (once)
+
+1. **Make a booking page.** Calendly is best (the free plan works). Connect
+   the Google calendar so busy times are blocked. Set the hours for calls.
+2. **Settings → Booking.** Paste the link, add who takes the call ("Ant"),
+   tick **Show it to sellers**, save.
+3. **Optional, paid Calendly plan:** add a webhook in Calendly to
+   `https://<api site>/webhooks/calendly` for `invitee.created` and
+   `invitee.canceled`. Put its signing key in `CALENDLY_WEBHOOK_SIGNING_KEY`
+   on `bellwood-api`. Without a key, production refuses the webhook.
+
+Any booking page works (Google appointment schedule, Cal.com). Only
+Calendly reports bookings back, and only Calendly gets the seller's name
+and email filled in.
+
+## Where the link shows
+
+| Place | Who sees it | When |
+|:--|:--|:--|
+| Thank-you screen after an enquiry (`/instant-offer`, homepage form, situation pages) | Seller | Booking page set and **Show it to sellers** on |
+| Track page `/track/<token>` | Seller | Same, and no offer sent yet, and no call booked |
+| Quote page `/quotes/<id>` (Copy booking link) | Founder | Booking page set |
+| Lead page `/leads/<id>` | Founder | Booking page set, else `CALENDLY_EVENT_URL` |
+
+Turning **Show it to sellers** off removes it from every seller page at
+once. Clearing the link removes it everywhere.
+
+## Rules
+
+- **An extra, never a replacement.** The copy keeps the 24-hour promise
+  ("We will be in touch within 24 hours") and offers booking as the
+  alternative ("Rather choose the time yourself?"). It states no call
+  length and no faster response.
+- **Each link carries our id** in `utm_content` (the QuoteRequest, Deal or
+  ScoutLead id). The webhook files the booking against it.
+- **A booking on an enquiry** adds a `note` to the seller's timeline with
+  `metadata.booking: 'booked' | 'cancelled'` (no schema change), and a
+  FounderAction in Actions. No email from us: Calendly already sent one.
+- **Retries are safe.** The FounderAction's `dedupKey` is the invitee's
+  URI, so a repeat delivery is ignored.
+- **A broken read never breaks a form.** `getBookingSettings` reads as
+  "not set" on any error.
+
+Code: `packages/calendly/booking.ts` (pure, tested), `settings.ts` (reads
+the `Setting`), `apps/api/app/webhooks/calendly/route.ts`.

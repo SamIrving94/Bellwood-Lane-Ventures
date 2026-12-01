@@ -1,14 +1,15 @@
 import { auth } from '@repo/auth/server';
 import { getBookingLink } from '@repo/calendly';
+import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { addressKey } from '@repo/property-data/src/uprn';
 import { mergeValuationConfig } from '@repo/valuation';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { FeedbackPanel } from '../../components/feedback-panel';
+import { BookingLinkButton } from '../../components/booking-link-button';
 import { Header } from '../../components/header';
 import { TriageButtons } from '../../components/triage-buttons';
-import { CalendlyButton } from './calendly-button';
 import { ConnectionsPanel } from './connections-panel';
 import { ConvertButton } from './convert-button';
 import { DealModelPanel } from './deal-model-panel';
@@ -61,14 +62,16 @@ const LeadDetailPage = async ({
 
   const { id } = await params;
 
-  const [lead, existingFeedback, valuationRow] = await Promise.all([
-    database.scoutLead.findUnique({ where: { id } }),
-    database.founderFeedback.findFirst({
-      where: { targetType: 'scout_lead', targetId: id },
-      orderBy: { createdAt: 'desc' },
-    }),
-    database.setting.findUnique({ where: { key: 'valuation.config' } }),
-  ]);
+  const [lead, existingFeedback, valuationRow, bookingSettings] =
+    await Promise.all([
+      database.scoutLead.findUnique({ where: { id } }),
+      database.founderFeedback.findFirst({
+        where: { targetType: 'scout_lead', targetId: id },
+        orderBy: { createdAt: 'desc' },
+      }),
+      database.setting.findUnique({ where: { key: 'valuation.config' } }),
+      getBookingSettings(),
+    ]);
 
   if (!lead) notFound();
 
@@ -2225,11 +2228,13 @@ const LeadDetailPage = async ({
             Book initial call
           </p>
           <p className="mt-2 text-muted-foreground text-xs">
-            Send this link to the vendor or agent. Bookings update the deal
-            timeline automatically.
+            Send this link to the vendor or agent. It opens the booking page
+            set in Settings → Booking.
           </p>
           <div className="mt-3">
-            <CalendlyButton bookingLink={getBookingLink(lead.id)} />
+            <BookingLinkButton
+              bookingLink={getBookingLink(lead.id, bookingSettings?.url)}
+            />
           </div>
         </div>
 
