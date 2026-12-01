@@ -13,7 +13,10 @@ import {
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
 import { recordDealUpdate } from '@repo/deal-updates';
-import { getSellerBookingLink } from '@repo/calendly/settings';
+import {
+  getSellerBookingLink,
+  type SellerBookingLink,
+} from '@repo/calendly/settings';
 import { sendEmail } from '@repo/email';
 import {
   type InstantOfferSituation,
@@ -492,7 +495,8 @@ async function markDraft(quoteRequestId: string) {
  */
 async function recordQuoteReceived(
   quoteRequestId: string,
-  requiresReview: boolean | null
+  requiresReview: boolean | null,
+  booking: SellerBookingLink | null = null
 ): Promise<string | null> {
   try {
     const recorded = await recordDealUpdate({
@@ -502,6 +506,9 @@ async function recordQuoteReceived(
       detail:
         'A person reads every request and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, your written offer follows within two working days.',
       metadata: requiresReview === null ? {} : { requiresReview },
+      // The "Book a call" button in this email: most sellers read the
+      // email, fewer open the track page.
+      booking,
     });
     return recorded.trackUrl;
   } catch (err) {
@@ -710,7 +717,15 @@ export async function POST(request: Request) {
   const sellerFacing =
     input.role !== 'agent' && input.submissionSource !== 'agent_quick_form';
   if (sellerFacing) {
-    const trackUrl = await recordQuoteReceived(quoteRequest.id, null);
+    // The founder's booking page, when one is set and switched on for
+    // sellers (Settings → Booking): lets them pick a call time themselves,
+    // from the thank-you screen and from the acknowledgement email.
+    const booking = await getSellerBookingLink({
+      refId: quoteRequest.id,
+      name: input.contactName,
+      email: input.contactEmail,
+    });
+    const trackUrl = await recordQuoteReceived(quoteRequest.id, null, booking);
     after(async () => {
       try {
         await priceQuote(input, quoteRequest);
@@ -722,13 +737,6 @@ export async function POST(request: Request) {
           console.error('[quote] offer engine failed (background)', err);
         }
       }
-    });
-    // The founder's booking page, when one is set and switched on for
-    // sellers (Settings → Booking): lets them pick a call time themselves.
-    const booking = await getSellerBookingLink({
-      refId: quoteRequest.id,
-      name: input.contactName,
-      email: input.contactEmail,
     });
     return NextResponse.json({ quoteId: quoteRequest.id, trackUrl, booking });
   }

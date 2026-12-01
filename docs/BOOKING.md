@@ -66,6 +66,7 @@ and email filled in.
 | Place | Who sees it | When |
 |:--|:--|:--|
 | Thank-you screen after an enquiry (`/instant-offer`, homepage form, situation pages) | Seller | Booking page set and **Show it to sellers** on |
+| The "We have your details" email (`recordQuoteReceived` → `renderUpdateEmail`) | Seller | Same. A **Book a call** button above the track link, so they need not open the track page |
 | Track page `/track/<token>` | Seller | Same, and no offer sent yet, and no call booked. Once booked: a green **Your call is booked** card with the time instead |
 | Quote page `/quotes/<id>` (Copy booking link) | Founder | Booking page set |
 | Lead and deal pages | Founder | Booking page set (else `CALENDLY_EVENT_URL` if set explicitly) |

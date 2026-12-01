@@ -101,8 +101,9 @@ Press **Save**.
 | Who | Where | What they see |
 |:--|:--|:--|
 | Seller | Thank-you screen after enquiring | **Book a call with Ant** button |
+| Seller | Our "We have your details" email | **Book a call with Ant** button |
 | Seller | Their track page (link in our email) | **Book a call** card, then a green **Your call is booked** card with the time |
-| Seller | Their email | Google's invite |
+| Seller | Their email, once booked | Google's invite |
 | You | Your Google Calendar | The call |
 | You | Kept → Quotes → the enquiry | **Book a call** box: the booking time, or a **Copy booking link** button |
 | You | Kept → Actions | **Call booked**, **Call moved** or **Call cancelled** |

@@ -39,7 +39,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '🙋',
-        text: 'Sellers see **Book a call** right after they enquire, and on their **track page** until a call is booked.',
+        text: 'Sellers see **Book a call** right after they enquire, in our **“We have your details” email**, and on their **track page** until a call is booked.',
       },
       {
         emoji: '📋',

@@ -56,6 +56,8 @@ export type RecordUpdateInput = {
   notifyOverride?: string[];
   /** Identifier for who triggered this — e.g. 'paperclip:scout' or userId */
   notifiedBy?: string;
+  /** Booking page to offer in the email (the enquiry acknowledgement). */
+  booking?: { url: string; hostName: string | null } | null;
 };
 
 export type RecordedDealUpdate = {
@@ -119,6 +121,7 @@ export async function recordDealUpdate(
       trackUrl,
       property: chain.context?.property ?? null,
       offer: chain.context?.offer ?? null,
+      booking: input.booking ?? null,
     };
 
     const rendered = renderUpdateEmail(emailCtx);
