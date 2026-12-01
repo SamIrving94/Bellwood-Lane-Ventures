@@ -58,7 +58,7 @@ export function BookingForm({ initial }: Props) {
         <Input
           id="booking-url"
           inputMode="url"
-          placeholder="https://calendly.com/your-name/call"
+          placeholder="https://calendar.app.google/…"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
         />

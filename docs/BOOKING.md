@@ -12,16 +12,27 @@ Calendly, so deal and lead links booked into the wrong calendar.
 
 ## Set up (once)
 
-1. **Ant makes a booking page with Ant's own account.** Calendly is best (the free plan works). Connect
-   the Google calendar so busy times are blocked. Set the hours for calls.
-2. **Settings → Booking.** Paste the link, add who takes the call ("Ant"),
+Founder decision (1 Dec 2026): use a **Google Calendar appointment
+schedule**, not Calendly. No new tool, and bookings land in Ant's calendar.
+
+1. **Ant makes the booking page on Ant's own Google account.** Google
+   Calendar → Create → Appointment schedule. Set call length and hours.
+   Busy times are blocked automatically.
+2. **Share → copy the booking page link.**
+3. **Settings → Booking.** Paste the link, add who takes the call ("Ant"),
    tick **Show it to sellers**, save.
-3. **Optional, paid Calendly plan:** add a webhook in Calendly to
+
+What Google's page does not do (only Calendly does): report bookings back
+to us, and fill in the seller's name and email. So with Google, bookings
+are not logged on the quote or in Actions, and the track page keeps its
+"Book a call" button until an offer is sent.
+
+**If Calendly is wanted later** (paid plan): add a webhook in Calendly to
    `https://<api site>/webhooks/calendly` for `invitee.created` and
    `invitee.canceled`. Put its signing key in `CALENDLY_WEBHOOK_SIGNING_KEY`
    on `bellwood-api`. Without a key, production refuses the webhook.
 
-Any booking page works (Google appointment schedule, Cal.com). Only
+Any booking page works (Google appointment schedule, Calendly, Cal.com). Only
 Calendly reports bookings back, and only Calendly gets the seller's name
 and email filled in.
 

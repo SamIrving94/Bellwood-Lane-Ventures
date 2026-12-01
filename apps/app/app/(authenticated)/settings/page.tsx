@@ -103,7 +103,7 @@ const SettingsPage = async () => {
                 <div>
                   <p className="font-medium">Booking · Calls with sellers</p>
                   <p className="text-sm text-muted-foreground">
-                    Paste a booking link (Calendly or similar) so sellers pick
+                    Paste Ant’s Google Calendar booking link so sellers pick
                     a time for a call themselves.
                   </p>
                 </div>

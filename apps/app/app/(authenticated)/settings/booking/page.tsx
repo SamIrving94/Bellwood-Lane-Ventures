@@ -14,20 +14,24 @@ export const dynamic = 'force-dynamic';
 
 const STEPS = [
   [
-    'Make a booking page',
-    'Ant signs up to Calendly with Ant’s own account (the free plan is fine) and connects Ant’s Google calendar. Busy times are then blocked, and bookings land there. Set the hours for calls.',
+    'Make a booking page in Google Calendar',
+    'Ant opens Google Calendar on Ant’s own account and presses Create → Appointment schedule. Set the call length and the hours for calls, then save. Ant’s busy times are blocked automatically.',
   ],
   [
-    'Paste Ant’s link here',
+    'Copy the link',
+    'Open the schedule, press Share, and copy the booking page link.',
+  ],
+  [
+    'Paste it here',
     'Name “Ant”, tick “Show it to sellers”, save.',
   ],
   [
     'Sellers book themselves',
-    'The call goes straight into Ant’s calendar, and Ant gets Calendly’s email.',
+    'The call goes straight into Ant’s calendar, and Google emails Ant and the seller.',
   ],
   [
-    'Optional: log bookings here',
-    'On a paid Calendly plan, add a webhook to /webhooks/calendly on the api site. Each booking then shows on the quote’s timeline and in Actions.',
+    'Later, if wanted: Calendly',
+    'A paid Calendly plan can also log each booking on the quote and in Actions (webhook to /webhooks/calendly on the api site). Google’s booking page cannot do that.',
   ],
 ] as const;
 

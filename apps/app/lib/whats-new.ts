@@ -35,7 +35,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     bullets: [
       {
         emoji: '🔗',
-        text: 'Go to **Settings → Booking**. Paste your **Calendly** link, add your name, tick **Show it to sellers**.',
+        text: 'In **Google Calendar**, press **Create → Appointment schedule**. Copy its link into **Settings → Booking** and tick **Show it to sellers**.',
       },
       {
         emoji: '🙋',
@@ -43,11 +43,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '📋',
-        text: 'Every **quote** has a **Copy booking link** button. Their name and email are already filled in.',
+        text: 'Every **quote** has a **Copy booking link** button for your replies and texts.',
       },
       {
         emoji: '✅',
-        text: 'On a paid Calendly plan, bookings show on the quote and in **Actions** by themselves.',
+        text: 'Bookings land straight in **Ant’s calendar**. Google emails you both.',
       },
     ],
     cta: { label: 'Set up booking', href: '/settings/booking' },
