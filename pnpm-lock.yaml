@@ -524,6 +524,9 @@ importers:
       '@repo/brand':
         specifier: workspace:*
         version: link:../../packages/brand
+      '@repo/calendly':
+        specifier: workspace:*
+        version: link:../../packages/calendly
       '@repo/database':
         specifier: workspace:*
         version: link:../../packages/database
