@@ -112,6 +112,7 @@ export const syncCallBookings = async (
   );
 
   let logged = 0;
+  let failed = 0;
   for (const read of reads) {
     try {
       const did =
@@ -122,8 +123,10 @@ export const syncCallBookings = async (
         logged += 1;
       }
     } catch (error) {
-      // One bad event must not stop the rest, nor move the cursor past it
-      // silently: it is logged, and the dedupKey makes a retry safe.
+      // One bad event must not stop the rest, nor be skipped for good: the
+      // cursor stays put below, so the next run reads it again, and the
+      // dedupKeys stop the events that did succeed from logging twice.
+      failed += 1;
       log.warn('call-bookings: event failed', {
         eventId: read.eventId,
         error: error instanceof Error ? error.message : String(error),
@@ -132,9 +135,12 @@ export const syncCallBookings = async (
   }
 
   await setLink(CALL_BOOKINGS_LINK, {
-    cursor: now.toISOString(),
+    cursor: failed > 0 ? (state?.cursor ?? null) : now.toISOString(),
     lastRunAt: now.toISOString(),
-    lastError: null,
+    lastError:
+      failed > 0
+        ? `${failed} booking${failed === 1 ? '' : 's'} could not be logged; retrying next check.`
+        : null,
     lastLogged: logged,
   } satisfies CallBookingSyncState);
   return { logged, read: reads.length };
