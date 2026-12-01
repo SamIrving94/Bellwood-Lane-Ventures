@@ -15,12 +15,15 @@ export const dynamic = 'force-dynamic';
 const STEPS = [
   [
     'Make a booking page',
-    'Calendly works best (free plan is fine to start). Connect your Google calendar so busy times are blocked. Set the hours you take calls.',
+    'Ant signs up to Calendly with Ant’s own account (the free plan is fine) and connects Ant’s Google calendar. Busy times are then blocked, and bookings land there. Set the hours for calls.',
   ],
-  ['Paste the link here', 'Add your name, tick “Show it to sellers”, save.'],
+  [
+    'Paste Ant’s link here',
+    'Name “Ant”, tick “Show it to sellers”, save.',
+  ],
   [
     'Sellers book themselves',
-    'The call goes straight into your calendar. You get Calendly’s email.',
+    'The call goes straight into Ant’s calendar, and Ant gets Calendly’s email.',
   ],
   [
     'Optional: log bookings here',
@@ -46,8 +49,9 @@ const BookingSettingsPage = async () => {
         <div>
           <h1 className="font-semibold text-2xl tracking-tight">Booking</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Let sellers pick a time for a call in your calendar. No more emails
-            back and forth to find a slot.
+            Sellers pick a time for a call in the calendar of whoever owns the
+            link below. Paste Ant’s link, and every booking lands in Ant’s
+            calendar.
           </p>
         </div>
 

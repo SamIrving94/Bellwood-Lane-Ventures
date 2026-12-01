@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 
 type Props = {
@@ -44,3 +45,14 @@ export const BookingLinkButton = ({ bookingLink }: Props) => {
     </div>
   );
 };
+
+/** Shown where a booking link would be, until one is saved in Settings. */
+export const NoBookingPage = () => (
+  <p className="text-muted-foreground text-xs">
+    No booking page yet.{' '}
+    <Link href="/settings/booking" className="text-primary hover:underline">
+      Add it in Settings → Booking
+    </Link>
+    .
+  </p>
+);

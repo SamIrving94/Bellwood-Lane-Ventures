@@ -7,7 +7,10 @@ import { mergeValuationConfig } from '@repo/valuation';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { FeedbackPanel } from '../../components/feedback-panel';
-import { BookingLinkButton } from '../../components/booking-link-button';
+import {
+  BookingLinkButton,
+  NoBookingPage,
+} from '../../components/booking-link-button';
 import { Header } from '../../components/header';
 import { TriageButtons } from '../../components/triage-buttons';
 import { ConnectionsPanel } from './connections-panel';
@@ -74,6 +77,8 @@ const LeadDetailPage = async ({
     ]);
 
   if (!lead) notFound();
+
+  const bookingLink = getBookingLink(lead.id, bookingSettings?.url);
 
   // Founder-tuned valuation levers (condition discounts + target ROI feed the
   // live deal panel below; refurb levers are applied server-side at appraisal).
@@ -2232,9 +2237,11 @@ const LeadDetailPage = async ({
             set in Settings → Booking.
           </p>
           <div className="mt-3">
-            <BookingLinkButton
-              bookingLink={getBookingLink(lead.id, bookingSettings?.url)}
-            />
+            {bookingLink ? (
+              <BookingLinkButton bookingLink={bookingLink} />
+            ) : (
+              <NoBookingPage />
+            )}
           </div>
         </div>
 

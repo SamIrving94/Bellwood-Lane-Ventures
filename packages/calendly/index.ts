@@ -6,12 +6,18 @@ import { keys } from './keys';
  * Build a Calendly booking URL for a given lead/deal.
  *
  * `base` is the booking page saved in Settings → Booking when there is one;
- * otherwise the CALENDLY_EVENT_URL env var. The `utm_content` param carries
+ * otherwise the CALENDLY_EVENT_URL env var if set, else null. `utm_content` carries
  * our internal id so we can match it back when the `invitee.created`
  * webhook arrives.
  */
-export const getBookingLink = (leadId: string, base?: string | null): string =>
-  bookingLinkFor(base || keys().CALENDLY_EVENT_URL, { refId: leadId });
+export const getBookingLink = (
+  leadId: string,
+  base?: string | null
+): string | null => {
+  const page = base || keys().CALENDLY_EVENT_URL;
+  // No booking page set: no link, rather than a guess at someone's calendar.
+  return page ? bookingLinkFor(page, { refId: leadId }) : null;
+};
 
 /**
  * Verify a Calendly webhook signature.

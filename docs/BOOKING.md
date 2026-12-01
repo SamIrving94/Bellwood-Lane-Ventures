@@ -5,9 +5,14 @@ _Last verified against the code: 2026-12-01_
 Sellers pick a time for a call themselves, in the founder's calendar.
 No emails back and forth to find a slot.
 
+**Whose calendar:** the calendar behind the link saved in Settings →
+Booking. That is Ant's. There is no hard-coded fallback any more: until
+1 Dec 2026 `CALENDLY_EVENT_URL` defaulted to one founder's personal
+Calendly, so deal and lead links booked into the wrong calendar.
+
 ## Set up (once)
 
-1. **Make a booking page.** Calendly is best (the free plan works). Connect
+1. **Ant makes a booking page with Ant's own account.** Calendly is best (the free plan works). Connect
    the Google calendar so busy times are blocked. Set the hours for calls.
 2. **Settings → Booking.** Paste the link, add who takes the call ("Ant"),
    tick **Show it to sellers**, save.
@@ -27,7 +32,7 @@ and email filled in.
 | Thank-you screen after an enquiry (`/instant-offer`, homepage form, situation pages) | Seller | Booking page set and **Show it to sellers** on |
 | Track page `/track/<token>` | Seller | Same, and no offer sent yet, and no call booked |
 | Quote page `/quotes/<id>` (Copy booking link) | Founder | Booking page set |
-| Lead page `/leads/<id>` | Founder | Booking page set, else `CALENDLY_EVENT_URL` |
+| Lead and deal pages | Founder | Booking page set (else `CALENDLY_EVENT_URL` if set explicitly) |
 
 Turning **Show it to sellers** off removes it from every seller page at
 once. Clearing the link removes it everywhere.
