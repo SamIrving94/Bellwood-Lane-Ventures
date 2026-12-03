@@ -22,6 +22,18 @@
  *   5. Which model the two scout reads use today.
  *   6. Score freeze: rows collected, and the outcome of each frozen lead.
  *
+ * And three follow-ups the first reading raised (3 Dec 2026: every stored
+ * lead came from a listing, 82% had no house number, 21 of 24 ratings were
+ * 1-2 stars):
+ *
+ *   7. What each source FOUND on recent runs. Tells a source that finds
+ *      nothing from one whose finds never make the list.
+ *   8. Street-only leads: what has already been tried to find the house,
+ *      and whether the listing's own text names a number. Number 2 counts
+ *      the address shown on the lead; this one also reads the listing's
+ *      precise address and the paid lookup, as the matcher does.
+ *   9. Why leads were passed, and the notes left on low ratings.
+ *
  * Each number uses the SAME rule the live code uses (`addressKey` for a
  * house number, `extractPostcode` for charge particulars), so the count is
  * what the scout itself would see. Where stored data cannot answer, it
@@ -32,6 +44,7 @@
  */
 
 import { PrismaClient } from '../packages/database/generated/client/index.js';
+import * as PlanNs from '../apps/api/app/cron/_lib/uprn-plan.ts';
 import * as UprnNs from '../packages/property-data/src/uprn.ts';
 import * as AddressNs from '../packages/scouting/src/address-normalise.ts';
 
@@ -41,6 +54,7 @@ function unwrap<T>(ns: T): T {
   return ((ns as { default?: T }).default ?? ns) as T;
 }
 const { addressKey } = unwrap(UprnNs);
+const { rightmoveListingUrl } = unwrap(PlanNs);
 const { extractPostcode } = unwrap(AddressNs);
 
 const db = new PrismaClient();
@@ -75,10 +89,15 @@ async function leadsPerSource(): Promise<void> {
 }
 
 type LeadRow = {
+  id: string;
   address: string;
   source: string;
   status: string;
   convertedDealId: string | null;
+  uprn: string | null;
+  uprnConfidence: string | null;
+  uprnReason: string | null;
+  uprnCheckedAt: Date | null;
   rawPayload: unknown;
 };
 
@@ -260,13 +279,217 @@ async function scoreFreeze(): Promise<void> {
   }
 }
 
+/** Count by key, biggest first, as "a 3, b 1". */
+function tally(values: string[]): string {
+  const counts = new Map<string, number>();
+  for (const v of values) {
+    counts.set(v, (counts.get(v) ?? 0) + 1);
+  }
+  return (
+    [...counts]
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => `${k} ${n}`)
+      .join(', ') || 'none'
+  );
+}
+
+async function whatSourcesFound(): Promise<void> {
+  heading('7. What each source found, last 10 scout runs');
+  const events = await db.agentEvent.findMany({
+    where: { eventType: 'leads_created' },
+    orderBy: { createdAt: 'desc' },
+    take: 10,
+    select: { createdAt: true, payload: true },
+  });
+  type Health = {
+    key?: string;
+    status?: string;
+    count?: number;
+    detail?: string | null;
+  };
+  const runs = events
+    .map((e) => (e.payload as { sourceHealth?: Health[] } | null)?.sourceHealth)
+    .filter((h): h is Health[] => Array.isArray(h) && h.length > 0);
+  if (runs.length === 0) {
+    console.log(
+      `  ${events.length} run events found, none carries per-source health. Cannot be read from here.`
+    );
+    return;
+  }
+  console.log(
+    `  ${runs.length} runs with source health (newest ${events[0]?.createdAt.toISOString().slice(0, 10)}).`
+  );
+  const keys = [...new Set(runs.flatMap((r) => r.map((h) => h.key ?? '?')))];
+  for (const key of keys) {
+    const seen = runs
+      .map((r) => r.find((h) => h.key === key))
+      .filter((h): h is Health => Boolean(h));
+    const found = seen.reduce((n, h) => n + (h.count ?? 0), 0);
+    const latest = seen[0];
+    const detail = latest?.detail ? ` (${latest.detail.slice(0, 90)})` : '';
+    console.log(
+      `  ${key.padEnd(18)} found ${String(found).padStart(5)} in ${seen.length} runs. Status: ${tally(seen.map((h) => h.status ?? '?'))}${detail}`
+    );
+  }
+  console.log(
+    '  Read: "found" counts candidates before the shortlist. A source that finds many and keeps none is being cut later, not failing.'
+  );
+}
+
+/** Regex-safe copy of a street phrase, any run of spaces allowed between words. */
+function streetPattern(phrase: string): string {
+  return phrase
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('\\s+');
+}
+
+function streetOnlyLeads(leads: LeadRow[]): void {
+  heading('8. Street-only leads: what has been tried');
+  // Number 2 reads the address a person sees on the lead. The matcher reads
+  // more: the listing's own precise address, then a paid listing lookup
+  // (uprn-plan.ts). So some "street-only" leads are already known houses.
+  const streetOnly = leads.filter((l) => !addressKey(l.address).designator);
+  if (streetOnly.length === 0) {
+    console.log('  No street-only leads.');
+    return;
+  }
+  let preciseHasHouse = 0;
+  let lookedUpResolved = 0;
+  let lookedUpNoAnswer = 0;
+  let notLookedUp = 0;
+  let nothingToLookUp = 0;
+  let unknownWithBlurb = 0;
+  let blurbNamesNumber = 0;
+  for (const l of streetOnly) {
+    const pd = (
+      (l.rawPayload ?? {}) as { propertyData?: Record<string, unknown> }
+    ).propertyData;
+    const lookup = pd?.listingLookup as { resolved?: boolean } | undefined;
+    const precise =
+      typeof pd?.preciseAddress === 'string' ? pd.preciseAddress : '';
+    if (precise && addressKey(precise).designator) {
+      preciseHasHouse++;
+      continue;
+    }
+    if (lookup?.resolved) {
+      lookedUpResolved++;
+      continue;
+    }
+    if (lookup) lookedUpNoAnswer++;
+    else if (rightmoveListingUrl(pd?.id)) notLookedUp++;
+    else nothingToLookUp++;
+
+    // House still unknown. Does the listing's own text give a number right
+    // before this street name? Strict on purpose ("12 Acacia Road", whole
+    // street phrase), and it only counts: nothing here becomes an address.
+    const summary = typeof pd?.summary === 'string' ? pd.summary : '';
+    const street = l.address.split(',')[0] ?? '';
+    if (summary && street.trim().length >= 4) {
+      unknownWithBlurb++;
+      const re = new RegExp(
+        `\\b\\d{1,3}[a-z]?,?\\s+${streetPattern(street)}\\b`,
+        'i'
+      );
+      if (re.test(summary)) blurbNamesNumber++;
+    }
+  }
+  const unknown = lookedUpNoAnswer + notLookedUp + nothingToLookUp;
+  console.log(
+    `  Street-only on the lead's shown address: ${streetOnly.length}`
+  );
+  console.log(
+    `    listing's precise address has the house:   ${preciseHasHouse}`
+  );
+  console.log(
+    `    listing looked up (paid), house found:     ${lookedUpResolved}`
+  );
+  console.log(
+    `  House still unknown: ${pct(unknown, leads.length)} stored leads`
+  );
+  console.log(
+    `    listing looked up (paid), no answer:       ${lookedUpNoAnswer}`
+  );
+  console.log(`    Rightmove listing, not looked up yet:      ${notLookedUp}`);
+  console.log(
+    `    not a Rightmove listing, nothing to ask:   ${nothingToLookUp}`
+  );
+  console.log(
+    `    blurb names a number before the street:    ${pct(blurbNamesNumber, unknownWithBlurb)} with a blurb`
+  );
+
+  const withUprn = leads.filter((l) => l.uprn);
+  console.log(
+    `  Leads with a property ID (UPRN): ${pct(withUprn.length, leads.length)}`
+  );
+  console.log(
+    `    confidence: ${tally(withUprn.map((l) => l.uprnConfidence ?? 'unknown'))}`
+  );
+  console.log(
+    `    no ID, why: ${tally(
+      leads
+        .filter((l) => !l.uprn)
+        .map(
+          (l) =>
+            l.uprnReason ??
+            (l.uprnCheckedAt ? 'checked, no reason' : 'never checked')
+        )
+    )}`
+  );
+}
+
+async function whyPassed(leads: LeadRow[]): Promise<void> {
+  heading('9. Why leads were passed, and notes on low ratings');
+  const passed = leads.filter((l) => l.status === 'passed');
+  const parked = passed.filter(
+    (l) => ((l.rawPayload ?? {}) as { dealbreaker?: unknown }).dealbreaker
+  );
+  console.log(`  Passed: ${passed.length}`);
+  console.log(
+    `    parked by a dealbreaker rule on arrival: ${parked.length} (${tally(
+      parked.map((l) =>
+        String(
+          (l.rawPayload as { dealbreaker?: { rule?: unknown } }).dealbreaker
+            ?.rule ?? '?'
+        ).slice(0, 40)
+      )
+    )})`
+  );
+  console.log(`    passed by a person: ${passed.length - parked.length}`);
+
+  const low = await db.founderFeedback.findMany({
+    where: { targetType: 'scout_lead', rating: { lte: 2 } },
+    orderBy: { createdAt: 'desc' },
+    select: { targetId: true, rating: true, notes: true },
+  });
+  const byId = new Map(leads.map((l) => [l.id, l]));
+  console.log(
+    `  Low ratings (1-2 stars): ${low.length}. By the list the lead came from: ${tally(
+      low.map((f) => byId.get(f.targetId)?.source ?? 'lead since cleared')
+    )}`
+  );
+  const withNotes = low.filter((f) => f.notes?.trim());
+  console.log(`  With a note: ${withNotes.length}`);
+  for (const f of withNotes.slice(0, 25)) {
+    console.log(
+      `    ${f.rating}* ${(f.notes ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)}`
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const leads: LeadRow[] = await db.scoutLead.findMany({
     select: {
+      id: true,
       address: true,
       source: true,
       status: true,
       convertedDealId: true,
+      uprn: true,
+      uprnConfidence: true,
+      uprnReason: true,
+      uprnCheckedAt: true,
       rawPayload: true,
     },
   });
@@ -277,6 +500,9 @@ async function main(): Promise<void> {
   await ratedAndConverted(leads);
   await modelRouting();
   await scoreFreeze();
+  await whatSourcesFound();
+  streetOnlyLeads(leads);
+  await whyPassed(leads);
   console.log('');
 }
 
