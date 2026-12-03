@@ -47,7 +47,7 @@ import {
 import { fetchGazetteProbateNotices } from './gazette';
 import { matchProbateAddressToSale } from './hmlr-match';
 import { leadTypeForListing } from './lead-type';
-import { assessModernisation } from './modernisation';
+import { assessModernisation, listingConditionText } from './modernisation';
 import { readListingMotivation } from './motivation-llm';
 import {
   type MotivationRead,
@@ -1734,7 +1734,10 @@ export async function runScoutingPipeline(
         heatingType: propertyEpc?.heatingType ?? null,
         lastSaleDate: lastRealSaleDate,
         listingType: baseSignals.listingType ?? null,
-        text: lead.address,
+        text: listingConditionText(
+          lead.address,
+          sanitisedByRef.get(lead.probateRef)
+        ),
       });
       const pc = enrichmentByPostcode.get(lead.postcode);
       const signals = {

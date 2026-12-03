@@ -240,11 +240,16 @@ export const POST = async (request: Request) => {
 
   // ── Short-lease scout toggle ─────────────────────────────────────────
   // Surfaces leasehold flats near/under the 80-year marriage-value line as
-  // motivated-seller leads (the Milton Court pattern). One PropertyData
-  // /freeholds call per scanned postcode (throttled), well inside the budget.
-  // On by default; the founder can disable it via the `scouting.scanShortLeases`
-  // setting (value: false) if credits get tight.
-  let scanShortLeases = true;
+  // motivated-seller leads (the Milton Court pattern).
+  //
+  // OFF by default since Dec 2026. The scan has no data source: PropertyData
+  // /freeholds carries no per-address tenure or lease length (verified
+  // against a real response, 13 Sep 2026), so `getTenureByPostcode` reports
+  // `failed` for every postcode. Left on, each run walked every seed for
+  // nothing and showed the source as FAILING. The founder can still switch
+  // it on with the `scouting.scanShortLeases` setting (value: true) once a
+  // real lease source exists; until then it reports as "skipped".
+  let scanShortLeases = false;
   try {
     const row = await database.setting.findUnique({
       where: { key: 'scouting.scanShortLeases' },

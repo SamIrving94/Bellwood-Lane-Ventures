@@ -112,6 +112,24 @@ function yearsBetween(fromIso: string, now: Date): number | null {
   return (now.getTime() - t) / (365.25 * 86_400_000);
 }
 
+/**
+ * The text the condition check should read: the address PLUS the source
+ * listing's own description, when the lead came from a listing.
+ *
+ * Until Dec 2026 the pipeline passed `lead.address` alone as `text`, so the
+ * REFURB_TEXT branch ("in need of modernisation", "renovation project") could
+ * never fire: that wording lives in the blurb, not in a street name. Gazette
+ * and charge leads have no listing, so they still resolve to the address.
+ */
+export function listingConditionText(
+  address: string,
+  payload: Record<string, unknown> | null | undefined
+): string {
+  const pd = payload?.propertyData as { summary?: unknown } | null | undefined;
+  const summary = typeof pd?.summary === 'string' ? pd.summary : '';
+  return summary ? `${address} ${summary}` : address;
+}
+
 export function assessModernisation(
   input: ModernisationInput,
   now: Date = new Date()

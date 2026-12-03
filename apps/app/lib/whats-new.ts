@@ -26,6 +26,29 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-03-scout-tune-up',
+    date: '2026-12-03',
+    emoji: '🔧',
+    title: 'The scout got a tune-up',
+    intro:
+      'Three small things were quietly wrong. All three are fixed, and the full research report on what to improve next is in the repo.',
+    bullets: [
+      {
+        emoji: '🏚️',
+        text: 'The **“ripe for modernisation”** check now reads the **listing’s own description**. Before, it only saw the address, so “needs full modernisation” in a blurb never counted.',
+      },
+      {
+        emoji: '📊',
+        text: 'The **weekly review** now shows the **real number of new leads**. It was reading zero every week.',
+      },
+      {
+        emoji: '🚦',
+        text: 'Source health now counts **3 core sources**, not 4. The court probate source can never go live, and the **short-lease scan** is off until it has real data.',
+      },
+    ],
+    cta: { label: 'See leads', href: '/leads' },
+  },
+  {
     id: '2026-12-01-book-a-call',
     date: '2026-12-01',
     emoji: '📅',

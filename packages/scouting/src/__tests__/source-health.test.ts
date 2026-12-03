@@ -93,7 +93,18 @@ describe('summariseSourceHealth', () => {
     // gazette + propertydata + planning/hmo/shortLease + planningConsents
     // (keyless, so live by default; receivership needs the CH key and is not)
     expect(summary.live).toBe(6);
-    expect(summary.headline).toBe('2 of 4 core discovery sources live');
+    expect(summary.headline).toBe('2 of 3 core discovery sources live');
+  });
+
+  it('does not count the HMCTS placeholder as a core source', () => {
+    // The endpoint it was scaffolded against does not exist publicly, so it
+    // can never go live. As a core source it made a fully working funnel
+    // read "3 of 4" for ever.
+    const health = healthFor(FULL_ENV);
+    expect(health.find((h) => h.key === 'hmcts')?.core).toBe(false);
+    const summary = summariseSourceHealth(health);
+    expect(summary.coreTotal).toBe(3);
+    expect(summary.coreLive).toBe(3);
   });
 
   it('reproduces the live production state and flags it as degraded', () => {
