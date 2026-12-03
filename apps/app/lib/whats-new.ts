@@ -26,8 +26,8 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
-    id: '2026-11-29-dont-count-me',
-    date: '2026-11-29',
+    id: '2026-12-03-dont-count-me',
+    date: '2026-12-03',
     emoji: '🙈',
     title: 'Your own visits can stop counting',
     intro:
@@ -50,6 +50,33 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'Your test enquiries are **not reported to Google or Meta** as leads.',
       },
     ],
+  },
+  {
+    id: '2026-12-01-book-a-call',
+    date: '2026-12-01',
+    emoji: '📅',
+    title: 'Sellers can book a call themselves',
+    intro:
+      'No more emails back and forth to find a slot. Paste a booking link once and sellers pick a time in your calendar.',
+    bullets: [
+      {
+        emoji: '🔗',
+        text: 'In **Google Calendar**, press **Create → Appointment schedule**. Copy its link into **Settings → Booking** and tick **Show it to sellers**.',
+      },
+      {
+        emoji: '🙋',
+        text: 'Sellers see **Book a call** right after they enquire, in our **“We have your details” email**, and on their **track page** until a call is booked.',
+      },
+      {
+        emoji: '📋',
+        text: 'Every **quote** has a **Copy booking link** button for your replies and texts.',
+      },
+      {
+        emoji: '✅',
+        text: 'Bookings land in **Ant’s calendar**, and show up on the **quote**, in **Actions** and on the seller’s **track page** by themselves.',
+      },
+    ],
+    cta: { label: 'Set up booking', href: '/settings/booking' },
   },
   {
     id: '2026-11-27-more-mailboxes',
@@ -213,6 +240,37 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
     ],
     cta: { label: 'Connect Google', href: '/settings/google' },
+  },
+  {
+    id: '2026-11-22-email-inbox',
+    date: '2026-11-22',
+    emoji: '📬',
+    title: 'An inbox, and replies that arrive',
+    intro:
+      'Replies to our emails were bouncing: they went to an address with no mailbox. Fixed, and now you can see the whole conversation.',
+    bullets: [
+      {
+        emoji: '↩️',
+        text: '**Replies reach sam@wearekept.co.uk.** Every email the app sends now says where to reply.',
+      },
+      {
+        emoji: '🗂️',
+        text: '**New Inbox page:** every email we sent, one conversation per person.',
+      },
+      {
+        emoji: '✍️',
+        text: '**Reply from the app.** You write it, you send it. Nothing is sent for you.',
+      },
+      {
+        emoji: '🔔',
+        text: '**A card in Today** when a seller we know writes back (once inbound mail is connected).',
+      },
+      {
+        emoji: '🚧',
+        text: '**Bounced? You hear about it.** Each email shows Delivered or Bounced, and a bounce raises a card.',
+      },
+    ],
+    cta: { label: 'Open the Inbox', href: '/inbox' },
   },
   {
     id: '2026-11-22-guide-editor',

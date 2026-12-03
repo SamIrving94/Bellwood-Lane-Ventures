@@ -3,6 +3,7 @@
  * given to ChatGPT (https://<plugin-host>/mcp). See lib/public-tools.ts.
  */
 
+import { withAnalytics } from '@/lib/analytics';
 import { registerPublicPlugin } from '@/lib/public-tools';
 import { MCP_SERVER_LIMITS, withBodyLimit } from '@/lib/request-limits';
 import { PUBLIC_SERVER_INFO, SERVER_INSTRUCTIONS } from '@/lib/server-info';
@@ -13,6 +14,7 @@ export const maxDuration = 60;
 const handler = withBodyLimit(
   createMcpHandler(
     (server) => {
+      withAnalytics(server);
       registerPublicPlugin(server);
     },
     {

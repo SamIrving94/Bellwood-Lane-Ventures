@@ -51,3 +51,43 @@ describe('renderUpdateEmail — footer speaks as Kept', () => {
     expect(text).toContain('wearekept.co.uk');
   });
 });
+
+describe('renderUpdateEmail — book a call button', () => {
+  const booking = {
+    url: 'https://calendar.app.google/abc?utm_content=q1',
+    hostName: 'Ant',
+  };
+
+  it('offers the booking page on the acknowledgement', () => {
+    const { html, text } = renderUpdateEmail({
+      ...base,
+      kind: 'quote_requested',
+      booking,
+    });
+    expect(html).toContain('Book a call with Ant');
+    expect(html).toContain('https://calendar.app.google/abc?utm_content=q1');
+    expect(text).toContain('Book a call with Ant: https://calendar.app.google');
+  });
+
+  it('says just "Book a call" with no name set', () => {
+    const { html } = renderUpdateEmail({
+      ...base,
+      kind: 'quote_requested',
+      booking: { ...booking, hostName: null },
+    });
+    expect(html).toContain('Book a call &rarr;');
+  });
+
+  it('shows no button without a booking page, or with a non-https one', () => {
+    expect(
+      renderUpdateEmail({ ...base, kind: 'quote_requested' }).html
+    ).not.toContain('Book a call');
+    expect(
+      renderUpdateEmail({
+        ...base,
+        kind: 'quote_requested',
+        booking: { url: 'javascript:alert(1)', hostName: 'Ant' },
+      }).html
+    ).not.toContain('Book a call');
+  });
+});

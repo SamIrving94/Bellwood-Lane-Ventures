@@ -2,8 +2,15 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
+import {
+  bookingLinkFor,
+  findBookedCall,
+  formatUkTime,
+} from '@repo/calendly/booking';
+import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { loadSource } from '@/lib/lead-source-queries';
+import { BookingLinkButton } from '../../components/booking-link-button';
 import { Header } from '../../components/header';
 import { QuoteActions } from './quote-actions';
 import { ApproveAndSendButton } from './approve-and-send-button';
@@ -76,7 +83,7 @@ export default async function QuoteDetailPage({
 
   if (!quote) notFound();
 
-  const [updates, agent, approveAction] = await Promise.all([
+  const [updates, agent, approveAction, booking] = await Promise.all([
     database.dealUpdate.findMany({
       where: { quoteRequestId: id },
       orderBy: { createdAt: 'desc' },
@@ -94,7 +101,25 @@ export default async function QuoteDetailPage({
       },
       orderBy: { createdAt: 'desc' },
     }),
+    getBookingSettings(),
   ]);
+
+  // The seller's own booking link: our id for the webhook, and on Calendly
+  // their name and email already filled in.
+  const bookingLink = booking
+    ? bookingLinkFor(booking.url, {
+        refId: quote.id,
+        name: quote.contactName,
+        email: quote.contactEmail,
+      })
+    : null;
+  const callBooked = findBookedCall(updates);
+  const callStartRaw = (callBooked?.metadata as Record<string, unknown> | null)
+    ?.startTime;
+  const callWhen =
+    typeof callStartRaw === 'string'
+      ? formatUkTime(new Date(callStartRaw))
+      : null;
 
   const approveMeta =
     (approveAction?.metadata ?? {}) as Record<string, unknown>;
@@ -309,6 +334,44 @@ export default async function QuoteDetailPage({
 
           {/* RIGHT — submitter / agent / metadata */}
           <aside className="space-y-6">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <p className="text-muted-foreground text-xs uppercase tracking-widest">
+                Book a call
+              </p>
+              {callBooked ? (
+                <p className="mt-2 text-sm">
+                  <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                    {callBooked.title}
+                  </span>
+                  {callWhen && (
+                    <>
+                      {' '}
+                      for <strong>{callWhen}</strong> (UK time)
+                    </>
+                  )}
+                  .
+                </p>
+              ) : bookingLink ? (
+                <div className="mt-3 space-y-2">
+                  <p className="text-muted-foreground text-xs">
+                    Paste into your reply or a text. Their name and email are
+                    filled in.
+                  </p>
+                  <BookingLinkButton bookingLink={bookingLink} />
+                </div>
+              ) : (
+                <p className="mt-2 text-muted-foreground text-sm">
+                  No booking page yet.{' '}
+                  <Link
+                    href="/settings/booking"
+                    className="text-blue-700 hover:underline"
+                  >
+                    Add one in Settings
+                  </Link>
+                  .
+                </p>
+              )}
+            </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-6">
               <p className="text-muted-foreground text-xs uppercase tracking-widest">
                 Submitter

@@ -24,6 +24,12 @@ export type UpdateEmailContext = {
   trackUrl: string | null;
   property: { address: string; postcode: string } | null;
   offer: { offerPence: number; completionDays: number } | null;
+  /**
+   * The founder's booking page (Settings → Booking), sent with the
+   * acknowledgement so a seller can pick a call time straight from the
+   * email, without opening the track page. Null or absent: no button.
+   */
+  booking?: { url: string; hostName: string | null } | null;
 };
 
 const KIND_COPY: Record<
@@ -146,6 +152,20 @@ export function renderUpdateEmail(ctx: UpdateEmailContext): {
         </div>`
     : '';
 
+  // https only: anything else is not a booking page we set.
+  const booking =
+    ctx.booking && ctx.booking.url.startsWith('https://') ? ctx.booking : null;
+  const bookingLabel = booking?.hostName
+    ? `Book a call with ${booking.hostName}`
+    : 'Book a call';
+  const bookingBlock = booking
+    ? `
+        <div style="margin:24px 0 0">
+          <p style="margin:0 0 10px;font-size:15px;color:#1F332B">Rather choose the time yourself?</p>
+          <a href="${escapeHtml(booking.url)}" style="display:inline-block;background:#2E7D5B;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px">${escapeHtml(bookingLabel)} &rarr;</a>
+        </div>`
+    : '';
+
   const html = `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:32px;background:#F7F3EA;color:#1F332B">
       <p style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#1F332B;letter-spacing:-0.03em;margin:0">
@@ -172,6 +192,7 @@ export function renderUpdateEmail(ctx: UpdateEmailContext): {
           ? `<p style="margin:18px 0 0;font-size:14px;color:#1F332B"><strong>${escapeHtml(offerLine)}</strong></p>`
           : ''
       }
+      ${bookingBlock}
       ${trackBlock}
       <p style="margin:32px 0 0;font-size:13px;color:#4C5A50;line-height:1.6">
         Anyone in the chain — seller, agent, solicitor — gets the same
@@ -196,6 +217,9 @@ export function renderUpdateEmail(ctx: UpdateEmailContext): {
     ``,
     ctx.detail ?? '',
     offerLine,
+    booking
+      ? `\nRather choose the time yourself? ${bookingLabel}: ${booking.url}`
+      : '',
     ctx.trackUrl ? `\nLive timeline: ${ctx.trackUrl}` : '',
     `\n${brand.mark} · ${brand.domain}`,
     `${brand.name} is the trading name of ${brand.legalName}, registered in England & Wales (Company No. ${brand.companyNumber}).`,

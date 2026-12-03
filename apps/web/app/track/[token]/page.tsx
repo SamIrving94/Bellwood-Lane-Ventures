@@ -1,6 +1,9 @@
 // Public deal-timeline page. No login. Anyone with the link sees every
 // update in real time. This is the transparency moat made literal.
 
+import { BookCallLink } from '@/components/book-call-link';
+import { findBookedCall, formatUkTime } from '@repo/calendly/booking';
+import { getSellerBookingLink } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
 import type { Metadata } from 'next';
@@ -114,6 +117,34 @@ export default async function TrackPage({
   );
   const offer = offerSentByPerson ? trackToken.quoteRequest?.offer : null;
 
+  // "Book a call" while it is still early: an enquiry with no offer sent and
+  // no call already booked. Null when no booking page is switched on for
+  // sellers (Settings → Booking), so the page reads as before.
+  const quoteRequest = trackToken.quoteRequest;
+  // A call already booked (logged from Ant's calendar or Calendly): shown
+  // as its own card at the top, so the seller sees it before anything else.
+  const bookedCall = quoteRequest ? findBookedCall(updates) : null;
+  const bookedMeta = (bookedCall?.metadata ?? {}) as Record<string, unknown>;
+  const bookedStart =
+    typeof bookedMeta.startTime === 'string'
+      ? new Date(bookedMeta.startTime)
+      : null;
+  const bookedWhen =
+    bookedStart && !Number.isNaN(bookedStart.getTime())
+      ? formatUkTime(bookedStart)
+      : null;
+  const callStillAhead =
+    !bookedStart || bookedStart.getTime() > Date.now() - 60 * 60 * 1000;
+
+  const booking =
+    quoteRequest && !offerSentByPerson && !bookedCall
+      ? await getSellerBookingLink({
+          refId: quoteRequest.id,
+          name: quoteRequest.contactName,
+          email: quoteRequest.contactEmail,
+        })
+      : null;
+
   return (
     <main className="min-h-screen bg-cream px-6 py-16 md:px-12 md:py-24">
       <div className="mx-auto max-w-3xl">
@@ -159,6 +190,40 @@ export default async function TrackPage({
                 Target {offer.completionDays} days to completion
               </span>
             </div>
+          </div>
+        )}
+
+        {bookedCall && callStillAhead && !offerSentByPerson && (
+          <div className="mt-10 rounded-2xl border-2 border-leaf/40 bg-soft p-7">
+            <p className="font-serif text-[13px] text-leaf">
+              Your call is booked
+            </p>
+            <p className="mt-2 font-semibold font-serif text-[28px] text-forest leading-tight">
+              {bookedWhen ?? 'See your invite for the time'}
+            </p>
+            {bookedWhen && (
+              <p className="mt-1 font-mono text-[12px] text-stone-500">
+                UK time
+              </p>
+            )}
+            <p className="mt-3 text-[14px] text-stone-600 leading-relaxed">
+              The invite is in your email. Need to change it? Use that
+              invite. This page catches up within half an hour.
+            </p>
+          </div>
+        )}
+
+        {booking && (
+          <div className="mt-10 rounded-2xl border border-stone-200 bg-white p-7">
+            <p className="font-serif text-[13px] text-leaf">Next step</p>
+            <p className="mt-2 font-semibold font-serif text-[22px] text-forest">
+              A call to talk it through
+            </p>
+            <p className="mt-2 text-[14px] text-stone-600 leading-relaxed">
+              We will be in touch within 24 hours, Monday to Friday. If you
+              would rather pick the time, book it here.
+            </p>
+            <BookCallLink booking={booking} place="track_page" buttonOnly />
           </div>
         )}
 
