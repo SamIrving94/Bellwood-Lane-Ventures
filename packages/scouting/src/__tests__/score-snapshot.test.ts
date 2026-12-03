@@ -118,7 +118,21 @@ describe('buildScoutScoreSnapshot', () => {
     expect(row.achievablePoints).toBeNull();
     expect(row.newLead).toBeNull();
     expect(row.inputJson).toEqual({});
-    expect(row.engineVersion).toBe('dev');
+  });
+
+  it('stamps the code version: the git sha on Vercel, "dev" elsewhere', () => {
+    // Set explicitly both ways. On Vercel the variable is real, so a test
+    // that assumed it was absent failed the api build (Dec 2026).
+    vi.stubEnv('VERCEL_GIT_COMMIT_SHA', '');
+    expect(buildScoutScoreSnapshot(lead()).engineVersion).toBe('dev');
+
+    vi.stubEnv(
+      'VERCEL_GIT_COMMIT_SHA',
+      '74df0bd5c6d6f25719f84c7c1f9bb156fea19bf5'
+    );
+    expect(buildScoutScoreSnapshot(lead()).engineVersion).toBe('74df0bd');
+
+    vi.unstubAllEnvs();
   });
 });
 
