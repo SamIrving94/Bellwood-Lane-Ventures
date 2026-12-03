@@ -3,8 +3,10 @@ import { Prisma, database } from '@repo/database';
 import { getPropertySnapshot } from '@repo/property-data/src/propertydata';
 import {
   dedupeDealbreakerRules,
+  leadKey,
   mergeScorerConfig,
   runScoutingPipeline,
+  saveScoutScoreSnapshots,
   screenDealbreakers,
   summariseSourceHealth,
 } from '@repo/scouting';
@@ -368,6 +370,27 @@ export const POST = async (request: Request) => {
   // where each lead is updated individually. A timeout now only costs
   // un-enriched snapshots; the leads themselves are already safe.
   let createdCount = 0;
+  // Which of this run's leads were already stored, looked up BEFORE the
+  // write so the score snapshot below can tell a new lead from a re-sighting.
+  // Null when the lookup failed: the snapshot then records "unknown", never
+  // a guess.
+  let alreadyStored: Set<string> | null = null;
+  if (result.leads.length > 0) {
+    try {
+      const rows = await database.scoutLead.findMany({
+        where: {
+          OR: result.leads.map((l) => ({
+            address: l.address,
+            postcode: l.postcode,
+          })),
+        },
+        select: { address: true, postcode: true },
+      });
+      alreadyStored = new Set(rows.map((r) => leadKey(r.address, r.postcode)));
+    } catch (err) {
+      console.warn('[cron/scouting] existing-lead lookup failed', err);
+    }
+  }
   if (result.leads.length > 0) {
     const written = await database.scoutLead.createMany({
       data: result.leads.map((lead, index) => {
@@ -389,6 +412,16 @@ export const POST = async (request: Request) => {
     });
     createdCount = written.count;
   }
+
+  // ── Freeze every score (best-effort, never fails the run) ────────────
+  // leadScore is overwritten later by the appraisal cron, a manual enrich
+  // and founder ratings, so this is the only record of what the scout said
+  // at sourcing time, with which config and code. See score-snapshot.ts.
+  // Until the ScoutScoreSnapshot table exists on the database
+  // (`pnpm migrate:add-only`) the write fails, is logged, and is skipped.
+  const snapshotsSaved = await saveScoutScoreSnapshots(database, result.leads, {
+    existing: alreadyStored,
+  });
 
   // ── Feed the entity graph (best-effort, read-only overlay) ───────────
   // Company-flavoured sources (receiverships, CH charges/insolvency) carry
@@ -501,6 +534,10 @@ export const POST = async (request: Request) => {
           // its own history back off this log instead of new state.
           persisted: createdCount,
           duplicatesSkipped,
+          // Scores frozen this run (score-snapshot.ts). Zero with leads
+          // found means the freeze is not working: usually the table has
+          // not been added to the database yet.
+          scoresFrozen: snapshotsSaved,
           gdprFieldsStripped: result.gdprStripped.length,
           // Contact-enrichment health for this run — tier split + hit-rate.
           // Persisted per run so a falling hit-rate (the early sign that an
@@ -1053,6 +1090,7 @@ export const POST = async (request: Request) => {
     qualified: result.leads.length,
     persisted: createdCount,
     duplicatesSkipped,
+    scoresFrozen: snapshotsSaved,
     dealbreakersParked: dealbreakerFlags.size,
     snapshotsEnriched: enrichedCount,
     snapshotsDegraded: degradedSnapshots,

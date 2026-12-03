@@ -341,6 +341,45 @@ model ScoutLead {
   @@index([uprn])
 }
 
+// The scout's score for a lead, frozen at the moment the scout run stored
+// it. ScoutLead.leadScore does not stay put (the appraisal cron, a manual
+// enrich and a founder rating all overwrite it), so this is the only record
+// of what the scorer first said, with which config and which code. One row
+// per lead per run; a lead seen again gets another row (newLead = false).
+// NEVER edit a row: outcomes are joined at read time by (address, postcode).
+// Not a relation on purpose, so the record outlives a cleared lead. Inputs
+// are an allow-list of numbers and enums: no names, contact details or
+// listing text. Written by saveScoutScoreSnapshots (@repo/scouting).
+model ScoutScoreSnapshot {
+  id       String   @id @default(cuid())
+  scoredAt DateTime @default(now())
+  runDate  DateTime
+
+  address  String
+  postcode String
+  source   String
+  leadType String
+  track    String
+
+  leadScore        Int
+  verdict          String
+  // The sourcing gate's input: the score renormalised onto the points this
+  // lead could earn. Null when the scorer did not report one.
+  sourcingScore    Float?
+  achievablePoints Float?
+
+  // true = this run created the lead; false = re-sighting; null = unknown.
+  newLead           Boolean?
+  // Short git sha of the code that scored it (VERCEL_GIT_COMMIT_SHA).
+  engineVersion     String?
+  evalConfigVersion Int?
+  inputJson         Json
+
+  @@index([address, postcode])
+  @@index([runDate])
+  @@index([source])
+}
+
 // Keyhole: the free condition-and-value report for professionals (probate
 // solicitors, surveyors, wealth managers) — docs/prds/keyhole-v1-2026-08.md.
 // One row per generated report. reportJson is the rendered snapshot, so the

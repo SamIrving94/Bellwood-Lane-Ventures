@@ -53,6 +53,14 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         emoji: '📝',
         text: 'New: a **test set** you can run by hand. Label about 100 listing blurbs once, and it tells you **how often the scout agrees with you**. Guide: `packages/scouting/evals/README.md`.',
       },
+      {
+        emoji: '🧊',
+        text: 'Every lead’s **first score is now frozen**. Later re-scores and star ratings used to overwrite it, so nobody could check whether the scout’s first call was right. **One step needed from you:** run `pnpm migrate:add-only` to add the new table.',
+      },
+      {
+        emoji: '🔢',
+        text: 'One command prints the **five numbers** the report asks for: leads per source, leads with no house number, company leads on a registered office, rated and converted leads, and which model the scout uses. See `scripts/scout-numbers.mts`.',
+      },
     ],
     cta: { label: 'See leads', href: '/leads' },
   },

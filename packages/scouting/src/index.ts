@@ -350,6 +350,17 @@ export {
 export type { MotivationCandidate } from './motivation-llm';
 export { quoteAppearsIn } from './quote-check';
 export {
+  buildScoutScoreSnapshot,
+  currentScoutEngineVersion,
+  leadKey,
+  saveScoutScoreSnapshots,
+} from './score-snapshot';
+export type {
+  ScoutScoreSnapshotRow,
+  ScoutScoreSnapshotWriter,
+  SnapshotLead,
+} from './score-snapshot';
+export {
   MOTIVATION_LEAD_TYPES,
   MOTIVATION_SIGNAL_LABELS,
   MOTIVATION_SIGNALS,
