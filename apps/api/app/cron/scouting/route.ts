@@ -506,6 +506,13 @@ export const POST = async (request: Request) => {
           // Persisted per run so a falling hit-rate (the early sign that an
           // enrichment API has silently broken) is trendable over time.
           enrichment: result.enrichment,
+          // What the listing-motivation model read did this run: listings
+          // read, strong / some, lead types upgraded, and how many reads
+          // quoted evidence that is NOT in the listing text. Persisted so the
+          // quote-check pass rate is trendable per run; it lived only in the
+          // function log before, and a model that starts inventing quotes
+          // would have been invisible.
+          motivationReads: result.motivationReads,
           // Discovery-source health, persisted per run for the same reason:
           // "when did this source go dark?" should be answerable from the
           // event log rather than from whoever still has the Vercel logs open.

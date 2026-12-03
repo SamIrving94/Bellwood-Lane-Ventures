@@ -78,6 +78,12 @@ export interface MotivationRead {
   leadType: MotivationLeadType | null;
   /** Short quote from the listing backing the call. */
   evidence: string;
+  /**
+   * Whether `evidence` appears, word for word, in the text the model was
+   * given (quote-check.ts). Set only when a signal was found. Measured, not
+   * acted on: an unverified quote does not change the score yet.
+   */
+  evidenceVerified?: boolean;
 }
 
 /**

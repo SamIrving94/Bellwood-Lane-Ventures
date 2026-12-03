@@ -37,12 +37,17 @@
  */
 
 import { CLAUDE_HAIKU, callClaudeForObject } from '@repo/ai/claude';
-import { z } from 'zod';
 import {
-  MOTIVATION_LEAD_TYPES,
-  MOTIVATION_SIGNALS,
-  type MotivationRead,
-} from './motivation-signals';
+  MOTIVATION_READ_SCHEMA,
+  MOTIVATION_SYSTEM_PROMPT,
+  type MotivationCandidate,
+  buildMotivationUserPrompt,
+  isReadable,
+  normaliseMotivationReads,
+} from './motivation-prompt';
+import type { MotivationRead } from './motivation-signals';
+
+export type { MotivationCandidate } from './motivation-prompt';
 
 export const MOTIVATION_FEATURE = 'listing_motivation_read';
 
@@ -52,63 +57,6 @@ const BATCH_SIZE = 20;
 const CONCURRENCY = 4;
 /** Hard cap per pipeline run — spend guard, not a quality choice. */
 export const MAX_MOTIVATION_READS_PER_RUN = 600;
-/** Below this the "description" is a title, not evidence. */
-const MIN_SUMMARY_CHARS = 40;
-/** Per-listing text sent to the model. */
-const SUMMARY_CHARS = 600;
-
-export type MotivationCandidate = {
-  /** Caller's identifier — echoed back, validated. */
-  ref: string;
-  address: string;
-  summary: string | null | undefined;
-  listingType?: string | null;
-  propertyType?: string | null;
-};
-
-const READ_SCHEMA = z.object({
-  reads: z.array(
-    z.object({
-      ref: z.string(),
-      level: z.enum(['strong', 'some', 'none']),
-      signals: z.array(z.enum(MOTIVATION_SIGNALS)),
-      leadType: z.enum(MOTIVATION_LEAD_TYPES).nullable(),
-      evidence: z.string(),
-    })
-  ),
-});
-
-const SYSTEM_PROMPT = [
-  'You read UK estate-agent listing descriptions for a property investor',
-  'who buys directly from motivated sellers.',
-  '',
-  'For each listing decide whether the TEXT shows the seller is motivated',
-  'to sell quickly or below market. Return JSON:',
-  '{ "reads": [{ "ref", "level", "signals", "leadType", "evidence" }] }',
-  '',
-  'level:',
-  '- "strong": the text states a reason to sell fast or cheap outright',
-  '  (executor / deceased estate, repossession, cash buyers only, quick',
-  '  sale wanted, relocation, divorce, landlord selling up, vacant + no',
-  '  chain).',
-  '- "some": a softer signal only (no onward chain, needs modernisation,',
-  '  tenant in situ, short lease, previously at auction).',
-  '- "none": nothing in the text. Most listings are "none".',
-  '',
-  'signals: ONLY values from the allowed list, ONLY when the text contains',
-  'that signal. An empty list means level "none".',
-  '',
-  'leadType: the seller reason the text states OUTRIGHT, from the allowed',
-  'list, else null. Do not infer: "no chain" alone is NOT probate; "needs',
-  'work" alone is NOT empty_property. Executor / deceased estate → probate.',
-  '',
-  'evidence: a short quote (under 120 characters) from the listing.',
-  '',
-  'Rules of judgement:',
-  '- Absence of information is never a signal. Marketing filler ("must be',
-  '  seen", "priced to sell") is not a signal.',
-  '- Return one entry per ref, every ref exactly once, nothing else.',
-].join('\n');
 
 /**
  * Read motivation from listing text in batches. Returns ref → read for
@@ -121,7 +69,7 @@ export async function readListingMotivation(
 ): Promise<Map<string, MotivationRead>> {
   const reads = new Map<string, MotivationRead>();
   const readable = candidates
-    .filter((c) => (c.summary ?? '').trim().length >= MIN_SUMMARY_CHARS)
+    .filter(isReadable)
     .slice(0, MAX_MOTIVATION_READS_PER_RUN);
   if (readable.length === 0) {
     return reads;
@@ -150,25 +98,12 @@ export async function readListingMotivation(
 async function readBatch(
   batch: MotivationCandidate[]
 ): Promise<Map<string, MotivationRead>> {
-  const out = new Map<string, MotivationRead>();
-  const block = batch
-    .map((c) =>
-      [
-        `ref: ${c.ref}`,
-        `address: ${c.address}`,
-        c.propertyType ? `type: ${c.propertyType}` : null,
-        c.listingType ? `list: ${c.listingType}` : null,
-        `text: ${(c.summary ?? '').replace(/\s+/g, ' ').trim().slice(0, SUMMARY_CHARS)}`,
-      ]
-        .filter(Boolean)
-        .join('\n')
-    )
-    .join('\n---\n');
-
+  // Prompt, schema and answer checks live in motivation-prompt.ts so the
+  // test-set script replays exactly what runs here.
   const result = await callClaudeForObject({
-    system: SYSTEM_PROMPT,
-    user: `Allowed signals: ${MOTIVATION_SIGNALS.join(', ')}\nAllowed leadType: ${MOTIVATION_LEAD_TYPES.join(', ')}\n\nListings:\n${block}`,
-    schema: READ_SCHEMA,
+    system: MOTIVATION_SYSTEM_PROMPT,
+    user: buildMotivationUserPrompt(batch),
+    schema: MOTIVATION_READ_SCHEMA,
     maxTokens: 2500,
     temperature: 0,
     model: CLAUDE_HAIKU,
@@ -176,25 +111,7 @@ async function readBatch(
     attemptTimeoutMs: 45_000,
   });
   if (!result) {
-    return out;
+    return new Map();
   }
-
-  const validRefs = new Set(batch.map((c) => c.ref));
-  for (const r of result.reads) {
-    // The model cannot invent or double-label leads.
-    if (!validRefs.has(r.ref) || out.has(r.ref)) {
-      continue;
-    }
-    const signals = Array.from(new Set(r.signals));
-    // Internal consistency beats the model's own level field: no signals
-    // means nothing was found, and a lead type needs a real level behind it.
-    const level = signals.length === 0 ? 'none' : r.level;
-    out.set(r.ref, {
-      level,
-      signals,
-      leadType: level === 'none' ? null : r.leadType,
-      evidence: r.evidence.slice(0, 160),
-    });
-  }
-  return out;
+  return normaliseMotivationReads(batch, result);
 }

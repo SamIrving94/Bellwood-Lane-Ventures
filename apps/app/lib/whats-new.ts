@@ -31,7 +31,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     emoji: '🔧',
     title: 'The scout got a tune-up',
     intro:
-      'Three small things were quietly wrong. All three are fixed, and the full research report on what to improve next is in the repo.',
+      'Three small things were quietly wrong. All three are fixed. The scout can now be measured, and the full research report on what to improve next is in the repo.',
     bullets: [
       {
         emoji: '🏚️',
@@ -44,6 +44,14 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       {
         emoji: '🚦',
         text: 'Source health now counts **3 core sources**, not 4. The court probate source can never go live, and the **short-lease scan** is off until it has real data.',
+      },
+      {
+        emoji: '🔎',
+        text: 'The scout now **checks its own quotes**. When the model says a listing shows a motivated seller, the code checks the words it quoted are **really in the listing**, and counts the ones that are not.',
+      },
+      {
+        emoji: '📝',
+        text: 'New: a **test set** you can run by hand. Label about 100 listing blurbs once, and it tells you **how often the scout agrees with you**. Guide: `packages/scouting/evals/README.md`.',
       },
     ],
     cta: { label: 'See leads', href: '/leads' },
