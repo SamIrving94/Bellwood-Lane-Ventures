@@ -1,4 +1,21 @@
-import { database } from '@repo/database';
+/**
+ * Load @repo/database on first use, never at module load.
+ *
+ * Importing @repo/database validates DATABASE_URL straight away. Every app
+ * that sends email imports this file through `sendEmail`, including the
+ * plugin (apps/plugin), which is built and deployed with no database: a
+ * top-level import made its Vercel builds fail. Loaded lazily, a missing
+ * database only fails the log write, which `sendEmail` already catches, so
+ * the email still goes.
+ */
+type Database = typeof import('@repo/database')['database'];
+
+let cached: Promise<Database> | null = null;
+
+function db(): Promise<Database> {
+  cached ??= import('@repo/database').then((m) => m.database);
+  return cached;
+}
 
 /**
  * The correspondence log (EmailMessage). `sendEmail` writes outbound rows,
@@ -17,6 +34,7 @@ export type EmailLinks = {
  * with that contact email. Null when nothing matches; never a guess.
  */
 export async function findEmailLinks(address: string): Promise<EmailLinks> {
+  const database = await db();
   const [deal, quote] = await Promise.all([
     database.deal.findFirst({
       where: { sellerEmail: { equals: address, mode: 'insensitive' } },
@@ -57,6 +75,7 @@ export async function recordEmail(input: RecordEmailInput) {
       ? { dealId: null, quoteRequestId: null }
       : await findEmailLinks(input.counterparty);
 
+  const database = await db();
   return database.emailMessage.create({
     data: {
       direction: input.direction,
