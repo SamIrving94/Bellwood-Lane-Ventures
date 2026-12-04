@@ -3,8 +3,10 @@ import { Prisma, database } from '@repo/database';
 import { getPropertySnapshot } from '@repo/property-data/src/propertydata';
 import {
   dedupeDealbreakerRules,
+  leadKey,
   mergeScorerConfig,
   runScoutingPipeline,
+  saveScoutScoreSnapshots,
   screenDealbreakers,
   summariseSourceHealth,
 } from '@repo/scouting';
@@ -240,11 +242,16 @@ export const POST = async (request: Request) => {
 
   // ── Short-lease scout toggle ─────────────────────────────────────────
   // Surfaces leasehold flats near/under the 80-year marriage-value line as
-  // motivated-seller leads (the Milton Court pattern). One PropertyData
-  // /freeholds call per scanned postcode (throttled), well inside the budget.
-  // On by default; the founder can disable it via the `scouting.scanShortLeases`
-  // setting (value: false) if credits get tight.
-  let scanShortLeases = true;
+  // motivated-seller leads (the Milton Court pattern).
+  //
+  // OFF by default since Dec 2026. The scan has no data source: PropertyData
+  // /freeholds carries no per-address tenure or lease length (verified
+  // against a real response, 13 Sep 2026), so `getTenureByPostcode` reports
+  // `failed` for every postcode. Left on, each run walked every seed for
+  // nothing and showed the source as FAILING. The founder can still switch
+  // it on with the `scouting.scanShortLeases` setting (value: true) once a
+  // real lease source exists; until then it reports as "skipped".
+  let scanShortLeases = false;
   try {
     const row = await database.setting.findUnique({
       where: { key: 'scouting.scanShortLeases' },
@@ -363,6 +370,27 @@ export const POST = async (request: Request) => {
   // where each lead is updated individually. A timeout now only costs
   // un-enriched snapshots; the leads themselves are already safe.
   let createdCount = 0;
+  // Which of this run's leads were already stored, looked up BEFORE the
+  // write so the score snapshot below can tell a new lead from a re-sighting.
+  // Null when the lookup failed: the snapshot then records "unknown", never
+  // a guess.
+  let alreadyStored: Set<string> | null = null;
+  if (result.leads.length > 0) {
+    try {
+      const rows = await database.scoutLead.findMany({
+        where: {
+          OR: result.leads.map((l) => ({
+            address: l.address,
+            postcode: l.postcode,
+          })),
+        },
+        select: { address: true, postcode: true },
+      });
+      alreadyStored = new Set(rows.map((r) => leadKey(r.address, r.postcode)));
+    } catch (err) {
+      console.warn('[cron/scouting] existing-lead lookup failed', err);
+    }
+  }
   if (result.leads.length > 0) {
     const written = await database.scoutLead.createMany({
       data: result.leads.map((lead, index) => {
@@ -384,6 +412,16 @@ export const POST = async (request: Request) => {
     });
     createdCount = written.count;
   }
+
+  // ── Freeze every score (best-effort, never fails the run) ────────────
+  // leadScore is overwritten later by the appraisal cron, a manual enrich
+  // and founder ratings, so this is the only record of what the scout said
+  // at sourcing time, with which config and code. See score-snapshot.ts.
+  // Until the ScoutScoreSnapshot table exists on the database
+  // (`pnpm migrate:add-only`) the write fails, is logged, and is skipped.
+  const snapshotsSaved = await saveScoutScoreSnapshots(database, result.leads, {
+    existing: alreadyStored,
+  });
 
   // ── Feed the entity graph (best-effort, read-only overlay) ───────────
   // Company-flavoured sources (receiverships, CH charges/insolvency) carry
@@ -496,11 +534,22 @@ export const POST = async (request: Request) => {
           // its own history back off this log instead of new state.
           persisted: createdCount,
           duplicatesSkipped,
+          // Scores frozen this run (score-snapshot.ts). Zero with leads
+          // found means the freeze is not working: usually the table has
+          // not been added to the database yet.
+          scoresFrozen: snapshotsSaved,
           gdprFieldsStripped: result.gdprStripped.length,
           // Contact-enrichment health for this run — tier split + hit-rate.
           // Persisted per run so a falling hit-rate (the early sign that an
           // enrichment API has silently broken) is trendable over time.
           enrichment: result.enrichment,
+          // What the listing-motivation model read did this run: listings
+          // read, strong / some, lead types upgraded, and how many reads
+          // quoted evidence that is NOT in the listing text. Persisted so the
+          // quote-check pass rate is trendable per run; it lived only in the
+          // function log before, and a model that starts inventing quotes
+          // would have been invisible.
+          motivationReads: result.motivationReads,
           // Discovery-source health, persisted per run for the same reason:
           // "when did this source go dark?" should be answerable from the
           // event log rather than from whoever still has the Vercel logs open.
@@ -1041,6 +1090,7 @@ export const POST = async (request: Request) => {
     qualified: result.leads.length,
     persisted: createdCount,
     duplicatesSkipped,
+    scoresFrozen: snapshotsSaved,
     dealbreakersParked: dealbreakerFlags.size,
     snapshotsEnriched: enrichedCount,
     snapshotsDegraded: degradedSnapshots,

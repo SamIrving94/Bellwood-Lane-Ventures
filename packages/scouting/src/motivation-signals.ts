@@ -78,6 +78,78 @@ export interface MotivationRead {
   leadType: MotivationLeadType | null;
   /** Short quote from the listing backing the call. */
   evidence: string;
+  /**
+   * Whether `evidence` appears, word for word, in the text the model was
+   * given (quote-check.ts). Set only when a signal was found. Measured, not
+   * acted on: an unverified quote does not change the score yet.
+   */
+  evidenceVerified?: boolean;
+}
+
+/**
+ * Signals that are a stated reason to sell fast or cheap by themselves.
+ * Mirrors the "strong" line of the read's prompt (motivation-prompt.ts).
+ * `vacant` is absent on purpose: the prompt counts it as strong only
+ * together with no onward chain.
+ */
+const STRONG_SIGNALS: ReadonlySet<MotivationSignal> = new Set([
+  'executor_sale',
+  'deceased_estate',
+  'repossession',
+  'cash_buyers_only',
+  'quick_sale_wanted',
+  'relocation',
+  'divorce_separation',
+  'landlord_selling_up',
+]);
+
+/**
+ * What a PropertyData list ALREADY says about every lead on it. A lead on
+ * the repossessed list is scored as a repossession before any text is
+ * read, so a blurb that says "repossessed" tells the scorer nothing new.
+ */
+export const LISTING_TYPE_SIGNALS: Record<string, MotivationSignal[]> = {
+  'repossessed-properties': ['repossession'],
+  'cash-buyers-only-properties': ['cash_buyers_only'],
+  'quick-sale-properties': ['quick_sale_wanted'],
+  'properties-with-no-chain': ['no_onward_chain'],
+  'unmodernised-properties': ['needs_modernisation'],
+  'derelict-properties': ['needs_modernisation'],
+  'short-lease-properties': ['short_lease'],
+  'auction-properties': ['auction_previously'],
+};
+
+/**
+ * The part of a motivation read that the lead's source list did not
+ * already say, and the level that part earns. Null when nothing is new.
+ *
+ * Why (Dec 2026, measured on 100 labelled listings): 30 of 33 "strong"
+ * blurbs only repeated the list they came from. The list had already paid
+ * for that fact (lead type, distress bonus), and the read paid for it
+ * again, so two equal repossessions sat 8 points apart only because one
+ * agent left the word out of the blurb.
+ *
+ * The level never rises above the model's own. It drops to 'some' when
+ * the only strong signal was the list's.
+ */
+export function motivationBeyondList(
+  motivation: { level: 'strong' | 'some'; signals: MotivationSignal[] },
+  listingType: string | null | undefined
+): { level: 'strong' | 'some'; signals: MotivationSignal[] } | null {
+  const already = new Set(
+    listingType ? (LISTING_TYPE_SIGNALS[listingType] ?? []) : []
+  );
+  const fresh = motivation.signals.filter((s) => !already.has(s));
+  if (fresh.length === 0) {
+    return null;
+  }
+  const stillStrong =
+    fresh.some((s) => STRONG_SIGNALS.has(s)) ||
+    (fresh.includes('vacant') && fresh.includes('no_onward_chain'));
+  return {
+    level: motivation.level === 'strong' && stillStrong ? 'strong' : 'some',
+    signals: fresh,
+  };
 }
 
 /**

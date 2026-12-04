@@ -262,6 +262,17 @@ Run a task for one workspace with a filter, e.g.
   before each sold (`scripts/avm-holdout.mts`): median error 15.6% →
   12.3%. Sources carry `+sqft_led(n)`. Judge future method changes on
   the same hold-out before they ship.
+- **The scout freezes every score, and its model read is measured**
+  (Dec 2026). `saveScoutScoreSnapshots` (`@repo/scouting`) writes one
+  `ScoutScoreSnapshot` row per lead per run, because `leadScore` is
+  overwritten later by the appraisal cron, a manual enrich and founder
+  ratings. Never edit a row; join outcomes at read time. Its inputs are an
+  allow-list of numbers and enums: no names, contact details or listing
+  text. The listing-motivation read carries `evidenceVerified` (is the
+  model's quote really in the listing: `quote-check.ts`), measured and not
+  yet acted on. Judge a prompt or model change for that read on the
+  founder-labelled test set first (`packages/scouting/evals/README.md`),
+  and read the live numbers with `scripts/scout-numbers.mts` (read-only).
 - **Never fabricate identifiers and hope downstream accepts them.** Resolve
   them, or fail loudly at the moment of input. The SW3 incident (Aug 2026):
   the area resolver guessed `"SW3 1AA"` for an unknown district, PropertyData

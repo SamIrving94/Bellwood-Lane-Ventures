@@ -47,7 +47,7 @@ import {
 import { fetchGazetteProbateNotices } from './gazette';
 import { matchProbateAddressToSale } from './hmlr-match';
 import { leadTypeForListing } from './lead-type';
-import { assessModernisation } from './modernisation';
+import { assessModernisation, listingConditionText } from './modernisation';
 import { readListingMotivation } from './motivation-llm';
 import {
   type MotivationRead,
@@ -348,6 +348,18 @@ export {
   readListingMotivation,
 } from './motivation-llm';
 export type { MotivationCandidate } from './motivation-llm';
+export { quoteAppearsIn } from './quote-check';
+export {
+  buildScoutScoreSnapshot,
+  currentScoutEngineVersion,
+  leadKey,
+  saveScoutScoreSnapshots,
+} from './score-snapshot';
+export type {
+  ScoutScoreSnapshotRow,
+  ScoutScoreSnapshotWriter,
+  SnapshotLead,
+} from './score-snapshot';
 export {
   MOTIVATION_LEAD_TYPES,
   MOTIVATION_SIGNAL_LABELS,
@@ -636,6 +648,8 @@ export interface ScoutingPipelineResult {
     strong: number;
     some: number;
     upgraded: number;
+    /** Reads whose evidence quote was not found in the listing text. */
+    quoteUnverified: number;
   };
 }
 
@@ -1394,7 +1408,15 @@ export async function runScoutingPipeline(
   // win a paid enrichment slot it would otherwise lose to a plain price
   // cut. Cheap (Haiku, batched), bounded (per-run cap + deadline hook),
   // graceful (no key / failure → no reads → identical to today).
-  const motivationReads = { read: 0, strong: 0, some: 0, upgraded: 0 };
+  const motivationReads = {
+    read: 0,
+    strong: 0,
+    some: 0,
+    upgraded: 0,
+    // Reads with a signal whose evidence quote is NOT in the listing text.
+    // Measured only (quote-check.ts): it does not change a score yet.
+    quoteUnverified: 0,
+  };
   if (readMotivationLlm && !pastDeadline('motivationRead')) {
     const readable = candidates.flatMap((g) => {
       const pd = (
@@ -1434,6 +1456,9 @@ export async function runScoutingPipeline(
         continue;
       }
       motivationReads[read.level]++;
+      if (read.evidenceVerified === false) {
+        motivationReads.quoteUnverified++;
+      }
       const sig = signalsByRef.get(g.probateRef);
       if (sig) {
         sig.motivation = { level: read.level, signals: read.signals };
@@ -1454,7 +1479,7 @@ export async function runScoutingPipeline(
     }
     if (motivationReads.read > 0) {
       console.info(
-        `[scouting] motivation read: ${motivationReads.read} listings, ${motivationReads.strong} strong, ${motivationReads.some} some, ${motivationReads.upgraded} lead types upgraded`
+        `[scouting] motivation read: ${motivationReads.read} listings, ${motivationReads.strong} strong, ${motivationReads.some} some, ${motivationReads.upgraded} lead types upgraded, ${motivationReads.quoteUnverified} with a quote not found in the text`
       );
     }
   }
@@ -1734,7 +1759,10 @@ export async function runScoutingPipeline(
         heatingType: propertyEpc?.heatingType ?? null,
         lastSaleDate: lastRealSaleDate,
         listingType: baseSignals.listingType ?? null,
-        text: lead.address,
+        text: listingConditionText(
+          lead.address,
+          sanitisedByRef.get(lead.probateRef)
+        ),
       });
       const pc = enrichmentByPostcode.get(lead.postcode);
       const signals = {

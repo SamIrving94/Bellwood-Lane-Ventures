@@ -69,7 +69,12 @@ export const DISCOVERY_SOURCES: readonly SourceSpec[] = [
     key: 'hmcts',
     label: 'HMCTS probate registry',
     envKeys: ['HMCTS_PROBATE_API_KEY'],
-    core: true,
+    // Not core: the endpoint this was scaffolded against does not exist
+    // publicly (docs/scouting-roadmap.md, "The HMCTS placeholder"), so the
+    // source can never go live. Counting it as core made the headline read
+    // "N of 4" with one that could never be lit. The Gazette is the live
+    // probate source.
+    core: false,
   },
   {
     key: 'gazette',
@@ -218,7 +223,7 @@ export interface SourceHealthSummary {
   allCoreDark: boolean;
   /** One founder-readable line per source, ready to drop into an alert body. */
   lines: string[];
-  /** One-line headline, e.g. "1 of 4 core discovery sources live". */
+  /** One-line headline, e.g. "1 of 3 core discovery sources live". */
   headline: string;
 }
 
@@ -234,7 +239,7 @@ const STATUS_LABEL: Record<SourceStatus, string> = {
  *
  * The headline counts *core* sources specifically. Total-source counts
  * flatter the situation — the optional PropertyData extras share a key with
- * the one source that does work, so "5 of 8 live" can hide "1 of 4 core live".
+ * the one source that does work, so "5 of 8 live" can hide "1 of 3 core live".
  */
 export function summariseSourceHealth(
   health: SourceHealthEntry[]
