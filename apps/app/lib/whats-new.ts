@@ -26,6 +26,49 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-03-scout-tune-up',
+    date: '2026-12-03',
+    emoji: '🔧',
+    title: 'The scout got a tune-up',
+    intro:
+      'Three small things were quietly wrong. All three are fixed. The scout can now be measured, and the full research report on what to improve next is in the repo.',
+    bullets: [
+      {
+        emoji: '🏚️',
+        text: 'The **“ripe for modernisation”** check now reads the **listing’s own description**. Before, it only saw the address, so “needs full modernisation” in a blurb never counted.',
+      },
+      {
+        emoji: '📊',
+        text: 'The **weekly review** now shows the **real number of new leads**. It was reading zero every week.',
+      },
+      {
+        emoji: '🚦',
+        text: 'Source health now counts **3 core sources**, not 4. The court probate source can never go live, and the **short-lease scan** is off until it has real data.',
+      },
+      {
+        emoji: '🔎',
+        text: 'The scout now **checks its own quotes**. When the model says a listing shows a motivated seller, the code checks the words it quoted are **really in the listing**, and counts the ones that are not.',
+      },
+      {
+        emoji: '📝',
+        text: 'New: a **test set** you can run by hand. Label about 100 listing blurbs once, and it tells you **how often the scout agrees with you**. Guide: `packages/scouting/evals/README.md`.',
+      },
+      {
+        emoji: '🧊',
+        text: 'Every lead’s **first score is now frozen**. Later re-scores and star ratings used to overwrite it, so nobody could check whether the scout’s first call was right. **One step needed from you:** run `pnpm migrate:add-only` to add the new table.',
+      },
+      {
+        emoji: '⚖️',
+        text: 'The scout no longer **pays twice for the same fact**. A repossession on the repossessed list used to earn extra points when its blurb also said “repossessed”. Now the listing text only adds points for something **the list did not already say**. Some leads will score a little lower from the next scout run.',
+      },
+      {
+        emoji: '🔢',
+        text: 'One command prints the **five numbers** the report asks for: leads per source, leads with no house number, company leads on a registered office, rated and converted leads, and which model the scout uses. See `scripts/scout-numbers.mts`.',
+      },
+    ],
+    cta: { label: 'See leads', href: '/leads' },
+  },
+  {
     id: '2026-12-01-book-a-call',
     date: '2026-12-01',
     emoji: '📅',

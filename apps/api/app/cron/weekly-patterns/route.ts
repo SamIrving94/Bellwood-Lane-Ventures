@@ -73,14 +73,13 @@ export const POST = async (request: Request) => {
     database.deal.count({
       where: { createdAt: { gte: weekAgo }, status: 'completed' },
     }),
-    // No Lead model — count newly-scouted leads via AgentEvent instead
-    database.agentEvent
-      .count({
-        where: {
-          createdAt: { gte: weekAgo },
-          eventType: { in: ['scouting_complete', 'lead_created'] },
-        },
-      })
+    // Leads the scout saved this week, counted from the ScoutLead table
+    // itself. This used to count AgentEvents named `scouting_complete` or
+    // `lead_created`; the scout writes `leads_created` (one event per RUN,
+    // not per lead), so the weekly review read zero every week, and fixing
+    // only the name would have reported runs as leads.
+    database.scoutLead
+      .count({ where: { createdAt: { gte: weekAgo } } })
       .catch(() => 0),
     database.founderAction.count({
       where: { status: 'completed', resolvedAt: { gte: weekAgo } },

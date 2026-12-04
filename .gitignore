@@ -53,3 +53,9 @@ vercel-env-app.env
 
 # Local probe output (real addresses) — see scripts/propertydata-probe.mts
 scratch/
+
+# Scout test set: founder-labelled real listings and their results (real
+# addresses). The invented example file next to them IS committed. See
+# packages/scouting/evals/README.md
+packages/scouting/evals/motivation.cases.jsonl
+packages/scouting/evals/results/

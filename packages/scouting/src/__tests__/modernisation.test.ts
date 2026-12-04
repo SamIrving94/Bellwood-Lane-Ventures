@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MODERNISATION_MAX_POINTS,
   assessModernisation,
+  listingConditionText,
 } from '../modernisation';
 import { assessPrimeOpportunity } from '../track';
 
@@ -122,6 +123,45 @@ describe('assessModernisation', () => {
     expect(a.reasons).toEqual([]);
     // A good EPC is also not "ripe" evidence.
     expect(assessModernisation({ epcRating: 'B' }, NOW).points).toBe(0);
+  });
+});
+
+describe('listingConditionText', () => {
+  const blurb =
+    'Offered with no onward chain. In need of full modernisation throughout.';
+
+  it("includes the listing's own description, not just the address", () => {
+    const text = listingConditionText('12 Test Street', {
+      propertyData: { summary: blurb },
+    });
+    expect(text).toContain('12 Test Street');
+    expect(text).toContain('In need of full modernisation');
+  });
+
+  it('falls back to the address when the lead has no listing', () => {
+    // Gazette, charge and receivership leads carry no propertyData.
+    expect(listingConditionText('12 Test Street', null)).toBe('12 Test Street');
+    expect(listingConditionText('12 Test Street', {})).toBe('12 Test Street');
+    expect(
+      listingConditionText('12 Test Street', { propertyData: { summary: 7 } })
+    ).toBe('12 Test Street');
+  });
+
+  it('lets the condition wording in a blurb reach the assessor', () => {
+    // The bug this pins: the pipeline passed the address alone, so this
+    // branch could never fire for a real lead.
+    const fromAddress = assessModernisation({ text: '12 Test Street' });
+    expect(fromAddress.points).toBe(0);
+
+    const fromListing = assessModernisation({
+      text: listingConditionText('12 Test Street', {
+        propertyData: { summary: blurb },
+      }),
+    });
+    expect(fromListing.points).toBeGreaterThan(0);
+    expect(fromListing.reasons).toContain(
+      'Listing text describes an unmodernised property'
+    );
   });
 });
 

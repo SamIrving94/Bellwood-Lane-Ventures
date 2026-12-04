@@ -57,7 +57,30 @@ describe('readListingMotivation', () => {
       signals: ['executor_sale', 'no_onward_chain', 'cash_buyers_only'],
       leadType: 'probate',
       evidence: 'on behalf of the executors',
+      // The quote is in the listing text, word for word.
+      evidenceVerified: true,
     });
+  });
+
+  it('marks a quote that is not in the listing, and still keeps the read', async () => {
+    vi.mocked(callClaudeForObject).mockResolvedValue({
+      reads: [
+        {
+          ref: 'a',
+          level: 'strong',
+          signals: ['executor_sale'],
+          leadType: 'probate',
+          evidence: 'the late owner passed away in March',
+        },
+      ],
+    } as never);
+
+    const read = (await readListingMotivation([candidate('a')])).get('a');
+
+    // Measured, not acted on: the level and lead type are untouched.
+    expect(read?.evidenceVerified).toBe(false);
+    expect(read?.level).toBe('strong');
+    expect(read?.leadType).toBe('probate');
   });
 
   it('skips listings without a real description — absence is not evidence', async () => {
