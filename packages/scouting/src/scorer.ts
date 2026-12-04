@@ -29,6 +29,7 @@ import type { EnrichedLead } from './enrichment';
 import {
   MOTIVATION_SIGNAL_LABELS,
   type MotivationSignal,
+  motivationBeyondList,
 } from './motivation-signals';
 import {
   DEFAULT_SCORER_CONFIG,
@@ -276,9 +277,14 @@ function scoreAcquisition(
 
   // Motivation the listing text states outright (LLM read, closed
   // vocabulary). Labelled with the signals so the founder sees WHY.
-  if (signals?.motivation && signals.motivation.signals.length > 0) {
-    const pts = config.motivationSignalPoints[signals.motivation.level];
-    const named = signals.motivation.signals
+  // Only what the source list did not already say earns points: the list
+  // has paid for its own fact above (lead type, distress bonus).
+  const fresh = signals?.motivation
+    ? motivationBeyondList(signals.motivation, signals.listingType)
+    : null;
+  if (fresh) {
+    const pts = config.motivationSignalPoints[fresh.level];
+    const named = fresh.signals
       .slice(0, 3)
       .map((sig) => MOTIVATION_SIGNAL_LABELS[sig] ?? sig)
       .join(', ');

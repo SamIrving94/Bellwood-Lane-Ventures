@@ -58,6 +58,10 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'Every lead’s **first score is now frozen**. Later re-scores and star ratings used to overwrite it, so nobody could check whether the scout’s first call was right. **One step needed from you:** run `pnpm migrate:add-only` to add the new table.',
       },
       {
+        emoji: '⚖️',
+        text: 'The scout no longer **pays twice for the same fact**. A repossession on the repossessed list used to earn extra points when its blurb also said “repossessed”. Now the listing text only adds points for something **the list did not already say**. Some leads will score a little lower from the next scout run.',
+      },
+      {
         emoji: '🔢',
         text: 'One command prints the **five numbers** the report asks for: leads per source, leads with no house number, company leads on a registered office, rated and converted leads, and which model the scout uses. See `scripts/scout-numbers.mts`.',
       },
