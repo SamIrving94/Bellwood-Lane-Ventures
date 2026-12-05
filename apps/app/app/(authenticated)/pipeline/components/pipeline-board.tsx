@@ -1,10 +1,16 @@
 'use client';
 
+import { removeFromPipeline } from '@/app/actions/deals/plan';
 import { updateDealStatus } from '@/app/actions/deals/update-status';
-import { type CardFlag, STAGES, cardFlag } from '@/lib/pipeline-stages';
+import {
+  type CardFlag,
+  type LOST_REASONS,
+  STAGES,
+  cardFlag,
+} from '@/lib/pipeline-stages';
 import type { Deal } from '@repo/database/generated/client';
 import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
 /**
  * The one pipeline: every seller, from first enquiry to exchange. Each card
@@ -16,7 +22,22 @@ import { useTransition } from 'react';
 export type BoardCard = Deal & {
   nextStepAt: Date | null;
   nextStepNote: string | null;
+  /** Where the card came from, e.g. "Facebook form" or "Website · Google Ads". */
+  sourceLabel?: string;
 };
+
+/** The reasons offered when taking a card off the board, most likely first. */
+const REMOVE_REASONS: readonly (typeof LOST_REASONS)[number][] = [
+  'Spam or test',
+  'Duplicate',
+  'Not suitable',
+  'Not our area',
+  'No reply',
+  'Changed mind',
+  'Sold elsewhere',
+  'Went with an agent',
+  'Wants more money',
+];
 
 type PipelineBoardProps = {
   initialDeals: BoardCard[];
@@ -66,6 +87,15 @@ function DealCard({
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const flag = flagFor(deal);
+  const [askingWhy, setAskingWhy] = useState(false);
+
+  const remove = (reason: string) => {
+    startTransition(async () => {
+      await removeFromPipeline(deal.id, reason);
+      setAskingWhy(false);
+      router.refresh();
+    });
+  };
 
   const canMoveForward = stageIndex < STAGES.length - 1;
   const canMoveBack = stageIndex > 0;
@@ -95,6 +125,11 @@ function DealCard({
         <p className="mt-0.5 text-muted-foreground text-xs">
           {hasAddress ? deal.postcode : 'No address yet'}
         </p>
+        {deal.sourceLabel && (
+          <p className="mt-0.5 text-muted-foreground text-xs">
+            From: <span className="font-medium">{deal.sourceLabel}</span>
+          </p>
+        )}
       </a>
 
       {flag && (
@@ -128,7 +163,37 @@ function DealCard({
         )}
       </div>
 
-      <div className="mt-2 flex items-center justify-between border-t pt-2">
+      {askingWhy && (
+        <div className="mt-2 rounded border bg-muted/40 p-2">
+          <p className="font-medium text-[11px]">Remove: why?</p>
+          <div className="mt-1 flex flex-wrap gap-1">
+            {REMOVE_REASONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                disabled={isPending}
+                onClick={() => remove(r)}
+                className="rounded border bg-background px-1.5 py-0.5 text-[11px] hover:bg-accent"
+              >
+                {r}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => setAskingWhy(false)}
+              className="px-1.5 py-0.5 text-[11px] text-muted-foreground underline"
+            >
+              Cancel
+            </button>
+          </div>
+          <p className="mt-1 text-[10px] text-muted-foreground">
+            It moves to Lost &amp; done. Nothing is deleted.
+          </p>
+        </div>
+      )}
+
+      <div className="mt-2 flex items-center justify-between gap-1 border-t pt-2">
         <button
           type="button"
           disabled={!canMoveBack || isPending}
@@ -137,6 +202,15 @@ function DealCard({
           title={canMoveBack ? `Move to ${STAGES[stageIndex - 1].label}` : ''}
         >
           &larr; Back
+        </button>
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => setAskingWhy((v) => !v)}
+          className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-red-700"
+          title="Take this card off the board"
+        >
+          ✕ Remove
         </button>
         <button
           type="button"

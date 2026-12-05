@@ -102,3 +102,39 @@ export async function logContact(
   }
   refresh(dealId);
 }
+
+/**
+ * Take a card off the board (spam, a test, a duplicate, not for us). Soft on
+ * purpose: the card moves to "Lost & done" as Withdrawn with its reason, and
+ * nothing is deleted, so a slip is undone by moving it back from the card.
+ */
+export async function removeFromPipeline(
+  dealId: string,
+  reason: string
+): Promise<void> {
+  const { userId } = await requireFounder();
+  if (!(LOST_REASONS as readonly string[]).includes(reason)) {
+    throw new Error('Unknown reason');
+  }
+  await database.deal.update({
+    where: { id: dealId },
+    data: { status: 'withdrawn', stageEnteredAt: new Date() },
+  });
+  // The reason lives in DealPlan. Never let it block the removal itself.
+  await database.dealPlan
+    .upsert({
+      where: { dealId },
+      create: { dealId, lostReason: reason, updatedBy: userId },
+      update: { lostReason: reason, updatedBy: userId },
+    })
+    .catch(() => undefined);
+  await database.dealActivity.create({
+    data: {
+      dealId,
+      action: 'removed',
+      detail: `Removed from the pipeline: ${reason}`,
+      userId,
+    },
+  });
+  refresh(dealId);
+}

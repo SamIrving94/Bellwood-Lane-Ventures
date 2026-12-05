@@ -1,3 +1,5 @@
+import { cardSourceLabel, stageLabel } from '@/lib/pipeline-stages';
+import { leadChannelLabel } from '@repo/analytics/lead-source';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
@@ -5,8 +7,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Header } from '../components/header';
 import { AddDealDialog } from './components/add-deal-dialog';
-import { type BoardCard, PipelineBoard } from './components/pipeline-board';
 import { DoNow } from './components/do-now';
+import { type BoardCard, PipelineBoard } from './components/pipeline-board';
 
 export const metadata: Metadata = {
   title: 'Pipeline — Kept',
@@ -119,11 +121,39 @@ async function DealsTabContent() {
     })
     .catch(() => []);
   const byDeal = new Map(plans.map((p) => [p.dealId, p]));
-  const cards: BoardCard[] = deals.map((d) => ({
-    ...d,
-    nextStepAt: byDeal.get(d.id)?.nextStepAt ?? null,
-    nextStepNote: byDeal.get(d.id)?.nextStepNote ?? null,
-  }));
+  // Where each card came from: the first enquiry joined to it (which form,
+  // and for the website what brought them). Same tolerance as above.
+  const links = await database.quoteDealLink
+    .findMany({
+      where: { dealId: { in: deals.map((d) => d.id) } },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        dealId: true,
+        quoteRequest: {
+          select: { source: true, visitSource: { select: { channel: true } } },
+        },
+      },
+    })
+    .catch(() => []);
+  const firstEnquiry = new Map<string, (typeof links)[number]>();
+  for (const l of links) {
+    if (!firstEnquiry.has(l.dealId)) {
+      firstEnquiry.set(l.dealId, l);
+    }
+  }
+  const cards: BoardCard[] = deals.map((d) => {
+    const q = firstEnquiry.get(d.id)?.quoteRequest;
+    return {
+      ...d,
+      nextStepAt: byDeal.get(d.id)?.nextStepAt ?? null,
+      nextStepNote: byDeal.get(d.id)?.nextStepNote ?? null,
+      sourceLabel: cardSourceLabel({
+        dealSource: d.source,
+        formSource: q?.source,
+        channelLabel: leadChannelLabel(q?.visitSource?.channel),
+      }),
+    };
+  });
   return (
     <>
       <DoNow cards={cards} />
@@ -184,7 +214,7 @@ async function ArchiveTabContent() {
                   </p>
                 </td>
                 <td className={`px-5 py-3 text-xs uppercase ${tone}`}>
-                  {d.status}
+                  {stageLabel(d.status)}
                 </td>
                 <td className="px-5 py-3 text-right">
                   {formatGBP(d.ourOfferPence ?? d.askingPricePence)}
