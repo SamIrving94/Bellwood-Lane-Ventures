@@ -65,7 +65,10 @@ export async function setLostReason(
   refresh(dealId);
 }
 
-/** Log a call or message in one tap, from the card's contact buttons. */
+/**
+ * Log a call or message in one tap, from the card's contact buttons. WhatsApp
+ * and email are logged as "opened": we see the tap, not whether it was sent.
+ */
 export async function logContact(
   dealId: string,
   kind: 'call_answered' | 'call_no_answer' | 'whatsapp' | 'email'
@@ -74,8 +77,8 @@ export async function logContact(
   const label = {
     call_answered: 'Called, spoke to them',
     call_no_answer: 'Called, no answer',
-    whatsapp: 'Sent a WhatsApp',
-    email: 'Sent an email',
+    whatsapp: 'Opened WhatsApp',
+    email: 'Opened email',
   }[kind];
   await database.dealActivity.create({
     data: { dealId, action: 'contact', detail: label, userId },

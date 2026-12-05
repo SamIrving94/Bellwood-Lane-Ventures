@@ -138,6 +138,22 @@ describe('ensureDealForQuote', () => {
     expect(db.deal.create.mock.calls[0][0].data.notes).toContain('Possible duplicate');
   });
 
+  it("keeps an agent's details out of the seller fields", async () => {
+    const db = fakeDb({});
+    db.quoteRequest.findUnique.mockResolvedValueOnce({
+      ...(await db.quoteRequest.findUnique()),
+      role: 'agent',
+      firmName: 'Acme Lettings',
+    });
+    // biome-ignore lint/suspicious/noExplicitAny: fake client
+    await ensureDealForQuote(db as any, 'q1');
+    const data = db.deal.create.mock.calls[0][0].data;
+    expect(data.sellerEmail).toBeNull();
+    expect(data.sellerPhone).toBeNull();
+    expect(data.notes).toContain('Acme Lettings');
+    expect(db.deal.findMany).not.toHaveBeenCalled();
+  });
+
   it('removes its own card when it loses a race to the other caller', async () => {
     const db = fakeDb({ linkCreateError: { code: 'P2002' } });
     db.quoteDealLink.findUnique

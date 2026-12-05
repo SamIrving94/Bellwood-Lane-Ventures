@@ -263,6 +263,7 @@ export async function ensureDealForQuote(
     return { dealId, outcome: 'matched' };
   }
 
+  const isSeller = quote.role === 'seller';
   const flags: string[] = [];
   if (matches.length > 1) {
     flags.push(
@@ -273,7 +274,10 @@ export async function ensureDealForQuote(
   }
 
   const notes = [
-    `Enquiry via ${quote.source}${quote.role === 'agent' ? ` (agent${quote.firmName ? `, ${quote.firmName}` : ''})` : ''}.`,
+    `Enquiry via ${quote.source}.`,
+    isSeller
+      ? null
+      : `Sent by ${quote.role === 'agent' ? 'an agent' : `a ${quote.role}`}: ${[quote.contactName, quote.firmName, quote.contactPhone, quote.contactEmail].filter(Boolean).join(', ')}. The seller's own details are not known yet.`,
     ...flags,
     quote.notes?.trim() || null,
   ]
@@ -291,9 +295,14 @@ export async function ensureDealForQuote(
       source: sourceForQuote(quote),
       status: stageForQuote(quote.status),
       askingPricePence: quote.askingPricePence,
-      sellerName: quote.contactName,
-      sellerEmail: quote.contactEmail,
-      sellerPhone: quote.contactPhone,
+      // Only a seller's own details go in the seller fields. An agent's
+      // email there would make the Gmail email log file every email that
+      // agent sends, about any property, on this one card (it matches
+      // deals by seller email), and the WhatsApp draft would greet them as
+      // the owner. Their details are in the notes instead.
+      sellerName: isSeller ? quote.contactName : null,
+      sellerEmail: isSeller ? quote.contactEmail : null,
+      sellerPhone: isSeller ? quote.contactPhone : null,
       notes,
       // The clock starts when they enquired, so speed-to-lead is honest
       // for a card the sweep made late. A backfilled card starts now, or
