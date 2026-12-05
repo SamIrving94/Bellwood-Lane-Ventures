@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.32.1",
     "@repo/ai": "workspace:*",
     "@repo/database": "workspace:*",
     "@t3-oss/env-nextjs": "^0.12.0",
