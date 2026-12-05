@@ -110,7 +110,8 @@ drafts one evergreen guide a week into `GuidePost`, published by hand from
 /marketing/guides), `meta-leads-sync` (half-hourly; the safety net behind
 `/webhooks/meta-leads`, which saves Meta instant-form leads to Quotes as
 drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
-gives any enquiry from the last 14 days that has no pipeline card its card)
+gives any enquiry from the last 14 days that has no pipeline card its card,
+then refreshes the one-line AI read on changed cards, `pipeline_card_summary`)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
 27 Aug 2026) — it is founder-triggered from Settings → Scouting ("Run scout
 now") to control PropertyData spend; same route, same CRON_SECRET auth.
@@ -288,6 +289,12 @@ Run a task for one workspace with a filter, e.g.
   columns) so a deploy before `pnpm migrate` loses no enquiry. The card's
   WhatsApp button opens the founder's own WhatsApp with a draft (`wa.me`):
   nothing is sent automatically. Plain stage names: `apps/app/lib/pipeline-stages.ts`.
+  A card moves itself ONLY out of New, to Talking, when the seller books a
+  call or emails us (`moveNewCardToTalking`); every other move is a person's.
+  "Not now" (Nurture) is status `withdrawn` + `DealPlan.lostReason` "Not now"
+  with the check-in as its next step (no schema change); Lost & done leaves
+  those out. The card's AI read is a `DealActivity` (`ai_summary`),
+  display-only, never shown to a seller, no prices or contact details.
 - **Never fabricate identifiers and hope downstream accepts them.** Resolve
   them, or fail loudly at the moment of input. The SW3 incident (Aug 2026):
   the area resolver guessed `"SW3 1AA"` for an unknown district, PropertyData

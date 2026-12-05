@@ -1,12 +1,18 @@
 'use client';
 
-import { removeFromPipeline } from '@/app/actions/deals/plan';
+import {
+  logContact,
+  parkCard,
+  removeFromPipeline,
+} from '@/app/actions/deals/plan';
 import { updateDealStatus } from '@/app/actions/deals/update-status';
 import {
   type CardFlag,
   type LOST_REASONS,
+  NOT_NOW_CHOICES,
   STAGES,
   cardFlag,
+  whatsappLink,
 } from '@/lib/pipeline-stages';
 import type { Deal } from '@repo/database/generated/client';
 import { useRouter } from 'next/navigation';
@@ -24,6 +30,8 @@ export type BoardCard = Deal & {
   nextStepNote: string | null;
   /** Where the card came from, e.g. "Facebook form" or "Website · Google Ads". */
   sourceLabel?: string;
+  /** The model's one-line read of the card (display-only), if any. */
+  summary?: string | null;
 };
 
 /** The reasons offered when taking a card off the board, most likely first. */
@@ -88,6 +96,27 @@ function DealCard({
   const router = useRouter();
   const flag = flagFor(deal);
   const [askingWhy, setAskingWhy] = useState(false);
+  const [calling, setCalling] = useState(false);
+  const wa = whatsappLink({
+    phone: deal.sellerPhone,
+    sellerName: deal.sellerName,
+    postcode: deal.postcode,
+  });
+
+  const run = (fn: () => Promise<void>) => {
+    startTransition(async () => {
+      await fn();
+      router.refresh();
+    });
+  };
+
+  const park = (months: number) => {
+    startTransition(async () => {
+      await parkCard(deal.id, months);
+      setAskingWhy(false);
+      router.refresh();
+    });
+  };
 
   const remove = (reason: string) => {
     startTransition(async () => {
@@ -130,6 +159,11 @@ function DealCard({
             From: <span className="font-medium">{deal.sourceLabel}</span>
           </p>
         )}
+        {deal.summary && (
+          <p className="mt-1 text-xs italic leading-snug" title="AI summary">
+            ✨ {deal.summary}
+          </p>
+        )}
       </a>
 
       {flag && (
@@ -163,9 +197,76 @@ function DealCard({
         )}
       </div>
 
+      {(deal.sellerPhone || wa) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          {deal.sellerPhone && (
+            <a
+              href={`tel:${deal.sellerPhone.replace(/\s+/g, '')}`}
+              onClick={() => setCalling(true)}
+              className="rounded border bg-background px-2 py-0.5 font-medium text-[11px] hover:bg-accent"
+            >
+              📞 Call
+            </a>
+          )}
+          {wa && (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => run(() => logContact(deal.id, 'whatsapp'))}
+              className="rounded border bg-background px-2 py-0.5 font-medium text-[11px] hover:bg-accent"
+            >
+              💬 WhatsApp
+            </a>
+          )}
+        </div>
+      )}
+
+      {calling && (
+        <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
+          <span className="text-muted-foreground">Called?</span>
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => {
+              setCalling(false);
+              run(() => logContact(deal.id, 'call_answered'));
+            }}
+            className="rounded border bg-background px-1.5 py-0.5 hover:bg-accent"
+          >
+            Spoke to them
+          </button>
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => {
+              setCalling(false);
+              run(() => logContact(deal.id, 'call_no_answer'));
+            }}
+            className="rounded border bg-background px-1.5 py-0.5 hover:bg-accent"
+          >
+            No answer
+          </button>
+        </div>
+      )}
+
       {askingWhy && (
         <div className="mt-2 rounded border bg-muted/40 p-2">
-          <p className="font-medium text-[11px]">Remove: why?</p>
+          <p className="font-medium text-[11px]">⏸ Not now? Check in:</p>
+          <div className="mt-1 flex flex-wrap gap-1">
+            {NOT_NOW_CHOICES.map((c) => (
+              <button
+                key={c.months}
+                type="button"
+                disabled={isPending}
+                onClick={() => park(c.months)}
+                className="rounded border bg-background px-1.5 py-0.5 text-[11px] hover:bg-accent"
+              >
+                in {c.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 font-medium text-[11px]">Or remove: why?</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {REMOVE_REASONS.map((r) => (
               <button
@@ -188,7 +289,8 @@ function DealCard({
             </button>
           </div>
           <p className="mt-1 text-[10px] text-muted-foreground">
-            It moves to Lost &amp; done. Nothing is deleted.
+            Not now: it comes back on Today on that date. Removed: it moves to
+            Lost &amp; done. Nothing is deleted.
           </p>
         </div>
       )}

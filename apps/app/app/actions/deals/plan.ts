@@ -1,6 +1,6 @@
 'use server';
 
-import { LOST_REASONS } from '@/lib/pipeline-stages';
+import { LOST_REASONS, NOT_NOW, NOT_NOW_CHOICES } from '@/lib/pipeline-stages';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -133,6 +133,84 @@ export async function removeFromPipeline(
       dealId,
       action: 'removed',
       detail: `Removed from the pipeline: ${reason}`,
+      userId,
+    },
+  });
+  refresh(dealId);
+}
+
+/**
+ * "Not now": park a seller who is not ready, with a check-in date. The card
+ * leaves the board (Withdrawn, reason "Not now") and the check-in is its
+ * next step, so it comes back on Today on that date. Nothing is sent.
+ */
+export async function parkCard(dealId: string, months: number): Promise<void> {
+  const { userId } = await requireFounder();
+  if (!NOT_NOW_CHOICES.some((c) => c.months === months)) {
+    throw new Error('Pick 1, 3 or 6 months');
+  }
+  const at = new Date();
+  at.setMonth(at.getMonth() + months);
+  at.setHours(10, 0, 0, 0);
+  const note = 'Check in: still thinking of selling?';
+  // The plan first: if DealPlan is unavailable, the card stays on the board
+  // rather than vanishing with no check-in date.
+  await database.dealPlan.upsert({
+    where: { dealId },
+    create: {
+      dealId,
+      lostReason: NOT_NOW,
+      nextStepAt: at,
+      nextStepNote: note,
+      updatedBy: userId,
+    },
+    update: {
+      lostReason: NOT_NOW,
+      nextStepAt: at,
+      nextStepNote: note,
+      updatedBy: userId,
+    },
+  });
+  await database.deal.update({
+    where: { id: dealId },
+    data: { status: 'withdrawn', stageEnteredAt: new Date() },
+  });
+  await database.dealActivity.create({
+    data: {
+      dealId,
+      action: 'not_now',
+      detail: `Not now. Check in ${at.toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'Europe/London' })}`,
+      userId,
+    },
+  });
+  refresh(dealId);
+}
+
+/** Bring a parked ("Not now") or removed card back onto the board at Talking. */
+export async function bringBack(dealId: string): Promise<void> {
+  const { userId } = await requireFounder();
+  await database.deal.update({
+    where: { id: dealId },
+    data: { status: 'contacted', stageEnteredAt: new Date() },
+  });
+  // Clear the reason and the old check-in, so the card asks for a fresh
+  // next step ("No next step") instead of showing a stale one.
+  await database.dealPlan
+    .updateMany({
+      where: { dealId },
+      data: {
+        lostReason: null,
+        nextStepAt: null,
+        nextStepNote: null,
+        updatedBy: userId,
+      },
+    })
+    .catch(() => undefined);
+  await database.dealActivity.create({
+    data: {
+      dealId,
+      action: 'brought_back',
+      detail: 'Back on the board (Talking)',
       userId,
     },
   });
