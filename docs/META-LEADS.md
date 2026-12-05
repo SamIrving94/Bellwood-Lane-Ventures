@@ -317,7 +317,7 @@ pulls in the last 7 days by itself.
 - Gets a **Pipeline card** at **New** straight away (one pipeline, Dec
   2026), with a timer: green in the first hour, amber to 24 hours, red after.
 - A **"New Meta lead"** card is raised, due in **24 hours**.
-- The founder gets a short **"New lead, call now"** email (first name and
+- Sam and Anthony each get a short **"New lead, call now"** email (first name and
   postcode only, plus a link), so the phone buzzes. Only for leads under
   2 hours old: the first sweep's older leads do not send a burst.
 - **Nothing is sent to the seller.** First contact is yours. The card's
