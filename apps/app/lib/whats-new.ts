@@ -42,6 +42,14 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: '**Leads is now Scout.** Found one worth chasing? Tap **Move to pipeline**.',
       },
       {
+        emoji: '🏷️',
+        text: '**Every card says where they came from**: Facebook form, Website · Google Ads, Agent, Scout.',
+      },
+      {
+        emoji: '✕',
+        text: '**Remove** a card in one tap (spam, test, duplicate). It moves to Lost & done. Nothing is deleted.',
+      },
+      {
         emoji: '⏱️',
         text: 'New cards show a **timer**: green in the first hour, amber up to 24 hours, **red after**.',
       },
