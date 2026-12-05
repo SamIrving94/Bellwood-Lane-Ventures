@@ -26,6 +26,39 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-05-pipeline-six',
+    date: '2026-12-05',
+    emoji: '🚀',
+    title: 'The pipeline got faster',
+    intro: 'Six things to save you clicks and keep sellers from going quiet.',
+    bullets: [
+      {
+        emoji: '📞',
+        text: '**Call and WhatsApp from the board.** No need to open the card first.',
+      },
+      {
+        emoji: '🔎',
+        text: '**Find a seller** by postcode, name or phone, at the top of Pipeline.',
+      },
+      {
+        emoji: '⏸️',
+        text: '**Not now.** Tap ✕ Remove, then pick 1, 3 or 6 months. They come back on Today on that date.',
+      },
+      {
+        emoji: '🔁',
+        text: '**Cards move on by themselves.** A seller who books a call or emails us moves from New to Talking.',
+      },
+      {
+        emoji: '📊',
+        text: '**Numbers tab.** New sellers, reached in 24 hours, calls, viewings, offers, and why we lost them.',
+      },
+      {
+        emoji: '✨',
+        text: '**A one-line AI summary** on each card, updated when something changes. For you only.',
+      },
+    ],
+  },
+  {
     id: '2026-12-05-one-pipeline',
     date: '2026-12-05',
     emoji: '🧭',

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ClearActionsButton } from './components/clear-actions-button';
 import { Header } from './components/header';
+import { loadCheckInsDue } from '@/lib/pipeline-queries';
 import { DoNow } from './pipeline/components/do-now';
 
 export const metadata: Metadata = {
@@ -232,6 +233,7 @@ export default async function TodayPage() {
     })
     .catch(() => []);
   const nextByDeal = new Map(plans.map((p) => [p.dealId, p.nextStepAt]));
+  const checkIns = await loadCheckInsDue();
   const chaseCards = openCards.map((d) => ({
     ...d,
     nextStepAt: nextByDeal.get(d.id) ?? null,
@@ -273,7 +275,7 @@ export default async function TodayPage() {
               Open pipeline →
             </Link>
           </div>
-          <DoNow cards={chaseCards} />
+          <DoNow cards={chaseCards} checkIns={checkIns} />
         </section>
 
         {/* ─── Needs your decision ──────────────────────────── */}

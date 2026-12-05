@@ -1,4 +1,6 @@
 import { loadDealEmails } from '@/lib/deal-emails';
+import { loadCardSummaries } from '@/lib/pipeline-queries';
+import { CARD_SUMMARY_ACTION } from '@/lib/pipeline-stages';
 import { getEmailLogState } from '@/lib/email-log-db';
 import { auth } from '@repo/auth/server';
 import { getBookingLink } from '@repo/calendly';
@@ -62,7 +64,12 @@ const DealDetailPage = async ({
     database.deal.findUnique({
       where: { id },
       include: {
-        activities: { orderBy: { createdAt: 'desc' }, take: 20 },
+        activities: {
+          // The model's card read has its own line at the top, not the timeline.
+          where: { action: { not: CARD_SUMMARY_ACTION } },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        },
         legalSteps: { orderBy: { createdAt: 'asc' } },
         legalDocuments: { orderBy: { createdAt: 'desc' } },
         avmResults: { orderBy: { createdAt: 'desc' }, take: 1 },
@@ -213,6 +220,7 @@ const DealDetailPage = async ({
     agent: string;
   } | null = null;
   const pipeline = await loadPipelineBits(deal.id);
+  const cardSummary = (await loadCardSummaries([deal.id])).get(deal.id) ?? null;
 
   try {
     if (deal.suggestedNextAction) {
@@ -507,6 +515,14 @@ const DealDetailPage = async ({
         </div>
 
         {/* Seller: one tap to reach them, and the next step */}
+        {cardSummary && (
+          <p className="rounded-lg border bg-muted/30 px-4 py-2 text-sm italic">
+            ✨ {cardSummary}
+            <span className="ml-2 text-muted-foreground text-xs not-italic">
+              AI summary, for you only
+            </span>
+          </p>
+        )}
         <ContactPanel
           dealId={deal.id}
           status={deal.status}

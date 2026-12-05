@@ -5,6 +5,7 @@ import {
   ensureDealForQuote,
 } from '@repo/database/pipeline';
 import { NextResponse } from 'next/server';
+import { summariseChangedCards } from '../_lib/card-summary';
 
 /**
  * /cron/pipeline-sync — every 30 minutes.
@@ -20,6 +21,9 @@ import { NextResponse } from 'next/server';
  * backfill script (scripts/pipeline-backfill.mts), which has a dry run.
  *
  * Contacts nobody. A card is a to-do for a person.
+ *
+ * Then it refreshes the one-line read on cards that changed (feature
+ * `pipeline_card_summary`, display-only; see _lib/card-summary.ts).
  */
 
 export const maxDuration = 300;
@@ -59,11 +63,20 @@ async function handle(request: Request) {
     } catch (err) {
       counts.failed += 1;
       // Ids only: never a name, email or phone in the logs.
-      console.warn('[pipeline-sync] card failed', { quoteRequestId: q.id, err });
+      console.warn('[pipeline-sync] card failed', {
+        quoteRequestId: q.id,
+        err,
+      });
     }
   }
 
-  return NextResponse.json({ checked: pending.length, ...counts });
+  // The one-line read on changed cards. Never fatal to the sweep.
+  const summaries = await summariseChangedCards().catch((err) => {
+    console.warn('[pipeline-sync] card summaries failed', err);
+    return { checked: 0, written: 0, error: true };
+  });
+
+  return NextResponse.json({ checked: pending.length, ...counts, summaries });
 }
 
 export const GET = handle;

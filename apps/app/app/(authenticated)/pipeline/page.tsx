@@ -1,3 +1,9 @@
+import {
+  loadCardSummaries,
+  loadCheckInsDue,
+  loadNotNow,
+  notNowIds,
+} from '@/lib/pipeline-queries';
 import { cardSourceLabel, stageLabel } from '@/lib/pipeline-stages';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
 import { auth } from '@repo/auth/server';
@@ -7,7 +13,9 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Header } from '../components/header';
 import { AddDealDialog } from './components/add-deal-dialog';
+import { BringBackButton } from './components/bring-back-button';
 import { DoNow } from './components/do-now';
+import { PipelineNumbers } from './components/numbers';
 import { type BoardCard, PipelineBoard } from './components/pipeline-board';
 
 export const metadata: Metadata = {
@@ -19,10 +27,12 @@ export const dynamic = 'force-dynamic';
 
 // One pipeline (Dec 2026): every enquiry lands here. Scouted prospects
 // live on /leads (Scout) until someone moves them in.
-type Tab = 'deals' | 'archive';
+type Tab = 'deals' | 'notnow' | 'archive' | 'numbers';
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'deals', label: 'Pipeline' },
+  { id: 'notnow', label: 'Not now' },
   { id: 'archive', label: 'Lost & done' },
+  { id: 'numbers', label: 'Numbers' },
 ];
 
 function formatGBP(pence?: number | null): string {
@@ -33,26 +43,37 @@ function formatGBP(pence?: number | null): string {
 const PipelinePage = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; q?: string }>;
 }) => {
   const { userId } = await auth();
   if (!userId) redirect('/sign-in');
 
-  const { tab: rawTab } = await searchParams;
+  const { tab: rawTab, q: rawQ } = await searchParams;
+  const q = (rawQ ?? '').trim().slice(0, 80);
   // Old links to the Leads tab go to Scout, where scouted leads live now.
   if (rawTab === 'leads') redirect('/leads');
   const tab: Tab = (
     TABS.some((t) => t.id === rawTab) ? rawTab : 'deals'
   ) as Tab;
 
+  const parked = await notNowIds();
   const [activeDealCount, archivedDealCount] = await Promise.all([
     database.deal.count({
       where: { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
     }),
     database.deal.count({
-      where: { status: { in: ['completed', 'rejected', 'withdrawn'] } },
+      where: {
+        status: { in: ['completed', 'rejected', 'withdrawn'] },
+        id: { notIn: parked },
+      },
     }),
   ]);
+  const counts: Record<Tab, number | null> = {
+    deals: activeDealCount,
+    notnow: parked.length,
+    archive: archivedDealCount,
+    numbers: null,
+  };
 
   return (
     <>
@@ -69,8 +90,7 @@ const PipelinePage = async ({
         <nav className="flex items-center gap-1 border-b">
           {TABS.map((t) => {
             const isActive = t.id === tab;
-            const count =
-              t.id === 'deals' ? activeDealCount : archivedDealCount;
+            const count = counts[t.id];
             return (
               <Link
                 key={t.id}
@@ -82,15 +102,17 @@ const PipelinePage = async ({
                 }`}
               >
                 {t.label}
-                <span
-                  className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                    isActive
-                      ? 'bg-foreground text-background'
-                      : 'bg-muted text-muted-foreground'
-                  }`}
-                >
-                  {count}
-                </span>
+                {count !== null && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                      isActive
+                        ? 'bg-foreground text-background'
+                        : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
                 {isActive && (
                   <span className="absolute right-0 bottom-[-1px] left-0 h-[2px] bg-foreground" />
                 )}
@@ -99,9 +121,35 @@ const PipelinePage = async ({
           })}
         </nav>
 
+        {/* Search: postcode first, then name, address, phone or email. */}
+        <form action="/pipeline" className="flex max-w-md gap-2">
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Find a seller: postcode, name or phone"
+            className="h-10 flex-1 rounded-md border bg-background px-3 text-sm"
+            aria-label="Find a seller"
+          />
+          <button
+            type="submit"
+            className="h-10 rounded-md bg-foreground px-4 font-medium text-background text-sm"
+          >
+            Find
+          </button>
+        </form>
+
         {/* Tab content */}
-        {tab === 'deals' && <DealsTabContent />}
-        {tab === 'archive' && <ArchiveTabContent />}
+        {q ? (
+          <SearchResults q={q} parked={parked} />
+        ) : (
+          <>
+            {tab === 'deals' && <DealsTabContent />}
+            {tab === 'notnow' && <NotNowTabContent />}
+            {tab === 'archive' && <ArchiveTabContent parked={parked} />}
+            {tab === 'numbers' && <PipelineNumbers />}
+          </>
+        )}
       </div>
     </>
   );
@@ -141,9 +189,14 @@ async function DealsTabContent() {
       firstEnquiry.set(l.dealId, l);
     }
   }
+  const [summaries, checkIns] = await Promise.all([
+    loadCardSummaries(deals.map((d) => d.id)),
+    loadCheckInsDue(),
+  ]);
   const cards: BoardCard[] = deals.map((d) => {
     const q = firstEnquiry.get(d.id)?.quoteRequest;
     return {
+      summary: summaries.get(d.id) ?? null,
       ...d,
       nextStepAt: byDeal.get(d.id)?.nextStepAt ?? null,
       nextStepNote: byDeal.get(d.id)?.nextStepNote ?? null,
@@ -156,15 +209,151 @@ async function DealsTabContent() {
   });
   return (
     <>
-      <DoNow cards={cards} />
+      <DoNow cards={cards} checkIns={checkIns} />
       <PipelineBoard initialDeals={cards} />
     </>
   );
 }
 
-async function ArchiveTabContent() {
+/** Parked sellers, soonest check-in first, each with a way back. */
+async function NotNowTabContent() {
+  const cards = await loadNotNow();
+  if (cards.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed p-12 text-center">
+        <p className="font-serif text-2xl">Nobody parked.</p>
+        <p className="mt-2 text-muted-foreground text-sm">
+          Seller not ready yet? On their card tap ✕ Remove, then "Not now". They
+          come back on Today on the date you pick.
+        </p>
+      </div>
+    );
+  }
+  const now = Date.now();
+  return (
+    <div className="overflow-hidden rounded-2xl border bg-card">
+      <table className="min-w-full divide-y text-sm">
+        <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-widest">
+          <tr>
+            <th className="px-5 py-3 text-left">Seller</th>
+            <th className="px-5 py-3 text-left">Check in</th>
+            <th className="px-5 py-3 text-right" />
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {cards.map((c) => {
+            const due = c.nextStepAt && c.nextStepAt.getTime() <= now;
+            return (
+              <tr key={c.id} className="hover:bg-muted/30">
+                <td className="px-5 py-3">
+                  <Link
+                    href={`/deals/${c.id}`}
+                    className="font-medium hover:underline"
+                  >
+                    {c.sellerName || c.address}
+                  </Link>
+                  <p className="text-muted-foreground text-xs">{c.postcode}</p>
+                </td>
+                <td className="px-5 py-3">
+                  {c.nextStepAt
+                    ? c.nextStepAt.toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })
+                    : 'No date'}
+                  {due && (
+                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900 text-xs">
+                      Due now
+                    </span>
+                  )}
+                </td>
+                <td className="px-5 py-3 text-right">
+                  <BringBackButton dealId={c.id} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Everyone who matches, open or closed, so an old seller is found too. */
+async function SearchResults({ q, parked }: { q: string; parked: string[] }) {
+  const digits = q.replace(/\D/g, '');
+  const compact = q.replace(/\s+/g, '');
+  const found = await database.deal.findMany({
+    where: {
+      OR: [
+        { postcode: { contains: q, mode: 'insensitive' } },
+        { postcode: { contains: compact, mode: 'insensitive' } },
+        { sellerName: { contains: q, mode: 'insensitive' } },
+        { address: { contains: q, mode: 'insensitive' } },
+        { sellerEmail: { contains: q, mode: 'insensitive' } },
+        ...(digits.length >= 6
+          ? [{ sellerPhone: { contains: digits.slice(-9) } }]
+          : []),
+      ],
+    },
+    orderBy: { updatedAt: 'desc' },
+    take: 50,
+    select: {
+      id: true,
+      status: true,
+      sellerName: true,
+      address: true,
+      postcode: true,
+      updatedAt: true,
+    },
+  });
+  const parkedSet = new Set(parked);
+  return (
+    <section>
+      <p className="mb-2 text-muted-foreground text-sm">
+        {found.length === 0
+          ? `Nobody found for "${q}".`
+          : `${found.length}${found.length === 50 ? '+' : ''} found for "${q}".`}{' '}
+        <Link href="/pipeline" className="underline">
+          Clear
+        </Link>
+      </p>
+      {found.length > 0 && (
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+          {found.map((d) => (
+            <li key={d.id}>
+              <Link
+                href={`/deals/${d.id}`}
+                className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-muted/30"
+              >
+                <span>
+                  <span className="font-medium">
+                    {d.sellerName || d.address}
+                  </span>
+                  <span className="block text-muted-foreground text-xs">
+                    {d.sellerName ? `${d.address}, ` : ''}
+                    {d.postcode}
+                  </span>
+                </span>
+                <span className="rounded bg-muted px-2 py-0.5 text-xs">
+                  {parkedSet.has(d.id) ? 'Not now' : stageLabel(d.status)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+async function ArchiveTabContent({ parked }: { parked: string[] }) {
   const archived = await database.deal.findMany({
-    where: { status: { in: ['completed', 'rejected', 'withdrawn'] } },
+    where: {
+      status: { in: ['completed', 'rejected', 'withdrawn'] },
+      id: { notIn: parked },
+    },
     orderBy: { updatedAt: 'desc' },
     take: 100,
   });

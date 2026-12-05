@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { database } from '@repo/database';
+import { moveNewCardToTalking } from '@repo/database/pipeline';
 import { log } from '@repo/observability/log';
 import {
   addGmailLabels,
@@ -211,6 +212,15 @@ const store: StorePort = {
           attachments: mail.attachments,
         },
       });
+      // Mail from outside on a deal thread means a conversation: a New card
+      // moves to Talking by itself. Never fatal to the import.
+      if (mail.direction === 'inbound' && mail.dealId) {
+        await moveNewCardToTalking(
+          database,
+          mail.dealId,
+          'they emailed us'
+        ).catch(() => undefined);
+      }
       return true;
     } catch (err) {
       // The cron and a history import met the same email. One of them won.
