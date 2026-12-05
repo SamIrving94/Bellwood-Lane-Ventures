@@ -1,6 +1,6 @@
 # Meta lead forms → Quotes
 
-_Written: 2026-11-27 · Meta's app screens checked: 2026-11-28_
+_Written: 2026-11-27 · Meta's app screens checked: 2026-11-28 · Pipeline card and alert added: 2026-12-05_
 
 When someone fills in an **instant form** on a Facebook or Instagram ad,
 the lead is saved to **Quotes** in the dashboard and a card appears in
@@ -314,8 +314,14 @@ pulls in the last 7 days by itself.
 ## What happens to a lead
 
 - Saved as a **draft** quote, source **meta instant form**.
+- Gets a **Pipeline card** at **New** straight away (one pipeline, Dec
+  2026), with a timer: green in the first hour, amber to 24 hours, red after.
 - A **"New Meta lead"** card is raised, due in **24 hours**.
-- **Nothing is sent to the seller.** First contact is yours.
+- Sam and Anthony each get a short **"New lead, call now"** email (first name and
+  postcode only, plus a link), so the phone buzzes. Only for leads under
+  2 hours old: the first sweep's older leads do not send a burst.
+- **Nothing is sent to the seller.** First contact is yours. The card's
+  WhatsApp button opens your own WhatsApp with a draft; you press Send.
 - **No valuation.** The form does not ask for an address, and the AVM
   never values without one.
 - **No guessing.** Condition and timescale are kept in the seller's own

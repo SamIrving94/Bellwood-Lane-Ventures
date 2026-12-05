@@ -8,7 +8,7 @@ import { Header } from '../components/header';
 import { LeadsTable } from './leads-table';
 
 export const metadata: Metadata = {
-  title: 'Leads — Kept',
+  title: 'Scout — Kept',
   description: 'Scouted leads with scoring and verdicts',
 };
 
@@ -59,7 +59,7 @@ const LeadsPage = async ({
 
   return (
     <>
-      <Header pages={[]} page="Leads" />
+      <Header pages={[]} page="Scout" />
       <div className="flex flex-1 flex-col gap-4 p-6">
         <div className="flex justify-end gap-4">
           {/* Probate lead spreadsheet: Gazette deceased-estate notices matched

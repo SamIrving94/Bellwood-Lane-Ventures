@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ClearActionsButton } from './components/clear-actions-button';
 import { Header } from './components/header';
+import { DoNow } from './pipeline/components/do-now';
 
 export const metadata: Metadata = {
   title: 'Today — Kept',
@@ -19,7 +20,10 @@ function formatGBP(pence?: number | null): string {
   return `£${Math.round(pence / 100).toLocaleString('en-GB')}`;
 }
 
-function slaCountdown(submittedAt: Date, slaHours = 24): {
+function slaCountdown(
+  submittedAt: Date,
+  slaHours = 24
+): {
   label: string;
   tone: 'fresh' | 'warning' | 'breach';
 } {
@@ -28,12 +32,14 @@ function slaCountdown(submittedAt: Date, slaHours = 24): {
   if (remaining <= 0) {
     const overMin = Math.round(-remaining / 60000);
     return {
-      label: overMin < 60 ? `${overMin}m late` : `${Math.round(overMin / 60)}h late`,
+      label:
+        overMin < 60 ? `${overMin}m late` : `${Math.round(overMin / 60)}h late`,
       tone: 'breach',
     };
   }
   const remainingMin = Math.round(remaining / 60000);
-  if (remainingMin < 60) return { label: `${remainingMin}m left`, tone: 'warning' };
+  if (remainingMin < 60)
+    return { label: `${remainingMin}m left`, tone: 'warning' };
   const h = Math.floor(remainingMin / 60);
   return {
     label: `${h}h ${remainingMin % 60}m left`,
@@ -104,19 +110,27 @@ export default async function TodayPage() {
     database.deal.findMany({
       where: {
         status: {
-          in: ['new_lead', 'contacted', 'valuation', 'offer_made', 'under_offer'],
+          in: [
+            'new_lead',
+            'contacted',
+            'valuation',
+            'offer_made',
+            'under_offer',
+          ],
         },
       },
       select: { status: true, askingPricePence: true, ourOfferPence: true },
     }),
     database.quoteRequest.count({ where: { createdAt: { gte: last24h } } }),
     database.scoutLead.count({ where: { createdAt: { gte: last24h } } }),
-    database.outreachRecipient.count({
-      where: {
-        status: { in: ['replied'] },
-        updatedAt: { gte: last24h },
-      },
-    }).catch(() => 0),
+    database.outreachRecipient
+      .count({
+        where: {
+          status: { in: ['replied'] },
+          updatedAt: { gte: last24h },
+        },
+      })
+      .catch(() => 0),
     // Overnight harvest: the best new leads the scout found, surfaced where
     // the founder actually lands each morning. STRONG/VIABLE only, top 5.
     database.scoutLead.findMany({
@@ -174,12 +188,12 @@ export default async function TodayPage() {
   const actionsSorted = pendingActions.sort(
     (a, b) =>
       (priorityOrder[a.priority] ?? 4) - (priorityOrder[b.priority] ?? 4) ||
-      b.createdAt.getTime() - a.createdAt.getTime(),
+      b.createdAt.getTime() - a.createdAt.getTime()
   );
 
   const pipelineValue = activeDeals.reduce(
     (sum, d) => sum + (d.ourOfferPence ?? d.askingPricePence ?? 0),
-    0,
+    0
   );
 
   const stageCounts = activeDeals.reduce(
@@ -187,16 +201,41 @@ export default async function TodayPage() {
       acc[d.status] = (acc[d.status] ?? 0) + 1;
       return acc;
     },
-    {} as Record<string, number>,
+    {} as Record<string, number>
   );
 
   const stages: Array<{ key: string; label: string; color: string }> = [
     { key: 'new_lead', label: 'New', color: 'bg-slate-400' },
-    { key: 'contacted', label: 'Contacted', color: 'bg-blue-500' },
-    { key: 'valuation', label: 'Valuation', color: 'bg-amber-500' },
-    { key: 'offer_made', label: 'Offer made', color: 'bg-purple-500' },
-    { key: 'under_offer', label: 'Under offer', color: 'bg-emerald-500' },
+    { key: 'contacted', label: 'Talking', color: 'bg-blue-500' },
+    { key: 'valuation', label: 'Viewing', color: 'bg-amber-500' },
+    { key: 'offer_made', label: 'Offer sent', color: 'bg-purple-500' },
+    { key: 'under_offer', label: 'Agreed', color: 'bg-emerald-500' },
   ];
+
+  // One pipeline: the sellers who need a person today, same rules as the
+  // board's "Do now" (speed-to-lead timer, overdue or missing next step).
+  const openCards = await database.deal.findMany({
+    where: { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
+    select: {
+      id: true,
+      status: true,
+      stageEnteredAt: true,
+      sellerName: true,
+      address: true,
+      postcode: true,
+    },
+  });
+  const plans = await database.dealPlan
+    .findMany({
+      where: { dealId: { in: openCards.map((d) => d.id) } },
+      select: { dealId: true, nextStepAt: true },
+    })
+    .catch(() => []);
+  const nextByDeal = new Map(plans.map((p) => [p.dealId, p.nextStepAt]));
+  const chaseCards = openCards.map((d) => ({
+    ...d,
+    nextStepAt: nextByDeal.get(d.id) ?? null,
+  }));
 
   const totalActiveDeals = activeDeals.length;
   const decisionCount = actionsSorted.length + agentInbox.length;
@@ -223,6 +262,19 @@ export default async function TodayPage() {
               : `${decisionCount} decision${decisionCount === 1 ? '' : 's'} waiting on you.`}
           </p>
         </div>
+
+        {/* ─── Sellers to chase (one pipeline) ─────────────── */}
+        <section>
+          <div className="mb-2 flex items-baseline justify-end">
+            <Link
+              href="/pipeline"
+              className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary hover:underline"
+            >
+              Open pipeline →
+            </Link>
+          </div>
+          <DoNow cards={chaseCards} />
+        </section>
 
         {/* ─── Needs your decision ──────────────────────────── */}
         <section data-tour="action-list">
@@ -266,7 +318,8 @@ export default async function TodayPage() {
                         </p>
                         <p className="text-muted-foreground text-xs">
                           {q.firmName ?? 'Unknown firm'} · {q.contactName} ·{' '}
-                          {q.sellerSituation?.replace(/_/g, ' ') ?? 'situation unknown'}
+                          {q.sellerSituation?.replace(/_/g, ' ') ??
+                            'situation unknown'}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
@@ -312,7 +365,9 @@ export default async function TodayPage() {
                           />
                           <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
                             {a.type.replace(/_/g, ' ')} ·{' '}
-                            {formatDistanceToNow(a.createdAt, { addSuffix: true })}
+                            {formatDistanceToNow(a.createdAt, {
+                              addSuffix: true,
+                            })}
                           </span>
                         </div>
                         <p className="mt-2 font-medium">{a.title}</p>
@@ -359,8 +414,7 @@ export default async function TodayPage() {
             <div className="space-y-3">
               {overnightLeads.map((lead) => {
                 const raw = (lead.rawPayload ?? {}) as Record<string, unknown>;
-                const rationale =
-                  (raw.rationale as string | undefined) ?? null;
+                const rationale = (raw.rationale as string | undefined) ?? null;
                 return (
                   <Link
                     key={lead.id}
@@ -416,8 +470,7 @@ export default async function TodayPage() {
             <div className="space-y-3">
               {shortlistedLeads.map((lead) => {
                 const raw = (lead.rawPayload ?? {}) as Record<string, unknown>;
-                const rationale =
-                  (raw.rationale as string | undefined) ?? null;
+                const rationale = (raw.rationale as string | undefined) ?? null;
                 return (
                   <Link
                     key={lead.id}
@@ -473,7 +526,8 @@ export default async function TodayPage() {
                 {pipelineValue > 0 ? formatGBP(pipelineValue) : '—'}
               </p>
               <p className="text-muted-foreground text-sm">
-                across {totalActiveDeals} active deal{totalActiveDeals === 1 ? '' : 's'}
+                across {totalActiveDeals} active deal
+                {totalActiveDeals === 1 ? '' : 's'}
               </p>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -483,8 +537,12 @@ export default async function TodayPage() {
                   className="rounded-xl border border-slate-200 bg-white p-3"
                 >
                   <div className="flex items-center gap-1.5">
-                    <span className={`inline-block h-1.5 w-1.5 rounded-full ${s.color}`} />
-                    <p className="text-muted-foreground text-[11px]">{s.label}</p>
+                    <span
+                      className={`inline-block h-1.5 w-1.5 rounded-full ${s.color}`}
+                    />
+                    <p className="text-muted-foreground text-[11px]">
+                      {s.label}
+                    </p>
                   </div>
                   <p className="mt-1 font-semibold text-xl">
                     {stageCounts[s.key] ?? 0}
@@ -499,17 +557,32 @@ export default async function TodayPage() {
         <section>
           <h2 className="mb-4 font-semibold text-lg">In the last 24 hours</h2>
           <div className="grid grid-cols-3 gap-4">
-            <div data-tour="stat-pending" className="rounded-2xl border bg-card p-5">
+            <div
+              data-tour="stat-pending"
+              className="rounded-2xl border bg-card p-5"
+            >
               <p className="text-muted-foreground text-xs">Quote submissions</p>
-              <p className="mt-1 font-serif text-3xl font-semibold">{quotesLast24h}</p>
+              <p className="mt-1 font-serif text-3xl font-semibold">
+                {quotesLast24h}
+              </p>
             </div>
-            <div data-tour="stat-overdue" className="rounded-2xl border bg-card p-5">
+            <div
+              data-tour="stat-overdue"
+              className="rounded-2xl border bg-card p-5"
+            >
               <p className="text-muted-foreground text-xs">New leads</p>
-              <p className="mt-1 font-serif text-3xl font-semibold">{leadsLast24h}</p>
+              <p className="mt-1 font-serif text-3xl font-semibold">
+                {leadsLast24h}
+              </p>
             </div>
-            <div data-tour="stat-revenue" className="rounded-2xl border bg-card p-5">
+            <div
+              data-tour="stat-revenue"
+              className="rounded-2xl border bg-card p-5"
+            >
               <p className="text-muted-foreground text-xs">Outreach replies</p>
-              <p className="mt-1 font-serif text-3xl font-semibold">{repliesLast24h}</p>
+              <p className="mt-1 font-serif text-3xl font-semibold">
+                {repliesLast24h}
+              </p>
             </div>
           </div>
         </section>

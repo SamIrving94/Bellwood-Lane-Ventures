@@ -30,23 +30,46 @@ export const POST = async (request: Request) => {
   const offerConfigVersion = activeOfferConfig?.version ?? null;
 
   // Find high-scoring leads from today that have been converted to deals
-  // OR deals in 'new_lead' or 'valuation' stage with no AVM result
-  const dealsNeedingValuation = await database.deal.findMany({
-    where: {
-      status: { in: ['new_lead', 'contacted', 'valuation'] },
-      avmResults: { none: {} },
-    },
-    select: {
-      id: true,
-      address: true,
-      postcode: true,
-      propertyType: true,
-      bedrooms: true,
-      sellerType: true,
-      uprn: true,
-    },
-    take: 10, // Cap per run to avoid timeouts
-  });
+  // OR deals in 'new_lead' or 'valuation' stage with no AVM result.
+  // Every enquiry now gets a card at once (one pipeline, Dec 2026). Those
+  // cards are left out: the quote flow already prices a web enquiry, a Meta
+  // lead often has no address until the first call, and valuing them here
+  // would spend PropertyData calls they never cost before. The founder can
+  // still run one from the card.
+  const valuationSelect = {
+    id: true,
+    address: true,
+    postcode: true,
+    propertyType: true,
+    bedrooms: true,
+    sellerType: true,
+    uprn: true,
+  } as const;
+  const openStages = ['new_lead', 'contacted', 'valuation'] as const;
+  const dealsNeedingValuation = await database.deal
+    .findMany({
+      where: {
+        status: { in: [...openStages] },
+        avmResults: { none: {} },
+        enquiryLinks: { none: {} },
+      },
+      select: valuationSelect,
+      take: 10, // Cap per run to avoid timeouts
+    })
+    .catch(() =>
+      // The QuoteDealLink table is not migrated yet. Same rule, read off
+      // the source instead (enquiry cards are intake_form or referral), so
+      // this cron keeps running and still spends nothing on them.
+      database.deal.findMany({
+        where: {
+          status: { in: [...openStages] },
+          avmResults: { none: {} },
+          source: { notIn: ['intake_form', 'referral'] },
+        },
+        select: valuationSelect,
+        take: 10,
+      })
+    );
 
   // Also find unconverted high-scoring leads without deals
   const topLeads = await database.scoutLead.findMany({

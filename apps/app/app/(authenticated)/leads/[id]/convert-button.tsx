@@ -18,7 +18,9 @@ export const ConvertButton = ({ leadId }: { leadId: string }) => {
       } catch {
         // Most common cause: the lead was converted in another tab / by the
         // other founder. Refresh so the page shows the converted state.
-        setError('Could not convert — it may already be a deal. Refreshing…');
+        setError(
+          'Could not move it. It may already be in the pipeline. Refreshing…'
+        );
         router.refresh();
       }
     });
@@ -30,9 +32,9 @@ export const ConvertButton = ({ leadId }: { leadId: string }) => {
         type="button"
         onClick={handleConvert}
         disabled={isPending}
-        className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm hover:bg-primary/90 disabled:opacity-50"
+        className="rounded-full bg-primary px-3 py-1 font-medium text-primary-foreground text-xs hover:bg-primary/90 disabled:opacity-50"
       >
-        {isPending ? 'Converting...' : 'Convert to Deal'}
+        {isPending ? 'Moving…' : 'Move to pipeline →'}
       </button>
       {error && <span className="text-red-600 text-xs">{error}</span>}
     </span>

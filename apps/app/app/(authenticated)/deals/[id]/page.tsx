@@ -20,6 +20,7 @@ import { ReleaseControl } from './release-control';
 import { SourcingFeePanel } from './sourcing-fee-panel';
 import { getDealFolderUrl, getGoogleStatus } from '@repo/google';
 import { DriveFolderButton } from './drive-folder-button';
+import { ContactPanel } from './contact-panel';
 import { DealStatusControl } from './status-control';
 import { ViewingsPanel } from './viewings-panel';
 import { WorksPanel } from './works-panel';
@@ -211,6 +212,8 @@ const DealDetailPage = async ({
     reasoning: string;
     agent: string;
   } | null = null;
+  const pipeline = await loadPipelineBits(deal.id);
+
   try {
     if (deal.suggestedNextAction) {
       suggestedAction = JSON.parse(deal.suggestedNextAction);
@@ -503,19 +506,49 @@ const DealDetailPage = async ({
           )}
         </div>
 
-        {/* Seller contact */}
-        {(deal.sellerName || deal.sellerEmail || deal.sellerPhone) && (
-          <div className="rounded-lg border bg-card p-4">
+        {/* Seller: one tap to reach them, and the next step */}
+        <ContactPanel
+          dealId={deal.id}
+          status={deal.status}
+          stageEnteredAt={deal.stageEnteredAt.toISOString()}
+          sellerName={deal.sellerName}
+          sellerPhone={deal.sellerPhone}
+          sellerEmail={deal.sellerEmail}
+          postcode={deal.postcode}
+          nextStepAt={pipeline.plan?.nextStepAt?.toISOString() ?? null}
+          nextStepNote={pipeline.plan?.nextStepNote ?? null}
+          lostReason={pipeline.plan?.lostReason ?? null}
+          planReady={pipeline.ready}
+        />
+
+        {/* Enquiry: what they told us, from the form (was the Quotes page) */}
+        {pipeline.enquiries.length > 0 && (
+          <div className="rounded-xl border bg-card p-4">
             <h2 className="mb-2 font-medium text-muted-foreground text-sm uppercase tracking-wide">
-              Seller Contact
+              Enquiry
             </h2>
-            <div className="space-y-1 text-sm">
-              {deal.sellerName && (
-                <p className="font-medium">{deal.sellerName}</p>
-              )}
-              {deal.sellerEmail && <p>{deal.sellerEmail}</p>}
-              {deal.sellerPhone && <p>{deal.sellerPhone}</p>}
-            </div>
+            <ul className="space-y-2 text-sm">
+              {pipeline.enquiries.map((q) => (
+                <li
+                  key={q.id}
+                  className="flex flex-wrap items-center justify-between gap-2"
+                >
+                  <span>
+                    {q.createdAt.toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                    })}{' '}
+                    · {enquirySourceLabel(q.source)}
+                  </span>
+                  <a
+                    href={`/quotes/${q.id}`}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Open the form answers →
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -802,3 +835,41 @@ const DealDetailPage = async ({
 };
 
 export default DealDetailPage;
+
+/**
+ * The card's next step and its enquiries. Read separately, and tolerant of
+ * the tables not existing yet (they arrive with `pnpm migrate`), so the deal
+ * page never breaks on a deploy that went out before the migration.
+ */
+async function loadPipelineBits(dealId: string) {
+  try {
+    const [plan, links] = await Promise.all([
+      database.dealPlan.findUnique({ where: { dealId } }),
+      database.quoteDealLink.findMany({
+        where: { dealId },
+        include: {
+          quoteRequest: { select: { id: true, source: true, createdAt: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+    return {
+      ready: true,
+      plan,
+      enquiries: links.map((l) => l.quoteRequest),
+    };
+  } catch {
+    return { ready: false, plan: null, enquiries: [] };
+  }
+}
+
+function enquirySourceLabel(source: string): string {
+  const labels: Record<string, string> = {
+    meta_instant_form: 'Facebook / Instagram form',
+    public_web: 'Website form',
+    agent_portal: 'Agent portal',
+    agent_quick_form: 'Agent quick form',
+    api: 'API',
+  };
+  return labels[source] ?? source.replace(/_/g, ' ');
+}

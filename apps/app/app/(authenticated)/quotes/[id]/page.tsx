@@ -121,8 +121,10 @@ export default async function QuoteDetailPage({
       ? formatUkTime(new Date(callStartRaw))
       : null;
 
-  const approveMeta =
-    (approveAction?.metadata ?? {}) as Record<string, unknown>;
+  const approveMeta = (approveAction?.metadata ?? {}) as Record<
+    string,
+    unknown
+  >;
   const pendingSignedOfferUrl =
     typeof approveMeta.signedOfferUrl === 'string'
       ? (approveMeta.signedOfferUrl as string)
@@ -141,16 +143,26 @@ export default async function QuoteDetailPage({
     visit?.utmCampaign ??
     (visit?.adCampaignId ? `Campaign ${visit.adCampaignId}` : null);
 
+  // Its pipeline card (one pipeline, Dec 2026). Null before the link table
+  // is migrated, or for an enquiry the sweep has not reached yet.
+  const cardId = await database.quoteDealLink
+    .findUnique({
+      where: { quoteRequestId: quote.id },
+      select: { dealId: true },
+    })
+    .then((l) => l?.dealId ?? null)
+    .catch(() => null);
+
   const reasoning = Array.isArray(quote.offer?.reasoning)
     ? (quote.offer.reasoning as unknown[]).filter(
-        (x): x is string => typeof x === 'string',
+        (x): x is string => typeof x === 'string'
       )
     : [];
 
   return (
     <>
       <Header
-        pages={[{ title: 'Quotes', url: '/quotes' }]}
+        pages={[{ title: 'Enquiry log', url: '/quotes' }]}
         page={quote.address}
       />
       <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
@@ -171,6 +183,14 @@ export default async function QuoteDetailPage({
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
+            {cardId && (
+              <Link
+                href={`/deals/${cardId}`}
+                className="inline-flex min-h-10 items-center rounded-lg bg-foreground px-4 font-semibold text-background text-sm hover:opacity-90"
+              >
+                Open pipeline card →
+              </Link>
+            )}
             <span
               className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${STATUS_TONE[quote.status] ?? 'bg-slate-100 text-slate-600'}`}
             >
@@ -231,11 +251,12 @@ export default async function QuoteDetailPage({
                   {formatGBP(quote.offer.offerPence)}
                 </p>
                 <p className="mt-2 text-muted-foreground text-sm">
-                  AVM range {formatGBP(quote.offer.estimatedMarketValueMinPence)}{' '}
-                  – {formatGBP(quote.offer.estimatedMarketValueMaxPence)} ·{' '}
-                  {Math.round(quote.offer.offerPercentOfAvm * 100)}% of AVM mid ·
-                  confidence {Math.round(quote.offer.confidenceScore * 100)}% ·{' '}
-                  {quote.offer.completionDays}d
+                  AVM range{' '}
+                  {formatGBP(quote.offer.estimatedMarketValueMinPence)} –{' '}
+                  {formatGBP(quote.offer.estimatedMarketValueMaxPence)} ·{' '}
+                  {Math.round(quote.offer.offerPercentOfAvm * 100)}% of AVM mid
+                  · confidence {Math.round(quote.offer.confidenceScore * 100)}%
+                  · {quote.offer.completionDays}d
                 </p>
                 <p className="mt-4 text-xs text-slate-600">
                   Locked until{' '}
@@ -464,8 +485,8 @@ export default async function QuoteDetailPage({
                 </>
               ) : (
                 <p className="mt-2 text-muted-foreground">
-                  Not recorded. This enquiry arrived before sources were
-                  saved, or not through the website.
+                  Not recorded. This enquiry arrived before sources were saved,
+                  or not through the website.
                 </p>
               )}
             </div>
@@ -498,9 +519,7 @@ export default async function QuoteDetailPage({
                 />
                 <Row
                   label="Urgency"
-                  value={
-                    quote.urgencyDays ? `${quote.urgencyDays} days` : '—'
-                  }
+                  value={quote.urgencyDays ? `${quote.urgencyDays} days` : '—'}
                 />
                 {quote.referralCode && (
                   <Row label="Referral code" value={quote.referralCode} />
