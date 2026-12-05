@@ -26,6 +26,32 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-05-dont-count-me',
+    date: '2026-12-05',
+    emoji: '🙈',
+    title: 'Your own visits can stop counting',
+    intro:
+      'One switch per browser, and testing the site no longer shows up as customers.',
+    bullets: [
+      {
+        emoji: '🔗',
+        text: 'Open **wearekept.co.uk/internal** and press **Don’t count this browser**.',
+      },
+      {
+        emoji: '📱',
+        text: 'Do it **once in every browser** you use: phone, laptop, work computer.',
+      },
+      {
+        emoji: '📊',
+        text: 'PostHog leaves your visits **out of the numbers**.',
+      },
+      {
+        emoji: '🎯',
+        text: 'Your test enquiries are **not reported to Google or Meta** as leads.',
+      },
+    ],
+  },
+  {
     id: '2026-12-05-one-pipeline',
     date: '2026-12-05',
     emoji: '🧭',
