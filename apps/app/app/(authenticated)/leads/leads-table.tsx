@@ -15,6 +15,7 @@ import { useState, useTransition } from 'react';
 import { clearNewLeadsInbox } from '../../actions/leads/clear-inbox';
 import type { TriageStatus } from '../../actions/leads/triage';
 import { TriageButtons } from '../components/triage-buttons';
+import { ConvertButton } from './[id]/convert-button';
 
 type Lead = {
   id: string;
@@ -145,7 +146,7 @@ const STATUS_LABELS: Record<string, string> = {
   shortlisted: 'Shortlisted',
   watching: 'Watching',
   passed: 'Passed',
-  converted: 'Converted',
+  converted: 'In pipeline',
 };
 
 function formatGBP(pence: number): string {
@@ -998,14 +999,18 @@ function LeadCard({
             <span data-tour="leads-triage">
               {status === 'converted' ? (
                 <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700">
-                  ✓ Converted to deal
+                  ✓ In pipeline
                 </span>
               ) : (
-                <TriageButtons
-                  leadId={lead.id}
-                  status={status}
-                  onChanged={onTriaged}
-                />
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <TriageButtons
+                    leadId={lead.id}
+                    status={status}
+                    onChanged={onTriaged}
+                  />
+                  {/* One pipeline: worth pursuing → one tap into it. */}
+                  <ConvertButton leadId={lead.id} />
+                </span>
               )}
             </span>
             <a

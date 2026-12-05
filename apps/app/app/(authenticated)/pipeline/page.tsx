@@ -4,22 +4,23 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Header } from '../components/header';
-import { LeadsTable } from '../leads/leads-table';
 import { AddDealDialog } from './components/add-deal-dialog';
-import { PipelineBoard } from './components/pipeline-board';
+import { type BoardCard, PipelineBoard } from './components/pipeline-board';
+import { DoNow } from './components/do-now';
 
 export const metadata: Metadata = {
   title: 'Pipeline — Kept',
-  description: 'Deals, leads and archive in one workspace.',
+  description: 'Every seller, from first enquiry to completion.',
 };
 
 export const dynamic = 'force-dynamic';
 
-type Tab = 'deals' | 'leads' | 'archive';
+// One pipeline (Dec 2026): every enquiry lands here. Scouted prospects
+// live on /leads (Scout) until someone moves them in.
+type Tab = 'deals' | 'archive';
 const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'deals', label: 'Deals' },
-  { id: 'leads', label: 'Leads' },
-  { id: 'archive', label: 'Archive' },
+  { id: 'deals', label: 'Pipeline' },
+  { id: 'archive', label: 'Lost & done' },
 ];
 
 function formatGBP(pence?: number | null): string {
@@ -30,22 +31,21 @@ function formatGBP(pence?: number | null): string {
 const PipelinePage = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; filter?: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) => {
   const { userId } = await auth();
   if (!userId) redirect('/sign-in');
 
-  const { tab: rawTab, filter } = await searchParams;
+  const { tab: rawTab } = await searchParams;
+  // Old links to the Leads tab go to Scout, where scouted leads live now.
+  if (rawTab === 'leads') redirect('/leads');
   const tab: Tab = (
     TABS.some((t) => t.id === rawTab) ? rawTab : 'deals'
   ) as Tab;
 
-  const [activeDealCount, newLeadCount, archivedDealCount] = await Promise.all([
+  const [activeDealCount, archivedDealCount] = await Promise.all([
     database.deal.count({
       where: { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
-    }),
-    database.scoutLead.count({
-      where: { status: { in: ['new', 'shortlisted', 'watching'] } },
     }),
     database.deal.count({
       where: { status: { in: ['completed', 'rejected', 'withdrawn'] } },
@@ -68,11 +68,7 @@ const PipelinePage = async ({
           {TABS.map((t) => {
             const isActive = t.id === tab;
             const count =
-              t.id === 'deals'
-                ? activeDealCount
-                : t.id === 'leads'
-                  ? newLeadCount
-                  : archivedDealCount;
+              t.id === 'deals' ? activeDealCount : archivedDealCount;
             return (
               <Link
                 key={t.id}
@@ -103,7 +99,6 @@ const PipelinePage = async ({
 
         {/* Tab content */}
         {tab === 'deals' && <DealsTabContent />}
-        {tab === 'leads' && <LeadsTabContent filter={filter} />}
         {tab === 'archive' && <ArchiveTabContent />}
       </div>
     </>
@@ -115,116 +110,25 @@ async function DealsTabContent() {
     where: { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
     orderBy: { stageEnteredAt: 'asc' },
   });
-  return <PipelineBoard initialDeals={deals} />;
-}
-
-async function LeadsTabContent({ filter }: { filter?: string }) {
-  const leads = await database.scoutLead.findMany({
-    orderBy: [{ leadScore: 'desc' }, { createdAt: 'desc' }],
-    take: 200,
-  });
+  // Next steps live in their own table (DealPlan). Read apart, and an empty
+  // map if it is not migrated yet, so the board never breaks on it.
+  const plans = await database.dealPlan
+    .findMany({
+      where: { dealId: { in: deals.map((d) => d.id) } },
+      select: { dealId: true, nextStepAt: true, nextStepNote: true },
+    })
+    .catch(() => []);
+  const byDeal = new Map(plans.map((p) => [p.dealId, p]));
+  const cards: BoardCard[] = deals.map((d) => ({
+    ...d,
+    nextStepAt: byDeal.get(d.id)?.nextStepAt ?? null,
+    nextStepNote: byDeal.get(d.id)?.nextStepNote ?? null,
+  }));
   return (
-    <LeadsTable
-      leads={leads.map((l) => {
-        const raw = (l.rawPayload ?? {}) as Record<string, unknown>;
-        const pd = raw.propertyData as Record<string, unknown> | undefined;
-        const planning = raw.planning as Record<string, unknown> | undefined;
-        const hmo = raw.hmo as Record<string, unknown> | undefined;
-        const dissolved = raw.dissolvedCompany as
-          | Record<string, unknown>
-          | undefined;
-        const lease = raw.leaseSignal as Record<string, unknown> | undefined;
-        const avm = raw.avmFull as Record<string, unknown> | undefined;
-        const primeOpp = raw.primeOpportunity as
-          | {
-              discountToArea?: number | null;
-              isOpportunity?: boolean;
-              reasons?: string[];
-            }
-          | undefined;
-        return {
-          id: l.id,
-          address: l.address,
-          postcode: l.postcode,
-          leadType: l.leadType,
-          track: l.track,
-          leadScore: l.leadScore,
-          verdict: l.verdict,
-          estimatedEquityPence: l.estimatedEquityPence,
-          marketTrend: l.marketTrend,
-          status: l.status,
-          source: l.source,
-          createdAt: l.createdAt.toISOString(),
-          listingType: (pd?.listingType as string | undefined) ?? null,
-          listingUrl: (pd?.listingUrl as string | undefined) ?? null,
-          imageUrl: (pd?.imageUrl as string | undefined) ?? null,
-          summary: (pd?.summary as string | undefined) ?? null,
-          pricePence: (pd?.pricePence as number | undefined) ?? null,
-          originalPricePence:
-            (pd?.originalPricePence as number | undefined) ?? null,
-          discountPercent: (pd?.discountPercent as number | undefined) ?? null,
-          reductionCount: (pd?.reductionCount as number | undefined) ?? 0,
-          velocityScore: (pd?.velocityScore as number | undefined) ?? 0,
-          bedrooms: (pd?.bedrooms as number | undefined) ?? null,
-          propertyType: (pd?.propertyType as string | undefined) ?? null,
-          daysOnMarket: (pd?.daysOnMarket as number | undefined) ?? null,
-          planningDecision: (planning?.decision as string | undefined) ?? null,
-          planningRating:
-            (planning?.decisionRating as string | undefined) ?? null,
-          planningProposal: (planning?.proposal as string | undefined) ?? null,
-          planningUrl: (planning?.url as string | undefined) ?? null,
-          hmoExpiringSoon:
-            (hmo?.licenceExpiringSoon as boolean | undefined) ?? false,
-          hmoLicenceExpiry: (hmo?.licenceExpiry as string | undefined) ?? null,
-          dissolvedCompanyName:
-            (dissolved?.companyName as string | undefined) ?? null,
-          dissolvedAt: (dissolved?.dissolvedAt as string | undefined) ?? null,
-          leaseRemainingYears:
-            (lease?.remainingLeaseYears as number | undefined) ?? null,
-          leaseMarriageValue:
-            (lease?.marriageValue as boolean | undefined) ?? false,
-          appraised: typeof avm?.pointEstimatePence === 'number',
-          avmValuePence:
-            (avm?.pointEstimatePence as number | undefined) ?? null,
-          avmConfidence: (avm?.confidenceLevel as string | undefined) ?? null,
-          // Size fields are shown on the Leads page; the pipeline card does
-          // not render them, so no lookup is spent here.
-          floorAreaSqft: null,
-          floorAreaSource: null,
-          pricePerSqft: (avm?.pricePerSqft as number | undefined) ?? null,
-          areaPerSqft: null,
-          areaPerSqftComps: 0,
-          riskFlags: (raw.riskFlags as string[] | undefined) ?? [],
-          rationale: (raw.rationale as string | undefined) ?? null,
-          topPositiveFactors: (
-            (raw.scoreFactors as
-              | Array<{
-                  label: string;
-                  points: number;
-                }>
-              | undefined) ?? []
-          )
-            .filter((f) => f.points > 0)
-            .sort((a, b) => b.points - a.points)
-            .slice(0, 3)
-            .map((f) => f.label),
-          primeIsOpportunity: primeOpp?.isOpportunity === true,
-          primeDiscountPct:
-            typeof primeOpp?.discountToArea === 'number'
-              ? Math.round(primeOpp.discountToArea * 100)
-              : null,
-          primeReasons: primeOpp?.reasons ?? [],
-          cornerstone: raw.cornerstone === true,
-          modernisationRipe:
-            (raw.modernisation as { ripe?: boolean } | undefined)?.ripe ===
-            true,
-          modernisationReasons:
-            (raw.modernisation as { reasons?: string[] } | undefined)
-              ?.reasons ?? [],
-        };
-      })}
-      initialFilter={filter ?? 'all'}
-    />
+    <>
+      <DoNow cards={cards} />
+      <PipelineBoard initialDeals={cards} />
+    </>
   );
 }
 

@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config';
 
-// Only the migrate scripts are tested here. They are plain Node files with no
-// database or Prisma client behind them, so nothing needs stubbing.
+// The migrate scripts, and the one-pipeline rules (pipeline.ts) with a fake
+// client. No database behind either.
 export default defineConfig({
   test: {
-    include: ['scripts/__tests__/**/*.test.mjs'],
+    include: ['scripts/__tests__/**/*.test.mjs', '__tests__/**/*.test.ts'],
     environment: 'node',
   },
 });

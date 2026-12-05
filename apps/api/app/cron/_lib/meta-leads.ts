@@ -23,6 +23,8 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { database } from '@repo/database';
+import { ensureDealForQuote } from '@repo/database/pipeline';
+import { sendNewLeadAlert } from './new-lead-alert';
 
 export const META_LEAD_SOURCE = 'meta_instant_form';
 
@@ -31,6 +33,8 @@ export const NO_ADDRESS = 'Address not given yet';
 
 /** The public promise: a person responds within 24 hours. */
 const RESPONSE_HOURS = 24;
+/** A swept-up lead older than this does not buzz the founder's phone. */
+const ALERT_MAX_AGE_MS = 2 * 3600_000;
 
 const GRAPH_HOST = 'https://graph.facebook.com';
 const DEFAULT_GRAPH_VERSION = 'v23.0';
@@ -541,6 +545,7 @@ export async function ingestMetaLead(lead: MetaLead): Promise<IngestResult> {
   const sentAt = lead.created_time ? new Date(lead.created_time) : null;
   const createdAt = sentAt && !Number.isNaN(sentAt.getTime()) ? sentAt : null;
 
+  let quoteId: string;
   try {
     const quote = await database.quoteRequest.create({
       data: {
@@ -559,6 +564,7 @@ export async function ingestMetaLead(lead: MetaLead): Promise<IngestResult> {
       },
       select: { id: true },
     });
+    quoteId = quote.id;
 
     // Where it came from, for the "Where enquiries came from" report.
     // Best-effort and in its own table (QuoteRequestSource), exactly as the
@@ -607,5 +613,48 @@ export async function ingestMetaLead(lead: MetaLead): Promise<IngestResult> {
     throw err;
   }
 
+  await afterMetaLeadSaved(action.id, quoteId, parsed, createdAt);
+
   return 'created';
+}
+
+/**
+ * One pipeline, plus a buzz on the founder's phone. Both best-effort: the
+ * lead is already safe in Quotes and the Action Centre, and the
+ * pipeline-sync cron makes any card this misses.
+ */
+async function afterMetaLeadSaved(
+  actionId: string,
+  quoteId: string,
+  parsed: ParsedMetaLead,
+  createdAt: Date | null
+): Promise<void> {
+  let dealId: string | null = null;
+  try {
+    const result = await ensureDealForQuote(database, quoteId);
+    dealId = result.dealId;
+    if (dealId) {
+      await database.founderAction.update({
+        where: { id: actionId },
+        data: { dealId },
+      });
+    }
+  } catch (err) {
+    console.warn('[meta-leads] pipeline card failed (sweep will retry)', err);
+  }
+
+  // Only a fresh lead buzzes the phone. The first sweep pulls in 7 days of
+  // old leads, and those should not arrive as a burst of alerts.
+  const age = Date.now() - (createdAt ?? new Date()).getTime();
+  if (age > ALERT_MAX_AGE_MS) return;
+  try {
+    await sendNewLeadAlert({
+      firstName: parsed.contactName.split(/\s+/)[0] || 'Someone',
+      postcode: parsed.postcode,
+      hasPhone: Boolean(parsed.contactPhone),
+      url: dealId ? `/deals/${dealId}` : `/quotes/${quoteId}`,
+    });
+  } catch (err) {
+    console.warn('[meta-leads] new lead alert failed (non-fatal)', err);
+  }
 }

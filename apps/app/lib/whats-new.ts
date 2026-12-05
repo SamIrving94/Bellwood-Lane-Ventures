@@ -26,8 +26,8 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
-    id: '2026-12-04-dont-count-me',
-    date: '2026-12-04',
+    id: '2026-12-05-dont-count-me',
+    date: '2026-12-05',
     emoji: '🙈',
     title: 'Your own visits can stop counting',
     intro:
@@ -50,6 +50,45 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'Your test enquiries are **not reported to Google or Meta** as leads.',
       },
     ],
+  },
+  {
+    id: '2026-12-05-one-pipeline',
+    date: '2026-12-05',
+    emoji: '🧭',
+    title: 'One pipeline for every seller',
+    intro:
+      'Quotes and Pipeline were two lists of the same people. Now there is one. Every enquiry gets a card the moment it arrives.',
+    bullets: [
+      {
+        emoji: '📥',
+        text: '**Every enquiry lands in the Pipeline**, at **New**. Website, Facebook and Instagram forms, agents. No more waiting for a “yes”.',
+      },
+      {
+        emoji: '🔭',
+        text: '**Leads is now Scout.** Found one worth chasing? Tap **Move to pipeline**.',
+      },
+      {
+        emoji: '⏱️',
+        text: 'New cards show a **timer**: green in the first hour, amber up to 24 hours, **red after**.',
+      },
+      {
+        emoji: '📞',
+        text: 'Every card has **Call**, **WhatsApp** and **Email** buttons. WhatsApp opens on your phone with a short draft. **Nothing sends until you press Send.**',
+      },
+      {
+        emoji: '📅',
+        text: 'Give every seller a **next step and a date**. No next step, or overdue? The card goes **red** and shows up in **Do now**.',
+      },
+      {
+        emoji: '📳',
+        text: 'A new **Meta lead emails you straight away**, so your phone buzzes.',
+      },
+      {
+        emoji: '🗂️',
+        text: '**Quotes is now the Enquiry log** (under Comms). The form answers open from each card.',
+      },
+    ],
+    cta: { label: 'Open the Pipeline', href: '/pipeline' },
   },
   {
     id: '2026-12-03-scout-tune-up',

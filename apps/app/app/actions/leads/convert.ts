@@ -15,6 +15,37 @@ export async function convertLeadToDeal(leadId: string) {
   if (!lead) throw new Error('Lead not found');
   if (lead.status === 'converted') throw new Error('Lead already converted');
 
+  // One pipeline: if this property already has an open card (the owner
+  // enquired themselves), the scouted lead joins that card instead of making
+  // a second one. Matched on the resolved UPRN only, never on a guess.
+  if (lead.uprn) {
+    const open = await database.deal.findMany({
+      where: {
+        uprn: lead.uprn,
+        status: { notIn: ['completed', 'rejected', 'withdrawn'] },
+      },
+      select: { id: true },
+      take: 2,
+    });
+    if (open.length === 1) {
+      await database.scoutLead.update({
+        where: { id: leadId },
+        data: { status: 'converted', convertedDealId: open[0].id },
+      });
+      await database.dealActivity.create({
+        data: {
+          dealId: open[0].id,
+          action: 'scout_linked',
+          detail: `Scout lead joined this card (score: ${lead.leadScore}, verdict: ${lead.verdict})`,
+          userId,
+        },
+      });
+      revalidatePath('/pipeline');
+      revalidatePath('/leads');
+      return { id: open[0].id };
+    }
+  }
+
   // Create deal from lead data
   const deal = await database.deal.create({
     data: {

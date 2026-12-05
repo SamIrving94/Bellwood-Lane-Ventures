@@ -1,6 +1,7 @@
 'use client';
 
 import { updateDealStatus } from '@/app/actions/deals/update-status';
+import { STAGES } from '@/lib/pipeline-stages';
 import type { DealStatus } from '@repo/database/generated/client';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
@@ -11,18 +12,14 @@ import { useTransition } from 'react';
  * Terminal moves ask for confirmation; they drop the deal into Archive.
  */
 
-const ACTIVE_STAGES: { value: DealStatus; label: string }[] = [
-  { value: 'new_lead', label: 'New lead' },
-  { value: 'contacted', label: 'Contacted' },
-  { value: 'valuation', label: 'Valuation' },
-  { value: 'offer_made', label: 'Offer made' },
-  { value: 'under_offer', label: 'Under offer' },
-  { value: 'exchanged', label: 'Exchanged' },
-];
+// Plain stage names, shared with the board (apps/app/lib/pipeline-stages.ts).
+const ACTIVE_STAGES: { value: DealStatus; label: string }[] = STAGES.map(
+  (s) => ({ value: s.key, label: s.label })
+);
 
 const TERMINAL_STAGES: { value: DealStatus; label: string }[] = [
   { value: 'completed', label: '✓ Completed' },
-  { value: 'rejected', label: '✕ Rejected' },
+  { value: 'rejected', label: '✕ Lost' },
   { value: 'withdrawn', label: 'Withdrawn' },
 ];
 
@@ -43,7 +40,7 @@ export function DealStatusControl({
     if (
       TERMINAL_VALUES.has(next) &&
       !window.confirm(
-        `Move this deal to "${next}"? It will leave the pipeline and go to the Archive.`,
+        `Move this deal to "${next}"? It will leave the pipeline and go to the Archive.`
       )
     ) {
       return;

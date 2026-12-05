@@ -11,6 +11,7 @@ import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('@repo/database', () => ({ database: {} }));
+vi.mock('@repo/email', () => ({ sendEmail: vi.fn() }));
 
 import {
   NO_ADDRESS,

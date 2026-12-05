@@ -12,6 +12,7 @@ import {
 } from '@repo/analytics/lead-source';
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
+import { ensureDealForQuote } from '@repo/database/pipeline';
 import { recordDealUpdate } from '@repo/deal-updates';
 import {
   getSellerBookingLink,
@@ -709,6 +710,19 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+
+  // One pipeline: every enquiry gets a pipeline card straight away, because
+  // we always get back to them. Runs after the reply, so the seller never
+  // waits on it; if it fails (or the link table is not migrated yet) the
+  // pipeline-sync cron makes the card within 30 minutes.
+  const savedQuoteId = quoteRequest.id;
+  after(async () => {
+    try {
+      await ensureDealForQuote(database, savedQuoteId);
+    } catch (err) {
+      console.warn('[quote] pipeline card failed (sweep will retry)', err);
+    }
+  });
 
   // Seller-facing forms show no figure (SHOW_ONSCREEN_OFFER, and the
   // homepage forms only check that the request was saved), so reply as soon

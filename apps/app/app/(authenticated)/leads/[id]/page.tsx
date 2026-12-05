@@ -589,7 +589,7 @@ const LeadDetailPage = async ({
 
   return (
     <>
-      <Header pages={[{ title: 'Leads', url: '/leads' }]} page={lead.address} />
+      <Header pages={[{ title: 'Scout', url: '/leads' }]} page={lead.address} />
       <div className="flex flex-1 flex-col gap-6 p-6">
         {needsPin && (
           <PinHomePanel
@@ -1015,7 +1015,8 @@ const LeadDetailPage = async ({
                 <span className="font-semibold">
                   ⚠ Second check required before any offer.
                 </span>{' '}
-                {avmFull.secondCheckReasons && avmFull.secondCheckReasons.length > 0 ? (
+                {avmFull.secondCheckReasons &&
+                avmFull.secondCheckReasons.length > 0 ? (
                   <ul className="mt-1 list-disc pl-5">
                     {avmFull.secondCheckReasons.map((reason) => (
                       <li key={reason}>{reason}</li>
@@ -2233,8 +2234,8 @@ const LeadDetailPage = async ({
             Book initial call
           </p>
           <p className="mt-2 text-muted-foreground text-xs">
-            Send this link to the vendor or agent. It opens the booking page
-            set in Settings → Booking.
+            Send this link to the vendor or agent. It opens the booking page set
+            in Settings → Booking.
           </p>
           <div className="mt-3">
             {bookingLink ? (
