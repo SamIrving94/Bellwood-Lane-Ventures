@@ -1,22 +1,44 @@
 'use client';
 
 import { updateDealStatus } from '@/app/actions/deals/update-status';
-import type { Deal, DealStatus } from '@repo/database/generated/client';
+import { type CardFlag, STAGES, cardFlag } from '@/lib/pipeline-stages';
+import type { Deal } from '@repo/database/generated/client';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
-type PipelineBoardProps = {
-  initialDeals: Deal[];
+/**
+ * The one pipeline: every seller, from first enquiry to exchange. Each card
+ * shows one flag (speed-to-lead timer, overdue, no next step), so the eye
+ * goes to what needs doing. Colour always comes with words (dyslexia and
+ * colour-blind safe).
+ */
+
+export type BoardCard = Deal & {
+  nextStepAt: Date | null;
+  nextStepNote: string | null;
 };
 
-const stages: { key: DealStatus; label: string; color: string }[] = [
-  { key: 'new_lead', label: 'New Leads', color: 'border-t-slate-500' },
-  { key: 'contacted', label: 'Contacted', color: 'border-t-blue-500' },
-  { key: 'valuation', label: 'Valuation', color: 'border-t-amber-500' },
-  { key: 'offer_made', label: 'Offer Made', color: 'border-t-purple-500' },
-  { key: 'under_offer', label: 'Under Offer', color: 'border-t-emerald-500' },
-  { key: 'exchanged', label: 'Exchanged', color: 'border-t-green-600' },
-];
+type PipelineBoardProps = {
+  initialDeals: BoardCard[];
+};
+
+const COLUMN_TOP: Record<string, string> = {
+  new_lead: 'border-t-slate-500',
+  contacted: 'border-t-blue-500',
+  valuation: 'border-t-amber-500',
+  offer_made: 'border-t-purple-500',
+  under_offer: 'border-t-emerald-500',
+  exchanged: 'border-t-green-600',
+};
+
+const FLAG_STYLE: Record<CardFlag['tone'], string> = {
+  red: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
+  amber: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+  green:
+    'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
+};
+
+const FLAG_RANK: Record<string, number> = { red: 0, amber: 1, green: 2 };
 
 function formatGBP(pence: number): string {
   return new Intl.NumberFormat('en-GB', {
@@ -26,89 +48,93 @@ function formatGBP(pence: number): string {
   }).format(pence / 100);
 }
 
-function daysInStage(stageEnteredAt: Date): number {
-  return Math.floor(
-    (Date.now() - new Date(stageEnteredAt).getTime()) / (1000 * 60 * 60 * 24)
-  );
+export function flagFor(deal: BoardCard): CardFlag | null {
+  return cardFlag({
+    status: deal.status,
+    stageEnteredAt: deal.stageEnteredAt,
+    nextStepAt: deal.nextStepAt,
+  });
 }
 
 function DealCard({
   deal,
   stageIndex,
 }: {
-  deal: Deal;
+  deal: BoardCard;
   stageIndex: number;
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const flag = flagFor(deal);
 
-  const canMoveForward = stageIndex < stages.length - 1;
+  const canMoveForward = stageIndex < STAGES.length - 1;
   const canMoveBack = stageIndex > 0;
 
   const moveTo = (direction: 'forward' | 'back') => {
     const newIndex = direction === 'forward' ? stageIndex + 1 : stageIndex - 1;
-    const newStatus = stages[newIndex].key;
-
+    const newStatus = STAGES[newIndex].key;
     startTransition(async () => {
       await updateDealStatus(deal.id, newStatus);
       router.refresh();
     });
   };
 
+  const hasAddress = deal.postcode.trim() !== '';
+
   return (
     <div
-      className={`rounded-md border bg-background p-3 shadow-sm ${isPending ? 'opacity-50' : ''}`}
+      className={`rounded-lg border bg-background p-3 shadow-sm ${isPending ? 'opacity-50' : ''}`}
     >
       <a
         href={`/deals/${deal.id}`}
         className="block transition-colors hover:text-primary"
       >
-        <p className="text-sm font-medium leading-tight">{deal.address}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{deal.postcode}</p>
+        <p className="font-semibold text-sm leading-tight">
+          {deal.sellerName || deal.address}
+        </p>
+        <p className="mt-0.5 text-muted-foreground text-xs">
+          {hasAddress ? deal.postcode : 'No address yet'}
+        </p>
       </a>
 
-      <div className="mt-2 flex items-center justify-between">
-        {deal.askingPricePence ? (
-          <span className="text-xs font-medium">
-            {formatGBP(deal.askingPricePence)}
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">No price</span>
-        )}
-        <span className="text-xs text-muted-foreground">
-          {daysInStage(deal.stageEnteredAt)}d
-        </span>
-      </div>
+      {flag && (
+        <p
+          className={`mt-2 inline-block rounded px-1.5 py-0.5 font-semibold text-[11px] ${FLAG_STYLE[flag.tone]}`}
+        >
+          {flag.text}
+        </p>
+      )}
 
-      <div className="mt-1 flex items-center gap-2">
+      {deal.nextStepNote && deal.nextStepAt && (
+        <p className="mt-1 text-muted-foreground text-xs">
+          Next:{' '}
+          {new Date(deal.nextStepAt).toLocaleDateString('en-GB', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+          })}{' '}
+          · {deal.nextStepNote}
+        </p>
+      )}
+
+      <div className="mt-2 flex items-center gap-2">
         <span className="rounded bg-muted px-1 py-0.5 text-[10px] capitalize">
           {deal.sellerType.replace('_', ' ')}
         </span>
-        {deal.verdict && (
-          <span
-            className={`rounded px-1 py-0.5 text-[10px] font-medium ${
-              deal.verdict === 'STRONG'
-                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200'
-                : deal.verdict === 'VIABLE'
-                  ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                  : deal.verdict === 'THIN'
-                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200'
-                    : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-            }`}
-          >
-            {deal.verdict}
+        {(deal.ourOfferPence || deal.askingPricePence) && (
+          <span className="text-[11px] text-muted-foreground">
+            {formatGBP(deal.ourOfferPence || deal.askingPricePence || 0)}
           </span>
         )}
       </div>
 
-      {/* Stage movement buttons */}
       <div className="mt-2 flex items-center justify-between border-t pt-2">
         <button
           type="button"
           disabled={!canMoveBack || isPending}
           onClick={() => moveTo('back')}
-          className="rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent disabled:invisible"
-          title={canMoveBack ? `Move to ${stages[stageIndex - 1].label}` : ''}
+          className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent disabled:invisible"
+          title={canMoveBack ? `Move to ${STAGES[stageIndex - 1].label}` : ''}
         >
           &larr; Back
         </button>
@@ -116,12 +142,12 @@ function DealCard({
           type="button"
           disabled={!canMoveForward || isPending}
           onClick={() => moveTo('forward')}
-          className="rounded px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-accent disabled:invisible"
+          className="rounded px-1.5 py-0.5 font-medium text-[11px] text-primary hover:bg-accent disabled:invisible"
           title={
-            canMoveForward ? `Move to ${stages[stageIndex + 1].label}` : ''
+            canMoveForward ? `Move to ${STAGES[stageIndex + 1].label}` : ''
           }
         >
-          {canMoveForward ? `${stages[stageIndex + 1].label} →` : ''}
+          {canMoveForward ? `${STAGES[stageIndex + 1].label} →` : ''}
         </button>
       </div>
     </div>
@@ -136,8 +162,20 @@ export const PipelineBoard = ({ initialDeals }: PipelineBoardProps) => {
 
   return (
     <div className="grid grid-cols-1 gap-4 overflow-x-auto md:grid-cols-3 lg:grid-cols-6">
-      {stages.map((stage, stageIndex) => {
-        const stageDeals = deals.filter((d) => d.status === stage.key);
+      {STAGES.map((stage, stageIndex) => {
+        const stageDeals = deals
+          .filter((d) => d.status === stage.key)
+          .sort((a, b) => {
+            const fa = FLAG_RANK[flagFor(a)?.tone ?? ''] ?? 3;
+            const fb = FLAG_RANK[flagFor(b)?.tone ?? ''] ?? 3;
+            if (fa !== fb) {
+              return fa - fb;
+            }
+            return (
+              new Date(a.stageEnteredAt).getTime() -
+              new Date(b.stageEnteredAt).getTime()
+            );
+          });
         const stageValue = stageDeals.reduce(
           (sum, d) => sum + (d.ourOfferPence || d.askingPricePence || 0),
           0
@@ -146,32 +184,27 @@ export const PipelineBoard = ({ initialDeals }: PipelineBoardProps) => {
         return (
           <div
             key={stage.key}
-            className={`flex min-h-[300px] flex-col rounded-lg border border-t-4 bg-card ${stage.color}`}
+            className={`flex min-h-[300px] flex-col rounded-lg border border-t-4 bg-card ${COLUMN_TOP[stage.key] ?? ''}`}
           >
-            <div className="flex items-center justify-between border-b p-3">
-              <h3 className="text-sm font-medium">{stage.label}</h3>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                {stageDeals.length}
-              </span>
-            </div>
-            {stageValue > 0 && (
-              <div className="border-b px-3 py-1">
-                <p className="text-xs text-muted-foreground">
-                  {formatGBP(stageValue)}
-                </p>
+            <div className="border-b p-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-base">{stage.label}</h3>
+                <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-xs">
+                  {stageDeals.length}
+                </span>
               </div>
-            )}
+              <p className="text-muted-foreground text-xs">
+                {stage.hint}
+                {stageValue > 0 ? ` · ${formatGBP(stageValue)}` : ''}
+              </p>
+            </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-2">
               {stageDeals.map((deal) => (
-                <DealCard
-                  key={deal.id}
-                  deal={deal}
-                  stageIndex={stageIndex}
-                />
+                <DealCard key={deal.id} deal={deal} stageIndex={stageIndex} />
               ))}
               {stageDeals.length === 0 && (
-                <p className="py-4 text-center text-xs text-muted-foreground">
-                  No deals
+                <p className="py-4 text-center text-muted-foreground text-xs">
+                  Nobody here
                 </p>
               )}
             </div>

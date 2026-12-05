@@ -109,8 +109,9 @@ This is the most important custom surface. Two families of route handlers:
 drafts one evergreen guide a week into `GuidePost`, published by hand from
 /marketing/guides), `meta-leads-sync` (half-hourly; the safety net behind
 `/webhooks/meta-leads`, which saves Meta instant-form leads to Quotes as
-drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`) and `google-daily` (no-ops
-until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
+drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
+gives any enquiry from the last 14 days that has no pipeline card its card)
+and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
 27 Aug 2026) — it is founder-triggered from Settings → Scouting ("Run scout
 now") to control PropertyData spend; same route, same CRON_SECRET auth.
 - **Auth:** `Authorization: Bearer <CRON_SECRET>` (checked inline in each route).
@@ -273,6 +274,20 @@ Run a task for one workspace with a filter, e.g.
   yet acted on. Judge a prompt or model change for that read on the
   founder-labelled test set first (`packages/scouting/evals/README.md`),
   and read the live numbers with `scripts/scout-numbers.mts` (read-only).
+- **One pipeline: every enquiry is a pipeline card** (founder, 5 Dec 2026).
+  A `QuoteRequest` (website form, Meta instant form, agent portal, plugin)
+  gets a `Deal` at stage `new_lead` the moment it is saved, joined by
+  `QuoteDealLink`, through `ensureDealForQuote` (`@repo/database/pipeline`)
+  only; the `pipeline-sync` cron is the safety net. "Seller said yes" moves
+  that card, never makes a second. An enquiry joins an existing open card
+  only when exactly ONE matches on the same seller (phone or email) and
+  property (postcode); otherwise a new card says "possible duplicate".
+  Never widen that match. Scout leads (`ScoutLead`, the **Scout** page,
+  route `/leads`) stay apart until "Move to pipeline". Next step and lost
+  reason live in `DealPlan`. Both new tables are their own tables (not
+  columns) so a deploy before `pnpm migrate` loses no enquiry. The card's
+  WhatsApp button opens the founder's own WhatsApp with a draft (`wa.me`):
+  nothing is sent automatically. Plain stage names: `apps/app/lib/pipeline-stages.ts`.
 - **Never fabricate identifiers and hope downstream accepts them.** Resolve
   them, or fail loudly at the moment of input. The SW3 incident (Aug 2026):
   the area resolver guessed `"SW3 1AA"` for an unknown district, PropertyData

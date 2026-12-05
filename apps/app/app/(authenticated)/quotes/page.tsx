@@ -7,7 +7,7 @@ import { summariseLeadSources } from '@/lib/lead-sources';
 import { Header } from '../components/header';
 
 export const metadata: Metadata = {
-  title: 'Quotes — Kept',
+  title: 'Enquiry log — Kept',
   description: 'Public Instant Offer submissions and their generated quotes.',
 };
 
@@ -54,7 +54,10 @@ function extractTrigger(notes?: string | null): string | undefined {
  * Render an SLA-deadline countdown for the agent inbox. Returns the
  * remaining time + a tone hint for styling.
  */
-function slaCountdown(submittedAt: Date, slaHours = 24): {
+function slaCountdown(
+  submittedAt: Date,
+  slaHours = 24
+): {
   label: string;
   tone: 'fresh' | 'warning' | 'breach';
 } {
@@ -63,7 +66,8 @@ function slaCountdown(submittedAt: Date, slaHours = 24): {
   if (remainingMs <= 0) {
     const overMin = Math.round(-remainingMs / 60000);
     return {
-      label: overMin < 60 ? `${overMin}m late` : `${Math.round(overMin / 60)}h late`,
+      label:
+        overMin < 60 ? `${overMin}m late` : `${Math.round(overMin / 60)}h late`,
       tone: 'breach',
     };
   }
@@ -98,7 +102,9 @@ export default async function QuotesPage() {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
   const last48h = new Date(Date.now() - 48 * 60 * 60 * 1000);
-  const last90d = new Date(Date.now() - SOURCE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const last90d = new Date(
+    Date.now() - SOURCE_WINDOW_DAYS * 24 * 60 * 60 * 1000
+  );
 
   const [
     quotes,
@@ -153,15 +159,19 @@ export default async function QuotesPage() {
   return (
     <>
       <Header
-        pages={[{ title: 'Quotes', url: '/quotes' }]}
-        page="All quotes"
+        pages={[{ title: 'Enquiry log', url: '/quotes' }]}
+        page="All enquiries"
       />
       <main className="mx-auto w-full max-w-7xl space-y-6 p-6">
         <div>
-          <h1 className="font-semibold text-2xl tracking-tight">Quotes</h1>
+          <h1 className="font-semibold text-2xl tracking-tight">Enquiry log</h1>
           <p className="text-muted-foreground text-sm">
-            Every public Instant Offer submission. Click a row to see the
-            offer, the live timeline, and act on it.
+            Every enquiry as it arrived, and where it came from. Each one also
+            has a card in the{' '}
+            <Link href="/pipeline" className="font-medium underline">
+              Pipeline
+            </Link>
+            . Work the seller there.
           </p>
         </div>
 
@@ -174,7 +184,8 @@ export default async function QuotesPage() {
                   Agent inbox · 24-hour signed-PDF SLA
                 </p>
                 <h2 className="mt-1 font-semibold text-lg">
-                  {agentInbox.length} agent submission{agentInbox.length === 1 ? '' : 's'} awaiting signed PDF
+                  {agentInbox.length} agent submission
+                  {agentInbox.length === 1 ? '' : 's'} awaiting signed PDF
                 </h2>
               </div>
             </div>
@@ -266,15 +277,14 @@ export default async function QuotesPage() {
             {!sources && (
               <p className="mt-3 text-sm">
                 <strong>Not switched on yet.</strong> The database needs one
-                update first: run <code>pnpm migrate</code>. Enquiries are
-                still being saved as normal.
+                update first: run <code>pnpm migrate</code>. Enquiries are still
+                being saved as normal.
               </p>
             )}
             {sources && sources.channels.length === 0 && (
               <p className="mt-3 text-sm">
-                <strong>Nothing recorded yet.</strong> Each new enquiry from
-                the website now saves where the person came from. It will
-                show here.
+                <strong>Nothing recorded yet.</strong> Each new enquiry from the
+                website now saves where the person came from. It will show here.
               </p>
             )}
           </div>
@@ -335,16 +345,14 @@ export default async function QuotesPage() {
               {sources.notRecorded > 0 && (
                 <p>
                   {sources.notRecorded} more{' '}
-                  {sources.notRecorded === 1
-                    ? 'enquiry has'
-                    : 'enquiries have'}{' '}
+                  {sources.notRecorded === 1 ? 'enquiry has' : 'enquiries have'}{' '}
                   no source. They arrived before this was switched on, or not
                   through the website.
                 </p>
               )}
               <p>
-                <strong>Facebook / Instagram</strong> means an advert or a
-                post. They look the same until the ad&rsquo;s link is tagged.
+                <strong>Facebook / Instagram</strong> means an advert or a post.
+                They look the same until the ad&rsquo;s link is tagged.
               </p>
               {sources.channels.length > 0 && sources.adverts.length === 0 && (
                 <p>
@@ -360,8 +368,8 @@ export default async function QuotesPage() {
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
             <p className="font-serif text-xl">No quotes yet.</p>
             <p className="mt-2 text-muted-foreground text-sm">
-              When someone submits the public Instant Offer, it will appear
-              here in real time.
+              When someone submits the public Instant Offer, it will appear here
+              in real time.
             </p>
           </div>
         ) : (
@@ -380,8 +388,7 @@ export default async function QuotesPage() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {quotes.map((q) => {
-                  const lowOffer =
-                    q.offer && q.offer.offerPercentOfAvm < 0.6;
+                  const lowOffer = q.offer && q.offer.offerPercentOfAvm < 0.6;
                   return (
                     <tr
                       key={q.id}
@@ -413,7 +420,8 @@ export default async function QuotesPage() {
                       <td className="px-5 py-3">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            STATUS_TONE[q.status] ?? 'bg-slate-100 text-slate-600'
+                            STATUS_TONE[q.status] ??
+                            'bg-slate-100 text-slate-600'
                           }`}
                         >
                           {q.status.replace(/_/g, ' ')}

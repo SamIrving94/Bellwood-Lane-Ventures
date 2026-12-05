@@ -101,6 +101,10 @@
       "schedule": "5,35 * * * *"
     },
     {
+      "path": "/cron/pipeline-sync",
+      "schedule": "10,40 * * * *"
+    },
+    {
       "path": "/cron/google-daily",
       "schedule": "40 6 * * *"
     }

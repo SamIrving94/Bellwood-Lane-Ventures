@@ -202,7 +202,7 @@ const CalibrationPage = async () => {
 
   return (
     <>
-      <Header pages={[{ title: 'Leads', url: '/leads' }]} page="Calibration" />
+      <Header pages={[{ title: 'Scout', url: '/leads' }]} page="Calibration" />
       <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
         <div>
           <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
@@ -487,9 +487,8 @@ const CalibrationPage = async () => {
               <span className="font-medium text-slate-700">
                 EvalConfig (lead_scoring)
               </span>{' '}
-              version: the next scout run scores with it and stamps that
-              version on each lead, so the numbers above always reflect the live
-              config.
+              version: the next scout run scores with it and stamps that version
+              on each lead, so the numbers above always reflect the live config.
             </li>
           </ul>
         </div>

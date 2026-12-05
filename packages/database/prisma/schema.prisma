@@ -266,6 +266,10 @@ model Deal {
   viewings          Viewing[]
   worksProject      WorksProject?
   emails            DealEmail[]
+  // One pipeline (Dec 2026): the enquiries that belong to this card, and its
+  // next step. Both are relations only, so they add no column to Deal.
+  enquiryLinks      QuoteDealLink[]
+  plan              DealPlan?
 
   @@index([status])
   @@index([postcode])
@@ -985,6 +989,8 @@ model QuoteRequest {
   // Which advert, search or site brought them. A relation only: it adds no
   // column to this table (see QuoteRequestSource for why that matters).
   visitSource      QuoteRequestSource?
+  // Its pipeline card. A relation only: no column on this table.
+  dealLink         QuoteDealLink?
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
@@ -1022,6 +1028,50 @@ model QuoteRequestSource {
 
   @@index([channel])
   @@index([createdAt])
+}
+
+/// One pipeline (founder, 5 Dec 2026): every enquiry gets a pipeline card
+/// (a Deal) the moment it arrives, because we always get back to them. This
+/// row joins the enquiry to its card. Before this a quote only became a Deal
+/// once the seller said yes, so Quotes and Pipeline were two lists of the
+/// same people, and the Deal had no link back to its quote.
+///
+/// Its own table, not a column, for the same reason as QuoteRequestSource:
+/// a new column on QuoteRequest or Deal would break every query on them
+/// until `pnpm migrate` ran, and the public forms would lose enquiries. A
+/// missing table only skips the card, which the pipeline-sync cron makes
+/// later. See packages/database/pipeline.ts.
+model QuoteDealLink {
+  id             String       @id @default(cuid())
+  quoteRequestId String       @unique
+  quoteRequest   QuoteRequest @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
+  dealId         String
+  deal           Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  /// created (new card) | matched (same seller and property, one open card)
+  /// | accepted (made by "seller said yes" before this table) | backfill
+  how            String
+  createdAt      DateTime     @default(now())
+
+  @@index([dealId])
+}
+
+/// A pipeline card's next step, and why it was lost. Every open card should
+/// have a next step with a date (the CRM rule: no seller without a next
+/// step). Own table for the same deploy-safety reason as QuoteDealLink.
+model DealPlan {
+  id           String    @id @default(cuid())
+  dealId       String    @unique
+  deal         Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  nextStepAt   DateTime?
+  nextStepNote String?   @db.Text
+  /// One of LOST_REASONS (apps/app/lib/pipeline-stages.ts) when the card
+  /// is rejected or withdrawn.
+  lostReason   String?
+  updatedBy    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([nextStepAt])
 }
 
 model QuoteOffer {

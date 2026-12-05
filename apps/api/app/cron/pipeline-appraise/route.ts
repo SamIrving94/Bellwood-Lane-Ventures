@@ -35,6 +35,12 @@ export const POST = async (request: Request) => {
     where: {
       status: { in: ['new_lead', 'contacted', 'valuation'] },
       avmResults: { none: {} },
+      // Every enquiry now gets a card at once (one pipeline, Dec 2026).
+      // Those cards are left out: the quote flow already prices a web
+      // enquiry, a Meta lead often has no address until the first call, and
+      // valuing them here would spend PropertyData calls they never cost
+      // before. The founder can still run one from the card.
+      enquiryLinks: { none: {} },
     },
     select: {
       id: true,

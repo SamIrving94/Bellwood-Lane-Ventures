@@ -71,13 +71,16 @@ const keyholeUrl = `${process.env.NEXT_PUBLIC_WEB_URL || 'https://bellwood-web.v
 const data = {
   dealFlow: [
     { title: 'Today', url: '/', icon: InboxIcon, hasBadge: true },
+    // One pipeline (founder, 5 Dec 2026): every enquiry lands here as a
+    // card. Quotes is no longer its own list; its answers open from the
+    // card, and the log with the source report sits under Comms.
+    { title: 'Pipeline', url: '/pipeline', icon: KanbanIcon },
     { title: 'Inbox', url: '/inbox', icon: MessagesSquareIcon },
-    { title: 'Quotes', url: '/quotes', icon: FileTextIcon },
-    { title: 'Leads', url: '/leads', icon: TargetIcon },
+    // Scouted prospects (was "Leads"). "Move to pipeline" sends one across.
+    { title: 'Scout', url: '/leads', icon: TargetIcon },
     { title: 'Auctions', url: '/auctions', icon: HammerIcon },
     { title: 'Deep appraisals', url: '/appraisals', icon: GavelIcon },
     { title: 'Batch', url: '/batch', icon: SheetIcon },
-    { title: 'Pipeline', url: '/pipeline', icon: KanbanIcon },
     // Every deal's emails, read from Gmail, and the ones waiting for a deal.
     { title: 'Email log', url: '/deals/email-log', icon: MailOpenIcon },
     { title: 'Field network', url: '/network', icon: UsersIcon },
@@ -89,6 +92,8 @@ const data = {
   comms: [
     { title: 'Research', url: '/research', icon: SearchIcon },
     { title: 'Marketing', url: '/marketing', icon: MegaphoneIcon },
+    // Every enquiry as it arrived, and where they came from.
+    { title: 'Enquiry log', url: '/quotes', icon: FileTextIcon },
     { title: 'Outreach', url: '/outreach', icon: MailIcon },
     // The professional report tool — opens the public site in a new tab.
     { title: 'Keyhole', url: keyholeUrl, icon: KeyRoundIcon, external: true },
