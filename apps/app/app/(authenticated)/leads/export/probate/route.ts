@@ -69,8 +69,8 @@ export async function GET(request: Request) {
   };
 
   // Shape each lead into an export row, reading the probate fields + the HMLR
-  // match out of rawPayload. `executorName` carries the deceased's name for
-  // Gazette notices (see scouting/gazette.ts).
+  // match out of rawPayload. The deceased's name is `gazette.deceasedName`
+  // (see scouting/gazette-notice.ts).
   const rows = leads.map((l) => {
     const raw = (l.rawPayload ?? {}) as Record<string, unknown>;
     const match = (raw.probateMatch ?? {}) as ProbateMatch;
@@ -82,7 +82,15 @@ export async function GET(request: Request) {
     return {
       address: l.address,
       postcode: l.postcode,
-      deceasedName: str(raw.executorName) ?? '',
+      // The notice's own field (Dec 2026). Older rows carried the name in
+      // `executorName`, which is where the contact name comes from: wrong
+      // for a person who has died.
+      deceasedName:
+        str(
+          (raw.gazette as Record<string, unknown> | undefined)?.deceasedName
+        ) ??
+        str(raw.executorName) ??
+        '',
       noticeDate: noticeDate ?? '',
       executorSolicitor: str(raw.solicitorFirm) ?? '',
       lastSalePrice: lastSale ?? '',
