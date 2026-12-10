@@ -13,7 +13,8 @@ import liveList from './fixtures/gazette-list-live-2026-07-30.json';
  * it then sits under the sourcing gate (45 against a threshold of 50).
  *
  * These tests run the real pipeline against the REAL Gazette feed sample
- * (30 Jul 2026), with every other source failing fast, and pin both halves:
+ * (30 Jul 2026, dates moved to yesterday), with every other source failing
+ * fast, and pin both halves:
  * an in-area notice reaches the founder, and with the door shut it does not.
  */
 
@@ -21,17 +22,37 @@ const isGazetteList = (url: string) =>
   url.includes('thegazette.co.uk') &&
   url.includes('/wills-and-probate/notice/data.json?');
 
+/**
+ * The real sample, with ONE thing changed: each entry's dates are moved to
+ * yesterday. The pipeline keeps 30 days of notices and the sample is from
+ * July, so without this every notice is stale.
+ *
+ * The clock is deliberately NOT frozen instead. The first version of this
+ * test froze `Date` at the sample day. That passed with no API keys and
+ * timed out wherever keys are set (every Vercel build): the PropertyData
+ * rate limiter waits for the clock to move, and a frozen clock never does.
+ */
+function recentLiveList() {
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+  return {
+    ...liveList,
+    // One terminal page: drop the rel="next" link.
+    link: liveList.link.filter(
+      (l: Record<string, string>) => l['@rel'] !== 'next'
+    ),
+    entry: liveList.entry.map((e) => ({
+      ...e,
+      published: yesterday,
+      updated: yesterday,
+    })),
+  };
+}
+
 function gazetteOnlyFetch() {
   return vi.fn(async (input: unknown) => {
     const url = String(input);
     if (isGazetteList(url)) {
-      // One terminal page: drop the rel="next" link.
-      const body = {
-        ...liveList,
-        link: liveList.link.filter(
-          (l: Record<string, string>) => l['@rel'] !== 'next'
-        ),
-      };
+      const body = recentLiveList();
       return {
         ok: true,
         status: 200,
@@ -43,17 +64,12 @@ function gazetteOnlyFetch() {
   });
 }
 
-// The sample was captured on 30 Jul 2026 and the pipeline keeps 30 days.
-const SAMPLE_DAY = new Date('2026-07-31T09:00:00Z');
-
 describe('runScoutingPipeline — the notice door', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ now: SAMPLE_DAY, toFake: ['Date'] });
     vi.stubGlobal('fetch', gazetteOnlyFetch());
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -66,7 +82,7 @@ describe('runScoutingPipeline — the notice door', () => {
         scanSeeds: [{ postcode: 'M22 8UG', radiusMiles: 1 }],
         skipSlowSources: true,
         // Already passed: skips the paid enrichment phases, keeps the run.
-        deadlineMs: SAMPLE_DAY.getTime() - 1,
+        deadlineMs: Date.now() - 1,
       });
 
       expect(result.sources.gazette).toBe(1);
@@ -94,7 +110,7 @@ describe('runScoutingPipeline — the notice door', () => {
         limit: 5,
         scanSeeds: [{ postcode: 'M22 8UG', radiusMiles: 1 }],
         skipSlowSources: true,
-        deadlineMs: SAMPLE_DAY.getTime() - 1,
+        deadlineMs: Date.now() - 1,
         noticeReserve: 0,
       });
 
@@ -113,7 +129,7 @@ describe('runScoutingPipeline — the notice door', () => {
         limit: 5,
         scanSeeds: [{ postcode: 'SK4 4AP', radiusMiles: 1 }],
         skipSlowSources: true,
-        deadlineMs: SAMPLE_DAY.getTime() - 1,
+        deadlineMs: Date.now() - 1,
       });
 
       expect(result.sources.gazette).toBe(0);
