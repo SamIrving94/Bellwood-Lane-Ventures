@@ -29,20 +29,26 @@ The original developer left a TODO. Until/unless HMCTS releases an API, this sou
 
 ## Source 1 — The Gazette (live, free)
 
-**Module:** `packages/scouting/src/gazette.ts`
-**Function:** `fetchGazetteProbateNotices(sinceDays, limit, service)`
+_Last verified against the code: 2026-12-10_
 
-The Gazette is the UK government's official journal of public notices. Probate notices over £5k estate are **legally required** to be published there under the Trustee Act 1925, s.27. Notices include the deceased's last address (often the property!), date of death, and solicitor handling the estate.
+**Modules:** `packages/scouting/src/gazette.ts` (fetching),
+`packages/scouting/src/gazette-notice.ts` (reading a notice)
+**Function:** `fetchGazetteProbateNotices(sinceDays, limit, { districts })`
 
-- **Endpoint:** `https://www.thegazette.co.uk/all-notices/notice/data.json`
+The Gazette is the UK government's official journal of public notices. Notices of deceased estates are published there under the Trustee Act 1925, s.27. Each one gives the deceased's last address, a date claims close, and the firm handling the estate.
+
+- **Endpoint:** `https://www.thegazette.co.uk/wills-and-probate/notice/data.json?noticecode=2903` (list), `/notice/{id}/data.json?view=linked-data` (one notice)
 - **Auth:** none — public API
-- **Coverage:** ~70% of UK estates with property assets
 - **Cost:** £0
-- **Cadence:** Daily — Gazette publishes new notices every working day
+- **Cadence:** read on each founder-triggered scout run
 
-### Defensive parsing
+### How a notice is read (Dec 2026)
 
-The API's exact response shape isn't fully documented and varies by notice type. The client tries multiple field paths (entry/items/notices, deceased.address vs notice text, etc) and falls back to a regex address extractor for free-text notices. **First production runs will produce some parse failures** — Engineer should grep Vercel logs for `[scouting/gazette]` lines and tune `parseNotice()` based on real responses.
+- **Address and claim deadline come from the list feed's own fields** ("Address of Deceased", "Date of Claim Deadline"). They used to be pattern-matched out of prose on the notice page.
+- **Only notices in the scan districts are kept.** The feed is national. An out-of-area notice is skipped from the list row, with no request of its own, so an area scan reads up to 40 pages.
+- **Dropped, and counted in the log line:** overseas addresses, care homes (unless the notice names a "formerly of" home, which is then labelled), notices with no date.
+- **The notice page is fetched only for kept notices**, for the firm to write to and the date of death. If it fails, the lead is still made from the feed's fields.
+- **In-area notices get reserved places** in the scout run (`noticeReserve`, default 10). See CLAUDE.md, "Probate notices have their own door".
 
 ### Limitations
 

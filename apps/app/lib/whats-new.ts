@@ -26,6 +26,33 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-10-probate-notices',
+    date: '2026-12-10',
+    emoji: '📜',
+    title: 'The scout can see inherited homes now',
+    intro:
+      'Probate notices were being found and then thrown away. Every stored lead was a home already listed for sale. That is fixed.',
+    bullets: [
+      {
+        emoji: '🏠',
+        text: '**Probate notices in your scan areas** now reach the Scout page. Up to **10 a run**. These homes are not on the market yet.',
+      },
+      {
+        emoji: '✉️',
+        text: 'Each one shows **who to write to**: the firm handling the estate. Plus the **date claims close** and a link to the notice.',
+      },
+      {
+        emoji: '🧹',
+        text: '**Care homes and overseas addresses are dropped.** The address comes from the notice’s own address field, not a guess.',
+      },
+      {
+        emoji: '💷',
+        text: 'Each notice costs **a few paid PropertyData lookups** (about 4 to 6). Capped at 10 notices a run. Run the scout from **Settings → Scouting** to see them.',
+      },
+    ],
+    cta: { label: 'Open Scout', href: '/leads' },
+  },
+  {
     id: '2026-12-05-one-pipeline',
     date: '2026-12-05',
     emoji: '🧭',

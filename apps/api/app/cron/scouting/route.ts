@@ -538,6 +538,9 @@ export const POST = async (request: Request) => {
           // found means the freeze is not working: usually the table has
           // not been added to the database yet.
           scoresFrozen: snapshotsSaved,
+          // In-area Gazette probate notices given a reserved shortlist
+          // place this run (the notice door, @repo/scouting index.ts).
+          noticesReserved: result.noticesReserved,
           gdprFieldsStripped: result.gdprStripped.length,
           // Contact-enrichment health for this run — tier split + hit-rate.
           // Persisted per run so a falling hit-rate (the early sign that an
@@ -1100,6 +1103,8 @@ export const POST = async (request: Request) => {
     summary: result.summary,
     gdprFieldsStripped: result.gdprStripped.length,
     sources: result.sources,
+    // In-area Gazette notices given a reserved place this run.
+    noticesReserved: result.noticesReserved,
     sourceErrors: result.sourceErrors,
     sourceHealth: result.sourceHealth,
     truncatedByDeadline: result.truncatedByDeadline,

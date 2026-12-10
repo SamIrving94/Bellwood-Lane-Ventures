@@ -72,9 +72,18 @@ import {
   isBlockText,
   isCornerstoneValue,
   isPotentialPrimeCapture,
+  outwardCode,
   primeOpportunityForTrack,
+  targetDistrictsFromSeeds,
   toDistrictSet,
 } from './track';
+
+/**
+ * Default for `ScoutingPipelineOptions.noticeReserve`. Small on purpose: an
+ * area scan of a week of notices finds a handful in a typical patch, and
+ * each reserved place is one more paid postcode enrichment per run.
+ */
+export const DEFAULT_NOTICE_RESERVE = 10;
 
 /**
  * Hard ceiling on the deduped candidate pool carried into ranking.
@@ -547,6 +556,15 @@ export interface ScoutingPipelineOptions {
    * Undefined = no deadline (previous behaviour).
    */
   deadlineMs?: number;
+  /**
+   * How many in-area Gazette probate notices get a shortlist place of their
+   * own each run, outside the score competition (see "The notice door" in
+   * runScoutingPipeline). Each place costs one postcode enrichment (about
+   * four rate-limited PropertyData calls, plus the comparable lookups), so
+   * this is a spend cap as much as a quota. 0 switches the door off: notices
+   * then compete on provisional score as before, and in practice lose.
+   */
+  noticeReserve?: number;
 }
 
 export interface ScoutingPipelineResult {
@@ -636,6 +654,12 @@ export interface ScoutingPipelineResult {
    * polish than usual — never a reason to distrust the leads themselves.
    */
   truncatedByDeadline: string[];
+  /**
+   * In-area Gazette notices given a reserved shortlist place this run
+   * (≤ `noticeReserve`). 0 with Gazette notices fetched means none of them
+   * was in a district we scan.
+   */
+  noticesReserved: number;
   /** Contact-enrichment tier distribution + hit-rate for this run. */
   enrichment: EnrichmentSummary;
   /**
@@ -687,6 +711,7 @@ export async function runScoutingPipeline(
     readMotivationLlm = false,
     skipSlowSources = false,
     deadlineMs,
+    noticeReserve = DEFAULT_NOTICE_RESERVE,
   } = options;
 
   // Deadline guard — see ScoutingPipelineOptions.deadlineMs. Records WHICH
@@ -792,16 +817,12 @@ export async function runScoutingPipeline(
   );
 
   // Postcode districts our scan seeds cover — used to keep Companies House
-  // sources (charges/insolvency + dissolved) inside our patch.
-  const targetDistricts = Array.from(
-    new Set(
-      allSeeds.map((s) => {
-        const norm = s.postcode.toUpperCase().replace(/\s+/g, '');
-        const m = norm.match(/^([A-Z]{1,2}\d{1,2}[A-Z]?)/);
-        return m?.[1] ?? norm;
-      })
-    )
+  // sources (charges/insolvency + dissolved) and Gazette probate notices
+  // inside our patch.
+  const targetDistricts = targetDistrictsFromSeeds(
+    allSeeds.map((s) => s.postcode)
   );
+  const targetDistrictSet = new Set(targetDistricts);
 
   // We split sources by rate-limit dependency:
   //  - HMCTS + Gazette + Companies House are external (no PropertyData rate
@@ -821,7 +842,12 @@ export async function runScoutingPipeline(
       console.warn('[scouting] HMCTS source failed', err);
       return [];
     }),
-    fetchGazetteProbateNotices(30, limit).catch((err) => {
+    // Kept to the districts we scan (when any are configured): the feed is
+    // national, and an out-of-area notice costs a paid enrichment for a
+    // home we would not buy. See GazetteFetchOptions.districts.
+    fetchGazetteProbateNotices(30, limit, {
+      districts: targetDistricts,
+    }).catch((err) => {
       const msg = (err as Error)?.message ?? String(err);
       sourceErrors.gazette = msg.slice(0, 200);
       console.warn('[scouting] Gazette source failed', err);
@@ -1324,7 +1350,7 @@ export async function runScoutingPipeline(
     .slice(0, CANDIDATE_POOL_CAP);
 
   console.info(
-    `[scouting] sources: hmcts=${hmctsGrants.length} gazette=${gazetteGrants.length} propertydata=${sourcedFromPostcodes.length} planning=${planningGrants.length} hmo=${hmoGrants.length} chDistress=${chDistressLeads.length} receivership=${receivershipLeads.length} planningConsents=${planningConsentLeads.length}${planningConsentsResult.skipped ? ' (skipped)' : ''} shortLease=${shortLeaseGrants.length} (candidate pool after dedupe: ${candidates.length})`
+    `[scouting] sources: hmcts=${hmctsGrants.length} gazette=${gazetteGrants.length} (in ${targetDistricts.length} scan district${targetDistricts.length === 1 ? '' : 's'}) propertydata=${sourcedFromPostcodes.length} planning=${planningGrants.length} hmo=${hmoGrants.length} chDistress=${chDistressLeads.length} receivership=${receivershipLeads.length} planningConsents=${planningConsentLeads.length}${planningConsentsResult.skipped ? ' (skipped)' : ''} shortLease=${shortLeaseGrants.length} (candidate pool after dedupe: ${candidates.length})`
   );
 
   // Build signals lookup BEFORE enrichment (we lose rawGrant after enrich).
@@ -1508,6 +1534,31 @@ export async function runScoutingPipeline(
   // Net effect: identical credit spend, but the `limit` leads we pay to
   // enrich are now the most promising in the pool rather than the first ones
   // off the wire. Same scorer, so ranking can't drift from final scoring.
+  // ── The notice door ─────────────────────────────────────────────────
+  // A probate notice is off-market: no asking price, no reductions, no days
+  // on market. The provisional scorer credits exactly those, so a fresh
+  // notice scores 25 where any reduced listing scores 34 to 42 (measured,
+  // Dec 2026), and with hundreds of listings competing for `limit` places a
+  // notice could never be shortlisted. At the 3 Dec reading all 262 stored
+  // leads were listings; notices had stored none. They are also the leads
+  // the scout exists to find ("before the property hits the open market").
+  //
+  // So the newest in-area Gazette notices get a place of their own, outside
+  // the competition, the way prime capture does. Bounded by `noticeReserve`
+  // because every place costs a paid postcode enrichment. Only notices whose
+  // district we scan qualify: with no districts configured the feed is
+  // national and nothing is reserved.
+  const reservedNoticeRefs = new Set<string>();
+  // Read off the de-duplicated pool, in feed order (newest first).
+  for (const g of candidates) {
+    if (g.source !== 'gazette') continue;
+    if (reservedNoticeRefs.size >= noticeReserve) break;
+    const district = outwardCode(g.postcode);
+    if (district && targetDistrictSet.has(district)) {
+      reservedNoticeRefs.add(g.probateRef);
+    }
+  }
+
   const ranked = candidates
     .map((grant) => {
       // Free-signal capture check — see isPotentialPrimeCapture. This must
@@ -1526,13 +1577,15 @@ export async function runScoutingPipeline(
       ).propertyData;
       return {
         grant,
-        guaranteed: isPotentialPrimeCapture({
-          valuePence: grant.estateValuePence,
-          text: `${grant.address} ${pd?.summary ?? ''}`,
-          propertyType: pd?.propertyType ?? null,
-          postcode: grant.postcode,
-          primeDistricts: founderPrimeDistricts,
-        }),
+        guaranteed:
+          reservedNoticeRefs.has(grant.probateRef) ||
+          isPotentialPrimeCapture({
+            valuePence: grant.estateValuePence,
+            text: `${grant.address} ${pd?.summary ?? ''}`,
+            propertyType: pd?.propertyType ?? null,
+            postcode: grant.postcode,
+            primeDistricts: founderPrimeDistricts,
+          }),
         provisionalScore: scoreLead(
           {
             ...baseFromProbateLead(grant),
@@ -1954,7 +2007,11 @@ export async function runScoutingPipeline(
       // sourcingScore rides alongside rather than on ScoutLead: the DB column
       // set is the persisted contract and this is a gate input, not a stored
       // field (it is still visible via rawPayload.scoreBreakdown).
-      return { scoutLead, sourcingScore: breakdown.sourcingScore };
+      return {
+        scoutLead,
+        sourcingScore: breakdown.sourcingScore,
+        reservedNotice: reservedNoticeRefs.has(lead.probateRef),
+      };
     })
   );
 
@@ -1966,11 +2023,17 @@ export async function runScoutingPipeline(
   // scarce and the volume scorer is structurally hostile to them (relative
   // equity bands, 5-bed ROI damping), so they always reach the founder —
   // a human decides on those, not the threshold.
+  //
+  // Reserved notices (see "The notice door") pass for the same reason: the
+  // gate reads a score built from listing signals a notice cannot have, so
+  // it would drop the lead we just paid to enrich. At most `noticeReserve`
+  // a run, each in a district the founder chose to scan.
   const qualified = scored
     .filter(
-      ({ scoutLead, sourcingScore }) =>
+      ({ scoutLead, sourcingScore, reservedNotice }) =>
         scoutLead.verdict !== 'INSUFFICIENT_DATA' &&
         (scoutLead.track !== 'volume' ||
+          reservedNotice ||
           (sourcingScore >= sourcingThreshold &&
             scoutLead.leadScore >= minScore))
     )
@@ -2055,6 +2118,7 @@ export async function runScoutingPipeline(
     sourceErrors,
     sourceHealth,
     truncatedByDeadline,
+    noticesReserved: reservedNoticeRefs.size,
     enrichment: enrichmentSummary,
     motivationReads,
   };

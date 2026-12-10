@@ -274,6 +274,23 @@ Run a task for one workspace with a filter, e.g.
   yet acted on. Judge a prompt or model change for that read on the
   founder-labelled test set first (`packages/scouting/evals/README.md`),
   and read the live numbers with `scripts/scout-numbers.mts` (read-only).
+- **Probate notices have their own door into the scout** (founder, 10 Dec
+  2026: "we just aren't finding the right leads"). At the 3 Dec reading all
+  262 stored leads were listings; Gazette notices had stored none. A notice
+  has no price, reductions or days on market, so it scored 25 where a
+  reduced listing scores 34 to 42, lost the shortlist every run, and sat
+  under the sourcing gate. Now the newest in-area notices get up to
+  `noticeReserve` (10) places outside the competition and pass the gate
+  (`index.ts`, "The notice door"). Each place costs a paid postcode
+  enrichment, so do not raise the cap without the founder. The address comes
+  from the feed's own "Address of Deceased" field (`gazette-notice.ts`), not
+  from prose: care homes and overseas addresses are dropped, and a notice
+  outside the scan districts is never fetched. The name on a notice is the
+  person who DIED (`rawPayload.gazette.deceasedName`): never put it in
+  `executorName` or `contactName`. The contact route is the firm the notice
+  names. Still open: receivership and Companies House charge leads take
+  their address from loose text or the company's office; reading those with
+  a model needs the labelled test set first.
 - **One pipeline: every enquiry is a pipeline card** (founder, 5 Dec 2026).
   A `QuoteRequest` (website form, Meta instant form, agent portal, plugin)
   gets a `Deal` at stage `new_lead` the moment it is saved, joined by

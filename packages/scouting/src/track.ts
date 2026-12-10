@@ -285,6 +285,29 @@ export function outwardCode(
 }
 
 /**
+ * The postcode districts a set of scan seeds covers, de-duplicated.
+ *
+ * Replaces an inline pattern in the pipeline that read the district as
+ * "letters, then up to two digits" off the space-stripped postcode. For a
+ * single-digit district that swallowed the first inward digit: `M1 1AA`
+ * became `M11`, a different district three miles away, and Companies House
+ * was searched there instead. `outwardCode` knows the inward part is always
+ * three characters. A seed it cannot read is left out, not guessed.
+ */
+export function targetDistrictsFromSeeds(
+  seedPostcodes: readonly string[]
+): string[] {
+  const districts = new Set<string>();
+  for (const seed of seedPostcodes) {
+    const district = outwardCode(seed);
+    if (district) {
+      districts.add(district);
+    }
+  }
+  return [...districts];
+}
+
+/**
  * True when the postcode sits in a district we run the prime strategy in.
  *
  * `extraDistricts` is the founder's own geography: districts they have
