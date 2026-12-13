@@ -274,6 +274,14 @@ Run a task for one workspace with a filter, e.g.
   before each sold (`scripts/avm-holdout.mts`): median error 15.6% →
   12.3%. Sources carry `+sqft_led(n)`. Judge future method changes on
   the same hold-out before they ship.
+  **Proposed third override, the home's own last sale (13 Dec 2026, on a
+  draft PR, ships only on the founder's yes):** when the home sold before
+  (strict `sameHome`, 6+ months ago) and the local UK HPI is known, that
+  price at today's prices carries 60% of the figure (under 12 years old)
+  or 30% (older) (`own-sale-blend.ts`). Tuned on 610 other sales, then
+  read once on the hold-out: median error 13.8% → 9.7%, flats 19.7% →
+  12.0%. It only moves a figure the comps made; no comps still means no
+  valuation. Sources carry `+own_sale(60|30)`.
   **The worst-misses read points; it never changes the engine** (founder,
   13 Dec 2026). Each monthly backtest stores the worst tenth of its
   matched sales and what they share. Code does every count

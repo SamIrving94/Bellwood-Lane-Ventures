@@ -144,6 +144,30 @@ it on the hold-out first, as below.
   on that and on engine version. Measured before shipping on the hold-out
   (`scripts/avm-holdout.mts`): 209 real sales, median error 15.6% →
   12.3%. The backtest is still the real verdict.
+- **13 Dec 2026 (proposed on a draft PR; ships only on the founder's yes):
+  the home's own last sale.** When the home has sold before (strict
+  `sameHome` match, at least 6 months ago, at least £20k) and the local UK
+  HPI for its type is known, that price at today's prices is blended into
+  the comp figure: 60% when it sold under 12 years ago, 30% when older
+  (`own-sale-blend.ts`). The sale is looked up 31 years back (the HPI starts
+  in 1995); the own-sale FLAG still reads only a sale from the last 5 years,
+  and now compares it with the comps-only figure. Those snapshots carry
+  `+own_sale(60)` or `+own_sale(30)` in `avmSources` and `ownSaleBlend` in
+  the result; split on that and on engine version.
+  **Why:** the worst misses were flats with no verified size (30.5% median
+  error, all over-valued), estate blocks, and small or cheap homes in mixed
+  areas. The comps cannot see an estate or a small flat among large ones;
+  the home's own sale can. Changing the size maths did not help (every size
+  variant was within noise on the design set).
+  **Measured first:** weights chosen on 610 OTHER May–Jul 2026 sales in the
+  same 14 districts, then checked once on the hold-out's 208: median error
+  13.8% → 9.7% (bootstrap −4.0 pts, 95% range −7.4 to −0.7); flats 19.7% →
+  12.0%; houses 9.9% → 7.0%; unsized 30.5% → 22.1%. 178 of the 208 had an
+  earlier sale; 59 moved over 10 points closer, 6 over 10 points further.
+  **Case against:** a home bought cheap and done up since is pulled down
+  (safe for a buyer, wrong for a seller wanting a figure); the hold-out does
+  not model PropertyData's bedroom filter or the external AVM, so the live
+  gain may be smaller. The backtest is still the real verdict.
 - **Proposed, not built (22 Oct 2026): category A, same-type comps only on
   the Land Registry postcode fallback.** Evidence and the case against:
   `docs/proposals/AVM-COMP-FILTER-FIX.md`. (Its second proposal, the
@@ -159,6 +183,11 @@ reports median error per method variant. It models the radius method; it
 does not call production (no PropertyData comps, no bedroom filter, no
 external AVM). Use it to compare a proposed change against today before
 it ships; the backtest then confirms on our own appraisals.
+
+Choose weights on sales OUTSIDE the hold-out, then read the hold-out once.
+The own-sale blend (13 Dec 2026) was tuned on 610 other May–Jul 2026 sales
+in the same districts before its 208 were read; tuning on the hold-out
+itself would make its number flattering.
 
 ## Rules
 

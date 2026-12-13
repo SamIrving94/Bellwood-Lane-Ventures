@@ -263,6 +263,9 @@ export const POST = async (request: Request) => {
         // Which comp source produced the number — shown on the lead page so
         // a sector-level or thin valuation is never mistaken for a street one.
         avmSources: r.avmSources ?? null,
+        // The home's own last sale, when it was blended into the figure
+        // (13 Dec 2026). Shown on the lead page beside the source trail.
+        ownSaleBlend: r.ownSaleBlend ?? null,
         noValuationReason: null,
         requiresReview: Boolean(r.requiresCeoEscalation || r.discountCapped),
         // Size economics: implied £/m², area £/sqft benchmark, and whether

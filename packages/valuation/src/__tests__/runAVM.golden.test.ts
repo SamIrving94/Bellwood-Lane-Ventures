@@ -409,9 +409,10 @@ describe("runAVM — floor area: this home's own certificate by UPRN", () => {
   });
 });
 
-describe('runAVM — evidence checks flag, never move a number', () => {
-  // The Clarendon Rise lesson (Oct 2026): flags ask a person to look. They
-  // must not change the estimate, the range, the confidence or the offer.
+describe('runAVM — evidence checks flag; only the own sale moves a number', () => {
+  // The Clarendon Rise lesson (Oct 2026): flags ask a person to look. Since
+  // 13 Dec 2026 the home's own last sale, at today's prices, is blended into
+  // the figure (own-sale-blend.ts). Nothing else here moves a number.
   beforeEach(() => applyScenario(SCENARIO_NORMAL_TERRACED));
   const input = {
     postcode: 'M14 5AB',
@@ -427,7 +428,7 @@ describe('runAVM — evidence checks flag, never move a number', () => {
     expect(r.evidenceChecks?.ownSale).toBeNull();
   });
 
-  it('disagreeing evidence raises the second check with reasons, and every figure is identical', async () => {
+  it('disagreeing evidence raises the second check with reasons; the own sale is blended in', async () => {
     const quiet = (await runAVM(input)).resultJson;
 
     applyScenario(SCENARIO_NORMAL_TERRACED);
@@ -456,15 +457,43 @@ describe('runAVM — evidence checks flag, never move a number', () => {
     expect(flagged.secondCheckRequired).toBe(true);
     expect(flagged.secondCheckReasons.length).toBeGreaterThanOrEqual(2);
 
-    // The figures do not move.
-    expect(flagged.avmPointEstimate).toBe(quiet.avmPointEstimate);
-    expect(flagged.avmLow).toBe(quiet.avmLow);
-    expect(flagged.avmHigh).toBe(quiet.avmHigh);
+    // The 2023 sale (under 12 years old) carries 60% of the figure.
+    const blended = Math.round(quiet.avmPointEstimate * 0.4 + 450_000 * 0.6);
+    expect(flagged.ownSaleBlend?.weight).toBe(0.6);
+    expect(flagged.ownSaleBlend?.compEstimate).toBe(quiet.avmPointEstimate);
+    expect(flagged.avmPointEstimate).toBe(blended);
+    expect(flagged.avmSources).toMatch(/\+own_sale\(60\)$/);
+    // The flag still compares the nearby sales alone with the home's sale.
+    expect(flagged.evidenceChecks?.ownSale?.gap).toBeCloseTo(
+      quiet.avmPointEstimate / 450_000 - 1,
+      6
+    );
     expect(flagged.confidenceLevel).toBe(quiet.confidenceLevel);
-    expect(flagged.baseOffer).toBe(quiet.baseOffer);
-    expect(flagged.finalOffer).toBe(quiet.finalOffer);
-    expect(flagged.offerLow).toBe(quiet.offerLow);
-    expect(flagged.offerHigh).toBe(quiet.offerHigh);
+  });
+
+  it('a sale with no price index moves nothing', async () => {
+    const quiet = (await runAVM(input)).resultJson;
+    applyScenario(SCENARIO_NORMAL_TERRACED);
+    vi.mocked(getHomeLastSale).mockResolvedValue({
+      price: 450_000,
+      date: '2023-08-24',
+      address: '1, TEST STREET, MANCHESTER',
+    } as never);
+    vi.mocked(getLocalHpiMove).mockResolvedValue(null as never);
+    const r = (await runAVM(input)).resultJson;
+    expect(r.ownSaleBlend).toBeNull();
+    expect(r.avmPointEstimate).toBe(quiet.avmPointEstimate);
+    expect(r.avmLow).toBe(quiet.avmLow);
+    expect(r.avmHigh).toBe(quiet.avmHigh);
+    expect(r.baseOffer).toBe(quiet.baseOffer);
+    expect(r.finalOffer).toBe(quiet.finalOffer);
+  });
+
+  it('looks the home\'s sale up far enough back to index it', async () => {
+    await runAVM(input);
+    expect(getHomeLastSale).toHaveBeenCalledWith(
+      expect.objectContaining({ maxYears: 31 })
+    );
   });
 
   it('a failed lookup is "no flag", never a failed valuation', async () => {

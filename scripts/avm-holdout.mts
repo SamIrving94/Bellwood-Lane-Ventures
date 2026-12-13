@@ -23,7 +23,14 @@
  *   sizeLed      B + size pillar 70% when 4+ comps sized (pre-set weight)
  *   sizeLedFixed fixed rings + size 70% — what shipped on 25 Oct 2026
  *   size50/100   sensitivity of the 70% only
+ *   ownSale      sizeLedFixed + the home's own last Land Registry sale, moved
+ *                to the sale date by local UK HPI for its type, through the
+ *                engine's own blendOwnSale (packages/valuation/src/own-sale-blend.ts)
  * First reading (23 Oct 2026, 209 sales): current 15.6%, sizeLedFixed 12.3%.
+ * 13 Dec 2026 re-run (more sales registered by then, 208 valued):
+ * sizeLedFixed 13.8%, ownSale 9.7% (bootstrap −4.0 pts, 95% −7.4 to −0.7).
+ * The ownSale weights were chosen on 610 OTHER May–Jul 2026 sales in the
+ * same districts before this set was read.
  *
  *   pnpm tsx scripts/avm-holdout.mts <cacheDir>      (DRIFT=0 to test no comp drift)
  *
@@ -32,10 +39,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as uprnMod from '../packages/property-data/src/uprn.ts';
+import * as blendMod from '../packages/valuation/src/own-sale-blend.ts';
 
 const u: any = (uprnMod as any).sameHome ? uprnMod : (uprnMod as any).default;
+const ob: any = (blendMod as any).blendOwnSale ? blendMod : (blendMod as any).default;
 const CACHE = process.argv[2]!;
 mkdirSync(join(CACHE, 'epc'), { recursive: true });
+mkdirSync(join(CACHE, 'pc'), { recursive: true });
 const cached = async <T,>(file: string, fn: () => Promise<T>): Promise<T> => {
   const p = join(CACHE, file);
   if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8'));
@@ -98,6 +108,7 @@ WHERE {
 
 // ── 2. Geocode (postcodes.io bulk) ──────────────────────────────────────────
 const geo = new Map<string, { lat: number; lng: number } | null>();
+const councilOf = new Map<string, string>();
 async function geocodeAll(pcs: string[]) {
   const todo = [...new Set(pcs)].filter((p) => !geo.has(p));
   for (let i = 0; i < todo.length; i += 100) {
@@ -106,7 +117,10 @@ async function geocodeAll(pcs: string[]) {
       const r = await fetch('https://api.postcodes.io/postcodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ postcodes: chunk }) });
       return ((await r.json()) as any).result;
     });
-    for (const x of res) geo.set(x.query, x.result ? { lat: x.result.latitude, lng: x.result.longitude } : null);
+    for (const x of res) {
+      geo.set(x.query, x.result ? { lat: x.result.latitude, lng: x.result.longitude } : null);
+      if (x.result?.admin_district) councilOf.set(x.query, x.result.admin_district);
+    }
   }
 }
 const miles = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
@@ -198,6 +212,61 @@ await pool([...needSize.entries()], 4, async ([k, v]) => {
   if (++done % 250 === 0) console.log('  sized', done);
 });
 
+// ── 5b. The home's own earlier sales + local UK HPI (for ownSale) ───────────
+async function sparql(q: string): Promise<any[]> {
+  for (let i = 0; i < 5; i++) {
+    try {
+      const r = await fetch('https://landregistry.data.gov.uk/landregistry/query', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/sparql-results+json' }, body: new URLSearchParams({ query: q }).toString(), signal: AbortSignal.timeout(60_000) });
+      if (r.ok) return ((await r.json()) as any).results.bindings;
+    } catch {}
+    await sleep(3000 * (i + 1));
+  }
+  throw new Error('SPARQL failed');
+}
+const postcodeHistory = (pc: string) => cached<any[]>(`pc/${pc.replace(/\s/g, '')}.json`, () => sparql(`PREFIX lrppi: <http://landregistry.data.gov.uk/def/ppi/>
+PREFIX lrcommon: <http://landregistry.data.gov.uk/def/common/>
+SELECT ?amount ?date ?paon ?saon ?street ?ptype ?cat ?newBuild WHERE {
+  ?addr lrcommon:postcode "${pc}" .
+  ?txn lrppi:propertyAddress ?addr ; lrppi:pricePaid ?amount ; lrppi:transactionDate ?date ; lrppi:propertyType ?ptype ; lrppi:transactionCategory ?cat .
+  OPTIONAL { ?addr lrcommon:paon ?paon } OPTIONAL { ?addr lrcommon:saon ?saon } OPTIONAL { ?addr lrcommon:street ?street }
+  OPTIONAL { ?txn lrppi:newBuild ?newBuild } }`));
+const HPI_FIELD: Record<string, string> = { flat: 'flat', terraced: 'terr', 'semi-detached': 'semi', detached: 'det' };
+const hpiSeries = new Map<string, Map<string, any>>();
+async function councilHpi(council: string) {
+  if (hpiSeries.has(council)) return hpiSeries.get(council)!;
+  // Same slug rule as the engine's localAuthoritySlug (home-evidence.ts).
+  const slug = council.toLowerCase().replace(/,/g, '').replace(/&/g, 'and').replace(/\s+/g, '-');
+  const raw: any[] = await cached(`hpi-${slug}.json`, () => sparql(`PREFIX ukhpi: <http://landregistry.data.gov.uk/def/ukhpi/>
+SELECT ?month ?hpi ?flat ?terr ?semi ?det WHERE {
+  ?obs ukhpi:refRegion <http://landregistry.data.gov.uk/id/region/${slug}> ; ukhpi:refMonth ?month ; ukhpi:housePriceIndex ?hpi .
+  OPTIONAL { ?obs ukhpi:housePriceIndexFlatMaisonette ?flat } OPTIONAL { ?obs ukhpi:housePriceIndexTerraced ?terr }
+  OPTIONAL { ?obs ukhpi:housePriceIndexSemiDetached ?semi } OPTIONAL { ?obs ukhpi:housePriceIndexDetached ?det } } ORDER BY ?month`));
+  const m = new Map(raw.map((b) => [String(b.month.value).slice(0, 7), b]));
+  hpiSeries.set(council, m);
+  return m;
+}
+const ownSaleOf = new Map<string, { price: number; date: string } | null>();
+const hpiRatioOf = new Map<string, number | null>();
+await pool(results, 3, async (r: any) => {
+  const t = r.target as Sale;
+  const key = `${t.postcode}|${t.address}|${t.date}`;
+  try {
+    // The engine's getHomeLastSale: newest earlier sale of the SAME home.
+    const prior = (await postcodeHistory(t.postcode))
+      .map((b) => ({ price: Number(b.amount.value), date: String(b.date.value).slice(0, 10), address: [b.saon?.value, b.paon?.value, b.street?.value].filter(Boolean).join(', ') }))
+      .filter((s) => s.price > 0 && s.date < t.date && u.sameHome(t.address, s.address))
+      .sort((a, b) => b.date.localeCompare(a.date))[0];
+    ownSaleOf.set(key, prior ? { price: prior.price, date: prior.date } : null);
+    const council = councilOf.get(t.postcode);
+    if (!prior || !council) { hpiRatioOf.set(key, null); return; }
+    const series = await councilHpi(council);
+    const last = [...series.keys()].sort().at(-1)!;
+    const pick = (o: any) => Number(o?.[HPI_FIELD[t.type]!]?.value ?? o?.hpi?.value);
+    const from = pick(series.get(prior.date.slice(0, 7))), to = pick(series.get(t.date.slice(0, 7) <= last ? t.date.slice(0, 7) : last));
+    hpiRatioOf.set(key, from > 0 && to > 0 ? to / from : null);
+  } catch { ownSaleOf.set(key, null); hpiRatioOf.set(key, null); }
+});
+
 // ── 6. Variants ─────────────────────────────────────────────────────────────
 const SQFT = 10.7639;
 function csa(comps: Comp[], scaledNear: boolean) {
@@ -242,6 +311,12 @@ for (const r of results) {
     size50: full.est != null && full.n >= 4 ? blend(csaScaled, full, 0.5) : blend(csaScaled, full),
     size100: full.est != null && full.n >= 4 ? blend(csaScaled, full, 1) : blend(csaScaled, full),
   };
+  // The home's own last sale, through the engine's own blend, as of the sale.
+  const shippedEst = est.sizeLedFixed;
+  const oKey = `${t.postcode}|${t.address}|${t.date}`;
+  const hpiRatio = hpiRatioOf.get(oKey);
+  const own = ob.blendOwnSale({ compEstimate: shippedEst, ownSale: ownSaleOf.get(oKey), hpiMove: hpiRatio ? { ratio: hpiRatio } : null, asOf: new Date(t.date) });
+  (est as any).ownSale = own ? own.pointEstimate : shippedEst;
   rows.push({ district: r.district, address: t.address, postcode: t.postcode, date: t.date, type: t.type, price: t.price, subjectArea: subj, comps: comps.length, near: comps.filter((c) => c.near).length, sizedCapped: capped.n, sizedFull: full.n, est, err: Object.fromEntries(Object.entries(est).map(([k, v]) => [k, v / t.price - 1])) });
 }
 writeFileSync(join(CACHE, `holdout-rows-drift${DRIFT}.json`), JSON.stringify(rows, null, 2));
@@ -250,7 +325,7 @@ writeFileSync(join(CACHE, `holdout-rows-drift${DRIFT}.json`), JSON.stringify(row
 const valued = rows.filter((r) => !r.noValuation);
 const report = (label: string, set: any[]) => {
   console.log(`\n${label} — n=${set.length}`);
-  for (const k of ['current', 'B', 'C', 'BC', 'sizeLed', 'sizeLedFixed', 'size50', 'size100']) {
+  for (const k of ['current', 'B', 'C', 'BC', 'sizeLed', 'sizeLedFixed', 'size50', 'size100', 'ownSale']) {
     const e = set.map((r) => r.err[k]);
     const abs = e.map(Math.abs);
     console.log(`  ${k.padEnd(12)} MdAPE ${(med(abs)! * 100).toFixed(1)}%  bias ${(med(e)! * 100).toFixed(1)}%  within10 ${Math.round((abs.filter((x) => x <= 0.1).length / set.length) * 100)}%  within20 ${Math.round((abs.filter((x) => x <= 0.2).length / set.length) * 100)}%`);
@@ -281,5 +356,6 @@ BOOTSTRAP (drift ${DRIFT})`);
 boot('current', 'sizeLed', valued);
 boot('current', 'C', valued);
 boot('current', 'sizeLedFixed', valued);
+boot('sizeLedFixed', 'ownSale', valued);
 boot('current', 'B', valued);
 boot('current', 'sizeLed', valued.filter((r) => r.subjectArea));
