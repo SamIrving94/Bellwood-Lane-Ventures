@@ -1042,7 +1042,7 @@ export const EXTRA: ChangelogEntry[] = [
     who: 'Nobody needs to do anything. Sam and Ant will notice a few pages behave better.',
     value:
       'Fewer silent failures. A valuation that timed out, a check that read nothing and showed green, a page that crashed: each is the kind of fault that **costs a lead or misleads you** without anyone seeing it.',
-    prs: [199, 203, 204, 207, 210],
+    prs: [199, 203, 204, 207, 210, 211],
     steps: [
       {
         title: 'Open the **Guide** page',
