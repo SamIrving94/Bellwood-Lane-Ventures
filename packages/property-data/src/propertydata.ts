@@ -2819,6 +2819,13 @@ export async function getSoldPrices(
         hasContent: (d) =>
           Array.isArray(d.data?.raw_data) ||
           typeof d.data?.average === 'number',
+        // The wide-net call the valuation makes (points: 100) is slow
+        // upstream and ran past the 10s default on every scout lead for a
+        // week (10 of 10, 6 to 12 Dec 2026) and on a seller's own enquiry
+        // on 7 Dec, each ending as "no valuation". The small snapshot call
+        // answers in about a second and is unaffected. Same allowance as
+        // /agents and /rents-hmo; the request itself is unchanged.
+        timeoutMs: 30_000,
       }
     )
   );
