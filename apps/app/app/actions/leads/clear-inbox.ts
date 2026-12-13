@@ -1,6 +1,6 @@
 'use server';
 
-import { auth } from '@repo/auth/server';
+import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
 
@@ -18,10 +18,9 @@ import { revalidatePath } from 'next/cache';
  * are real founder decisions and are left untouched.
  */
 export async function clearNewLeadsInbox() {
-  const { userId } = await auth();
-  if (!userId) {
-    throw new Error('Unauthorized');
-  }
+  // Founder, not merely signed in: sign-up is open, and a marketer has an
+  // account too (lib/dashboard-role.ts). This deletes rows.
+  await requireFounder();
 
   const { count } = await database.scoutLead.deleteMany({
     where: { status: 'new' },

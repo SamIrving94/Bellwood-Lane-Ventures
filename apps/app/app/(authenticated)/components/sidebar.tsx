@@ -17,6 +17,7 @@ import {
   useSidebar,
 } from '@repo/design-system/components/ui/sidebar';
 import {
+  BarChart3Icon,
   BuildingIcon,
   CompassIcon,
   CrosshairIcon,
@@ -94,6 +95,9 @@ const data = {
     { title: 'Marketing', url: '/marketing', icon: MegaphoneIcon },
     // Every enquiry as it arrived, and where they came from.
     { title: 'Enquiry log', url: '/quotes', icon: FileTextIcon },
+    // The one page a marketer can open (lib/dashboard-role.ts). Here so a
+    // founder can see what they see.
+    { title: 'Marketing report', url: '/reports/marketing', icon: BarChart3Icon },
     { title: 'Outreach', url: '/outreach', icon: MailIcon },
     // The professional report tool — opens the public site in a new tab.
     { title: 'Keyhole', url: keyholeUrl, icon: KeyRoundIcon, external: true },
