@@ -1589,7 +1589,12 @@ export async function getSubjectMarketSignals(input: {
   address?: string | null;
   radiusMiles?: number;
 }): Promise<MarketSignals> {
-  const radiusMiles = input.radiusMiles ?? 0.25;
+  // PropertyData takes whole miles only ("Invalid radius (miles): must be
+  // an integer between 1 and 200", code 1104). The 0.25 this used to send
+  // was refused on every valuation (seen in the logs to 12 Dec 2026), so
+  // signals were always null. One mile is the smallest it accepts. Display
+  // only: signals never feed a figure, and the panel prints this radius.
+  const radiusMiles = Math.max(1, Math.round(input.radiusMiles ?? 1));
   // PropertyData caps a request at MAX_LISTS_PER_REQUEST lists ("Too many
   // lists: maximum 5 per request", code 1108). The seven-list call this used
   // to make was refused on every valuation (seen 21 Oct 2026), so signals
