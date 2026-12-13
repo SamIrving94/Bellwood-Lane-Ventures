@@ -28,11 +28,11 @@ they are always held for founder review.
 - **Auth:** Clerk
 - **Database:** Neon Postgres via **Prisma** + `@prisma/adapter-neon` (WebSocket driver adapter)
 - **Email:** Resend (`@repo/email`, graceful fallback when no token)
-- **AI:** **OpenRouter only** (founder decision, 3 Oct 2026) through `@repo/ai/claude` on the Vercel AI SDK. One bill, any model; routing per feature in Settings → AI models. Anthropic direct is retired and unfunded: no raw Anthropic fetches, no `@anthropic-ai/sdk`, no `if (!ANTHROPIC_API_KEY)` gates (use `hasLlmProvider()`). See `docs/LLM-ROUTING.md`.
+- **AI:** **OpenRouter only** (founder decision, 3 Oct 2026) through `@repo/ai/claude` on the Vercel AI SDK (7.x since 13 Dec 2026; `packages/ai/__tests__/wire.test.ts` checks what reaches OpenRouter, so run it after any AI library bump). One bill, any model; routing per feature in Settings → AI models. Anthropic direct is retired and unfunded: no raw Anthropic fetches, no `@anthropic-ai/sdk`, no `if (!ANTHROPIC_API_KEY)` gates (use `hasLlmProvider()`). See `docs/LLM-ROUTING.md`.
 - **Lint/format:** **Biome** via **Ultracite** preset (`pnpm lint` / `pnpm format`)
 - **Tests:** Vitest
 - **Hosting:** Vercel — two projects: `bellwood-app` (dashboard) and `bellwood-api` (crons/agents)
-- **Node:** >= 18 (CI uses Node 20)
+- **Node:** >= 22 (CI uses Node 22; the Vercel projects run 24.x). AI SDK 7 needs 22.
 
 ## Apps (`apps/*`)
 

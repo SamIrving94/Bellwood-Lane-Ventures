@@ -23,7 +23,7 @@
  * (`message.providerMetadata.anthropic.cacheControl`). So the system
  * message stays a string and the breakpoint rides alongside it.
  */
-import type { CoreMessage } from 'ai';
+import type { ModelMessage, SystemModelMessage } from 'ai';
 
 export type PromptImage = { data: string; mediaType: string };
 
@@ -35,7 +35,12 @@ export type PromptInput = {
 
 export type PromptShape =
   | { mode: 'simple'; system: string; prompt: string }
-  | { mode: 'messages'; messages: CoreMessage[] };
+  | {
+      mode: 'messages';
+      /** The system prompt; a message object when it carries the cache mark. */
+      instructions: string | SystemModelMessage;
+      messages: ModelMessage[];
+    };
 
 /**
  * Ephemeral prompt-cache breakpoint. The OpenRouter provider also reads the
@@ -49,8 +54,8 @@ export const CACHE_CONTROL_PROVIDER_OPTIONS = {
  * Build what generateText / generateObject receive.
  *
  *   - No cache, no images → the simple `system` + `prompt` form.
- *   - Cache on → a messages array whose system message is a plain string
- *     carrying `providerOptions` for the cache breakpoint.
+ *   - Cache on → `instructions` is a system message object (content a
+ *     plain string) carrying `providerOptions` for the cache breakpoint.
  *   - Images → the user turn becomes image parts followed by the text.
  */
 export function buildPromptShape(
@@ -62,15 +67,19 @@ export function buildPromptShape(
     return { mode: 'simple', system: input.system, prompt: input.user };
   }
 
-  const systemMsg: CoreMessage = enableCache
+  // AI SDK 7 refuses a system message inside `messages` (unless told to
+  // allow it), so the system prompt goes in `instructions`. As a message
+  // object it still carries the cache breakpoint, and the OpenRouter
+  // provider still turns that into `cache_control` on the system turn.
+  const instructions: string | SystemModelMessage = enableCache
     ? {
         role: 'system',
         content: input.system,
         providerOptions: CACHE_CONTROL_PROVIDER_OPTIONS,
       }
-    : { role: 'system', content: input.system };
+    : input.system;
 
-  const userMsg: CoreMessage =
+  const userMsg: ModelMessage =
     images.length > 0
       ? {
           role: 'user',
@@ -78,12 +87,12 @@ export function buildPromptShape(
             ...images.map((img) => ({
               type: 'image' as const,
               image: img.data,
-              mimeType: img.mediaType,
+              mediaType: img.mediaType,
             })),
             { type: 'text' as const, text: input.user },
           ],
         }
       : { role: 'user', content: input.user };
 
-  return { mode: 'messages', messages: [systemMsg, userMsg] };
+  return { mode: 'messages', instructions, messages: [userMsg] };
 }
