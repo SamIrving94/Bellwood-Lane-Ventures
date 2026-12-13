@@ -249,8 +249,15 @@ export function buildBacktestActionCopy(args: {
    * no reading, which is different from "too few sales yet".
    */
   unreadable?: { failed: number; asked: number };
+  /**
+   * One line on what the worst misses share (`worstMissesCardLine`). Only
+   * added to a card that carries a reading; under the headline sample there
+   * is nothing to say.
+   */
+  worstMissesLine?: string | null;
 }): { title: string; description: string; priority: 'low' | 'medium' } {
   const { summary, pending, excluded, expired, monthLabel, unreadable } = args;
+  const worstLine = args.worstMissesLine ? `\n${args.worstMissesLine}` : '';
   const o = summary.overall;
   const cohort = `Cohort: ${summary.n} matched · ${pending} waiting for a sale · ${excluded} excluded (we bought them) · ${expired} expired unsold after ${MATCH_WINDOW_MONTHS} months.`;
 
@@ -294,6 +301,6 @@ export function buildBacktestActionCopy(args: {
   return {
     priority: 'medium',
     title: `AVM backtest ${monthLabel}: median error ${pct(o.medianApe)} over ${summary.n} sales`,
-    description: `${cohort}\n\nMedian absolute error ${pct(o.medianApe)} · mean ${pct(o.mape)} · within 10%: ${pct(o.withinPct10)} · within 20%: ${pct(o.withinPct20)}.\nMedian signed error ${pct(o.medianSignedPct)} — ${direction}\n${coverage}\n${trust}${partial}`,
+    description: `${cohort}\n\nMedian absolute error ${pct(o.medianApe)} · mean ${pct(o.mape)} · within 10%: ${pct(o.withinPct10)} · within 20%: ${pct(o.withinPct20)}.\nMedian signed error ${pct(o.medianSignedPct)} — ${direction}\n${coverage}\n${trust}${worstLine}${partial}`,
   };
 }
