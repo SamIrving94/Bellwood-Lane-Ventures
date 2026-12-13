@@ -203,3 +203,18 @@ Read 13 Dec via `gh api`. "Checks" = GitHub `build` check plus the Vercel deploy
 - **The Meta app's mode, and the Meta and Google ad accounts themselves.** Read through PostHog's synced copies only.
 - **The `kept-plugin` Vercel project.** Not in the project list I could read.
 - **Docs with open decisions.** I checked them against the six note files of the first sweep and found no open item those notes had missed, apart from what is above. I did not re-list theirs.
+
+## 6. Second check by the main session (13 Dec 2026)
+
+Re-checked directly, not taken from the sweep above.
+
+- **Google Ads spend (J, ranked 1): confirmed.** Same PostHog table, summed again: £753.44 and 70 clicks for 1 to 12 Dec; £227.20 for 9 to 12 Dec; over £50 on 7 of 12 days; 3 conversions, all on 11 Dec. No duplicate rows. Caveat: Google may spend up to twice the daily budget on one day and evens it out over the month, so a day over £50 is not a fault on its own. The £50 budget figure was not re-checked.
+- **Enquiry copy address (F): code confirmed.** The default is a Kept address (`packages/deal-updates/src/index.ts`, `getFounderEmail`). The log lines themselves were not re-read.
+- **Valuation waits 7 days after an empty result (A): code confirmed.** `/sold-prices` has no longer timeout; two other endpoints have 30 seconds.
+- **Backtest stamps failed rows (B): code confirmed.** The adapter returns `[]` on any error, so the cron's error count cannot rise. Worst case in the code: a snapshot can be marked `expired` without its postcode's sales ever being read.
+- **Watchdog list (G): confirmed, 11 crons.** The new `auction-unsold` cron added on this branch records no heartbeat either. `apps/api/vercel.json` now has 28 crons.
+- **Guide page (H): code confirmed.** A server page passes an icon component to a client component.
+- **Open intake endpoint (I): confirmed.** `apps/api/app/intake/route.ts` creates a `Deal` with no sign-in and no validation.
+- **Market signals radius (D): code confirmed.** Default `0.25`.
+- **Offer overwritten (K): code confirmed.** `generate-offer.ts` writes `ourOfferPence` each time.
+- **Not re-checked:** the log readings behind A, B, C, E and the US region; the pull request table; the two agent-channel crons.
