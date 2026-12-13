@@ -82,7 +82,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
     who: 'Sam and Ant, every morning on Auctions and after each viewing',
     value:
       'One photo of the front door says nothing about the kitchen. Reading up to ten photos spots **no kitchen, damp or a fresh refurb** before you ring, so less time goes on homes that are not what the guide suggests.',
-    prs: [211],
+    prs: [212],
     steps: [
       {
         title: 'Open **Auctions**',
