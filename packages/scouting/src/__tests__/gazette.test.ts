@@ -20,6 +20,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchGazetteProbateNotices } from '../gazette';
+import liveListPage from './fixtures/gazette-list-live-2026-07-30.json';
 import listPage from './fixtures/gazette-list-page.json';
 import noticeDetail from './fixtures/gazette-notice-detail.json';
 
@@ -224,7 +225,13 @@ describe('fetchGazetteProbateNotices — parsing', () => {
     expect(lead?.probateRef).toBe('gazette-4890400');
     expect(lead?.postcode).toBe('CV6 1NJ');
     expect(lead?.address).toBe('5 Hewitt Avenue, Coundon, Coventry');
-    expect(lead?.executorName).toBe("O'HANLON David William");
+    // The name on a deceased-estate notice is the person who died. It must
+    // not sit in executorName, which becomes the lead's CONTACT name.
+    expect(lead?.executorName).toBeNull();
+    expect(lead?.gazette.deceasedName).toBe("O'HANLON David William");
+    expect(lead?.gazette.dateOfDeath).toBe('2026-06-02');
+    expect(lead?.gazette.noticeId).toBe('4890400');
+    expect(lead?.probateRef).toBe('gazette-4890400');
     expect(lead?.solicitorFirm).toBe(
       'Alsters Kelley LLP, 8 Butts, Coventry, CV1 3GJ'
     );
@@ -468,5 +475,75 @@ describe('fetchGazetteProbateNotices — resilience', () => {
     );
 
     await expect(fetchGazetteProbateNotices(30, 10)).resolves.toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 5. Area scan — the REAL feed sample (30 Jul 2026)
+// ---------------------------------------------------------------------------
+describe('fetchGazetteProbateNotices — area scan on the live sample', () => {
+  /** A page fetch for a notice the feed says is ours, with no detail to add. */
+  const liveFetch = () =>
+    routedFetch({
+      list: () => jsonResponse(200, withoutNextLink(clone(liveListPage))),
+      // The notice page is down: the feed's own fields must be enough.
+      detail: () => jsonResponse(404, null),
+    });
+  const detailIds = (mock: ReturnType<typeof vi.fn>) =>
+    mock.mock.calls
+      .map((c) => c[0] as string)
+      .filter((u) => !isListUrl(u))
+      .map((u) => u.match(/\/notice\/([^/]+)\/data\.json/)?.[1]);
+
+  it('keeps only notices in the districts we scan', async () => {
+    vi.stubGlobal('fetch', liveFetch());
+
+    const leads = await fetchGazetteProbateNotices(36_500, 50, {
+      districts: ['M22'],
+    });
+
+    expect(leads.map((l) => l.postcode)).toEqual(['M22 8UG']);
+    expect(leads[0]?.address).toBe(
+      '12 Brownley Court Road, Wythenshawe, Manchester'
+    );
+    expect(leads[0]?.gazette.claimDeadline).toBe('2026-10-05');
+  });
+
+  it('spends no notice-page request on an out-of-area or overseas notice', async () => {
+    const fetchMock = liveFetch();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchGazetteProbateNotices(36_500, 50, { districts: ['M22'] });
+
+    // Four notices on the page, one in M22: one page request, not four.
+    expect(detailIds(fetchMock)).toEqual(['5182437']);
+  });
+
+  it('with no districts, still skips overseas notices and drops care homes', async () => {
+    const fetchMock = liveFetch();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const leads = await fetchGazetteProbateNotices(36_500, 50);
+
+    // Kwazulu Natal is never fetched; the Worcester care home is dropped.
+    expect(leads.map((l) => l.postcode).sort()).toEqual(['M22 8UG', 'NW7 2SB']);
+    expect(detailIds(fetchMock)).toHaveLength(3);
+  });
+
+  it('stops paging once a whole page is older than the cutoff', async () => {
+    const fetchMock = routedFetch({
+      // Every page claims there is a next one.
+      list: () => jsonResponse(200, clone(liveListPage)),
+      detail: () => jsonResponse(404, null),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    // The sample is from 30 Jul 2026: a 1-day window makes all of it stale.
+    const leads = await fetchGazetteProbateNotices(1, 50, {
+      districts: ['M22'],
+    });
+
+    expect(leads).toEqual([]);
+    expect(listUrls(fetchMock)).toHaveLength(1);
   });
 });

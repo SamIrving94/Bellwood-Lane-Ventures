@@ -26,6 +26,64 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-13-unsold-auction-lots',
+    date: '2026-12-13',
+    emoji: '🔨',
+    title: 'Unsold auction lots, every morning',
+    intro:
+      'A home that went to auction and did not sell has a full address, a seller in a hurry, and a named firm to ring. You now get a list of them, free.',
+    bullets: [
+      {
+        emoji: '📋',
+        text: '**Auctions → Unsold lots, still available.** Read each morning from **Auction House UK** (about 400 lots) and **Clive Emson** (about 30, the south).',
+      },
+      {
+        emoji: '📍',
+        text: '**Your scan areas come first.** A new lot in one of them raises a card on your actions list.',
+      },
+      {
+        emoji: '☎️',
+        text: '**Ring the auctioneer, not the owner.** Each row shows the branch and links to the lot. Nothing is sent for you.',
+      },
+      {
+        emoji: '✅',
+        text: 'Tick **Contacted** or **Not for us** to clear a row. A lot that sells drops off by itself.',
+      },
+      {
+        emoji: '💷',
+        text: '**No cost.** No paid lookups and no AI calls. Savills and Allsop are not covered yet.',
+      },
+    ],
+    cta: { label: 'Open Auctions', href: '/auctions' },
+  },
+  {
+    id: '2026-12-10-probate-notices',
+    date: '2026-12-10',
+    emoji: '📜',
+    title: 'The scout can see inherited homes now',
+    intro:
+      'Probate notices were being found and then thrown away. Every stored lead was a home already listed for sale. That is fixed.',
+    bullets: [
+      {
+        emoji: '🏠',
+        text: '**Probate notices in your scan areas** now reach the Scout page. Up to **10 a run**. These homes are not on the market yet.',
+      },
+      {
+        emoji: '✉️',
+        text: 'Each one shows **who to write to**: the firm handling the estate. Plus the **date claims close** and a link to the notice.',
+      },
+      {
+        emoji: '🧹',
+        text: '**Care homes and overseas addresses are dropped.** The address comes from the notice’s own address field, not a guess.',
+      },
+      {
+        emoji: '💷',
+        text: 'Each notice costs **a few paid PropertyData lookups** (about 4 to 6). Capped at 10 notices a run. Run the scout from **Settings → Scouting** to see them.',
+      },
+    ],
+    cta: { label: 'Open Scout', href: '/leads' },
+  },
+  {
     id: '2026-12-05-one-pipeline',
     date: '2026-12-05',
     emoji: '🧭',

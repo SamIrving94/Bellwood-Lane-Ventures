@@ -17,6 +17,7 @@ import { ConnectionsPanel } from './connections-panel';
 import { ConvertButton } from './convert-button';
 import { DealModelPanel } from './deal-model-panel';
 import { EnrichLeadButton } from './enrich-button';
+import { NoticePanel } from './notice-panel';
 import { PinHomePanel } from './pin-home-panel';
 import { PropertyImage } from './property-image';
 
@@ -101,6 +102,11 @@ const LeadDetailPage = async ({
   const planning = raw.planning as Record<string, unknown> | undefined;
   const hmo = raw.hmo as Record<string, unknown> | undefined;
   const lease = raw.leaseSignal as Record<string, unknown> | undefined;
+  // What a Gazette probate notice itself says (gazette-notice.ts).
+  const gazetteNotice =
+    raw.gazette && typeof raw.gazette === 'object'
+      ? (raw.gazette as Record<string, unknown>)
+      : null;
   const riskFlags = (raw.riskFlags as string[] | undefined) ?? [];
   const scoreBreakdown = raw.scoreBreakdown as
     | (Record<string, number> & { appraised?: boolean })
@@ -1296,6 +1302,15 @@ const LeadDetailPage = async ({
               </div>
               <ConvertButton leadId={lead.id} />
             </div>
+
+            {/* Probate notice — who to write to, and what the notice says */}
+            {gazetteNotice && (
+              <NoticePanel
+                notice={gazetteNotice}
+                solicitorFirm={raw.solicitorFirm}
+                noticeDate={raw.grantDate}
+              />
+            )}
 
             {/* Direct vendor contact — best case, rarely present on scouted leads */}
             {(lead.contactName || lead.contactPhone || lead.contactEmail) && (

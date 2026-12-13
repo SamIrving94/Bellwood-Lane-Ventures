@@ -84,8 +84,18 @@
 
 import 'server-only';
 
-import type { ProbateLead } from './probate-data';
-import { ProbateLeadSchema } from './probate-data';
+import {
+  type GazetteProbateLead,
+  type ListedNotice,
+  buildGazetteLead,
+  inDistricts,
+  readListEntry,
+} from './gazette-notice';
+
+export type {
+  GazetteNoticeFields,
+  GazetteProbateLead,
+} from './gazette-notice';
 
 const GAZETTE_ORIGIN = 'https://www.thegazette.co.uk';
 
@@ -115,6 +125,16 @@ const MAX_PAGE_SIZE = 100;
 const MIN_PAGE_SIZE = 10;
 /** Bounds total list traffic per run; we stop earlier once `limit` is met. */
 const MAX_LIST_PAGES = 5;
+/**
+ * Page cap for an AREA scan (districts given). Out-of-area notices cost one
+ * list row and no request of their own, so reading 40 pages is 40 polite
+ * requests, where the national scan spends up to 5 pages plus one request
+ * per notice. How many days that reaches back depends on how many notices
+ * are published; the log line reports why each scan stopped.
+ */
+const MAX_AREA_SCAN_PAGES = 40;
+/** Stop asking for further pages after this long, whatever is left. */
+const SCAN_BUDGET_MS = 60_000;
 
 /**
  * Detail fetches run in small serial batches, not one big Promise.all.
@@ -132,87 +152,201 @@ const GAZETTE_USER_AGENT =
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** What a scan did with the notices it saw. Logged, so a quiet run explains itself. */
+interface ScanStats {
+  listed: number;
+  stale: number;
+  noUkAddress: number;
+  outOfArea: number;
+  careSetting: number;
+  otherDropped: number;
+  detailsFetched: number;
+  detailsFailed: number;
+}
+
+export interface GazetteFetchOptions {
+  /**
+   * Postcode districts we scan (e.g. ['M22', 'SK4']). When given, a notice
+   * outside them is skipped straight from the list feed, with NO per-notice
+   * request, and the scan reads much further back for the same traffic.
+   * The feed is national: without this, a run returns the newest notices
+   * from anywhere in the UK (Wythenshawe, Worcester, Kwazulu Natal).
+   */
+  districts?: readonly string[];
+}
+
 /**
  * Pull recent UK probate (deceased-estate) notices from The Gazette.
+ *
+ * The address and the claim deadline come from the list feed's own fields
+ * (see gazette-notice.ts). The per-notice page is fetched only for notices
+ * we are going to keep, for the solicitor to write to and the date of death.
  *
  * @param sinceDays  How many days back to keep notices for (default 30)
  * @param limit      Max records returned (default 50)
  */
 export async function fetchGazetteProbateNotices(
   sinceDays = 30,
-  limit = 50
-): Promise<ProbateLead[]> {
+  limit = 50,
+  options: GazetteFetchOptions = {}
+): Promise<GazetteProbateLead[]> {
+  const startedMs = Date.now();
   const pageSize = Math.min(Math.max(limit, MIN_PAGE_SIZE), MAX_PAGE_SIZE);
-  const cutoffMs = Date.now() - sinceDays * 86_400_000;
+  const cutoffMs = startedMs - sinceDays * 86_400_000;
+
+  const districtSet =
+    options.districts && options.districts.length > 0
+      ? new Set(
+          options.districts.map((d) => d.toUpperCase().replace(/\s+/g, ''))
+        )
+      : null;
+  // Skipping out-of-area notices costs nothing per notice, so an area scan
+  // can afford to read further back. Still bounded, by pages and by time.
+  const maxPages = districtSet ? MAX_AREA_SCAN_PAGES : MAX_LIST_PAGES;
 
   // ---- 1. Resolve which documented feed shape the server actually serves ----
   // Throws (never returns []) if no shape works — see FAILURE CONTRACT above.
   const { feed, json: firstPage } = await resolveListFeed(pageSize);
 
-  const leads: ProbateLead[] = [];
+  const leads: GazetteProbateLead[] = [];
+  const seenIds = new Set<string>();
+  const stats: ScanStats = {
+    listed: 0,
+    stale: 0,
+    noUkAddress: 0,
+    outOfArea: 0,
+    careSetting: 0,
+    otherDropped: 0,
+    detailsFetched: 0,
+    detailsFailed: 0,
+  };
   let page = firstPage;
   let pageNumber = 1;
-  let listedEntries = 0;
-  let fetchedDetails = 0;
+  let stoppedBecause = 'end of feed';
 
   // ---- 2. Walk pages, converting each into leads before asking for more ----
   // Paging lazily means a run that only needs 20 leads never asks the server
   // for pages 2..5 or spends detail requests it will not use.
-  while (leads.length < limit && pageNumber <= MAX_LIST_PAGES) {
+  while (leads.length < limit && pageNumber <= maxPages) {
     const entries = Array.isArray((page as { entry?: unknown[] }).entry)
       ? ((page as { entry: unknown[] }).entry as unknown[])
       : [];
-    listedEntries += entries.length;
+    stats.listed += entries.length;
 
-    const ids = dedupe(
-      entries
-        .map((e) => extractNoticeId(e))
-        .filter((id): id is string => id !== null)
-    );
+    // ---- 2a. Decide from the LIST entry alone which notices to keep ----
+    const wanted: ListedNotice[] = [];
+    let datedEntries = 0;
+    let staleEntries = 0;
+    for (const entry of entries) {
+      const id = extractNoticeId(entry);
+      if (!id || seenIds.has(id)) continue;
+      seenIds.add(id);
+      const listed = readListEntry(entry, id);
 
+      if (listed.publishedMs !== null) {
+        datedEntries++;
+        if (listed.publishedMs < cutoffMs) {
+          staleEntries++;
+          stats.stale++;
+          continue;
+        }
+      }
+      if (listed.hasAddressField) {
+        // Overseas or no postcode: nothing the page could add would fix it.
+        if (!listed.postcode) {
+          stats.noUkAddress++;
+          continue;
+        }
+        if (districtSet && !inDistricts(listed.postcode, districtSet)) {
+          stats.outOfArea++;
+          continue;
+        }
+      }
+      wanted.push(listed);
+    }
+
+    // ---- 2b. Fetch the notice page only for those ----
     for (
       let i = 0;
-      i < ids.length && leads.length < limit;
+      i < wanted.length && leads.length < limit;
       i += DETAIL_BATCH_SIZE
     ) {
-      const slice = ids.slice(i, i + DETAIL_BATCH_SIZE);
+      const slice = wanted.slice(i, i + DETAIL_BATCH_SIZE);
       const batch = await Promise.all(
         // A single unreachable notice must not abort the whole source.
-        slice.map((id) => fetchNoticeDetail(id).catch(() => null))
+        slice.map((listed) => fetchNoticeDetail(listed.id).catch(() => null))
       );
 
-      for (const detail of batch) {
-        if (!detail) continue;
-        fetchedDetails++;
-        const lead = parseNoticeDetail(detail);
-        if (!lead) continue;
-        // Belt-and-braces: `start-publish-date` already filters server-side,
-        // but the grant date we derive can differ from the publication date.
+      for (const [j, detail] of batch.entries()) {
+        const listed = slice[j];
+        if (!listed) continue;
+        if (detail) stats.detailsFetched++;
+        else stats.detailsFailed++;
+        // Without the feed's own address field the page is the only source
+        // of the address, so a failed page is a lost notice (as before).
+        if (!(detail || listed.address)) continue;
+
+        const built = buildGazetteLead(listed, detail, startedMs);
+        if (!built.lead) {
+          if (built.dropped === 'care_setting') stats.careSetting++;
+          else if (built.dropped === 'no_uk_address') stats.noUkAddress++;
+          else stats.otherDropped++;
+          continue;
+        }
+        const lead = built.lead;
+        // The address may have come from the page (feed field missing, or a
+        // former address behind a care home), so re-check both gates.
+        if (districtSet && !inDistricts(lead.postcode, districtSet)) {
+          stats.outOfArea++;
+          continue;
+        }
         const pubMs = new Date(lead.grantDate).getTime();
-        if (Number.isFinite(pubMs) && pubMs < cutoffMs) continue;
+        if (Number.isFinite(pubMs) && pubMs < cutoffMs) {
+          stats.stale++;
+          continue;
+        }
         leads.push(lead);
         if (leads.length >= limit) break;
       }
 
-      if (i + DETAIL_BATCH_SIZE < ids.length)
+      if (i + DETAIL_BATCH_SIZE < wanted.length)
         await sleep(DETAIL_BATCH_PAUSE_MS);
     }
 
-    if (leads.length >= limit) break;
+    if (leads.length >= limit) {
+      stoppedBecause = 'limit reached';
+      break;
+    }
+    // The feed is newest-first: a page whose every dated notice is older
+    // than the cutoff means nothing newer follows.
+    if (datedEntries > 0 && staleEntries === datedEntries) {
+      stoppedBecause = 'reached the date cutoff';
+      break;
+    }
     // HATEOAS: no rel="next" means we have genuinely reached the end.
     if (!hasNextLink(page)) break;
-    if (pageNumber >= MAX_LIST_PAGES) break;
+    if (pageNumber >= maxPages) {
+      stoppedBecause = 'page cap';
+      break;
+    }
+    if (Date.now() - startedMs > SCAN_BUDGET_MS) {
+      stoppedBecause = 'time budget';
+      break;
+    }
 
     await sleep(LIST_PAGE_PAUSE_MS);
     pageNumber++;
     const url = buildListUrl(feed.path, pageNumber, pageSize);
     const next = await fetchListPage(url);
-    if (!next) break;
+    if (!next) {
+      stoppedBecause = 'a page failed';
+      break;
+    }
     page = next;
   }
 
   console.info(
-    `[scouting/gazette] feed=${feed.label} pages=${pageNumber} listed=${listedEntries} details=${fetchedDetails} parsed=${leads.length}`
+    `[scouting/gazette] feed=${feed.label} area=${districtSet ? `${districtSet.size} districts` : 'national'} pages=${pageNumber} listed=${stats.listed} kept=${leads.length} outOfArea=${stats.outOfArea} noUkAddress=${stats.noUkAddress} careSetting=${stats.careSetting} stale=${stats.stale} otherDropped=${stats.otherDropped} details=${stats.detailsFetched} detailsFailed=${stats.detailsFailed} stopped="${stoppedBecause}"`
   );
   return leads;
 }
@@ -444,195 +578,11 @@ function matchNoticeId(value: unknown): string | null {
   return id;
 }
 
-function dedupe(ids: string[]): string[] {
-  return [...new Set(ids)];
-}
-
-function isoDate(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
-/**
- * Parse The Gazette linked-data JSON for a single notice into a ProbateLead.
- *
- * Real shape:
- *   result.primaryTopic
- *     .type[]                  — must include a "deceased-estate" type to qualify
- *     .hasNoticeID
- *     .hasPublicationDate      — "Wednesday, 13-May-2026 19:20:09 UTC"
- *     .isAbout
- *       .type[]
- *       .postcode[]            — [{ label: "CV6 1NJ", lat, long, ... }, ...]
- *       .person
- *         .name                — full name (e.g. "O'HANLON David William")
- *         .familyName
- *         .firstName
- *         .hasPersonDetails    — prose: "NAME, of [addr], lately of [addr]..."
- *       .hasOfficialReceiver / .administrator / .solicitor — varies
- */
-function parseNoticeDetail(json: unknown): ProbateLead | null {
-  if (!json || typeof json !== 'object') return null;
-  const result = (json as Record<string, unknown>).result as
-    | Record<string, unknown>
-    | undefined;
-  if (!result) return null;
-  const topic = result.primaryTopic as Record<string, unknown> | undefined;
-  if (!topic) return null;
-
-  // ---- 1. Must be a deceased-estate notice (filter out insolvency) ----
-  const topLevelTypes = arrayOf(topic.type);
-  const isAbout = topic.isAbout as Record<string, unknown> | undefined;
-  const aboutTypes = arrayOf(isAbout?.type);
-  const allTypes = [...topLevelTypes, ...aboutTypes].map((t) =>
-    String(t).toLowerCase()
-  );
-  const isDeceasedEstate = allTypes.some(
-    (t) => t.includes('deceased') || t.includes('estate-of')
-  );
-  if (!isDeceasedEstate) return null;
-
-  // ---- 2. Postcode (structured array preferred) ----
-  const postcodeArr = arrayOf(isAbout?.postcode);
-  const postcode = pickFirstPostcodeLabel(postcodeArr);
-  if (!postcode) return null;
-
-  // ---- 3. Deceased name ----
-  const person = isAbout?.person as Record<string, unknown> | undefined;
-  let deceasedName: string | null = null;
-  if (person) {
-    deceasedName = stringOrNull(person.name);
-    if (!deceasedName) {
-      const first = stringOrNull(person.firstName);
-      const family = stringOrNull(person.familyName);
-      if (first || family)
-        deceasedName = [first, family].filter(Boolean).join(' ');
-    }
-  }
-
-  // ---- 4. Address — extract from prose near the matching postcode ----
-  const prose = person ? stringOrNull(person.hasPersonDetails) : null;
-  const address = prose ? extractAddressForPostcode(prose, postcode) : null;
-  if (!address) return null;
-
-  // ---- 5. Publication date ----
-  const pubDate = parsePubDate(stringOrNull(topic.hasPublicationDate));
-  const grantDate = new Date(pubDate).toISOString().slice(0, 10);
-  const daysSince = Math.max(
-    0,
-    Math.floor((Date.now() - pubDate) / 86_400_000)
-  );
-
-  // ---- 6. Solicitor / administrator firm (best effort) ----
-  const administrator = (isAbout?.administrator ??
-    isAbout?.hasOfficialReceiver) as Record<string, unknown> | undefined;
-  const solicitorFirm = administrator
-    ? (stringOrNull(
-        (administrator.adr as Record<string, unknown> | undefined)
-          ?.extendedAddress
-      ) ?? stringOrNull(administrator.name))
-    : null;
-
-  const noticeId =
-    stringOrNull(topic.hasNoticeID) ?? stringOrNull(topic.hasNoticeNumber);
-
-  try {
-    return ProbateLeadSchema.parse({
-      probateRef: noticeId
-        ? `gazette-${noticeId}`
-        : `gazette-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      address: address.trim(),
-      postcode: postcode.toUpperCase(),
-      grantDate,
-      executorName: deceasedName,
-      solicitorFirm,
-      estateValuePence: null,
-      grantType: 'probate',
-      source: 'gazette',
-      daysSinceGrant: daysSince,
-    });
-  } catch {
-    return null;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Tiny helpers
-// ---------------------------------------------------------------------------
+// Reading a notice (address, dates, names) lives in gazette-notice.ts: pure,
+// and tested against the real feed sample.
 
 function arrayOf(v: unknown): unknown[] {
   if (Array.isArray(v)) return v;
   if (v == null) return [];
   return [v];
-}
-
-function stringOrNull(v: unknown): string | null {
-  return typeof v === 'string' && v.trim() ? v.trim() : null;
-}
-
-function pickFirstPostcodeLabel(arr: unknown[]): string | null {
-  for (const p of arr) {
-    if (typeof p === 'string') return p; // raw string fallback
-    if (p && typeof p === 'object') {
-      const label = (p as Record<string, unknown>).label;
-      if (typeof label === 'string') return label;
-    }
-  }
-  return null;
-}
-
-/**
- * "Wednesday, 13-May-2026 19:20:09 UTC" → epoch ms. Falls back to now.
- */
-function parsePubDate(raw: string | null): number {
-  if (!raw) return Date.now();
-  const cleaned = raw.replace(/^[A-Za-z]+, /, '').replace(/-/g, ' ');
-  const ms = Date.parse(cleaned);
-  return Number.isFinite(ms) ? ms : Date.now();
-}
-
-const UK_POSTCODE_RE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/i;
-
-/**
- * Pull the street address that precedes the given postcode in the prose.
- * Handles patterns like "DECEASED NAME, of 5 Hewitt Avenue, Counden,
- * Coventry, CV6 1NJ, lately of 38 Parkville Highway, Coventry, CV6 4HZ".
- *
- * Walks back from the postcode position until we hit ", of " / ", lately of "
- * or the start of the prose.
- */
-function extractAddressForPostcode(
-  prose: string,
-  postcode: string
-): string | null {
-  // Normalise postcode for searching (strip space).
-  const compact = postcode.replace(/\s/g, '').toUpperCase();
-  const propose = prose.toUpperCase();
-  // Find every UK postcode in prose; pick the one matching ours.
-  const re = /([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})/g;
-  let match: RegExpExecArray | null;
-  let foundIdx = -1;
-  while ((match = re.exec(propose)) !== null) {
-    if (`${match[1]}${match[2]}` === compact) {
-      foundIdx = match.index;
-      break;
-    }
-  }
-  if (foundIdx < 0) {
-    // Try a relaxed match — any UK postcode in the prose.
-    const any = prose.match(UK_POSTCODE_RE);
-    if (!any || any.index === undefined) return null;
-    foundIdx = any.index;
-  }
-
-  const beforePostcode = prose.slice(0, foundIdx).trimEnd().replace(/,$/, '');
-  // Backtrack: find the last "of " marker.
-  const ofMatches = [...beforePostcode.matchAll(/\b(lately of|of)\s+/gi)];
-  if (ofMatches.length === 0) {
-    // No "of " — take up to 80 chars before the postcode as the address.
-    return beforePostcode.slice(-80).trim();
-  }
-  const last = ofMatches[ofMatches.length - 1];
-  if (!last || last.index === undefined) return null;
-  const start = last.index + last[0].length;
-  return beforePostcode.slice(start).trim();
 }
