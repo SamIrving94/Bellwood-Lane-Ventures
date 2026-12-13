@@ -9,6 +9,7 @@ import {
 import { database } from '@repo/database';
 import { outwardCode, scanDistrictsFromAreas } from '@repo/scouting';
 import { NextResponse } from 'next/server';
+import { recordCronHeartbeat } from '../_lib/heartbeat';
 
 /**
  * /cron/auction-unsold — every morning.
@@ -255,6 +256,15 @@ async function handle(request: Request) {
       // A unique dedupKey clash on a same-day replay is the quiet path.
       console.warn('[cron/auction-unsold] founder card not created', err);
     }
+  }
+
+  // Only when at least one house's list was read. A run where every list
+  // failed, or the table is not migrated yet (the skip above), leaves no
+  // heartbeat, so the watchdog says the check has gone quiet.
+  if (!allFailed) {
+    await recordCronHeartbeat('auction-unsold', {
+      note: `${created.length} new, ${inArea.length} in your areas`,
+    });
   }
 
   return NextResponse.json({

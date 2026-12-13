@@ -11,6 +11,7 @@ import {
   listRecentMetaLeads,
   resolvePageToken,
 } from '../_lib/meta-leads';
+import { recordCronHeartbeat } from '../_lib/heartbeat';
 import { selfOrigin } from '../_lib/self-origin';
 
 /**
@@ -131,6 +132,13 @@ async function handle(request: Request) {
       );
     }
   }
+
+  // Only here, after Meta's forms were really read: a missing token or a
+  // refused read leaves no heartbeat, so the watchdog says this safety net
+  // has stopped instead of showing a tick over a run that read nothing.
+  await recordCronHeartbeat('meta-leads-sync', {
+    note: `${leads.length} found, ${created} new, ${failed} failed`,
+  });
 
   return NextResponse.json({
     ok: true,
