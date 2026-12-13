@@ -26,6 +26,37 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-13-marketing-access',
+    date: '2026-12-13',
+    emoji: '📣',
+    title: 'A login for your ads person',
+    intro:
+      'The person running your Google and Meta ads can now sign in and see one page. Not the whole dashboard.',
+    bullets: [
+      {
+        emoji: '➕',
+        text: '**Settings → Marketing access.** Type their email, press **Give access**. No Vercel, no deploy.',
+      },
+      {
+        emoji: '📊',
+        text: '**They see the Marketing report.** Every enquiry, the **advert, campaign and keyword** it came from, and its **stage now**.',
+      },
+      {
+        emoji: '📇',
+        text: '**Contact details are on it** (name, phone, email, address), as you asked. So get an NDA signed first.',
+      },
+      {
+        emoji: '🔒',
+        text: '**They do not see** offers, valuations, notes, the email log or Settings. They cannot change or send anything.',
+      },
+      {
+        emoji: '🚪',
+        text: '**Remove** takes them off straight away. Do it the day the work ends.',
+      },
+    ],
+    cta: { label: 'Open Marketing access', href: '/settings/marketing-access' },
+  },
+  {
     id: '2026-12-13-avm-worst-misses',
     date: '2026-12-13',
     emoji: '🎯',

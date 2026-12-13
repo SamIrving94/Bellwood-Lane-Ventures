@@ -27,6 +27,12 @@ import { auth, currentUser } from '@clerk/nextjs/server';
  *    already relies on. A bare self-signed-up account has no `orgId`, so this
  *    still fails closed, while a missing env var can never lock the founders
  *    out of their own dashboard.
+ *
+ * THERE IS A SECOND, NARROWER ROLE, AND IT IS NOT HERE
+ * A "marketer" (the freelancer running the ads) may open the Marketing report
+ * and nothing else: apps/app/lib/dashboard-role.ts. A marketer must never
+ * pass this gate. Do not add them to either env var, and do not make this
+ * function role-aware: every action that checks it would open for them.
  */
 
 const parseList = (raw: string | undefined): string[] =>

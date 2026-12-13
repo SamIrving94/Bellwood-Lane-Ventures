@@ -366,6 +366,24 @@ Run a task for one workspace with a filter, e.g.
   columns) so a deploy before `pnpm migrate` loses no enquiry. The card's
   WhatsApp button opens the founder's own WhatsApp with a draft (`wa.me`):
   nothing is sent automatically. Plain stage names: `apps/app/lib/pipeline-stages.ts`.
+- **The dashboard has two roles, and the second is one page** (founder,
+  13 Dec 2026: the freelancer running the Google and Meta ads needed in).
+  `founder` is everything (`requireFounder`, env allowlist). `marketer` is
+  the **Marketing report** only (`/reports/marketing`): every enquiry, the
+  advert it came from, its stage now, and a CSV of the same.
+  The list of marketers is a `Setting` (`access.marketing`), edited in
+  Settings → Marketing access; matched on a **verified** Clerk email only
+  (`apps/app/lib/dashboard-role.ts`). Rules: a marketer never passes
+  `requireFounder`/`isFounder`, so never loosen one to make a button work
+  for them; marketer pages live in the `(marketing-view)` route group and
+  each page and route there checks `getDashboardRole()` **itself**, not only
+  in the layout; everything under `(authenticated)` stays founder-only. The
+  founder cleared **contact details** for that page (name, phone, email,
+  address) and nothing else: the `select` in
+  `apps/app/lib/marketing-report-queries.ts` is the privacy rule, and adding
+  offers, valuations, notes or chats to it needs a founder decision. The
+  page has no `tel:`/`mailto:` links on purpose: a marketer measures, Kept
+  contacts. See `docs/MARKETING-ACCESS.md`.
 - **Never fabricate identifiers and hope downstream accepts them.** Resolve
   them, or fail loudly at the moment of input. The SW3 incident (Aug 2026):
   the area resolver guessed `"SW3 1AA"` for an unknown district, PropertyData

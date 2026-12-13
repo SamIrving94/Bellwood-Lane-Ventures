@@ -1,8 +1,10 @@
 import { env } from '@/env';
+import { getDashboardRole } from '@/lib/dashboard-role';
 import { auth, currentUser, isFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { SidebarProvider } from '@repo/design-system/components/ui/sidebar';
 import { secure } from '@repo/security';
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { GlobalSidebar } from './components/sidebar';
 import { ConciergeOverlay } from './components/concierge-overlay';
@@ -29,6 +31,13 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
   // Rendered rather than thrown so an unauthorised account gets a dead end,
   // not a stack trace.
   if (!(await isFounder())) {
+    // A marketer has one page (lib/dashboard-role.ts). Everything in this
+    // route group is founder-only, so send them there rather than show a
+    // dead end. This is also where they land straight after signing in.
+    if ((await getDashboardRole()) === 'marketer') {
+      redirect('/reports/marketing');
+    }
+
     return (
       <div className="flex min-h-screen items-center justify-center p-8">
         <div className="max-w-md space-y-2 text-center">
