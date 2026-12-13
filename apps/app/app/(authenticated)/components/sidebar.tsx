@@ -25,6 +25,7 @@ import {
   GaugeIcon,
   GavelIcon,
   HammerIcon,
+  HistoryIcon,
   InboxIcon,
   KanbanIcon,
   KeyRoundIcon,
@@ -97,7 +98,11 @@ const data = {
     { title: 'Enquiry log', url: '/quotes', icon: FileTextIcon },
     // The one page a marketer can open (lib/dashboard-role.ts). Here so a
     // founder can see what they see.
-    { title: 'Marketing report', url: '/reports/marketing', icon: BarChart3Icon },
+    {
+      title: 'Marketing report',
+      url: '/reports/marketing',
+      icon: BarChart3Icon,
+    },
     { title: 'Outreach', url: '/outreach', icon: MailIcon },
     // The professional report tool — opens the public site in a new tab.
     { title: 'Keyhole', url: keyholeUrl, icon: KeyRoundIcon, external: true },
@@ -113,6 +118,7 @@ const data = {
     { title: 'Launch', url: '/launch', icon: RocketIcon },
     { title: 'Strategy', url: '/strategy', icon: MapIcon },
     { title: 'Guide', url: '/guide', icon: CompassIcon },
+    { title: 'Changelog', url: '/changelog', icon: HistoryIcon },
     { title: 'Settings', url: '/settings', icon: Settings2Icon },
     { title: 'LLM usage', url: '/admin/llm-usage', icon: GaugeIcon },
   ],

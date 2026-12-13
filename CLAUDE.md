@@ -503,11 +503,23 @@ Rules:
   token-bearing pages never go in it; add them to `PRIVATE_PATHS` in
   `apps/web/components/cookie-consent.tsx` instead so GA never sees them.
 
-- **Announce shipped features in-app.** When you ship a founder-visible
-  feature, add an entry to the TOP of `apps/app/lib/whats-new.ts` (fresh
-  `id`, fun copy, one emoji per bullet). The dashboard shows the newest
-  entry as a one-time celebration popup at next login — that file is how
-  founders find out what's new.
+- **Announce shipped features in-app, with a guide** (founder, 13 Dec
+  2026: "every time we make a new change then we use this"). When you ship
+  a founder-visible feature:
+  1. Add an entry to the TOP of `apps/app/lib/whats-new.ts` (fresh `id`,
+     fun copy, one emoji per bullet). The newest entry is a one-time popup
+     at next login.
+  2. Add its guide, keyed by the same id, to
+     `apps/app/lib/changelog/guides-YYYY-MM.ts`: `area`, `who`, `value`
+     (why it matters: time, money or risk) and 2 to 6 `steps`. Each step
+     is a mocked screen as data (`types.ts`); `/changelog` plays it as an
+     animation. Grep the real page for every label and route you write.
+     The test fails when a What's New entry has no guide.
+  A change with no popup (website, plugin, fixes) goes in the same month
+  file as a whole `EXTRA` entry; plumbing goes in that month's "Under the
+  hood" entry. Founders comment on each change (`ChangelogComment`, its
+  own table, "Switch on comments" creates it). Sample data in a mock
+  screen is always made up: never a real seller, address or number.
 
 - **Branch:** develop on the assigned feature branch; do not push to `master`/`main`
   without explicit permission. Push with `git push -u origin <branch>` and open a

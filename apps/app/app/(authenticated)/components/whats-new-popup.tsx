@@ -184,13 +184,22 @@ export function WhatsNewPopup() {
         </ul>
 
         <div className="mt-5 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            className="text-muted-foreground text-xs hover:text-foreground"
-            onClick={dismiss}
-          >
-            Maybe later
-          </button>
+          <span className="flex items-center gap-3">
+            <button
+              type="button"
+              className="text-muted-foreground text-xs hover:text-foreground"
+              onClick={dismiss}
+            >
+              Maybe later
+            </button>
+            <Link
+              href={`/changelog/${entry.id}`}
+              className="text-muted-foreground text-xs underline-offset-2 hover:text-foreground hover:underline"
+              onClick={dismiss}
+            >
+              How to use it
+            </Link>
+          </span>
           {entry.cta ? (
             <Link
               href={entry.cta.href}

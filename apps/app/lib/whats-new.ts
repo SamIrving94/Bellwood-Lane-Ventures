@@ -60,6 +60,37 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     ],
   },
   {
+    id: '2026-12-13-changelog',
+    date: '2026-12-13',
+    emoji: '🗂️',
+    title: 'Every change, with a guide that shows you how',
+    intro:
+      'Six months of changes in one place. Each one says why it matters and plays a short walk-through of the screens. Ant can comment on any of them.',
+    bullets: [
+      {
+        emoji: '🗂️',
+        text: '**Changelog** in the sidebar. Every change since June, newest first, grouped by month.',
+      },
+      {
+        emoji: '▶️',
+        text: 'Open one and press **Play**. A pointer shows where to click, step by step.',
+      },
+      {
+        emoji: '💡',
+        text: '**Why it matters** sits at the top of each change: the time, money or risk it saves.',
+      },
+      {
+        emoji: '💬',
+        text: '**Comments** under every change. Say what works and what does not.',
+      },
+      {
+        emoji: '🧭',
+        text: 'Every new change from now on arrives with its own guide. The popup links to it.',
+      },
+    ],
+    cta: { label: 'Open the changelog', href: '/changelog' },
+  },
+  {
     id: '2026-12-13-marketing-access',
     date: '2026-12-13',
     emoji: '📣',
