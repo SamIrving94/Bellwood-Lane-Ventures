@@ -1,5 +1,32 @@
 # Proposal: EIG subscription (£30/month)
 
+> **Correction, 13 Dec 2026. Read this before the proposal below.**
+>
+> - **The £30 a month figure could not be confirmed.** EIG publishes no
+>   price. Its site offers a free trial ("no credit card required") and a
+>   sales contact (01737 226150, sales@eigroup.co.uk). Third-party reports
+>   put a full subscription at about **£525 to £575 a year plus VAT**
+>   (about £44 to £48 a month plus VAT), or about £295 to £330 plus VAT for
+>   six months. Those are other people's reports, not EIG's own quote: ask
+>   EIG for the price in writing.
+> - **The subscription is a website login with email alerts**, including an
+>   alert when a lot matching your search goes unsold. The pages read
+>   (home, tools, client services) mention no data feed and no export.
+>   Step 2 below ("wire the EIG scraper into the scouting pipeline") would
+>   mean automated reading of a paid site: check EIG's terms, or ask them,
+>   before building it.
+> - **A free route now exists.** Auction House UK and Clive Emson publish
+>   their own unsold lots; the `auction-unsold` cron reads both every
+>   morning (418 and 27 lots on 13 Dec 2026). EIG's public unsold page
+>   read that day: "1,697 results which are unsold from 98 auctioneers",
+>   for the past 30 days. The two counts are not like for like (the houses'
+>   own lists are not limited to 30 days), but as a rough guide the free
+>   route sees about a quarter of what EIG lists. What EIG adds is the
+>   rest, in one place. Its public page hides the street address and the
+>   auctioneer; the login shows them.
+> - EIG's own page says "on average 36% of lots fail to sell". The "two
+>   thirds of lots don't sell" line below overstates it.
+
 **For:** Anthony
 **From:** Sam
 **Date:** May 2026

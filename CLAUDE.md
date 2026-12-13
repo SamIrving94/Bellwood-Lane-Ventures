@@ -61,7 +61,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/scouting` | Probate / distressed-seller discovery + lead scoring |
 | `@repo/valuation` | AVM orchestrator (base + risk + trend → offer) |
 | `@repo/property-data` | HMLR, EPC, PropertyData, postcodes.io adapters (UPRNs via PropertyData `/uprns`; OS Places retired Oct 2026) |
-| `@repo/auctions` | Auction House UK / Savills / Clive Emson scrapers |
+| `@repo/auctions` | Auction scrapers: upcoming lots (Auction House UK / Allsop / Savills / Clive Emson) and **unsold lots still available** (Auction House UK, Clive Emson: `getUnsoldLots`) |
 | `@repo/email` | Resend wrapper with graceful fallback |
 | `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
@@ -111,6 +111,7 @@ drafts one evergreen guide a week into `GuidePost`, published by hand from
 `/webhooks/meta-leads`, which saves Meta instant-form leads to Quotes as
 drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
 gives any enquiry from the last 14 days that has no pipeline card its card)
+`auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
 27 Aug 2026) — it is founder-triggered from Settings → Scouting ("Run scout
 now") to control PropertyData spend; same route, same CRON_SECRET auth.
@@ -291,6 +292,25 @@ Run a task for one workspace with a filter, e.g.
   names. Still open: receivership and Companies House charge leads take
   their address from loose text or the company's office; reading those with
   a model needs the labelled test set first.
+- **Unsold auction lots come from the houses' own unsold pages** (founder,
+  13 Dec 2026: "wire up the free route first, then decide on EIG"). The
+  `auction-unsold` cron reads Auction House UK `/unsold` (418 lots that day)
+  and Clive Emson's unsold list with code, no model, and stores them in
+  `UnsoldAuctionLot`, shown at the top of `/auctions` with the founder's
+  scan areas first. `getPastAuctionResults` is NOT the route: its three
+  per-house readers are stubs that return nothing. Rules: a lot is keyed on
+  the house's stable lot id, never its lot number; no postcode on the page
+  means the lot is dropped, and no printed sale date means null, never a
+  guess; a failed, empty or suddenly tiny list marks nothing as gone
+  (`planUnsoldSync`); Clive Emson's robots.txt asks for ten seconds between
+  requests, so its lot pages are opened 8 a run, new lots only. The contact
+  is the auctioneer and nothing is drafted or sent. Not covered: Savills
+  (prints "Available at" inside each past sale) and Allsop (results load
+  with JavaScript). Known at the same reading: on the 7 Dec Monday
+  `auction-scan`, three of the four UPCOMING sources returned nothing
+  (Auction House UK 0 parsed, Allsop and Clive Emson 404); only Savills
+  returned lots. EIG's price is not £30 a month: see the note at the top of
+  `docs/proposals/eig-subscription.md`.
 - **One pipeline: every enquiry is a pipeline card** (founder, 5 Dec 2026).
   A `QuoteRequest` (website form, Meta instant form, agent portal, plugin)
   gets a `Deal` at stage `new_lead` the moment it is saved, joined by

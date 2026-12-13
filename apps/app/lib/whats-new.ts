@@ -26,6 +26,37 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-13-unsold-auction-lots',
+    date: '2026-12-13',
+    emoji: '🔨',
+    title: 'Unsold auction lots, every morning',
+    intro:
+      'A home that went to auction and did not sell has a full address, a seller in a hurry, and a named firm to ring. You now get a list of them, free.',
+    bullets: [
+      {
+        emoji: '📋',
+        text: '**Auctions → Unsold lots, still available.** Read each morning from **Auction House UK** (about 400 lots) and **Clive Emson** (about 30, the south).',
+      },
+      {
+        emoji: '📍',
+        text: '**Your scan areas come first.** A new lot in one of them raises a card on your actions list.',
+      },
+      {
+        emoji: '☎️',
+        text: '**Ring the auctioneer, not the owner.** Each row shows the branch and links to the lot. Nothing is sent for you.',
+      },
+      {
+        emoji: '✅',
+        text: 'Tick **Contacted** or **Not for us** to clear a row. A lot that sells drops off by itself.',
+      },
+      {
+        emoji: '💷',
+        text: '**No cost.** No paid lookups and no AI calls. Savills and Allsop are not covered yet.',
+      },
+    ],
+    cta: { label: 'Open Auctions', href: '/auctions' },
+  },
+  {
     id: '2026-12-10-probate-notices',
     date: '2026-12-10',
     emoji: '📜',

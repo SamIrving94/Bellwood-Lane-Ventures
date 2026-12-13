@@ -340,6 +340,7 @@ export {
   PRIME_CAPTURE_VALUE_MIN_RATIO,
   PRIME_DISCOUNT_MIN_RATIO,
   PRIME_MIN_VALUE_PENCE,
+  scanDistrictsFromAreas,
   type DealTrackValue,
   type PrimeOpportunity,
 } from './track';

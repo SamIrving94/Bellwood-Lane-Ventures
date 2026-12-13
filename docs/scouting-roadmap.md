@@ -19,6 +19,32 @@ Synthetic-fallback data has been disabled in production (commit `0093e6e`, 8 May
 
 ---
 
+## Unsold auction lots (live, free) — added 13 Dec 2026
+
+_Last verified against the code: 2026-12-13_
+
+Separate from the scout run. `/cron/auction-unsold` runs every morning and
+reads the lists the auction houses publish for post-auction offers:
+
+| House | Page | Lots on 13 Dec 2026 | Notes |
+|---|---|---|---|
+| Auction House UK | `/unsold` | 418 | One page, full address and guide. No sale date on the list. |
+| Clive Emson | `/properties/unsold-lots-still-available/` | 27 | List gives the town and "available at" price; the lot page gives the address. 8 lot pages a run (the site asks for 10 seconds between requests). |
+
+Stored in `UnsoldAuctionLot`, shown at the top of `/auctions`, scan areas
+first. A new lot in a scan area raises one founder card a day. No paid
+call, no model call, nobody contacted.
+
+Not covered yet: **Savills** (each past sale's results print "Available at
+£x", 10 lots a page) and **Allsop** (results load with JavaScript). EIG
+covers all houses behind a paid login: see `docs/proposals/eig-subscription.md`.
+
+These lots are NOT scout leads: they are not scored, valued or enriched.
+Sending the in-area ones through the scout for a valuation is the next
+step, and it costs paid lookups, so it needs the founder.
+
+---
+
 ## The HMCTS placeholder — context
 
 `packages/scouting/src/probate-data.ts` was scaffolded against `https://api.probate.service.gov.uk/search/grants` — **this endpoint does not exist publicly**. HM Courts & Tribunals Service runs the [probate search service](https://probatesearch.service.gov.uk/) at £1.50/search through a web UI; there is no public bulk/JSON API.
