@@ -17,6 +17,7 @@ import { ConnectionsPanel } from './connections-panel';
 import { ConvertButton } from './convert-button';
 import { DealModelPanel } from './deal-model-panel';
 import { EnrichLeadButton } from './enrich-button';
+import { NoticePanel } from './notice-panel';
 import { PinHomePanel } from './pin-home-panel';
 import { PropertyImage } from './property-image';
 
@@ -101,6 +102,11 @@ const LeadDetailPage = async ({
   const planning = raw.planning as Record<string, unknown> | undefined;
   const hmo = raw.hmo as Record<string, unknown> | undefined;
   const lease = raw.leaseSignal as Record<string, unknown> | undefined;
+  // What a Gazette probate notice itself says (gazette-notice.ts).
+  const gazetteNotice =
+    raw.gazette && typeof raw.gazette === 'object'
+      ? (raw.gazette as Record<string, unknown>)
+      : null;
   const riskFlags = (raw.riskFlags as string[] | undefined) ?? [];
   const scoreBreakdown = raw.scoreBreakdown as
     | (Record<string, number> & { appraised?: boolean })
@@ -434,6 +440,22 @@ const LeadDetailPage = async ({
     secondCheckRequired?: boolean | null;
     /** Plain-English causes. Absent on appraisals before Oct 2026. */
     secondCheckReasons?: string[] | null;
+    /** 8 in 10 homes like this sold within ±withinPct% (13 Dec 2026). */
+    typicalRange?: {
+      withinPct: number;
+      low: number;
+      high: number;
+      label: string;
+      sales: number;
+    } | null;
+    /** The home's own last sale blended into the figure (13 Dec 2026). */
+    ownSaleBlend?: {
+      salePrice: number;
+      saleDate: string;
+      indexedPrice: number;
+      weight: number;
+      compEstimate: number;
+    } | null;
     /** Size economics from runAVM — implied £/m², area £/sqft benchmark. */
     pricePerSqm?: number | null;
     /** Listing body language + nearby distress, from runAVM. */
@@ -926,12 +948,27 @@ const LeadDetailPage = async ({
                 <p className="font-bold font-mono text-2xl tabular-nums leading-none">
                   {formatGBP(avmFull.pointEstimatePence)}
                 </p>
-                {avmFull.lowPence && avmFull.highPence && (
+                {avmFull.typicalRange ? (
+                  // The honest range (typical-range.ts). The engine's own
+                  // ±3–8% band is far narrower than real prices land, so
+                  // it is no longer shown where this one exists.
+                  <p
+                    className="mt-0.5 text-[11px] text-muted-foreground"
+                    title={`Measured on ${avmFull.typicalRange.sales} real sales of ${avmFull.typicalRange.label}`}
+                  >
+                    <span className="font-mono">
+                      £{avmFull.typicalRange.low.toLocaleString('en-GB')} – £
+                      {avmFull.typicalRange.high.toLocaleString('en-GB')}
+                    </span>
+                    <br />8 in 10 homes like this sell within ±
+                    {avmFull.typicalRange.withinPct}%
+                  </p>
+                ) : avmFull.lowPence && avmFull.highPence ? (
                   <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                     {formatGBP(avmFull.lowPence)} –{' '}
                     {formatGBP(avmFull.highPence)}
                   </p>
-                )}
+                ) : null}
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground">Our offer</p>
@@ -970,6 +1007,17 @@ const LeadDetailPage = async ({
                 >
                   via {avmFull.avmSources ?? 'unrecorded (pre-Sep-2026 run)'}
                 </p>
+                {avmFull.ownSaleBlend ? (
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Includes this home&apos;s own sale:{' '}
+                    £{avmFull.ownSaleBlend.salePrice.toLocaleString('en-GB')} in{' '}
+                    {new Date(avmFull.ownSaleBlend.saleDate).getFullYear()} (£
+                    {avmFull.ownSaleBlend.indexedPrice.toLocaleString('en-GB')} at
+                    today&apos;s local prices), {Math.round(avmFull.ownSaleBlend.weight * 100)}%
+                    of the figure. Nearby sales alone: £
+                    {avmFull.ownSaleBlend.compEstimate.toLocaleString('en-GB')}.
+                  </p>
+                ) : null}
               </div>
               {/* Size economics — the EPC-verified size priced against the
                   area's £/sqft. When the size anchor fed the AVM, say so. */}
@@ -1296,6 +1344,15 @@ const LeadDetailPage = async ({
               </div>
               <ConvertButton leadId={lead.id} />
             </div>
+
+            {/* Probate notice — who to write to, and what the notice says */}
+            {gazetteNotice && (
+              <NoticePanel
+                notice={gazetteNotice}
+                solicitorFirm={raw.solicitorFirm}
+                noticeDate={raw.grantDate}
+              />
+            )}
 
             {/* Direct vendor contact — best case, rarely present on scouted leads */}
             {(lead.contactName || lead.contactPhone || lead.contactEmail) && (

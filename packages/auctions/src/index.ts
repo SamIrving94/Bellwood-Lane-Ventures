@@ -36,6 +36,48 @@ export type {
 
 export { screenAuctionLot, screenPropertyCondition } from './lot-screener';
 
+// Unsold lots: the houses' own public "still available" lists. See unsold.ts.
+export {
+  UNSOLD_HOUSES,
+  getUnsoldLots,
+  planUnsoldSync,
+  type StoredUnsoldLot,
+  type UnsoldHouse,
+  type UnsoldLot,
+  type UnsoldSourceResult,
+  type UnsoldSyncPlan,
+} from './unsold';
+// What each unsold lot's own page says, and which lots are worth a call.
+export {
+  type LotPageJob,
+  type LotPagesResult,
+  readAuctionHouseLotPages,
+} from './unsold-detail';
+export {
+  type AuctionHouseLotPage,
+  parseAuctionHouseLotPage,
+} from './sources/auction-house-lot-page';
+export {
+  UNSOLD_CAUTIONS,
+  UNSOLD_SIGNALS,
+  UNSOLD_SIGNAL_LABELS,
+  type UnsoldSignal,
+  readRentPerYearPence,
+  readUnsoldSignals,
+} from './unsold-signals';
+export {
+  WORTH_A_CALL_SCORE,
+  type UnsoldHome,
+  type UnsoldHomeKind,
+  type UnsoldListingRow,
+  type UnsoldRank,
+  type UnsoldRankInput,
+  groupUnsoldHomes,
+  rankUnsoldHome,
+  unsoldHomeKey,
+  unsoldHomeKind,
+} from './unsold-rank';
+
 /**
  * Fetch upcoming auction lots across all free sources, apply filters,
  * and return a de-duplicated list.
@@ -87,6 +129,11 @@ export async function getUpcomingAuctions(
 
 /**
  * Fetch past auction results — useful for back-testing and AVM calibration.
+ *
+ * NOT WIRED, AND EMPTY: all three per-house results functions are stubs
+ * that return []. Nothing calls this. To find lots that failed to sell,
+ * use `getUnsoldLots` (unsold.ts), which reads the lists the houses keep
+ * for that purpose.
  */
 export async function getPastAuctionResults(
   filters: AuctionFilters = {}

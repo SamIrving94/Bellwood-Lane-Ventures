@@ -1,18 +1,26 @@
 import { env } from '@/env';
 import { type Prisma, database } from '@repo/database';
-import { getPricePaidWithAddresses } from '@repo/property-data/src/hmlr';
+import { fetchPricePaidWithAddresses } from '@repo/property-data/src/hmlr';
 import { normaliseUkAddress } from '@repo/scouting/src/address-normalise';
 import { NextResponse } from 'next/server';
 import {
   HMLR_CALL_SPACING_MS,
   MAX_POSTCODES_PER_RUN,
-  type MatchedRow,
   RECHECK_AFTER_DAYS,
   buildBacktestActionCopy,
   floorAreaSourceOf,
   pickOutcomeSale,
   summariseMatched,
 } from '../_lib/avm-backtest';
+import {
+  type MissRow,
+  computeWorstMisses,
+  worstMissesCardLine,
+} from '../_lib/avm-worst-misses';
+import {
+  type WorstMissesRead,
+  readWorstMisses,
+} from '../_lib/avm-worst-misses-read';
 import { recordCronHeartbeat } from '../_lib/heartbeat';
 
 /**
@@ -32,6 +40,12 @@ import { recordCronHeartbeat } from '../_lib/heartbeat';
  *      source, type, comps path, price band, engine version, floor-area
  *      source), store it as an AgentEvent, and refresh one deduped founder
  *      card for the month.
+ *   4. WORST MISSES: code picks the worst tenth of the matched sales and
+ *      counts what they share; then, last of all and only if there is time,
+ *      one model call points at combinations worth counting. Code counts
+ *      those too and drops any that do not hold up. Display-only. It runs
+ *      AFTER the reading, the card and the heartbeat are stored, so a slow
+ *      or failed model call can never cost the month its reading.
  *
  * Nothing here edits a snapshot's frozen appraisal fields — only the outcome
  * columns are appended. The AVM itself is NOT changed by this cron: the
@@ -41,6 +55,9 @@ import { recordCronHeartbeat } from '../_lib/heartbeat';
  */
 export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
+
+/** A little under maxDuration, for working out how much time is left. */
+const RUN_BUDGET_MS = 290_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -65,7 +82,9 @@ async function handle(request: Request) {
     where: { status: { in: ['exchanged', 'completed'] } },
     select: { id: true, address: true, postcode: true },
   });
-  const boughtKeys = new Set(bought.map((d) => propertyKey(d.address, d.postcode)));
+  const boughtKeys = new Set(
+    bought.map((d) => propertyKey(d.address, d.postcode))
+  );
   const boughtDealIds = new Set(bought.map((d) => d.id));
 
   const pendingAll = await database.avmSnapshot.findMany({
@@ -126,17 +145,24 @@ async function handle(request: Request) {
   let hmlrErrors = 0;
   for (const postcode of postcodes) {
     const rows = byPostcode.get(postcode) ?? [];
-    let sales: Awaited<ReturnType<typeof getPricePaidWithAddresses>> = [];
+    let sales: Awaited<ReturnType<typeof fetchPricePaidWithAddresses>> = [];
+    // The reader THROWS when the Land Registry cannot be read. It used to
+    // return [] on failure, so this catch never ran: on 28 Nov 2026 all 75
+    // calls were refused and every row was stamped as checked with no sales.
+    // A postcode we could not ask about is left untouched and retried.
+    let unreadable = false;
     try {
-      sales = await getPricePaidWithAddresses(postcode, 100);
-    } catch {
+      sales = await fetchPricePaidWithAddresses(postcode, 100);
+    } catch (err) {
       hmlrErrors++;
+      unreadable = true;
+      console.warn(
+        `[avm-backtest] Land Registry unreadable for ${postcode} (${err instanceof Error ? err.message : String(err)}): rows left for the next run`
+      );
     }
     for (const s of rows) {
+      if (unreadable) continue;
       checked++;
-      // The adapter returns [] on failure; a row is only marked checked when
-      // we actually saw the postcode's sales, so a bad month is retried.
-      if (sales.length === 0 && hmlrErrors > 0) continue;
       const outcome = pickOutcomeSale(s, sales, now);
       if (outcome.status === 'matched') {
         await database.avmSnapshot.update({
@@ -177,6 +203,13 @@ async function handle(request: Request) {
   const matchedRows = await database.avmSnapshot.findMany({
     where: { matchStatus: 'matched' },
     select: {
+      id: true,
+      // Only for the postcode-area label in the worst-misses read; the
+      // postcode itself is never stored in the report or sent to a model.
+      postcode: true,
+      appraisedAt: true,
+      soldDate: true,
+      comparableCount: true,
       pointEstimatePence: true,
       lowPence: true,
       highPence: true,
@@ -190,14 +223,16 @@ async function handle(request: Request) {
       resultJson: true,
     },
   });
-  const cohort: MatchedRow[] = matchedRows
+  const cohort: MissRow[] = matchedRows
     .filter((r) => r.soldPricePence != null)
-    .map(({ resultJson, ...r }) => ({
+    .map(({ resultJson, id, ...r }) => ({
       ...r,
+      snapshotId: id,
       soldPricePence: r.soldPricePence as number,
       floorAreaSource: floorAreaSourceOf(resultJson),
     }));
   const summary = summariseMatched(cohort);
+  const worst = computeWorstMisses(cohort);
 
   const counts = await database.avmSnapshot.groupBy({
     by: ['matchStatus'],
@@ -218,7 +253,32 @@ async function handle(request: Request) {
     excluded: cohortCounts.excluded,
     expired: cohortCounts.expired,
     monthLabel,
+    unreadable: { failed: hmlrErrors, asked: postcodes.length },
+    worstMissesLine: worstMissesCardLine(worst.facts),
   });
+
+  // Stored with the facts now and the model's read later, so the page can
+  // tell "not read yet" from "read, and nothing held up".
+  const readNotRun: WorstMissesRead = {
+    status: worst.facts.enough ? 'not_run' : 'too_few',
+  };
+  const eventPayload = (read: WorstMissesRead) =>
+    ({
+      runId,
+      monthLabel,
+      thisRun: {
+        checked,
+        matched,
+        expired,
+        excluded,
+        postcodesQueried: postcodes.length,
+        postcodesDeferred: Math.max(0, byPostcode.size - postcodes.length),
+        hmlrErrors,
+      },
+      cohort: cohortCounts,
+      summary,
+      worstMisses: { facts: worst.facts, read },
+    }) as unknown as Prisma.InputJsonObject;
 
   const event = await database.agentEvent.create({
     data: {
@@ -226,21 +286,7 @@ async function handle(request: Request) {
       eventType: 'avm_backtest',
       summary: copy.title,
       pipelineRunId: runId,
-      payload: {
-        runId,
-        monthLabel,
-        thisRun: {
-          checked,
-          matched,
-          expired,
-          excluded,
-          postcodesQueried: postcodes.length,
-          postcodesDeferred: Math.max(0, byPostcode.size - postcodes.length),
-          hmlrErrors,
-        },
-        cohort: cohortCounts,
-        summary,
-      } as unknown as Prisma.InputJsonObject,
+      payload: eventPayload(readNotRun),
     },
   });
 
@@ -268,15 +314,51 @@ async function handle(request: Request) {
     update: { agentEventId: event.id, ...actionData },
   });
 
-  await recordCronHeartbeat('avm-backtest', {
-    runId,
-    note: `${matched} matched this run, ${summary.n} in cohort`,
+  // A run that could not read the Land Registry for ANY postcode did no
+  // work, so it records no heartbeat: the watchdog then says the backtest
+  // has gone quiet, instead of a green tick over a run that read nothing.
+  const readNothing = postcodes.length > 0 && hmlrErrors === postcodes.length;
+  if (!readNothing) {
+    await recordCronHeartbeat('avm-backtest', {
+      runId,
+      note: `${matched} matched this run, ${summary.n} in cohort${hmlrErrors > 0 ? `, ${hmlrErrors} of ${postcodes.length} postcodes unreadable` : ''}`,
+    });
+  }
+
+  // Last, and only now that the reading is safely stored: the model's read
+  // of the worst misses. It never throws, and a failure to store it is
+  // logged and left: the facts are already on the event.
+  const read = await readWorstMisses({
+    facts: worst.facts,
+    allFeatures: worst.allFeatures,
+    msLeft: RUN_BUDGET_MS - (Date.now() - now.getTime()),
   });
+  if (read.status !== readNotRun.status) {
+    await database.agentEvent
+      .update({
+        where: { id: event.id },
+        data: { payload: eventPayload(read) },
+      })
+      .catch((err) =>
+        console.warn(
+          '[avm-backtest] could not store the worst-misses read',
+          err
+        )
+      );
+  }
 
   return NextResponse.json({
-    ok: true,
+    ok: !readNothing,
     runId,
-    thisRun: { checked, matched, expired, excluded, postcodesQueried: postcodes.length, hmlrErrors },
+    worstMissesRead: read.status,
+    thisRun: {
+      checked,
+      matched,
+      expired,
+      excluded,
+      postcodesQueried: postcodes.length,
+      hmlrErrors,
+    },
     cohort: cohortCounts,
     overall: summary.overall,
   });

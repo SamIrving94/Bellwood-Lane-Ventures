@@ -243,16 +243,43 @@ export function buildBacktestActionCopy(args: {
   excluded: number;
   expired: number;
   monthLabel: string;
+  /**
+   * Postcodes this run could not read from the Land Registry, out of those
+   * it asked about. A run that read none says so in its title: it produced
+   * no reading, which is different from "too few sales yet".
+   */
+  unreadable?: { failed: number; asked: number };
+  /**
+   * One line on what the worst misses share (`worstMissesCardLine`). Only
+   * added to a card that carries a reading; under the headline sample there
+   * is nothing to say.
+   */
+  worstMissesLine?: string | null;
 }): { title: string; description: string; priority: 'low' | 'medium' } {
-  const { summary, pending, excluded, expired, monthLabel } = args;
+  const { summary, pending, excluded, expired, monthLabel, unreadable } = args;
+  const worstLine = args.worstMissesLine ? `\n${args.worstMissesLine}` : '';
   const o = summary.overall;
   const cohort = `Cohort: ${summary.n} matched · ${pending} waiting for a sale · ${excluded} excluded (we bought them) · ${expired} expired unsold after ${MATCH_WINDOW_MONTHS} months.`;
+
+  const failed = unreadable?.failed ?? 0;
+  const asked = unreadable?.asked ?? 0;
+  if (asked > 0 && failed === asked) {
+    return {
+      priority: 'medium',
+      title: `AVM backtest ${monthLabel}: could not read the Land Registry`,
+      description: `All ${asked} postcode lookups failed this run, so no appraisal was checked and none was written off. They will be tried again next run.\n\n${cohort}\n\nUntil this feed can be read the backtest cannot produce a reading.`,
+    };
+  }
+  const partial =
+    failed > 0
+      ? `\n\n${failed} of ${asked} postcode lookups failed this run; those appraisals were left for the next run.`
+      : '';
 
   if (summary.n < MIN_SAMPLE_FOR_HEADLINE) {
     return {
       priority: 'low',
       title: `AVM backtest ${monthLabel}: ${summary.n} matched sale${summary.n === 1 ? '' : 's'} — too few to read yet`,
-      description: `${cohort}\n\nNo verdict until ${MIN_SAMPLE_FOR_HEADLINE}+ matched sales. Every appraisal is being frozen and checked against Land Registry monthly; the number will grow on its own.`,
+      description: `${cohort}\n\nNo verdict until ${MIN_SAMPLE_FOR_HEADLINE}+ matched sales. Every appraisal is being frozen and checked against Land Registry monthly; the number will grow on its own.${partial}`,
     };
   }
 
@@ -274,6 +301,6 @@ export function buildBacktestActionCopy(args: {
   return {
     priority: 'medium',
     title: `AVM backtest ${monthLabel}: median error ${pct(o.medianApe)} over ${summary.n} sales`,
-    description: `${cohort}\n\nMedian absolute error ${pct(o.medianApe)} · mean ${pct(o.mape)} · within 10%: ${pct(o.withinPct10)} · within 20%: ${pct(o.withinPct20)}.\nMedian signed error ${pct(o.medianSignedPct)} — ${direction}\n${coverage}\n${trust}`,
+    description: `${cohort}\n\nMedian absolute error ${pct(o.medianApe)} · mean ${pct(o.mape)} · within 10%: ${pct(o.withinPct10)} · within 20%: ${pct(o.withinPct20)}.\nMedian signed error ${pct(o.medianSignedPct)} — ${direction}\n${coverage}\n${trust}${worstLine}${partial}`,
   };
 }

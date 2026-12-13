@@ -28,6 +28,7 @@ describe('evidence checks — the Clarendon Rise case (Oct 2026)', () => {
       hpiMove: { ratio: 1.001, region: 'lewisham' },
       epcDwellingType: 'Ground-floor flat',
     },
+    asOf: new Date('2026-10-20T00:00:00Z'),
   });
 
   it('flags the ring gap and the own-sale gap, not the type', () => {
@@ -95,6 +96,7 @@ describe('evidence checks — own sale', () => {
         ownSale: { price: 200_000, date: '2022-03-01' },
         hpiMove: ratio === null ? null : { ratio, region: 'wychavon' },
       },
+      asOf: new Date('2026-12-13T00:00:00Z'),
     });
 
   it('compares against the sale at today\'s prices', () => {
@@ -106,6 +108,23 @@ describe('evidence checks — own sale', () => {
   it('flags 10%+ either way', () => {
     expect(own(210_000, 1.2).flags[0]?.message).toMatch(/13% below/);
     expect(own(270_000, 1.2).flags[0]?.message).toMatch(/13% above/);
+  });
+  it('only compares a sale from the last five years', () => {
+    // The home's sale is looked up 31 years back for the blend (13 Dec
+    // 2026); the flag still reads only a recent one.
+    const old = assessEvidence({
+      pointEstimate: 400_000,
+      propertyType: 'terraced',
+      rings: null,
+      home: {
+        ...quietHome,
+        ownSale: { price: 150_000, date: '2014-03-01' },
+        hpiMove: { ratio: 1.5, region: 'wychavon' },
+      },
+      asOf: new Date('2026-12-13T00:00:00Z'),
+    });
+    expect(old.flags).toEqual([]);
+    expect(old.ownSale).toBeNull();
   });
 });
 

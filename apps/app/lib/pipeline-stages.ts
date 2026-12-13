@@ -145,3 +145,48 @@ export function whatsappLink(input: {
   }
   return `https://wa.me/${n}?text=${encodeURIComponent(whatsappDraft(input))}`;
 }
+
+/**
+ * Where a card came from, in two or three words, for the board. The form an
+ * enquiry came through wins (a Facebook instant form is always "Facebook
+ * form"); a website enquiry adds what brought them, when we know it
+ * (Google Ads, search, an AI assistant). Cards with no enquiry fall back to
+ * how the card was made.
+ */
+const FORM_LABELS: Record<string, string> = {
+  meta_instant_form: 'Facebook form',
+  public_web: 'Website',
+  agent_portal: 'Agent',
+  agent_quick_form: 'Agent',
+  plugin_agent: 'AI assistant',
+  plugin_investor: 'AI assistant',
+  api: 'API',
+};
+
+const DEAL_SOURCE_LABELS: Record<string, string> = {
+  intake_form: 'Enquiry',
+  scout_lead: 'Scout',
+  manual: 'Added by hand',
+  referral: 'Referral',
+  auction: 'Auction',
+  middleman: 'Middleman',
+};
+
+export function cardSourceLabel(input: {
+  dealSource: string;
+  formSource?: string | null;
+  channelLabel?: string | null;
+}): string {
+  const { dealSource, formSource, channelLabel } = input;
+  if (formSource) {
+    const form =
+      FORM_LABELS[formSource] ?? formSource.replace(/_/g, ' ').trim();
+    const addChannel =
+      formSource === 'public_web' &&
+      channelLabel &&
+      channelLabel !== 'Direct' &&
+      channelLabel !== 'Not known';
+    return addChannel ? `${form} · ${channelLabel}` : form;
+  }
+  return DEAL_SOURCE_LABELS[dealSource] ?? dealSource.replace(/_/g, ' ');
+}

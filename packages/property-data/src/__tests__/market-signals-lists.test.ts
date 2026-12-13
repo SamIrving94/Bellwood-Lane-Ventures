@@ -53,6 +53,31 @@ describe('getSubjectMarketSignals', () => {
     expect(asked.flat()).toHaveLength(7);
   });
 
+  // PropertyData refuses a fractional radius ("Invalid radius (miles): must
+  // be an integer between 1 and 200", code 1104). The old 0.25 default was
+  // refused on every valuation (logs to 12 Dec 2026).
+  it('asks in whole miles, one at the least', async () => {
+    const signals = await getSubjectMarketSignals({ postcode: 'SE13 5EY' });
+    const radii = fetchMock.mock.calls.map((c) =>
+      new URL(String(c[0])).searchParams.get('radius')
+    );
+    expect(radii.length).toBeGreaterThan(0);
+    expect(radii.every((r) => r === '1')).toBe(true);
+    expect(signals.radiusMiles).toBe(1);
+  });
+
+  it('rounds a fractional radius up to a mile rather than send it', async () => {
+    const signals = await getSubjectMarketSignals({
+      postcode: 'SE13 5EY',
+      radiusMiles: 0.25,
+    });
+    const radii = fetchMock.mock.calls.map((c) =>
+      new URL(String(c[0])).searchParams.get('radius')
+    );
+    expect(radii.every((r) => r === '1')).toBe(true);
+    expect(signals.radiusMiles).toBe(1);
+  });
+
   it('still answers when one chunk fails', async () => {
     let calls = 0;
     fetchMock.mockImplementation(async () => {

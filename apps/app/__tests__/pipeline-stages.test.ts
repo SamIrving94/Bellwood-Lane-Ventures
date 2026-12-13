@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cardFlag,
+  cardSourceLabel,
   whatsappDraft,
   whatsappLink,
   whatsappNumber,
@@ -92,5 +93,38 @@ describe('WhatsApp', () => {
     expect(
       whatsappLink({ phone: '07700900123', sellerName: 'Jo', postcode: null })
     ).toMatch(/^https:\/\/wa\.me\/447700900123\?text=/);
+  });
+});
+
+describe('cardSourceLabel', () => {
+  it('names the form, and what brought a website visitor', () => {
+    expect(
+      cardSourceLabel({
+        dealSource: 'intake_form',
+        formSource: 'meta_instant_form',
+      })
+    ).toBe('Facebook form');
+    expect(
+      cardSourceLabel({
+        dealSource: 'intake_form',
+        formSource: 'public_web',
+        channelLabel: 'Google Ads',
+      })
+    ).toBe('Website · Google Ads');
+    expect(
+      cardSourceLabel({
+        dealSource: 'intake_form',
+        formSource: 'public_web',
+        channelLabel: 'Direct',
+      })
+    ).toBe('Website');
+    expect(
+      cardSourceLabel({ dealSource: 'referral', formSource: 'agent_portal' })
+    ).toBe('Agent');
+  });
+
+  it('falls back to how the card was made', () => {
+    expect(cardSourceLabel({ dealSource: 'scout_lead' })).toBe('Scout');
+    expect(cardSourceLabel({ dealSource: 'manual' })).toBe('Added by hand');
   });
 });

@@ -1,0 +1,1172 @@
+import type { ChangeGuide, ChangelogEntry } from './types';
+
+/**
+ * Guides for changes shipped in 2026-12, keyed by their What's New id
+ * (lib/whats-new.ts). Newest first.
+ */
+export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-13-dont-count-me': {
+    area: 'Marketing',
+    who: 'Sam and Ant, once in each browser',
+    value:
+      'Our own visits and test enquiries were counted as if sellers made them. Switch it on and **PostHog leaves them out**, and test enquiries are **not reported to Google or Meta** as leads.',
+    prs: [186],
+    steps: [
+      {
+        title: 'Open **wearekept.co.uk/internal**',
+        surface: 'website',
+        path: 'wearekept.co.uk/internal',
+        action: 'click',
+        screen: [
+          { kind: 'text', text: 'For the Kept team' },
+          { kind: 'heading', text: 'Don’t count this browser' },
+          { kind: 'text', text: 'This browser is counted like any visitor.' },
+          {
+            kind: 'button',
+            label: 'Don’t count this browser',
+            variant: 'primary',
+            target: true,
+          },
+        ],
+        result:
+          'The page is linked from nowhere on the site. Type the address in. Press the button once.',
+      },
+      {
+        title: 'Check it says **not counted**',
+        surface: 'website',
+        path: 'wearekept.co.uk/internal',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Don’t count this browser' },
+          {
+            kind: 'text',
+            text: 'This browser is not counted.',
+            target: true,
+          },
+          {
+            kind: 'button',
+            label: 'Count this browser again',
+            variant: 'primary',
+          },
+        ],
+        result:
+          'Done for this browser. PostHog marks your visits as ours, and its standard filter leaves them out.',
+      },
+      {
+        title: 'Do the same on your **phone**',
+        surface: 'phone',
+        path: 'wearekept.co.uk/internal',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Don’t count this browser' },
+          {
+            kind: 'button',
+            label: 'Don’t count this browser',
+            variant: 'primary',
+            target: true,
+          },
+        ],
+        result:
+          'It is saved **per browser**. Clearing browsing data or a private window starts it fresh.',
+      },
+    ],
+  },
+  '2026-12-13-changelog': {
+    area: 'Settings & access',
+    who: 'Sam and Ant',
+    value:
+      'Nothing we build is wasted because nobody knew it was there. Each change says **why it matters** and **shows how to use it**, and Ant can say what works.',
+    steps: [
+      {
+        title: 'Open **Changelog** in the sidebar',
+        surface: 'dashboard',
+        nav: 'Changelog',
+        path: '/changelog',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Changelog' },
+          {
+            kind: 'tabs',
+            items: ['Everything', 'Pipeline', 'Scout', 'Auctions'],
+          },
+          {
+            kind: 'card',
+            title: 'Unsold auction lots, every morning',
+            text: 'A free list of homes that failed at auction.',
+            target: true,
+          },
+          {
+            kind: 'card',
+            title: 'A login for your ads person',
+            text: 'Ben sees one page.',
+          },
+        ],
+        result:
+          'Every change since June, newest first. Pick an area to narrow it.',
+      },
+      {
+        title: 'Read **Why it matters**, then press **Play**',
+        surface: 'dashboard',
+        nav: 'Changelog',
+        path: '/changelog/2026-12-13-unsold-auction-lots',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Unsold auction lots, every morning' },
+          {
+            kind: 'card',
+            title: 'Why it matters',
+            text: 'Sellers in a hurry, with a firm to ring.',
+          },
+          { kind: 'button', label: 'Play', variant: 'primary', target: true },
+        ],
+        result:
+          'A short walk-through plays: a pointer shows each click. Pause or step through it.',
+      },
+      {
+        title: 'Leave a **comment**',
+        surface: 'dashboard',
+        nav: 'Changelog',
+        path: '/changelog/2026-12-13-unsold-auction-lots',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Comments' },
+          {
+            kind: 'input',
+            label: 'Add a comment',
+            value: 'Useful. Can it show Savills too?',
+            target: true,
+          },
+          { kind: 'button', label: 'Post comment', variant: 'primary' },
+        ],
+        result:
+          'The comment shows under the change and in **Latest comments** at the top of the changelog.',
+      },
+    ],
+  },
+  '2026-12-13-avm-own-sale': {
+    area: 'Valuation',
+    who: 'Sam and Ant, on every lead before an offer',
+    value:
+      "Nearby sales cannot tell an estate flat from a private one. The home's own last sale can. On 208 past sales the typical miss fell from **13.8% to 9.7%**, so fewer offers start from a wrong figure.",
+    prs: [209],
+    steps: [
+      {
+        title: 'Open a lead from **Scout**',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Scout' },
+          {
+            kind: 'row',
+            cells: ['12 Sample Road', 'Flat', '£180,000'],
+            target: true,
+          },
+          { kind: 'row', cells: ['8 Example Close', 'Semi', '£260,000'] },
+        ],
+        result:
+          'The lead page opens. The valuation sits under **Market value (AVM)**.',
+      },
+      {
+        title: 'Read the **honest range**',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads/sample',
+        action: 'look',
+        screen: [
+          { kind: 'stat', label: 'Market value (AVM)', value: '£180,000' },
+          {
+            kind: 'text',
+            text: '£140,000 – £220,000. 8 in 10 homes like this sell within ±22%',
+            target: true,
+          },
+        ],
+        result:
+          'Real prices land this far from the figure. A flat with no earlier sale is ±49%: **view it before you trust the figure.** Just for you two, never a seller.',
+      },
+      {
+        title: "Check **the home's own sale**",
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads/sample',
+        action: 'look',
+        screen: [
+          {
+            kind: 'text',
+            text: "Includes this home's own sale: £150,000 in 2019 (£175,000 at today's local prices), 60% of the figure. Nearby sales alone: £188,000.",
+            target: true,
+          },
+        ],
+        result:
+          'Sold in the last 12 years: **60%** of the figure. Older: **30%**. Done up since? The figure may be low.',
+      },
+    ],
+  },
+  '2026-12-13-marketing-access': {
+    area: 'Settings & access',
+    who: 'Sam or Ant gives access; Ben (ads) uses the report',
+    value:
+      'Ben can judge **which advert brings real sellers** without asking us for numbers. He sees one page and nothing else, so **deals, offers and emails stay private**.',
+    prs: [207],
+    steps: [
+      {
+        title: 'Open **Settings → Marketing access**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Settings' },
+          { kind: 'card', title: 'Booking', text: 'Your Calendly link' },
+          {
+            kind: 'card',
+            title: 'Marketing access · Your ads person',
+            text: 'Who can open the Marketing report',
+            target: true,
+          },
+          { kind: 'card', title: 'Scouting', text: 'Run scout now' },
+        ],
+        result: 'The Marketing access page opens.',
+      },
+      {
+        title: 'Type their email and press **Give access**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/marketing-access',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Marketing access' },
+          {
+            kind: 'input',
+            label: 'Email',
+            placeholder: 'ben@…',
+            value: 'ben@agency.co.uk',
+            target: true,
+          },
+          { kind: 'button', label: 'Give access', variant: 'primary' },
+        ],
+        result:
+          'Their email joins the list. **Test with a spare email of your own first.**',
+      },
+      {
+        title: 'Invite them in **Clerk**; they sign up from the email',
+        surface: 'gmail',
+        path: 'Inbox',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'You have been invited to Kept' },
+          {
+            kind: 'text',
+            text: 'Sent from the Clerk dashboard: Users, Invitations, Invite. Sign-ups are invite-only, so the sign-up page alone will not let them in.',
+          },
+          {
+            kind: 'button',
+            label: 'Accept invitation',
+            variant: 'primary',
+            target: true,
+          },
+        ],
+        result:
+          'They set a password and land on the **Marketing report**. Every other page stays closed.',
+      },
+      {
+        title: 'They pick a window and read **By source**',
+        surface: 'dashboard',
+        path: '/reports/marketing',
+        action: 'click',
+        screen: [
+          {
+            kind: 'tabs',
+            items: ['7 days', '30 days', '90 days', '1 year'],
+            active: 1,
+          },
+          {
+            kind: 'row',
+            cells: ['Google Ads', '14 enquiries'],
+            badge: '3 viewing',
+            tone: 'green',
+            target: true,
+          },
+          {
+            kind: 'row',
+            cells: ['Meta Ads', '9 enquiries'],
+            badge: '1 offer',
+            tone: 'blue',
+          },
+          { kind: 'row', cells: ['Direct', '5 enquiries'] },
+          { kind: 'button', label: 'Download spreadsheet', variant: 'outline' },
+        ],
+        result:
+          'Clicking a source shows only its enquiries, each with its campaign and its **stage now**.',
+      },
+      {
+        title: 'Remove them when the work ends',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/marketing-access',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Marketing access' },
+          {
+            kind: 'row',
+            cells: ['ben@agency.co.uk', 'Signed up'],
+            badge: 'Ready',
+            tone: 'green',
+          },
+          { kind: 'button', label: 'Remove', variant: 'danger', target: true },
+        ],
+        result: 'Their next page load is refused. Nothing else changes.',
+      },
+    ],
+  },
+  '2026-12-13-avm-worst-misses': {
+    area: 'Valuation',
+    who: 'Sam and Ant, once a month after the accuracy check runs',
+    value:
+      'One headline number cannot tell you **where** the valuation goes wrong. This shows the worst misses and what they share, so the next fix is aimed, not guessed. **It never changes the valuation by itself.**',
+    prs: [206],
+    steps: [
+      {
+        title: 'Open **AVM accuracy**',
+        surface: 'dashboard',
+        nav: 'AVM accuracy',
+        path: '/appraisals/backtest',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'AVM accuracy' },
+          { kind: 'stat', label: 'Median error', value: '12%' },
+          {
+            kind: 'card',
+            title: 'Worst misses',
+            text: 'The 12 worst of 120 matched sales. Each missed by 25% or more.',
+            target: true,
+          },
+        ],
+        result:
+          'Scroll to **Worst misses**. Under 30 matched sales it says how many there are so far, and nothing else.',
+      },
+      {
+        title: 'Read **What they share**',
+        surface: 'dashboard',
+        nav: 'AVM accuracy',
+        path: '/appraisals/backtest',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'What they share' },
+          { kind: 'text', text: 'Counted by code.' },
+          {
+            kind: 'row',
+            cells: [
+              'No verified size',
+              '6 of the 12 worst · 20% of all matched sales',
+            ],
+            badge: '2.5 times as common',
+            tone: 'amber',
+            target: true,
+          },
+          {
+            kind: 'row',
+            cells: ['Flat', '5 of the 12 worst · 25% of all matched sales'],
+            badge: '1.7 times as common',
+            tone: 'grey',
+          },
+        ],
+        result:
+          'Each line compares the worst misses with **all** matched sales. Code does every count.',
+      },
+      {
+        title: 'Read **The model’s read**',
+        surface: 'dashboard',
+        nav: 'AVM accuracy',
+        path: '/appraisals/backtest',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'The model’s read' },
+          {
+            kind: 'text',
+            text: 'The model picks a combination and writes the words. Code does the counting. A guess to test, not a finding.',
+          },
+          {
+            kind: 'card',
+            title: 'Flats with no verified size',
+            text: 'To test first: value these past sales again on the hold-out.',
+            target: true,
+          },
+        ],
+        result:
+          'A note that does not hold up when counted is **dropped**. A note is a guess to try on past sales, never a reason to change the method.',
+      },
+      {
+        title: 'Check the **worst misses table**',
+        surface: 'dashboard',
+        nav: 'AVM accuracy',
+        path: '/appraisals/backtest',
+        action: 'look',
+        screen: [
+          {
+            kind: 'row',
+            cells: ['Miss', 'Property', 'Estimate', 'Sold for', 'Error'],
+          },
+          {
+            kind: 'row',
+            cells: ['1', '14 Sample Street', '£200,000', '£150,000', '+33%'],
+            tone: 'red',
+            target: true,
+          },
+          {
+            kind: 'text',
+            text: 'Nothing here changes the valuation. A change to the method is tried on the hold-out of past sales first.',
+          },
+        ],
+        result:
+          'Each row shows the estimate, the sale price and the gap. The model never sees the address or the price.',
+      },
+    ],
+  },
+  '2026-12-13-unsold-lots-worth-a-call': {
+    area: 'Auctions',
+    who: 'Sam or Ant, each morning, before ringing auctioneers',
+    value:
+      'You no longer read hundreds of rows to find a few good homes. The best rise to the top with the reason beside them. **Free:** no paid lookups and no AI calls.',
+    prs: [205],
+    steps: [
+      {
+        title: 'Open **Auctions**',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Unsold lots, still available' },
+          {
+            kind: 'checkbox',
+            label: 'Worth a call (28)',
+            checked: true,
+            target: true,
+          },
+          { kind: 'checkbox', label: 'Only my areas' },
+          { kind: 'checkbox', label: 'Show contacted and passed' },
+        ],
+        result:
+          'The list opens on **Worth a call**: the short list, best first. Untick it to see every lot.',
+      },
+      {
+        title: 'Read **why** a lot made the list',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'look',
+        screen: [
+          {
+            kind: 'row',
+            cells: [
+              '14 Sample Street, Exampletown',
+              'Terraced',
+              'Guide was £90,000',
+            ],
+            target: true,
+          },
+          { kind: 'badge', label: 'Executor sale', tone: 'green' },
+          { kind: 'badge', label: 'Failed at 2 sales', tone: 'green' },
+          { kind: 'badge', label: 'Guide cut between sales', tone: 'green' },
+          { kind: 'badge', label: '62 days unsold', tone: 'green' },
+        ],
+        result:
+          'The green tags are the reasons, in plain words. A home listed at two sales is **one row**.',
+      },
+      {
+        title: 'Look at **local sold prices**',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'look',
+        screen: [
+          {
+            kind: 'text',
+            text: 'Local terraced houses: middle sold price £160,000 (24 sales)',
+            target: true,
+          },
+          {
+            kind: 'badge',
+            label: 'Guide is 56% of local sold prices',
+            tone: 'green',
+          },
+        ],
+        result:
+          'Land Registry sales of the same kind of home in the postcode sector. It **orders the list**. It is **not a valuation**, and never goes to a seller or an offer.',
+      },
+      {
+        title: 'Mind the amber **Check** tags',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'look',
+        screen: [
+          {
+            kind: 'row',
+            cells: ['Flat 2, 8 Example Road', 'Flat', 'Guide was £40,000'],
+          },
+          {
+            kind: 'badge',
+            label: 'Check: Short lease',
+            tone: 'amber',
+            target: true,
+          },
+          {
+            kind: 'badge',
+            label:
+              'Guide is 20% of local sold prices: find out why before ringing',
+            tone: 'amber',
+          },
+        ],
+        result:
+          'Short lease, structural repairs or knotweed keep a lot **off the short list**. A very low guide earns no points.',
+      },
+      {
+        title: 'Ring the **branch** and tick it off',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'click',
+        screen: [
+          {
+            kind: 'text',
+            text: 'Who to ring: Auction House UK · Example branch',
+          },
+          { kind: 'text', text: '01632 960000' },
+          {
+            kind: 'button',
+            label: 'Contacted',
+            variant: 'outline',
+            target: true,
+          },
+          { kind: 'button', label: 'Not for us', variant: 'outline' },
+        ],
+        result:
+          'You ring the auctioneer, not the owner. **Nothing is sent for you.** The row leaves the list.',
+      },
+    ],
+  },
+  '2026-12-13-unsold-auction-lots': {
+    area: 'Auctions',
+    who: 'Sam or Ant, each morning',
+    value:
+      'A home that failed at auction has a full address, a seller in a hurry and a firm to ring. You get a fresh list of them every morning **at no cost**.',
+    prs: [203],
+    steps: [
+      {
+        title: 'Open **Auctions**',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'click',
+        screen: [
+          {
+            kind: 'heading',
+            text: 'Unsold lots, still available',
+            target: true,
+          },
+          {
+            kind: 'text',
+            text: 'These went to auction and did not sell. The auction house is inviting offers. Ring the auctioneer, not the owner.',
+          },
+          { kind: 'heading', text: 'Coming up at auction' },
+        ],
+        result:
+          'The unsold lots sit at the top, above the upcoming auctions. Read each morning from **Auction House UK** and **Clive Emson**.',
+      },
+      {
+        title: 'Tick **Only my areas**',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'click',
+        screen: [
+          { kind: 'checkbox', label: 'Only my areas', target: true },
+          {
+            kind: 'input',
+            label: 'Postcode',
+            placeholder: 'Postcode (e.g. M40)',
+          },
+          {
+            kind: 'row',
+            cells: ['14 Sample Street, Exampletown', 'In your areas'],
+            badge: 'New',
+            tone: 'green',
+          },
+        ],
+        result:
+          'Only lots in your scan areas show. Set the areas in **Settings → Scouting**.',
+      },
+      {
+        title: 'Open the lot, then ring the **auctioneer**',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'click',
+        screen: [
+          {
+            kind: 'row',
+            cells: ['14 Sample Street, Exampletown', 'Clive Emson'],
+          },
+          { kind: 'button', label: 'Lot 12', variant: 'outline', target: true },
+        ],
+        result:
+          'The auction house’s own lot page opens. The firm is your contact. **Nothing is sent for you.**',
+      },
+      {
+        title: 'Clear the row: **Contacted** or **Not for us**',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'click',
+        screen: [
+          { kind: 'row', cells: ['14 Sample Street, Exampletown', 'Terraced'] },
+          { kind: 'button', label: 'Contacted', variant: 'outline' },
+          {
+            kind: 'button',
+            label: 'Not for us',
+            variant: 'outline',
+            target: true,
+          },
+        ],
+        result:
+          'The row leaves the list. **Undo** brings it back. A lot that sells drops off by itself.',
+      },
+      {
+        title: 'Watch for the card on **Today**',
+        surface: 'dashboard',
+        nav: 'Today',
+        path: '/',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Needs your decision' },
+          {
+            kind: 'card',
+            title: '2 unsold auction lots in your areas',
+            target: true,
+          },
+        ],
+        result:
+          'A new lot in one of your areas raises **one card a day**, so you do not have to check.',
+      },
+    ],
+  },
+  '2026-12-10-probate-notices': {
+    area: 'Scout',
+    who: 'Sam or Ant, after running the scout',
+    value:
+      'Inherited homes reach you **before they go on the market**, with the firm to write to. Each notice costs a few paid lookups, so it is **capped at 10 a run**.',
+    prs: [203],
+    steps: [
+      {
+        title: 'Press **Run scout now**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/scouting',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Your areas' },
+          { kind: 'row', cells: ['Example district', 'Prime focus'] },
+          {
+            kind: 'button',
+            label: 'Run scout now',
+            variant: 'outline',
+            target: true,
+          },
+        ],
+        result:
+          'The scout runs. Probate notices in your scan areas now get **up to 10 places** of their own.',
+      },
+      {
+        title: 'Find the notice on **Scout**',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads',
+        action: 'click',
+        screen: [
+          {
+            kind: 'tabs',
+            items: ['New', 'Shortlist', 'Needs triage', 'All'],
+            active: 0,
+          },
+          {
+            kind: 'row',
+            cells: ['14 Sample Street, Exampletown', 'gazette'],
+            target: true,
+          },
+          { kind: 'row', cells: ['8 Example Road', 'Reduced'] },
+        ],
+        result:
+          'Notice leads carry the **gazette** tag. These homes are not listed for sale yet.',
+      },
+      {
+        title: 'Read **who to write to**',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads/lead-123',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Probate notice · The Gazette' },
+          {
+            kind: 'card',
+            title: 'Write to',
+            text: 'Example & Co Solicitors',
+            target: true,
+          },
+          { kind: 'stat', label: 'Estate of', value: 'Example Person' },
+          { kind: 'stat', label: 'Claims close', value: '5 February 2027' },
+          { kind: 'button', label: 'Read the notice', variant: 'outline' },
+        ],
+        result:
+          'Write to the **firm**. The name on a notice is the person who **died**: it is never the contact.',
+      },
+      {
+        title: 'Check a **care home** warning',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads/lead-123',
+        action: 'look',
+        screen: [
+          {
+            kind: 'text',
+            text: 'The last address on the notice is a care home. This is the address they lived at before. Check it has not already been sold.',
+            target: true,
+          },
+        ],
+        result:
+          'Care homes and overseas addresses are dropped. The address comes from the notice’s own address field, not a guess.',
+      },
+    ],
+  },
+  '2026-12-05-one-pipeline': {
+    area: 'Pipeline',
+    who: 'Sam and Ant, every day',
+    value:
+      'One list of sellers, not two. Every enquiry is a card **the moment it arrives**, with a timer, so nobody waits for a call. Each seller has a next step, so **no one is forgotten**.',
+    prs: [200, 201],
+    steps: [
+      {
+        title: 'Open **Pipeline** and start with **Do now**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'click',
+        screen: [
+          { kind: 'tabs', items: ['Pipeline', 'Lost & done'], active: 0 },
+          { kind: 'heading', text: 'Do now (2)' },
+          {
+            kind: 'card',
+            title: 'Call now · 12m waiting',
+            text: 'Alex Example · New',
+            target: true,
+          },
+          {
+            kind: 'card',
+            title: 'Next step overdue',
+            text: 'Jo Sample · Talking',
+          },
+        ],
+        result:
+          'The sellers who need a person today, most urgent first. **Do now** also shows on **Today**.',
+      },
+      {
+        title: 'Read the card: **From** and the timer',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'New' },
+          {
+            kind: 'card',
+            title: 'Alex Example',
+            text: 'XX1 2YY · From: Website · Google Ads',
+            target: true,
+          },
+          { kind: 'badge', label: 'Call now · 12m waiting', tone: 'green' },
+          { kind: 'button', label: 'Talking →', variant: 'outline' },
+        ],
+        result:
+          'Green in the first hour, amber up to 24 hours, **red after**. Every website, Facebook form and agent enquiry lands here at **New**.',
+      },
+      {
+        title: 'Reach them with **Call**, **WhatsApp** or **Email**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/deal-123',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Alex Example' },
+          { kind: 'button', label: '📞 Call', variant: 'primary' },
+          {
+            kind: 'button',
+            label: '💬 WhatsApp',
+            variant: 'outline',
+            target: true,
+          },
+          { kind: 'button', label: '✉️ Email', variant: 'outline' },
+          {
+            kind: 'text',
+            text: 'WhatsApp opens on your phone with a short draft. Change it if you like. Nothing sends until you press Send.',
+          },
+        ],
+        result:
+          'Your own WhatsApp opens with a draft. **Nothing is sent** until you press Send.',
+      },
+      {
+        title: 'Give them a **Next step** and **Save**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/deal-123',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Next step' },
+          { kind: 'button', label: 'Tomorrow 10am', variant: 'outline' },
+          {
+            kind: 'input',
+            label: 'What',
+            placeholder: 'What? e.g. Call back, book viewing',
+            value: 'Call back',
+            target: true,
+          },
+          { kind: 'button', label: 'Save', variant: 'primary' },
+        ],
+        result:
+          'No next step, or an overdue one, turns the card **red** and puts it in **Do now**.',
+      },
+      {
+        title: '**Remove** spam, tests and duplicates',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'click',
+        screen: [
+          { kind: 'text', text: 'Remove: why?' },
+          {
+            kind: 'button',
+            label: 'Spam or test',
+            variant: 'outline',
+            target: true,
+          },
+          { kind: 'button', label: 'Duplicate', variant: 'outline' },
+          {
+            kind: 'text',
+            text: 'It moves to Lost & done. Nothing is deleted.',
+          },
+        ],
+        result:
+          'The card moves to **Lost & done**. Move it back from the card to undo.',
+      },
+      {
+        title: 'Chase a Scout lead: **Move to pipeline**',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Scout' },
+          { kind: 'row', cells: ['14 Sample Street, Exampletown', 'Score 62'] },
+          {
+            kind: 'button',
+            label: 'Move to pipeline →',
+            variant: 'primary',
+            target: true,
+          },
+        ],
+        result:
+          'The lead gets a card, **From: Scout**. Leads was renamed **Scout**, and Quotes is now the **Enquiry log**.',
+      },
+    ],
+  },
+  '2026-12-03-scout-tune-up': {
+    area: 'Scout',
+    who: 'Sam and Ant, when triaging Scout leads',
+    value:
+      'Scores you can trust a little more, and a scout that can be **measured**. Three quiet faults are fixed, and every first score is kept, so later you can check if the scout was right.',
+    prs: [198],
+    steps: [
+      {
+        title: 'Look for **Ripe for modernisation** on Scout',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Scout' },
+          {
+            kind: 'row',
+            cells: [
+              '14 Sample Street, Exampletown',
+              'Needs full modernisation',
+            ],
+            target: true,
+          },
+          { kind: 'badge', label: '🔧 Ripe for modernisation', tone: 'green' },
+        ],
+        result:
+          'The check now reads the **listing’s own description**. Before, it only saw the address.',
+      },
+      {
+        title: 'Read the **Weekly review** on Today',
+        surface: 'dashboard',
+        nav: 'Today',
+        path: '/',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Needs your decision' },
+          {
+            kind: 'card',
+            title: 'Weekly review',
+            text: 'Week of 7 Dec 2026 · new leads this week: the real count',
+            target: true,
+          },
+        ],
+        result:
+          'It used to read **zero new leads** every week. It now counts the leads really stored.',
+      },
+      {
+        title: 'Run the scout as usual',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/scouting',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Your areas' },
+          {
+            kind: 'button',
+            label: 'Run scout now',
+            variant: 'outline',
+            target: true,
+          },
+        ],
+        result:
+          'Every lead’s **first score is frozen**. A repossession no longer earns points twice, so some leads score a little lower.',
+      },
+    ],
+  },
+  '2026-12-01-book-a-call': {
+    area: 'Email & calendar',
+    who: 'Ant takes the calls; Sam or Ant sets it up once',
+    value:
+      'No more emails back and forth to find a time. Sellers pick a slot in **Ant’s calendar**, and the booking is logged on its own.',
+    prs: [187],
+    steps: [
+      {
+        title: 'Open **Settings → Booking**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Settings' },
+          { kind: 'card', title: 'Google · Gmail, Calendar, Drive' },
+          {
+            kind: 'card',
+            title: 'Booking · Calls with sellers',
+            text: 'Paste Ant’s Google Calendar booking link so sellers pick a time for a call themselves.',
+            target: true,
+          },
+          { kind: 'card', title: 'Scouting · Target postcodes' },
+        ],
+        result: 'The Booking page opens.',
+      },
+      {
+        title: 'Paste the **Booking link**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/booking',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Booking' },
+          {
+            kind: 'input',
+            label: 'Booking link',
+            placeholder: 'https://calendar.app.google/…',
+            value: 'https://calendar.app.google/example',
+            target: true,
+          },
+          { kind: 'input', label: 'Who takes the call', value: 'Ant' },
+          {
+            kind: 'input',
+            label: 'Calendar the bookings land in',
+            placeholder: 'ant@…',
+          },
+        ],
+        result:
+          'Make the link in Google Calendar: **Create → Appointment schedule**. Bookings land in whoever owns the link, so use **Ant’s**.',
+      },
+      {
+        title: 'Tick **Show it to sellers** and **Save**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/booking',
+        action: 'click',
+        screen: [
+          { kind: 'checkbox', label: 'Show it to sellers', checked: true },
+          { kind: 'button', label: 'Save', variant: 'primary', target: true },
+          { kind: 'heading', text: 'Automatic logging' },
+        ],
+        result:
+          'Sellers see **Book a call** after they enquire, in the “We have your details” email and on their track page.',
+      },
+      {
+        title: 'Send it yourself: **Copy booking link**',
+        surface: 'dashboard',
+        nav: 'Enquiry log',
+        path: '/quotes/quote-123',
+        action: 'click',
+        screen: [
+          { kind: 'text', text: 'Book a call' },
+          {
+            kind: 'text',
+            text: 'Paste into your reply or a text.',
+          },
+          {
+            kind: 'button',
+            label: 'Copy booking link',
+            variant: 'outline',
+            target: true,
+          },
+        ],
+        result:
+          'Paste it into your own reply or text. Nothing is sent for you.',
+      },
+      {
+        title: 'The seller books, and it is **logged**',
+        surface: 'website',
+        path: 'wearekept.co.uk/track/…',
+        action: 'look',
+        screen: [
+          { kind: 'text', text: 'Your call is booked', target: true },
+          { kind: 'heading', text: 'Tue 15 Dec, 10:00' },
+          { kind: 'text', text: 'UK time' },
+        ],
+        result:
+          'The booking shows on the **seller’s track page**, on the **quote** and in **Actions**. It is checked every 30 minutes.',
+      },
+    ],
+  },
+};
+
+/**
+ * Changes from 2026-12 that never had a What's New popup: whole entries.
+ * Newest first.
+ */
+export const EXTRA: ChangelogEntry[] = [
+  {
+    id: '2026-12-13-under-the-hood',
+    date: '2026-12-13',
+    emoji: '🔧',
+    title: 'Under the hood: December fixes',
+    intro:
+      'Small faults found in a sweep of the app, now fixed. Most you will never see. A few you will.',
+    bullets: [
+      {
+        emoji: '🧭',
+        text: 'The **Guide** page opens again. It crashed every time.',
+      },
+      {
+        emoji: '⏱️',
+        text: '**Fewer “no valuation” results.** The sold-prices lookup now gets 30 seconds, not 10. It ran out of time on 10 of 10 scout leads in one week.',
+      },
+      {
+        emoji: '📈',
+        text: 'The **Market signals** box on a lead can show again. PropertyData refused the old search radius, so it was always empty.',
+      },
+      {
+        emoji: '🎯',
+        text: 'The monthly **AVM accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
+      },
+      {
+        emoji: '🐕',
+        text: 'The **watchdog** now watches the Meta leads safety net, the pipeline safety net and the unsold-lot check. If one stops, you get a card.',
+      },
+      {
+        emoji: '🔐',
+        text: 'The **sign-in page** says Kept, not the template’s name. Sign-up says to use the email you were invited with.',
+      },
+      {
+        emoji: '🧩',
+        text: 'The **ChatGPT and Claude plugin** builds again without a database. Only a **founder** can clear the Scout inbox.',
+      },
+      {
+        emoji: '📚',
+        text: 'A **research report** on how to improve Kept’s product and business is in the repo, under `reports/`.',
+      },
+    ],
+    area: 'Behind the scenes',
+    who: 'Nobody needs to do anything. Sam and Ant will notice a few pages behave better.',
+    value:
+      'Fewer silent failures. A valuation that timed out, a check that read nothing and showed green, a page that crashed: each is the kind of fault that **costs a lead or misleads you** without anyone seeing it.',
+    prs: [199, 203, 204, 207],
+    steps: [
+      {
+        title: 'Open the **Guide** page',
+        surface: 'dashboard',
+        nav: 'Guide',
+        path: '/guide',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Guide' },
+          {
+            kind: 'text',
+            text: 'Pick a tour to see what a section is for.',
+          },
+          { kind: 'card', title: 'Tours', target: true },
+        ],
+        result: 'It loads and shows the tours. Before, it failed to open.',
+      },
+      {
+        title: 'Look for **Market signals** on a lead',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads/lead-123',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Market signals' },
+          {
+            kind: 'badge',
+            label: 'On a distress list',
+            tone: 'amber',
+            target: true,
+          },
+          { kind: 'text', text: '84 days on market · 2 price cuts' },
+        ],
+        result:
+          'It shows on leads valued from now on. Display only: it never feeds a figure.',
+      },
+      {
+        title: 'A stopped job raises a **card**',
+        surface: 'dashboard',
+        nav: 'Today',
+        path: '/',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Needs your decision' },
+          {
+            kind: 'card',
+            title: 'Cron "auction-unsold" has gone silent',
+            target: true,
+          },
+        ],
+        result:
+          'You only see this if a job stops. A new job gets one full window before it counts as late.',
+      },
+      {
+        title: 'Sign in on a **Kept** page',
+        surface: 'dashboard',
+        path: '/sign-in',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Kept', target: true },
+          { kind: 'input', label: 'Email', placeholder: 'you@example.com' },
+          { kind: 'button', label: 'Continue', variant: 'primary' },
+        ],
+        result:
+          'No “Acme Inc”, no made-up testimonial. It is the first page an invited ads person sees.',
+      },
+    ],
+  },
+];

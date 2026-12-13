@@ -56,9 +56,14 @@ import { readUncertainty } from './uncertainty';
 import {
   type EvidenceChecks,
   type HomeEvidence,
-  OWN_SALE_MAX_YEARS,
   assessEvidence,
 } from './evidence-checks';
+import {
+  OWN_SALE_LOOKBACK_YEARS,
+  type OwnSaleBlend,
+  blendOwnSale,
+} from './own-sale-blend';
+import { type TypicalRange, typicalRange } from './typical-range';
 
 // ---------------------------------------------------------------------------
 // Re-exports for consumers
@@ -90,6 +95,22 @@ export type {
   DistanceCompInput,
 } from './distance-comps';
 export { generateCompRationale } from './comp-rationale-llm';
+export {
+  blendOwnSale,
+  OWN_SALE_LOOKBACK_YEARS,
+  OWN_SALE_MIN_MONTHS,
+  OWN_SALE_RECENT_YEARS,
+  OWN_SALE_WEIGHT_OLD,
+  OWN_SALE_WEIGHT_RECENT,
+} from './own-sale-blend';
+export type { OwnSaleBlend } from './own-sale-blend';
+export {
+  TYPICAL_RANGE_MEASURED_ON,
+  TYPICAL_RANGE_TABLE,
+  typicalRange,
+  typicalRangeKind,
+} from './typical-range';
+export type { TypicalRange, TypicalRangeKind } from './typical-range';
 export {
   DEEP_APPRAISAL_FEATURE,
   DeepAppraisalSchema,
@@ -315,6 +336,19 @@ export interface AvmResultJson {
    * they never change a figure. Null when the run predates them.
    */
   evidenceChecks: EvidenceChecks | null;
+  /**
+   * The home's own last sale, moved to today's prices and blended into the
+   * figure (own-sale-blend.ts, 13 Dec 2026). Null when it has no usable
+   * sale; absent on runs before the blend.
+   */
+  ownSaleBlend?: OwnSaleBlend | null;
+  /**
+   * The honest range for the founders: 8 in 10 homes like this sold within
+   * ±withinPct% of the figure on real sales (typical-range.ts). Display
+   * only; avmLow/avmHigh still feed the checks and the offer. Never shown
+   * to a seller. Absent on runs before 13 Dec 2026.
+   */
+  typicalRange?: TypicalRange | null;
   /** The actual sold comps that drove the estimate (address/price/date/dist). */
   comparables: {
     address: string | null;
@@ -456,7 +490,7 @@ async function gatherHomeEvidence(input: {
           postcode: input.postcode,
           address,
           before: now,
-          maxYears: OWN_SALE_MAX_YEARS,
+          maxYears: OWN_SALE_LOOKBACK_YEARS,
         })
       : Promise.resolve(null),
     oneHome || input.uprn
@@ -516,9 +550,10 @@ export async function runAVM(input: AvmInput): Promise<AvmResultPayload> {
     address,
     uprn,
   };
-  // Home-level facts for the evidence checks run alongside — they never
-  // feed a figure, so a failure is "no flag", never a failed valuation.
-  const [baseValuation, marketSignals, homeEvidence] = await Promise.all([
+  // Home-level facts run alongside: the evidence checks, and the home's own
+  // last sale for the blend below. A failure here is "no flag, no blend",
+  // never a failed valuation.
+  const [compValuation, marketSignals, homeEvidence] = await Promise.all([
     getBaseValuation(baseValuationInput),
     getSubjectMarketSignals({ postcode, address }).catch((err) => {
       console.warn(`[runAVM] market signals unavailable for ${postcode}`, err);
@@ -531,6 +566,33 @@ export async function runAVM(input: AvmInput): Promise<AvmResultPayload> {
       }
     ),
   ]);
+
+  // Step 1b: the home's own last sale (own-sale-blend.ts). The comps cannot
+  // see what sets this home apart from its half mile (an estate block, a
+  // small flat among larger ones); its own sale can. Measured on the
+  // hold-out before shipping: median error 13.8% → 10.0%. It only moves a
+  // figure the comps produced, so "no sale, no valuation" still holds.
+  const ownSaleBlend = blendOwnSale({
+    compEstimate: compValuation.pointEstimate,
+    ownSale: homeEvidence?.ownSale,
+    hpiMove: homeEvidence?.hpiMove,
+    asOf: new Date(),
+  });
+  const baseValuation = ownSaleBlend
+    ? {
+        ...compValuation,
+        pointEstimate: ownSaleBlend.pointEstimate,
+        pricePerSqm:
+          compValuation.floorAreaSqm && compValuation.floorAreaSqm > 0
+            ? Math.round(ownSaleBlend.pointEstimate / compValuation.floorAreaSqm)
+            : compValuation.pricePerSqm,
+        pricePerSqft:
+          compValuation.floorAreaSqft && compValuation.floorAreaSqft > 0
+            ? Math.round(ownSaleBlend.pointEstimate / compValuation.floorAreaSqft)
+            : compValuation.pricePerSqft,
+        source: `${compValuation.source}+own_sale(${Math.round(ownSaleBlend.weight * 100)})`,
+      }
+    : compValuation;
 
   // Step 2: Risk scoring
   const riskInput: RiskScoringInput = {
@@ -583,10 +645,12 @@ export async function runAVM(input: AvmInput): Promise<AvmResultPayload> {
     maxWidthRatio: offerConfig.maxIntervalWidthRatio,
   });
   // Does the evidence disagree with itself? Read AFTER the figure is fixed:
-  // these checks only ask a person to look, they never move a number.
+  // these checks only ask a person to look, they never move a number. The
+  // own-sale check reads the COMPS-ONLY figure, so it still says when the
+  // nearby sales and the home's own sale disagree after the blend.
   const dw = baseValuation.distanceWeighted;
   const evidence = assessEvidence({
-    pointEstimate: baseValuation.pointEstimate,
+    pointEstimate: compValuation.pointEstimate,
     propertyType,
     rings: dw
       ? {
@@ -636,6 +700,12 @@ export async function runAVM(input: AvmInput): Promise<AvmResultPayload> {
       uncertainty.secondCheckRequired || evidence.secondCheckRequired,
     secondCheckReasons,
     evidenceChecks: evidence,
+    ownSaleBlend,
+    typicalRange: typicalRange({
+      pointEstimate: baseValuation.pointEstimate,
+      propertyType,
+      ownSaleBlend,
+    }),
     comparables: baseValuation.comparables.map((c) => ({
       address: c.address,
       postcode: c.postcode,

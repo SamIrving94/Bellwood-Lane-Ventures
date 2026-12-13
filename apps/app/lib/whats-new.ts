@@ -26,8 +26,8 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
-    id: '2026-12-05-dont-count-me',
-    date: '2026-12-05',
+    id: '2026-12-13-dont-count-me',
+    date: '2026-12-13',
     emoji: '🙈',
     title: 'Your own visits can stop counting',
     intro:
@@ -52,6 +52,230 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     ],
   },
   {
+    id: '2026-12-13-avm-own-sale',
+    date: '2026-12-13',
+    emoji: '🏠',
+    title: 'The valuation now knows what the home itself sold for',
+    intro:
+      "Most of the big misses were flats on estates and small homes among bigger ones. Nearby sales cannot see that. The home's own last sale can.",
+    bullets: [
+      {
+        emoji: '📜',
+        text: "**Its own last sale counts now.** Brought up to today's prices with the local price index, then blended with the nearby sales.",
+      },
+      {
+        emoji: '⚖️',
+        text: '**Recent sale, bigger say.** Sold in the last 12 years: **60%** of the figure. Older: **30%**.',
+      },
+      {
+        emoji: '🎯',
+        text: '**Tested on 208 real sales first.** Typical error fell from **13.8% to 9.7%**. Flats: **19.7% to 12.0%**.',
+      },
+      {
+        emoji: '🔍',
+        text: "**See it on the lead page,** under the source trail: the sale, today's price, and what nearby sales alone said.",
+      },
+      {
+        emoji: '📏',
+        text: '**An honest range under the figure.** "8 in 10 homes like this sell within ±16%", measured on real sales for each kind of home. **Just for you two**, never a seller.',
+      },
+      {
+        emoji: '🧱',
+        text: "**No nearby sales still means no valuation.** The home's own sale never values on its own.",
+      },
+    ],
+  },
+  {
+    id: '2026-12-13-changelog',
+    date: '2026-12-13',
+    emoji: '🗂️',
+    title: 'Every change, with a guide that shows you how',
+    intro:
+      'Six months of changes in one place. Each one says why it matters and plays a short walk-through of the screens. Ant can comment on any of them.',
+    bullets: [
+      {
+        emoji: '🗂️',
+        text: '**Changelog** in the sidebar. Every change since June, newest first, grouped by month.',
+      },
+      {
+        emoji: '▶️',
+        text: 'Open one and press **Play**. A pointer shows where to click, step by step.',
+      },
+      {
+        emoji: '💡',
+        text: '**Why it matters** sits at the top of each change: the time, money or risk it saves.',
+      },
+      {
+        emoji: '💬',
+        text: '**Comments** under every change. Say what works and what does not.',
+      },
+      {
+        emoji: '🧭',
+        text: 'Every new change from now on arrives with its own guide. The popup links to it.',
+      },
+    ],
+    cta: { label: 'Open the changelog', href: '/changelog' },
+  },
+  {
+    id: '2026-12-13-marketing-access',
+    date: '2026-12-13',
+    emoji: '📣',
+    title: 'A login for your ads person',
+    intro:
+      'The person running your Google and Meta ads can now sign in and see one page. Not the whole dashboard.',
+    bullets: [
+      {
+        emoji: '➕',
+        text: '**Settings → Marketing access.** Type their email, press **Give access**. No Vercel, no deploy.',
+      },
+      {
+        emoji: '📊',
+        text: '**They see the Marketing report.** Every enquiry, the **advert, campaign and keyword** it came from, and its **stage now**.',
+      },
+      {
+        emoji: '📇',
+        text: '**Contact details are on it** (name, phone, email, address), as you asked. So get an NDA signed first.',
+      },
+      {
+        emoji: '🔒',
+        text: '**They do not see** offers, valuations, notes, the email log or Settings. They cannot change or send anything.',
+      },
+      {
+        emoji: '🚪',
+        text: '**Remove** takes them off straight away. Do it the day the work ends.',
+      },
+    ],
+    cta: { label: 'Open Marketing access', href: '/settings/marketing-access' },
+  },
+  {
+    id: '2026-12-13-avm-worst-misses',
+    date: '2026-12-13',
+    emoji: '🎯',
+    title: 'Where the valuation misses worst, and why',
+    intro:
+      'The monthly accuracy check gave one headline number. Now it also shows the worst misses and what they have in common.',
+    bullets: [
+      {
+        emoji: '📉',
+        text: '**AVM accuracy → Worst misses.** The worst tenth of the matched sales, each with its estimate, its sale price and the gap.',
+      },
+      {
+        emoji: '🧮',
+        text: '**What they share, counted by code.** How many of the worst are flats, had no verified size or had few comps, set against **all** matched sales.',
+      },
+      {
+        emoji: '🤖',
+        text: '**A model reads them once a month.** It points at a combination and writes the words. **Code does the counting**, and a pattern that does not hold up is dropped.',
+      },
+      {
+        emoji: '🧪',
+        text: '**Each note ends with "To test first".** It is a guess to try on past sales. **Nothing here changes the valuation.**',
+      },
+      {
+        emoji: '⏳',
+        text: '**It needs 30 matched sales** before it says anything. Until then the page tells you how many there are.',
+      },
+      {
+        emoji: '☎️',
+        text: '**Also new today:** Auctions → **Worth a call**, the unsold lots sorted for you every morning.',
+      },
+    ],
+    cta: { label: 'Open AVM accuracy', href: '/appraisals/backtest' },
+  },
+  {
+    id: '2026-12-13-unsold-lots-worth-a-call',
+    date: '2026-12-13',
+    emoji: '☎️',
+    title: 'Unsold lots, sorted: who is worth a call',
+    intro:
+      'The unsold list was 400 rows of addresses. Now each lot is read for you every morning and the best ones rise to the top, with the reason beside them.',
+    bullets: [
+      {
+        emoji: '⭐',
+        text: '**Auctions → Worth a call.** The short list, best first: about **30 homes out of 420** on day one.',
+      },
+      {
+        emoji: '🏷️',
+        text: '**The reason is on the row.** Executor sale, vacant, needs work, **failed at 2 sales**, guide cut, days unsold.',
+      },
+      {
+        emoji: '💷',
+        text: '**Real sold prices beside the guide.** The middle Land Registry price for that kind of home nearby. It is a sorting aid, **not a valuation**.',
+      },
+      {
+        emoji: '⚠️',
+        text: '**Amber "Check" flags** for a short lease, cash buyers only, structural trouble or knotweed. Those stay off the short list.',
+      },
+      {
+        emoji: '📞',
+        text: '**The branch phone number** is on each row. You ring the auctioneer. Nothing is sent for you.',
+      },
+      {
+        emoji: '🆓',
+        text: '**Still free.** No paid lookups and no AI calls. Clive Emson lots have less detail, so few of them make the short list yet.',
+      },
+    ],
+    cta: { label: 'Open Auctions', href: '/auctions' },
+  },
+  {
+    id: '2026-12-13-unsold-auction-lots',
+    date: '2026-12-13',
+    emoji: '🔨',
+    title: 'Unsold auction lots, every morning',
+    intro:
+      'A home that went to auction and did not sell has a full address, a seller in a hurry, and a named firm to ring. You now get a list of them, free.',
+    bullets: [
+      {
+        emoji: '📋',
+        text: '**Auctions → Unsold lots, still available.** Read each morning from **Auction House UK** (about 400 lots) and **Clive Emson** (about 30, the south).',
+      },
+      {
+        emoji: '📍',
+        text: '**Your scan areas come first.** A new lot in one of them raises a card on your actions list.',
+      },
+      {
+        emoji: '☎️',
+        text: '**Ring the auctioneer, not the owner.** Each row shows the branch and links to the lot. Nothing is sent for you.',
+      },
+      {
+        emoji: '✅',
+        text: 'Tick **Contacted** or **Not for us** to clear a row. A lot that sells drops off by itself.',
+      },
+      {
+        emoji: '💷',
+        text: '**No cost.** No paid lookups and no AI calls. Savills and Allsop are not covered yet.',
+      },
+    ],
+    cta: { label: 'Open Auctions', href: '/auctions' },
+  },
+  {
+    id: '2026-12-10-probate-notices',
+    date: '2026-12-10',
+    emoji: '📜',
+    title: 'The scout can see inherited homes now',
+    intro:
+      'Probate notices were being found and then thrown away. Every stored lead was a home already listed for sale. That is fixed.',
+    bullets: [
+      {
+        emoji: '🏠',
+        text: '**Probate notices in your scan areas** now reach the Scout page. Up to **10 a run**. These homes are not on the market yet.',
+      },
+      {
+        emoji: '✉️',
+        text: 'Each one shows **who to write to**: the firm handling the estate. Plus the **date claims close** and a link to the notice.',
+      },
+      {
+        emoji: '🧹',
+        text: '**Care homes and overseas addresses are dropped.** The address comes from the notice’s own address field, not a guess.',
+      },
+      {
+        emoji: '💷',
+        text: 'Each notice costs **a few paid PropertyData lookups** (about 4 to 6). Capped at 10 notices a run. Run the scout from **Settings → Scouting** to see them.',
+      },
+    ],
+    cta: { label: 'Open Scout', href: '/leads' },
+  },
+  {
     id: '2026-12-05-one-pipeline',
     date: '2026-12-05',
     emoji: '🧭',
@@ -66,6 +290,14 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       {
         emoji: '🔭',
         text: '**Leads is now Scout.** Found one worth chasing? Tap **Move to pipeline**.',
+      },
+      {
+        emoji: '🏷️',
+        text: '**Every card says where they came from**: Facebook form, Website · Google Ads, Agent, Scout.',
+      },
+      {
+        emoji: '✕',
+        text: '**Remove** a card in one tap (spam, test, duplicate). It moves to Lost & done. Nothing is deleted.',
       },
       {
         emoji: '⏱️',

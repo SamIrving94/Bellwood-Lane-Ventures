@@ -8,6 +8,7 @@ import {
   classifyTrack,
   isBlockText,
   isPotentialPrimeCapture,
+  scanDistrictsFromAreas,
   outwardCode,
   primeOpportunityForTrack,
   toDistrictSet,
@@ -541,5 +542,30 @@ describe('founder-marked prime districts extend the geography', () => {
     expect(set.has('DA12')).toBe(true);
     expect(set.has('SE13')).toBe(true);
     expect(set.size).toBe(2);
+  });
+});
+
+describe('scanDistrictsFromAreas', () => {
+  it('reads each area district from its seed postcode', () => {
+    const set = scanDistrictsFromAreas([
+      { id: 'a', seedPostcode: 'M22 8UG', district: 'M22' },
+      { id: 'b', seedPostcode: 'm1 1aa', district: 'M1' },
+    ]);
+    expect([...set].sort()).toEqual(['M1', 'M22']);
+  });
+
+  it('falls back to the district field, and skips rows it cannot read', () => {
+    const set = scanDistrictsFromAreas([
+      { id: 'a', district: 'sk4' },
+      { id: 'b', seedPostcode: 'nonsense', district: 'also nonsense' },
+      null,
+      'M22',
+    ]);
+    expect([...set]).toEqual(['SK4']);
+  });
+
+  it('gives an empty set for anything that is not a list', () => {
+    expect(scanDistrictsFromAreas(null).size).toBe(0);
+    expect(scanDistrictsFromAreas({ district: 'M22' }).size).toBe(0);
   });
 });

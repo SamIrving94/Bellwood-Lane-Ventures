@@ -61,8 +61,7 @@ const TOURS: TourEntry[] = [
   {
     id: 'marketing',
     title: 'Marketing',
-    description:
-      'How the draft queue, anonymisation gate and calendar work.',
+    description: 'How the draft queue, anonymisation gate and calendar work.',
     icon: MegaphoneIcon,
   },
 ];
@@ -78,10 +77,10 @@ const GuidePage = () => {
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">Guide</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Pick a tour to see what a section is for. Each one overlays the
-            real app, so you can follow along on a live page. You can also
-            launch a tour from the Tour button in the top bar — it picks the
-            one that matches the page you are on.
+            Pick a tour to see what a section is for. Each one overlays the real
+            app, so you can follow along on a live page. You can also launch a
+            tour from the Tour button in the top bar — it picks the one that
+            matches the page you are on.
           </p>
         </div>
 
@@ -96,7 +95,7 @@ const GuidePage = () => {
                 tourId={t.id}
                 title={t.title}
                 description={t.description}
-                icon={t.icon}
+                icon={<t.icon className="h-4 w-4" />}
               />
             ))}
             <Card className="flex h-full flex-col gap-3 border-dashed bg-muted/30">
@@ -110,8 +109,8 @@ const GuidePage = () => {
                   </CardTitle>
                 </div>
                 <CardDescription>
-                  Pipeline, Investors, Research, Outreach and Documents will
-                  get their own tours as each section settles.
+                  Pipeline, Investors, Research, Outreach and Documents will get
+                  their own tours as each section settles.
                 </CardDescription>
               </CardHeader>
             </Card>

@@ -31,7 +31,8 @@ Our job is to detect these *before* the property hits the open market.
 | **Corporate / landlord distress** | Companies House + HMLR corporate titles | ✅ `property-data/companies-house.ts` |
 | **Short lease** (<80y = marriage value) | HMLR Registered Leases / PropertyData `/freeholds` | ✅ **NEW** — `property-data/registered-leases.ts` + `scouting/short-lease.ts` |
 | **Repossession / LPA receiver** | Auction catalogues ("by order of mortgagee") | 🟡 scrapers exist; no receiver-flag parsing |
-| **Auction lots (all houses)** | EIG aggregator (~£525/yr _(directional)_, ~70% of UK lots) | 🟡 3 scrapers; no EIG / iamsold modern-auction feed |
+| **Auction lots (all houses)** | EIG aggregator (~£525/yr _(directional)_, ~70% of UK lots) | 🟡 4 scrapers for upcoming lots (3 of 4 returned nothing on 7 Dec 2026); no EIG / iamsold modern-auction feed |
+| **Unsold auction lots** | The houses' own unsold pages (free) | ✅ **NEW 13 Dec 2026** — `auctions/unsold.ts`, `/cron/auction-unsold`: Auction House UK + Clive Emson. Savills and Allsop not covered |
 | **Empty / derelict** | Council Tax empties (FOI) + Empty Homes Officers | ❌ gap; addresses often FOI-withheld |
 | **Price-reduced + days-on-market** | Rightmove / Zoopla | ⚠️ legally sensitive — scraping breaks portal ToS + UK GDPR |
 

@@ -5,6 +5,7 @@ import {
   ensureDealForQuote,
 } from '@repo/database/pipeline';
 import { NextResponse } from 'next/server';
+import { recordCronHeartbeat } from '../_lib/heartbeat';
 
 /**
  * /cron/pipeline-sync — every 30 minutes.
@@ -59,9 +60,18 @@ async function handle(request: Request) {
     } catch (err) {
       counts.failed += 1;
       // Ids only: never a name, email or phone in the logs.
-      console.warn('[pipeline-sync] card failed', { quoteRequestId: q.id, err });
+      console.warn('[pipeline-sync] card failed', {
+        quoteRequestId: q.id,
+        err,
+      });
     }
   }
+
+  // Only after the enquiries were really read: the "table missing" skip
+  // above leaves no heartbeat, so the watchdog flags a net that is not there.
+  await recordCronHeartbeat('pipeline-sync', {
+    note: `${pending.length} checked, ${counts.created} new cards, ${counts.failed} failed`,
+  });
 
   return NextResponse.json({ checked: pending.length, ...counts });
 }
