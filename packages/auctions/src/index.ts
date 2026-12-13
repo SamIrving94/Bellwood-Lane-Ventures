@@ -17,10 +17,16 @@
 
 import 'server-only';
 
-import { fetchAuctionHouseUKUpcoming, fetchAuctionHouseUKResults } from './sources/auction-house';
+import {
+  fetchAuctionHouseUKUpcoming,
+  fetchAuctionHouseUKResults,
+} from './sources/auction-house';
 import { fetchAllsopUpcoming } from './sources/allsop';
 import { fetchSavillsUpcoming, fetchSavillsResults } from './sources/savills';
-import { fetchCliveEmsonUpcoming, fetchCliveEmsonResults } from './sources/clive-emson';
+import {
+  fetchCliveEmsonUpcoming,
+  fetchCliveEmsonResults,
+} from './sources/clive-emson';
 import type { AuctionLot, AuctionResult, AuctionFilters } from './types';
 
 export type {
@@ -53,9 +59,11 @@ export {
   type LotPagesResult,
   readAuctionHouseLotPages,
 } from './unsold-detail';
+export { fetchUnsoldHtml } from './unsold-shared';
 export {
   type AuctionHouseLotPage,
   parseAuctionHouseLotPage,
+  readLotPagePhotoUrls,
 } from './sources/auction-house-lot-page';
 export {
   UNSOLD_CAUTIONS,
@@ -66,14 +74,29 @@ export {
   readUnsoldSignals,
 } from './unsold-signals';
 export {
+  PHOTO_READS_PER_RUN,
+  PHOTO_READ_MAX_ATTEMPTS,
+  type ExistingPhotoRead,
+  type PhotoReadCandidateLot,
+  type PhotoReadOutcome,
+  type PhotoReadPlan,
+  photoReadFields,
+  planUnsoldPhotoReads,
+} from './unsold-photos';
+export {
   WORTH_A_CALL_SCORE,
   type UnsoldHome,
   type UnsoldHomeKind,
   type UnsoldListingRow,
   type UnsoldRank,
   type UnsoldRankInput,
+  type RankableUnsoldDetail,
+  type RankableUnsoldLot,
+  type RankedUnsoldHome,
   groupUnsoldHomes,
+  rankStoredUnsoldHomes,
   rankUnsoldHome,
+  unsoldAskPence,
   unsoldHomeKey,
   unsoldHomeKind,
 } from './unsold-rank';
@@ -93,7 +116,8 @@ export async function getUpcomingAuctions(
   ];
 
   const jobs: Promise<AuctionLot[]>[] = [];
-  if (sources.includes('auction_house_uk')) jobs.push(fetchAuctionHouseUKUpcoming());
+  if (sources.includes('auction_house_uk'))
+    jobs.push(fetchAuctionHouseUKUpcoming());
   if (sources.includes('allsop')) jobs.push(fetchAllsopUpcoming());
   if (sources.includes('savills')) jobs.push(fetchSavillsUpcoming());
   if (sources.includes('clive_emson')) jobs.push(fetchCliveEmsonUpcoming());
@@ -145,7 +169,8 @@ export async function getPastAuctionResults(
   ];
 
   const jobs: Promise<AuctionResult[]>[] = [];
-  if (sources.includes('auction_house_uk')) jobs.push(fetchAuctionHouseUKResults());
+  if (sources.includes('auction_house_uk'))
+    jobs.push(fetchAuctionHouseUKResults());
   if (sources.includes('savills')) jobs.push(fetchSavillsResults());
   if (sources.includes('clive_emson')) jobs.push(fetchCliveEmsonResults());
 
@@ -164,7 +189,8 @@ function applyFilters<T extends AuctionLot>(lots: T[], f: AuctionFilters): T[] {
     if (f.fromDate && lot.auctionDate < new Date(f.fromDate)) return false;
     if (f.toDate && lot.auctionDate > new Date(f.toDate)) return false;
 
-    if (f.propertyTypes && !f.propertyTypes.includes(lot.propertyType)) return false;
+    if (f.propertyTypes && !f.propertyTypes.includes(lot.propertyType))
+      return false;
 
     if (f.postcodeAreas && f.postcodeAreas.length > 0) {
       const area = lot.postcode.split(' ')[0] ?? '';

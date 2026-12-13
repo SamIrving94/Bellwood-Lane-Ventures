@@ -28,6 +28,7 @@
 
 import {
   UNSOLD_CAUTIONS,
+  UNSOLD_SIGNALS,
   UNSOLD_SIGNAL_LABELS,
   type UnsoldSignal,
 } from './unsold-signals';
@@ -310,4 +311,105 @@ export function rankUnsoldHome(input: UnsoldRankInput): UnsoldRank {
     cautions: [...cautions, ...notes],
     worthACall: score >= WORTH_A_CALL_SCORE && !blocked,
   };
+}
+
+/** A stored unsold listing, as far as ranking needs it. */
+export interface RankableUnsoldLot {
+  id: string;
+  sourceHouse: string;
+  address: string;
+  propertyType: string;
+  summary: string | null;
+  guidePriceMinPence: number | null;
+  availablePricePence: number | null;
+  auctionDate: Date | null;
+  firstSeenAt: Date;
+  goneAt: Date | null;
+}
+
+/** What the lot-detail job stored, as far as ranking needs it. */
+export interface RankableUnsoldDetail {
+  lotId: string;
+  tenure: string | null;
+  signals: readonly string[];
+  pageGone: boolean;
+  /** LocalSalesEvidence as stored (Json): only medianPence and count are read. */
+  localSales: unknown;
+}
+
+export interface RankedUnsoldHome {
+  home: UnsoldHome;
+  rank: UnsoldRank;
+  /** The home's newest sale date, else the shown listing's own. */
+  lastAuctionDate: Date | null;
+  signals: UnsoldSignal[];
+}
+
+/** "Available at", else the guide's lower end. */
+export function unsoldAskPence(lot: RankableUnsoldLot): number | null {
+  return lot.availablePricePence ?? lot.guidePriceMinPence;
+}
+
+/**
+ * Rank every home on the stored unsold lists: one entry per home still on
+ * a list, keyed by the id of the listing that is shown for it.
+ *
+ * One function for the /auctions page and the photo-reading job, so both
+ * agree on which homes are "Worth a call".
+ */
+export function rankStoredUnsoldHomes(input: {
+  lots: readonly RankableUnsoldLot[];
+  details: readonly RankableUnsoldDetail[];
+  now: Date;
+}): Map<string, RankedUnsoldHome> {
+  const detailByLot = new Map(input.details.map((d) => [d.lotId, d]));
+  const lotById = new Map(input.lots.map((l) => [l.id, l]));
+  const homes = groupUnsoldHomes(
+    input.lots.map((l) => ({
+      id: l.id,
+      sourceHouse: l.sourceHouse,
+      address: l.address,
+      auctionDate: l.auctionDate,
+      firstSeenAt: l.firstSeenAt,
+      goneAt: l.goneAt,
+      askPence: unsoldAskPence(l),
+    }))
+  );
+  const ranked = new Map<string, RankedUnsoldHome>();
+  for (const home of homes) {
+    const lot = lotById.get(home.id);
+    if (!lot) {
+      continue;
+    }
+    const detail = detailByLot.get(home.id);
+    const signals = (detail?.signals ?? []).filter((s): s is UnsoldSignal =>
+      (UNSOLD_SIGNALS as readonly string[]).includes(s)
+    );
+    const stored = (detail?.localSales ?? null) as {
+      medianPence?: unknown;
+      count?: unknown;
+    } | null;
+    const local =
+      stored &&
+      typeof stored.medianPence === 'number' &&
+      typeof stored.count === 'number'
+        ? { medianPence: stored.medianPence, count: stored.count }
+        : null;
+    const lastAuctionDate = home.lastAuctionDate ?? lot.auctionDate;
+    const rank = rankUnsoldHome({
+      propertyType: lot.propertyType,
+      summary: lot.summary,
+      tenure: detail?.tenure ?? null,
+      signals,
+      pageGone: detail?.pageGone ?? false,
+      failedSales: home.failedSales,
+      askHistoryPence: home.askHistoryPence,
+      lastAuctionDate,
+      askPence: unsoldAskPence(lot),
+      local,
+      now: input.now,
+    });
+    ranked.set(home.id, { home, rank, lastAuctionDate, signals });
+  }
+  return ranked;
 }

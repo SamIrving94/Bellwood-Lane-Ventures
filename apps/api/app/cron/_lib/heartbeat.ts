@@ -30,7 +30,8 @@ export type CronName =
   | 'meta-leads-sync'
   | 'pipeline-sync'
   | 'auction-unsold'
-  | 'auction-unsold-enrich';
+  | 'auction-unsold-enrich'
+  | 'auction-unsold-photos';
 
 // Max age (hours) between successful runs before the watchdog alerts. Tuned to
 // the documented daily schedules with head-room for timezone/retry jitter.
@@ -72,6 +73,9 @@ export const CRON_MAX_STALENESS_HOURS: Partial<Record<CronName, number>> = {
   // Daily (06:45), after the list is stored. No heartbeat when every lot
   // page failed or the Land Registry files could not be read.
   'auction-unsold-enrich': 28,
+  // Daily (07:10), after the lot details. A heartbeat when nothing was due
+  // or at least one lot page answered; every read failing leaves none.
+  'auction-unsold-photos': 28,
   // google-sync and google-daily are deliberately absent: they record
   // heartbeats but are not watchdogged. A cron with no heartbeat yet reads
   // as stale, so listing them would put a false alarm on the founder desk

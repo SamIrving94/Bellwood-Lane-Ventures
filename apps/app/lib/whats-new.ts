@@ -26,6 +26,33 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-13-photo-condition',
+    date: '2026-12-13',
+    emoji: '📸',
+    title: 'Condition read from all the photos, not just the front door',
+    intro:
+      'The condition reader used to see one photo: usually the front of the house. Now it reads up to ten, kitchen and bathroom included.',
+    bullets: [
+      {
+        emoji: '🔨',
+        text: '**Auctions:** every **Worth a call** home gets its photos read each morning. The row says e.g. **Photos: Tired · no kitchen · 10 of 16 photos read**.',
+      },
+      {
+        emoji: '🏡',
+        text: "**Viewings:** press **Read the photos** on a viewing report for a second opinion beside the partner's scores.",
+      },
+      {
+        emoji: '🤔',
+        text: '**It says when it is unsure,** e.g. when the photos are outside only.',
+      },
+      {
+        emoji: '🧱',
+        text: '**Shown only.** It changes no rank, valuation or offer. Your eye still decides.',
+      },
+    ],
+    cta: { label: 'Open Auctions', href: '/auctions' },
+  },
+  {
     id: '2026-12-13-avm-own-sale',
     date: '2026-12-13',
     emoji: '🏠',

@@ -77,6 +77,73 @@ export const GUIDES: Record<string, ChangeGuide> = {
       },
     ],
   },
+  '2026-12-13-photo-condition': {
+    area: 'Auctions',
+    who: 'Sam and Ant, every morning on Auctions and after each viewing',
+    value:
+      'One photo of the front door says nothing about the kitchen. Reading up to ten photos spots **no kitchen, damp or a fresh refurb** before you ring, so less time goes on homes that are not what the guide suggests.',
+    prs: [212],
+    steps: [
+      {
+        title: 'Open **Auctions**',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Auctions' },
+          {
+            kind: 'checkbox',
+            label: 'Worth a call (12)',
+            checked: true,
+            target: true,
+          },
+        ],
+        result: 'The homes worth a call are listed first.',
+      },
+      {
+        title: 'Read the **Photos** line on a row',
+        surface: 'dashboard',
+        nav: 'Auctions',
+        path: '/auctions',
+        action: 'look',
+        screen: [
+          {
+            kind: 'row',
+            cells: ['12 Sample Road', '£150,000'],
+            badge: 'Vacant',
+            tone: 'green',
+          },
+          {
+            kind: 'text',
+            text: 'Photos: Tired · no kitchen · 10 of 16 photos read',
+            target: true,
+          },
+        ],
+        result:
+          'Hover the line for the reason. **unsure** means the model saw too little, often outside photos only.',
+      },
+      {
+        title: 'Press **Read the photos** on a viewing',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/sample',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Viewings' },
+          { kind: 'text', text: 'Kitchen 2/5 · Bathroom 3/5 · Damp 2/5' },
+          {
+            kind: 'button',
+            label: 'Read the photos',
+            variant: 'outline',
+            target: true,
+          },
+        ],
+        result:
+          "A second opinion appears above the photos. The partner's scores come first.",
+      },
+    ],
+  },
   '2026-12-13-avm-own-sale': {
     area: 'Valuation',
     who: 'Sam and Ant, on every lead before an offer',

@@ -65,6 +65,10 @@
       "schedule": "45 6 * * *"
     },
     {
+      "path": "/cron/auction-unsold-photos",
+      "schedule": "10 7 * * *"
+    },
+    {
       "path": "/cron/agent-prospecting",
       "schedule": "30 8 * * 1"
     },

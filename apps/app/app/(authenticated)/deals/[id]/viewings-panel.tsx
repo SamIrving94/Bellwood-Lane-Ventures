@@ -4,7 +4,13 @@ import {
   assignViewing,
   cancelViewing,
   markViewingReviewed,
+  readViewingPhotos,
 } from '@/app/actions/network/viewings';
+import {
+  type PhotoReadView,
+  photoConditionTone,
+  photoReadLine,
+} from '@/lib/photo-condition';
 import {
   CONDITION_AREAS,
   VENDOR_MOTIVATION_OPTIONS,
@@ -32,6 +38,15 @@ type ViewingItem = {
   vendorMotivation: string | null;
   summary: string | null;
   redFlags: string | null;
+  /** The AI read of the photos, when the founder has asked for one. */
+  photoRead: PhotoReadView | null;
+};
+
+const PHOTO_TONE: Record<'red' | 'amber' | 'green', string> = {
+  red: 'border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-300',
+  amber:
+    'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300',
+  green: 'border-border bg-muted/40 text-foreground',
 };
 
 const STATUS_TONE: Record<string, string> = {
@@ -95,6 +110,23 @@ export function ViewingsPanel({
         toast.success('Viewing cancelled.');
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Failed to cancel.');
+      }
+    });
+  };
+
+  const handleReadPhotos = (viewingId: string) => {
+    startTransition(async () => {
+      try {
+        const res = await readViewingPhotos(viewingId);
+        if (res.outcome === 'read') {
+          toast.success(res.message);
+        } else {
+          toast.error(res.message);
+        }
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : 'Failed to read the photos.'
+        );
       }
     });
   };
@@ -305,6 +337,39 @@ export function ViewingsPanel({
                     <p className="rounded-md border border-red-200 bg-red-50 p-2 text-red-800 text-sm dark:border-red-900 dark:bg-red-950 dark:text-red-300">
                       🚩 {v.redFlags}
                     </p>
+                  )}
+                  {v.photos.length > 0 && (
+                    <div className="space-y-1.5">
+                      {v.photoRead && (
+                        <div
+                          className={`rounded-md border px-2 py-1.5 text-xs ${PHOTO_TONE[photoConditionTone(v.photoRead.condition)]}`}
+                        >
+                          <div className="font-medium">
+                            {photoReadLine(v.photoRead)}
+                          </div>
+                          {v.photoRead.rationale && (
+                            <div className="mt-0.5">
+                              {v.photoRead.rationale}
+                            </div>
+                          )}
+                          <div className="mt-0.5 opacity-70">
+                            AI read of the photos: a second opinion. The
+                            partner's scores come first.
+                          </div>
+                        </div>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleReadPhotos(v.id)}
+                        disabled={isPending}
+                        title="Sends these photos to the AI model once, to read the condition."
+                      >
+                        {v.photoRead
+                          ? 'Read the photos again'
+                          : 'Read the photos'}
+                      </Button>
+                    </div>
                   )}
                   {v.photos.length > 0 && (
                     <div className="flex flex-wrap gap-2">

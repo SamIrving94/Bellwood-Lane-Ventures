@@ -113,6 +113,7 @@ drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers
 gives any enquiry from the last 14 days that has no pipeline card its card)
 `auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody),
 `auction-unsold-enrich` (25 minutes later; opens each NEW Auction House UK lot page once, reads its signals with code, and adds Land Registry sold prices for sorting: free, no model)
+`auction-unsold-photos` (07:10; reads up to ten photos of each NEW "Worth a call" home with one model call, at most 6 homes a morning, each once; display only)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
 27 Aug 2026) — it is founder-triggered from Settings → Scouting ("Run scout
 now") to control PropertyData spend; same route, same CRON_SECRET auth.
@@ -121,8 +122,8 @@ now") to control PropertyData spend; same route, same CRON_SECRET auth.
 - **A heartbeat means the job did its work, not that it ran.** Record
   `recordCronHeartbeat` only after the source was really read (the
   backtest skips it when every Land Registry call failed; `meta-leads-sync`,
-  `pipeline-sync`, `auction-unsold` and `auction-unsold-enrich` skip it on a
-  skip or a failed read).
+  `pipeline-sync`, `auction-unsold`, `auction-unsold-enrich` and
+  `auction-unsold-photos` skip it on a skip or a failed read).
   The hourly `watchdog` raises one card for a job past its window in
   `CRON_MAX_STALENESS_HOURS`; a newly listed job gets one full window of
   grace before "never ran" is an alarm (`neverRunIsStale`). 28 Nov 2026: the
@@ -368,6 +369,20 @@ Run a task for one workspace with a filter, e.g.
   average. A guide under 35% of the local figure earns no points and says
   "find out why". Change a pattern or a weight only with a test naming the
   real lot that showed the need.
+- **Photo condition reads are a second opinion, never a number**
+  (founder, 13 Dec 2026: "read all the photos"). The reader
+  (`screenPropertyCondition`, feature `property_vision`) takes up to ten
+  photos. `auction-unsold-photos` reads the gallery of each "Worth a call"
+  Auction House UK home once (`readLotPagePhotoUrls`: the carousel's `main`
+  pictures, never the floor plan; `planUnsoldPhotoReads` picks, using the
+  same `rankStoredUnsoldHomes` as `/auctions`). A viewing report has a
+  founder-pressed **Read the photos** button: it sends photos from inside a
+  seller's home to the model, so it is never automatic. Both store one row
+  in `PhotoConditionRead` (its own table, joined by hand on `subjectId`).
+  The read is shown and nothing else: it moves no rank, valuation or offer.
+  Scout leads still get one photo: PropertyData sends one per listing, and
+  the portals that hold the rest do not allow automated reading (Zoopla
+  answers with a bot check). Do not work around that.
 - **One pipeline: every enquiry is a pipeline card** (founder, 5 Dec 2026).
   A `QuoteRequest` (website form, Meta instant form, agent portal, plugin)
   gets a `Deal` at stage `new_lead` the moment it is saved, joined by
