@@ -26,7 +26,10 @@ export type CronName =
   | 'guide-research'
   | 'provider-health'
   | 'google-sync'
-  | 'google-daily';
+  | 'google-daily'
+  | 'meta-leads-sync'
+  | 'pipeline-sync'
+  | 'auction-unsold';
 
 // Max age (hours) between successful runs before the watchdog alerts. Tuned to
 // the documented daily schedules with head-room for timezone/retry jitter.
@@ -56,12 +59,44 @@ export const CRON_MAX_STALENESS_HOURS: Partial<Record<CronName, number>> = {
   'guide-research': 9 * 24,
   // Daily. If the key check itself goes silent, a dead key goes unseen again.
   'provider-health': 28,
+  // The two safety nets behind paid leads (added 13 Dec 2026: neither was
+  // watched, so either could have stopped unseen). Both run every 30
+  // minutes and record a heartbeat only after they really read their
+  // source: Meta's lead forms, and the enquiries table.
+  'meta-leads-sync': 3,
+  'pipeline-sync': 3,
+  // Daily (06:20). Records a heartbeat only when at least one auction
+  // house's unsold list was read, so "ran but read nothing" goes stale.
+  'auction-unsold': 28,
   // google-sync and google-daily are deliberately absent: they record
   // heartbeats but are not watchdogged. A cron with no heartbeat yet reads
   // as stale, so listing them would put a false alarm on the founder desk
   // between deploy and first run. A dead Google connection surfaces on
   // Settings → Google instead.
 };
+
+/**
+ * When a watched cron has NO heartbeat at all, is that an alarm yet?
+ *
+ * Not until the watchdog has been looking for a full window. A cron added
+ * to the list has no heartbeat between the deploy and its first run (up to
+ * a day for a daily job), and alarming in that gap puts a false "gone
+ * silent" card on the founder's desk: the reason google-sync was left off
+ * the list. `watchStartedAt` is when the watchdog first looked for this
+ * cron and found nothing (null = this is the first look).
+ */
+export function neverRunIsStale(
+  watchStartedAt: string | null,
+  maxHours: number,
+  now: number
+): boolean {
+  if (!watchStartedAt) return false;
+  const started = Date.parse(watchStartedAt);
+  if (!Number.isFinite(started)) return false;
+  return now - started > maxHours * 3_600_000;
+}
+
+export const watchStartKey = (name: string) => `cron:watch-start:${name}`;
 
 export type CronHeartbeat = {
   lastSuccessAt: string; // ISO timestamp

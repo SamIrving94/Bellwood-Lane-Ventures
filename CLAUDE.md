@@ -117,6 +117,14 @@ and `google-daily` (no-ops until Google is connected). **Exception:** `scouting`
 now") to control PropertyData spend; same route, same CRON_SECRET auth.
 - **Auth:** `Authorization: Bearer <CRON_SECRET>` (checked inline in each route).
 - Long-running routes set `export const maxDuration = 300;` (Vercel Pro cap).
+- **A heartbeat means the job did its work, not that it ran.** Record
+  `recordCronHeartbeat` only after the source was really read (the
+  backtest skips it when every Land Registry call failed; `meta-leads-sync`,
+  `pipeline-sync` and `auction-unsold` skip it on a skip or a failed read).
+  The hourly `watchdog` raises one card for a job past its window in
+  `CRON_MAX_STALENESS_HOURS`; a newly listed job gets one full window of
+  grace before "never ran" is an alarm (`neverRunIsStale`). 28 Nov 2026: the
+  backtest read nothing and showed green.
 
 The 7 canonical Paperclip agents (CEO, Engineer, Designer, Appraiser, Counsel,
 Marketer, Liaison) and their onboarding prompts are documented in
