@@ -1793,3 +1793,24 @@ model EmailMessage {
   @@index([dealId])
   @@index([quoteRequestId])
 }
+
+// ─── Changelog comments ──────────────────────────────────────────────────
+// A founder's note on one changelog entry (/changelog/<entryId>). The
+// entries themselves live in code (apps/app/lib/changelog); this table
+// holds only what the founders write about them. entryId is that code id,
+// not a foreign key. A removed comment keeps its row (removedAt) so a
+// thread never silently loses context. Its own table, and the dashboard can
+// create it with "Switch on comments" (apps/app/lib/changelog/comments-setup.ts)
+// when `pnpm migrate` has not been run.
+model ChangelogComment {
+  id         String    @id @default(cuid())
+  entryId    String
+  authorId   String // Clerk userId
+  authorName String
+  body       String
+  createdAt  DateTime  @default(now())
+  removedAt  DateTime?
+
+  @@index([entryId, createdAt])
+  @@index([createdAt])
+}
