@@ -1,17 +1,24 @@
+import { buildUnsoldRows } from '@/lib/unsold-rows';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
-import { outwardCode, scanDistrictsFromAreas } from '@repo/scouting/src/track';
+import { scanDistrictsFromAreas } from '@repo/scouting/src/track';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Header } from '../components/header';
 import { AuctionsTable } from './auctions-table';
-import { type UnsoldRow, UnsoldTable } from './unsold-table';
+import { UnsoldTable } from './unsold-table';
 
 export const metadata: Metadata = {
   title: 'Auctions — Kept',
   description:
     'Unsold lots still available, and upcoming UK auction lots, from free public sources',
 };
+
+/**
+ * How far back a listing that has left its list still counts towards
+ * "failed at N sales". Houses hold a sale every few weeks.
+ */
+const UNSOLD_HISTORY_DAYS = 180;
 
 const AuctionsPage = async () => {
   const { userId } = await auth();
@@ -31,12 +38,17 @@ const AuctionsPage = async () => {
   // Unsold lots still on a house's own "available" list. Its own table, so
   // a deploy that lands before `pnpm migrate` shows a plain note here and
   // the rest of the page still loads (same pattern as /marketing/guides).
+  //
+  // Lots that have LEFT a list are loaded too, for one reason: a home that
+  // failed at two sales is listed twice, and the first listing may be gone
+  // by the time the second is read. Only listings still on a list are shown.
   let unsoldError: string | null = null;
-  const unsold = await database.unsoldAuctionLot
+  const since = new Date(now.getTime() - UNSOLD_HISTORY_DAYS * 86_400_000);
+  const unsoldAll = await database.unsoldAuctionLot
     .findMany({
-      where: { goneAt: null },
+      where: { OR: [{ goneAt: null }, { lastSeenAt: { gte: since } }] },
       orderBy: { firstSeenAt: 'desc' },
-      take: 600,
+      take: 1500,
     })
     .catch((err: unknown) => {
       const code = (err as { code?: string })?.code;
@@ -47,6 +59,24 @@ const AuctionsPage = async () => {
       return [];
     });
 
+  // What each lot's page says and what sold nearby. A second table for the
+  // same reason: without it the list still shows, unranked, with a note.
+  let detailNote: string | null = null;
+  const details = await database.unsoldLotDetail
+    .findMany({ where: { lotId: { in: unsoldAll.map((l) => l.id) } } })
+    .catch((err: unknown) => {
+      const code = (err as { code?: string })?.code;
+      detailNote =
+        code === 'P2021'
+          ? 'Lots are not ranked yet: the lot-detail table does not exist in the live database. Run pnpm migrate, then reload.'
+          : 'Lots are not ranked: the lot details could not be loaded.';
+      return [];
+    });
+  if (!detailNote && unsoldAll.length > 0 && details.length === 0) {
+    detailNote =
+      'Lots are not ranked yet. The job that reads each lot page runs every morning after the list is stored.';
+  }
+
   // The founder's scan areas (Settings → Scouting), to put their own lots
   // first. Best-effort: an unreadable setting only costs the filter.
   const areas = await database.setting
@@ -54,26 +84,11 @@ const AuctionsPage = async () => {
     .catch(() => null);
   const districts = scanDistrictsFromAreas(areas?.value);
 
-  const unsoldRows: UnsoldRow[] = unsold.map((l) => {
-    const district = outwardCode(l.postcode);
-    return {
-      id: l.id,
-      sourceHouse: l.sourceHouse,
-      branch: l.branch,
-      lotNumber: l.lotNumber,
-      address: l.address,
-      postcode: l.postcode,
-      propertyType: l.propertyType,
-      summary: l.summary,
-      guidePriceMinPence: l.guidePriceMinPence,
-      guidePriceMaxPence: l.guidePriceMaxPence,
-      availablePricePence: l.availablePricePence,
-      auctionDate: l.auctionDate ? l.auctionDate.toISOString() : null,
-      lotUrl: l.lotUrl,
-      firstSeenAt: l.firstSeenAt.toISOString(),
-      status: l.status,
-      inArea: district !== null && districts.has(district),
-    };
+  const unsoldRows = buildUnsoldRows({
+    lots: unsoldAll,
+    details,
+    districts,
+    now,
   });
 
   return (
@@ -82,7 +97,9 @@ const AuctionsPage = async () => {
       <div className="flex flex-1 flex-col gap-4 p-6">
         <section className="space-y-3">
           <div>
-            <h2 className="font-semibold text-lg">Unsold lots, still available</h2>
+            <h2 className="font-semibold text-lg">
+              Unsold lots, still available
+            </h2>
             <p className="text-gray-600 text-sm dark:text-gray-400">
               These went to auction and did not sell. The auction house is
               inviting offers. Ring the auctioneer, not the owner.
@@ -93,7 +110,11 @@ const AuctionsPage = async () => {
               {unsoldError}
             </p>
           ) : (
-            <UnsoldTable lots={unsoldRows} areaCount={districts.size} />
+            <UnsoldTable
+              lots={unsoldRows}
+              areaCount={districts.size}
+              detailNote={detailNote}
+            />
           )}
         </section>
 

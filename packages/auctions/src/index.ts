@@ -47,6 +47,36 @@ export {
   type UnsoldSourceResult,
   type UnsoldSyncPlan,
 } from './unsold';
+// What each unsold lot's own page says, and which lots are worth a call.
+export {
+  type LotPageJob,
+  type LotPagesResult,
+  readAuctionHouseLotPages,
+} from './unsold-detail';
+export {
+  type AuctionHouseLotPage,
+  parseAuctionHouseLotPage,
+} from './sources/auction-house-lot-page';
+export {
+  UNSOLD_CAUTIONS,
+  UNSOLD_SIGNALS,
+  UNSOLD_SIGNAL_LABELS,
+  type UnsoldSignal,
+  readRentPerYearPence,
+  readUnsoldSignals,
+} from './unsold-signals';
+export {
+  WORTH_A_CALL_SCORE,
+  type UnsoldHome,
+  type UnsoldHomeKind,
+  type UnsoldListingRow,
+  type UnsoldRank,
+  type UnsoldRankInput,
+  groupUnsoldHomes,
+  rankUnsoldHome,
+  unsoldHomeKey,
+  unsoldHomeKind,
+} from './unsold-rank';
 
 /**
  * Fetch upcoming auction lots across all free sources, apply filters,
