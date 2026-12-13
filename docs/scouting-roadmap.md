@@ -39,9 +39,21 @@ Not covered yet: **Savills** (each past sale's results print "Available at
 £x", 10 lots a page) and **Allsop** (results load with JavaScript). EIG
 covers all houses behind a paid login: see `docs/proposals/eig-subscription.md`.
 
-These lots are NOT scout leads: they are not scored, valued or enriched.
-Sending the in-area ones through the scout for a valuation is the next
-step, and it costs paid lookups, so it needs the founder.
+**Sorted since 13 Dec 2026.** `/cron/auction-unsold-enrich` runs 25
+minutes later. It opens each new Auction House UK lot page once and stores
+what the page prints (tenure, branch phone, sale date, headline, and
+signals read by plain patterns: executors, receivers, vacant, needs work,
+let, short lease, cash only and so on) in `UnsoldLotDetail`. It then adds
+the middle Land Registry sold price for that kind of home in the postcode
+sector, from the free yearly Price Paid files. `/auctions` groups repeat
+listings into one home and ranks it; "Worth a call" was 28 of 421 homes on
+the first full read. Clive Emson lots carry only their list heading, so
+few of them reach the short list.
+
+These lots are still NOT scout leads and are NOT valued. The local sold
+price is an area figure for ordering the list, never a valuation. Sending
+the in-area ones through the scout for a real valuation costs paid
+lookups, so it needs the founder.
 
 ---
 

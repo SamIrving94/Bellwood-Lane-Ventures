@@ -26,6 +26,18 @@
 >   auctioneer; the login shows them.
 > - EIG's own page says "on average 36% of lots fail to sell". The "two
 >   thirds of lots don't sell" line below overstates it.
+> - **EIG's terms forbid reading the site with code** (read 13 Dec 2026:
+>   "Terms and Conditions for Use and Receipt of Essential Information
+>   Group Services", dated 07/01/2022, linked from the site footer).
+>   Clause 3.1: subscribers and users "are not permitted to use Robots to
+>   trawl the EIG website to search for data", and no part of the
+>   information may be "reduced to any electronic medium or machine
+>   readable form without the prior written consent of EIG". Clause 2.6:
+>   the login is not to be shared. So step 2 below must NOT be built as a
+>   scraper, and neither should an importer of EIG's alert emails. The
+>   routes that are open: use the subscription by hand, or ask EIG in
+>   writing for consent or a licensed data feed (sales@eigroup.co.uk).
+>   The free route reads each auction house's own public page instead.
 
 **For:** Anthony
 **From:** Sam

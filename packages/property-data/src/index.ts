@@ -38,6 +38,7 @@ import { geocodePostcode } from './postcodes-io';
 export * from './arbitrage';
 export * from './hmlr';
 export * from './hmlr-sector';
+export * from './ppd-bulk';
 export * from './hmlr-hpi';
 export * from './epc';
 export * from './companies-house';

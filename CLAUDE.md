@@ -61,7 +61,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/scouting` | Probate / distressed-seller discovery + lead scoring |
 | `@repo/valuation` | AVM orchestrator (base + risk + trend → offer) |
 | `@repo/property-data` | HMLR, EPC, PropertyData, postcodes.io adapters (UPRNs via PropertyData `/uprns`; OS Places retired Oct 2026) |
-| `@repo/auctions` | Auction scrapers: upcoming lots (Auction House UK / Allsop / Savills / Clive Emson) and **unsold lots still available** (Auction House UK, Clive Emson: `getUnsoldLots`) |
+| `@repo/auctions` | Auction scrapers: upcoming lots (Auction House UK / Allsop / Savills / Clive Emson) and **unsold lots still available** (Auction House UK, Clive Emson: `getUnsoldLots`), plus the unsold shortlist: lot-page reader, signals and ranking (`unsold-signals.ts`, `unsold-rank.ts`) |
 | `@repo/email` | Resend wrapper with graceful fallback |
 | `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
@@ -111,7 +111,8 @@ drafts one evergreen guide a week into `GuidePost`, published by hand from
 `/webhooks/meta-leads`, which saves Meta instant-form leads to Quotes as
 drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
 gives any enquiry from the last 14 days that has no pipeline card its card)
-`auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody)
+`auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody),
+`auction-unsold-enrich` (25 minutes later; opens each NEW Auction House UK lot page once, reads its signals with code, and adds Land Registry sold prices for sorting: free, no model)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
 27 Aug 2026) — it is founder-triggered from Settings → Scouting ("Run scout
 now") to control PropertyData spend; same route, same CRON_SECRET auth.
@@ -120,7 +121,8 @@ now") to control PropertyData spend; same route, same CRON_SECRET auth.
 - **A heartbeat means the job did its work, not that it ran.** Record
   `recordCronHeartbeat` only after the source was really read (the
   backtest skips it when every Land Registry call failed; `meta-leads-sync`,
-  `pipeline-sync` and `auction-unsold` skip it on a skip or a failed read).
+  `pipeline-sync`, `auction-unsold` and `auction-unsold-enrich` skip it on a
+  skip or a failed read).
   The hourly `watchdog` raises one card for a job past its window in
   `CRON_MAX_STALENESS_HOURS`; a newly listed job gets one full window of
   grace before "never ran" is an alarm (`neverRunIsStale`). 28 Nov 2026: the
@@ -319,6 +321,28 @@ Run a task for one workspace with a filter, e.g.
   (Auction House UK 0 parsed, Allsop and Clive Emson 404); only Savills
   returned lots. EIG's price is not £30 a month: see the note at the top of
   `docs/proposals/eig-subscription.md`.
+- **The unsold list is sorted by code, and its sold prices are never a
+  valuation** (founder, 13 Dec 2026, on the hand-made shortlist: "this is
+  what we want to see", automated and in the app). `auction-unsold-enrich`
+  opens each new Auction House UK lot page ONCE (3 at a time, never again
+  once read) and stores what it prints in `UnsoldLotDetail` (its own table,
+  joined by hand on `lotId`): tenure, branch phone, sale date, headline and
+  signals. Signals are plain patterns (`unsold-signals.ts`), each checked
+  against all 418 pages that day: no model. Clive Emson lots take their
+  signals from the list heading; its site is not opened a second time.
+  `/auctions` groups repeat listings into one home (`groupUnsoldHomes`: a
+  home at two sales is ONE row that "failed at 2 sales") and ranks it
+  (`rankUnsoldHome`); "Worth a call" is score 9 or more with no caution but
+  cash-only. A page that would not load is "not read yet", never "gone".
+  The sold prices come from HM Land Registry's yearly Price Paid files
+  (`ppd-bulk.ts`: free, plain http only, about 270 MB a run, re-read per
+  home every 30 days): the MIDDLE price for that kind of home in the
+  postcode sector. That is an area figure, used ONLY to order the list and
+  shown as "local sold prices". Never feed it to `runAVM`, an offer, or
+  anything a seller sees: the AVM rule above forbids a value off an area
+  average. A guide under 35% of the local figure earns no points and says
+  "find out why". Change a pattern or a weight only with a test naming the
+  real lot that showed the need.
 - **One pipeline: every enquiry is a pipeline card** (founder, 5 Dec 2026).
   A `QuoteRequest` (website form, Meta instant form, agent portal, plugin)
   gets a `Deal` at stage `new_lead` the moment it is saved, joined by

@@ -57,6 +57,41 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     cta: { label: 'Open Marketing access', href: '/settings/marketing-access' },
   },
   {
+    id: '2026-12-13-unsold-lots-worth-a-call',
+    date: '2026-12-13',
+    emoji: '☎️',
+    title: 'Unsold lots, sorted: who is worth a call',
+    intro:
+      'The unsold list was 400 rows of addresses. Now each lot is read for you every morning and the best ones rise to the top, with the reason beside them.',
+    bullets: [
+      {
+        emoji: '⭐',
+        text: '**Auctions → Worth a call.** The short list, best first: about **30 homes out of 420** on day one.',
+      },
+      {
+        emoji: '🏷️',
+        text: '**The reason is on the row.** Executor sale, vacant, needs work, **failed at 2 sales**, guide cut, days unsold.',
+      },
+      {
+        emoji: '💷',
+        text: '**Real sold prices beside the guide.** The middle Land Registry price for that kind of home nearby. It is a sorting aid, **not a valuation**.',
+      },
+      {
+        emoji: '⚠️',
+        text: '**Amber "Check" flags** for a short lease, cash buyers only, structural trouble or knotweed. Those stay off the short list.',
+      },
+      {
+        emoji: '📞',
+        text: '**The branch phone number** is on each row. You ring the auctioneer. Nothing is sent for you.',
+      },
+      {
+        emoji: '🆓',
+        text: '**Still free.** No paid lookups and no AI calls. Clive Emson lots have less detail, so few of them make the short list yet.',
+      },
+    ],
+    cta: { label: 'Open Auctions', href: '/auctions' },
+  },
+  {
     id: '2026-12-13-unsold-auction-lots',
     date: '2026-12-13',
     emoji: '🔨',
