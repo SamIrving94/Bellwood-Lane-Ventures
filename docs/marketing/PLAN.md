@@ -1,7 +1,8 @@
 # Bellwood Lane — Marketing Plan
 
-_Last verified against the live site: 2026-11-27 (the tracking paragraph in
-§4.2 only; the rest was last checked 2026-10-24)._
+_Last verified against the live site: 2026-12-13 (the §3.1 landing line
+only; the tracking paragraph in §4.2 on 2026-11-27; the rest was last
+checked 2026-10-24)._
 
 > **Hidden for now (founder decision, 11 Oct 2026):** the agent side
 > (`/agents`, `/agents/score`, `/save-the-sale`, `/partners/signup`, the
@@ -84,7 +85,11 @@ In priority order for Bellwood's economics:
   See `docs/brand/KEPT.md` copy-truth rules.
 - **Channel:** Google search, solicitor referrals, local press in target
   postcodes
-- **Landing:** `/probate`
+- **Landing:** `/probate` (search). Meta ads go to **`/inherited`** (13 Dec
+  2026): the same probate copy, noindex and not in the site map, with a form
+  that saves name, phone and email first, then asks the property and three
+  questions (relationship to the home, probate stage, on the market), all
+  required, and ends on the Google Calendar booking page.
 - **Content:** probate-specific blog posts, anonymised executor case studies
 
 ### 3.2 Chain break vendors going direct

@@ -1,5 +1,8 @@
 import { Button, Eyebrow, LogoLockup } from '@/components/brand';
-import { SituationOfferForm } from '@/components/home/situation-offer-form';
+import {
+  type QualifyingQuestion,
+  SituationOfferForm,
+} from '@/components/home/situation-offer-form';
 import { SiteFooter } from '@/components/site-footer';
 import { METHODOLOGY_PUBLIC } from '@/lib/public-sections';
 import { SITUATION_CONTENT, type SituationKey } from '@/lib/situation-content';
@@ -26,7 +29,16 @@ import Link from 'next/link';
 
 export function SituationLanding({
   situationKey,
-}: { situationKey: SituationKey }) {
+  adPage,
+}: {
+  situationKey: SituationKey;
+  /**
+   * An ad-only copy of the page (e.g. /inherited): the form asks contact
+   * details first, every field required, then these questions. The page
+   * itself must be noindex and stay out of site-map.ts.
+   */
+  adPage?: { source: string; questions: QualifyingQuestion[] };
+}) {
   const c = SITUATION_CONTENT[situationKey];
   // Structured data for search and AI assistants. The FAQ is the same signed-off
   // copy the page shows (never a separate version), so what an assistant quotes
@@ -123,7 +135,11 @@ export function SituationLanding({
             <SituationOfferForm
               situation={c.situation}
               triggerLabel={c.triggerLabel}
-              source={`landing_${situationKey.replace('-', '_')}`}
+              source={
+                adPage?.source ?? `landing_${situationKey.replace('-', '_')}`
+              }
+              contactFirst={adPage !== undefined}
+              questions={adPage?.questions}
             />
 
             {/* The offer-you'll-receive card, its seal on the top corner */}

@@ -23,13 +23,13 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { database } from '@repo/database';
-import { ensureDealForQuote } from '@repo/database/pipeline';
+import { ADDRESS_NOT_GIVEN, ensureDealForQuote } from '@repo/database/pipeline';
 import { sendNewLeadAlert } from './new-lead-alert';
 
 export const META_LEAD_SOURCE = 'meta_instant_form';
 
 /** Shown where an address would be. The form may not ask for one. */
-export const NO_ADDRESS = 'Address not given yet';
+export const NO_ADDRESS = ADDRESS_NOT_GIVEN;
 
 /** The public promise: a person responds within 24 hours. */
 const RESPONSE_HOURS = 24;
