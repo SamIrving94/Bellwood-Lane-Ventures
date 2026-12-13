@@ -46,6 +46,14 @@ and the CPL story on each — where it started, where you got it, how.
 
 ---
 
+## Internal: giving the freelancer their login
+
+Once the NDA and data processing terms are signed: **Settings → Marketing
+access** in the dashboard. Add their email, send them the sign-up link
+shown there. They see the Marketing report and nothing else. Press
+**Remove** the day the engagement ends. Full note:
+`docs/MARKETING-ACCESS.md`.
+
 ## Internal: where to post (Sam)
 
 1. **LinkedIn** — post the public brief from your profile, ask for DMs.
