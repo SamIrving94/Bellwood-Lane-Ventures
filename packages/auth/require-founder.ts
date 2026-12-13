@@ -1,6 +1,11 @@
 import 'server-only';
 
 import { auth, currentUser } from '@clerk/nextjs/server';
+import {
+  founderVerdict,
+  readFounderRule,
+  usesOrgFallback,
+} from './founder-rule';
 
 /**
  * WHY THIS EXISTS
@@ -8,7 +13,7 @@ import { auth, currentUser } from '@clerk/nextjs/server';
  * Every server action and dashboard route used to gate on
  *   `const { userId } = await auth(); if (!userId) throw ...`
  * which only proves that *somebody* is signed in — not that they are allowed
- * to be here. Clerk sign-up is open, so any self-registered account could
+ * to be here. Any account that got past sign-up could
  * dispatch vendor emails, mint investor access tokens, rewrite platform
  * config, override deal values and burn paid API credits.
  *
@@ -35,12 +40,6 @@ import { auth, currentUser } from '@clerk/nextjs/server';
  * function role-aware: every action that checks it would open for them.
  */
 
-const parseList = (raw: string | undefined): string[] =>
-  (raw ?? '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-
 export type FounderSession = {
   userId: string;
   orgId: string | null;
@@ -49,6 +48,8 @@ export type FounderSession = {
 /**
  * Non-throwing guard: the authorised session, or `null`. For route handlers
  * that need the caller's id but must answer with a 401 rather than throw.
+ * The rule itself is in ./founder-rule.ts, shared with the dashboard
+ * middleware so the two can never disagree.
  */
 export const getFounderSession = async (): Promise<FounderSession | null> => {
   const { userId, orgId } = await auth();
@@ -58,41 +59,29 @@ export const getFounderSession = async (): Promise<FounderSession | null> => {
   }
 
   const session: FounderSession = { userId, orgId: orgId ?? null };
-  const allowedIds = parseList(process.env.FOUNDER_USER_IDS);
-  const allowedEmails = parseList(process.env.FOUNDER_EMAIL_ALLOWLIST).map(
-    (email) => email.toLowerCase()
-  );
+  const rule = readFounderRule();
+  let verdict = founderVerdict(rule, session);
 
-  // No allowlist configured — fall back to organisation membership.
-  if (allowedIds.length === 0 && allowedEmails.length === 0) {
-    if (!orgId) {
-      // The likeliest cause of a founder being denied. Clerk organisations are
-      // off by default on a template instance, so if nobody set the allowlist
-      // this denies everyone, including us. Say so plainly: a generic "not
-      // authorised" here would look like a Clerk problem and cost an hour.
-      console.error(
-        '[auth/requireFounder] DENIED: neither FOUNDER_USER_IDS nor FOUNDER_EMAIL_ALLOWLIST is set, and this session has no Clerk organisation. Set FOUNDER_USER_IDS to the founders\' Clerk user ids (Clerk dashboard, Users, copy the user_... id) to restore access.'
-      );
-    }
-    return orgId ? session : null;
-  }
-
-  if (allowedIds.includes(userId)) {
-    return session;
-  }
-
-  if (allowedEmails.length > 0) {
+  if (verdict === 'need_emails') {
     const user = await currentUser();
-    const matched = user?.emailAddresses.some((address) =>
-      allowedEmails.includes(address.emailAddress.toLowerCase())
+    verdict = founderVerdict(
+      rule,
+      session,
+      user?.emailAddresses.map((address) => address.emailAddress) ?? []
     );
-
-    if (matched) {
-      return session;
-    }
   }
 
-  return null;
+  if (verdict !== 'founder' && usesOrgFallback(rule)) {
+    // The likeliest cause of a founder being denied. Clerk organisations are
+    // off by default on a template instance, so if nobody set the allowlist
+    // this denies everyone, including us. Say so plainly: a generic "not
+    // authorised" here would look like a Clerk problem and cost an hour.
+    console.error(
+      "[auth/requireFounder] DENIED: neither FOUNDER_USER_IDS nor FOUNDER_EMAIL_ALLOWLIST is set, and this session has no Clerk organisation. Set FOUNDER_USER_IDS to the founders' Clerk user ids (Clerk dashboard, Users, copy the user_... id) to restore access."
+    );
+  }
+
+  return verdict === 'founder' ? session : null;
 };
 
 /**

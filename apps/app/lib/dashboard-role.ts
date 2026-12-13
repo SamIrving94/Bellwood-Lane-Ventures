@@ -58,8 +58,9 @@ export const getDashboardRole = cache(
       return null;
     }
 
-    // Only addresses Clerk has verified. Sign-up is open, so an unverified
-    // address on an account proves nothing about who owns the inbox.
+    // Only addresses Clerk has verified. Even with invite-only sign-up, an
+    // unverified address on an account proves nothing about who owns the
+    // inbox.
     const verified = user.emailAddresses
       .filter((address) => address.verification?.status === 'verified')
       .map((address) => address.emailAddress);
