@@ -26,6 +26,40 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-13-avm-own-sale',
+    date: '2026-12-13',
+    emoji: '🏠',
+    title: 'The valuation now knows what the home itself sold for',
+    intro:
+      "Most of the big misses were flats on estates and small homes among bigger ones. Nearby sales cannot see that. The home's own last sale can.",
+    bullets: [
+      {
+        emoji: '📜',
+        text: "**Its own last sale counts now.** Brought up to today's prices with the local price index, then blended with the nearby sales.",
+      },
+      {
+        emoji: '⚖️',
+        text: '**Recent sale, bigger say.** Sold in the last 12 years: **60%** of the figure. Older: **30%**.',
+      },
+      {
+        emoji: '🎯',
+        text: '**Tested on 208 real sales first.** Typical error fell from **13.8% to 9.7%**. Flats: **19.7% to 12.0%**.',
+      },
+      {
+        emoji: '🔍',
+        text: "**See it on the lead page,** under the source trail: the sale, today's price, and what nearby sales alone said.",
+      },
+      {
+        emoji: '📏',
+        text: '**An honest range under the figure.** "8 in 10 homes like this sell within ±16%", measured on real sales for each kind of home. **Just for you two**, never a seller.',
+      },
+      {
+        emoji: '🧱',
+        text: "**No nearby sales still means no valuation.** The home's own sale never values on its own.",
+      },
+    ],
+  },
+  {
     id: '2026-12-13-changelog',
     date: '2026-12-13',
     emoji: '🗂️',

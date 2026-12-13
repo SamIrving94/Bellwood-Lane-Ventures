@@ -77,6 +77,66 @@ export const GUIDES: Record<string, ChangeGuide> = {
       },
     ],
   },
+  '2026-12-13-avm-own-sale': {
+    area: 'Valuation',
+    who: 'Sam and Ant, on every lead before an offer',
+    value:
+      "Nearby sales cannot tell an estate flat from a private one. The home's own last sale can. On 208 past sales the typical miss fell from **13.8% to 9.7%**, so fewer offers start from a wrong figure.",
+    prs: [209],
+    steps: [
+      {
+        title: 'Open a lead from **Scout**',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Scout' },
+          {
+            kind: 'row',
+            cells: ['12 Sample Road', 'Flat', '£180,000'],
+            target: true,
+          },
+          { kind: 'row', cells: ['8 Example Close', 'Semi', '£260,000'] },
+        ],
+        result:
+          'The lead page opens. The valuation sits under **Market value (AVM)**.',
+      },
+      {
+        title: 'Read the **honest range**',
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads/sample',
+        action: 'look',
+        screen: [
+          { kind: 'stat', label: 'Market value (AVM)', value: '£180,000' },
+          {
+            kind: 'text',
+            text: '£140,000 – £220,000. 8 in 10 homes like this sell within ±22%',
+            target: true,
+          },
+        ],
+        result:
+          'Real prices land this far from the figure. A flat with no earlier sale is ±49%: **view it before you trust the figure.** Just for you two, never a seller.',
+      },
+      {
+        title: "Check **the home's own sale**",
+        surface: 'dashboard',
+        nav: 'Scout',
+        path: '/leads/sample',
+        action: 'look',
+        screen: [
+          {
+            kind: 'text',
+            text: "Includes this home's own sale: £150,000 in 2019 (£175,000 at today's local prices), 60% of the figure. Nearby sales alone: £188,000.",
+            target: true,
+          },
+        ],
+        result:
+          'Sold in the last 12 years: **60%** of the figure. Older: **30%**. Done up since? The figure may be low.',
+      },
+    ],
+  },
   '2026-12-13-marketing-access': {
     area: 'Settings & access',
     who: 'Sam or Ant gives access; Ben (ads) uses the report',

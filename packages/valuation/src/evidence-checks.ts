@@ -16,12 +16,16 @@
  *   2. OWN SALE — the home sold within OWN_SALE_MAX_YEARS and the estimate
  *      is ≥ OWN_SALE_GAP from that price moved forward by local UK HPI.
  *      Measured: 1 of 159 appraised homes (Clarendon Rise, −17.5%).
+ *      Since 13 Dec 2026 that sale also feeds the figure (own-sale-blend.ts),
+ *      so runAVM passes the COMPS-ONLY figure here: the flag still says when
+ *      the nearby sales and the home's own sale disagree. The home's sale is
+ *      now looked up further back, so the age limit is applied here.
  *   3. TYPE — the property type we valued as disagrees with the home's own
  *      EPC: flat vs house, or detached vs terraced. Neighbouring forms
  *      (semi vs end-terrace) don't count. Measured: 2 of 24 checkable homes
  *      (a maisonette valued as a terrace; an end-terrace valued as detached).
  *
- * FLAGS ONLY. Nothing here changes a valuation, a range or an offer. A flag
+ * FLAGS ONLY. Nothing in this module changes a valuation, a range or an offer. A flag
  * raises `secondCheckRequired` and says why, in plain English, so the
  * founder checks the comps by hand. Pure module — no network.
  */
@@ -140,6 +144,8 @@ export function assessEvidence(input: {
     farCount: number;
   } | null;
   home: HomeEvidence | null;
+  /** Today, for the own-sale age limit. Defaults to now. */
+  asOf?: Date;
 }): EvidenceChecks {
   const flags: EvidenceFlag[] = [];
 
@@ -164,7 +170,12 @@ export function assessEvidence(input: {
 
   // 2. Own sale.
   let ownSale: EvidenceChecks['ownSale'] = null;
-  if (home?.ownSale) {
+  const asOf = input.asOf ?? new Date();
+  const ownSaleRecent =
+    home?.ownSale != null &&
+    asOf.getTime() - new Date(home.ownSale.date).getTime() <=
+      OWN_SALE_MAX_YEARS * 365.25 * 86_400_000;
+  if (home?.ownSale && ownSaleRecent) {
     const indexedPrice = home.hpiMove
       ? Math.round(home.ownSale.price * home.hpiMove.ratio)
       : null;
@@ -184,7 +195,7 @@ export function assessEvidence(input: {
       });
       flags.push({
         code: 'own_sale_gap',
-        message: `This home sold for ${gbp(home.ownSale.price)} in ${when}${indexedPrice !== null ? ` (${gbp(indexedPrice)} at today's local prices)` : ''}. The estimate is ${pct(gap)} ${gap < 0 ? 'below' : 'above'} that. Check what has changed.`,
+        message: `This home sold for ${gbp(home.ownSale.price)} in ${when}${indexedPrice !== null ? ` (${gbp(indexedPrice)} at today's local prices)` : ''}. The nearby sales put it ${pct(gap)} ${gap < 0 ? 'below' : 'above'} that. Check what has changed.`,
       });
     }
   }
