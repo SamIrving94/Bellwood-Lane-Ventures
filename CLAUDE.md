@@ -110,7 +110,8 @@ drafts one evergreen guide a week into `GuidePost`, published by hand from
 /marketing/guides), `meta-leads-sync` (half-hourly; the safety net behind
 `/webhooks/meta-leads`, which saves Meta instant-form leads to Quotes as
 drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
-gives any enquiry from the last 14 days that has no pipeline card its card)
+gives any enquiry from the last 14 days that has no pipeline card its card,
+then refreshes the one-line AI read on changed cards, `pipeline_card_summary`)
 `auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody),
 `auction-unsold-enrich` (25 minutes later; opens each NEW Auction House UK lot page once, reads its signals with code, and adds Land Registry sold prices for sorting: free, no model)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
@@ -382,6 +383,12 @@ Run a task for one workspace with a filter, e.g.
   columns) so a deploy before `pnpm migrate` loses no enquiry. The card's
   WhatsApp button opens the founder's own WhatsApp with a draft (`wa.me`):
   nothing is sent automatically. Plain stage names: `apps/app/lib/pipeline-stages.ts`.
+  A card moves itself ONLY out of New, to Talking, when the seller books a
+  call or emails us (`moveNewCardToTalking`); every other move is a person's.
+  "Not now" (Nurture) is status `withdrawn` + `DealPlan.lostReason` "Not now"
+  with the check-in as its next step (no schema change); Lost & done leaves
+  those out. The card's AI read is a `DealActivity` (`ai_summary`),
+  display-only, never shown to a seller, no prices or contact details.
 - **The dashboard has two roles, and the second is one page** (founder,
   13 Dec 2026: the freelancer running the Google and Meta ads needed in).
   `founder` is everything (`requireFounder`, env allowlist). `marketer` is

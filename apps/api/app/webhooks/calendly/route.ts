@@ -6,6 +6,7 @@ import {
   verifyWebhookSignature,
 } from '@repo/calendly';
 import { database } from '@repo/database';
+import { moveNewCardToTalking } from '@repo/database/pipeline';
 import { recordDealUpdate } from '@repo/deal-updates';
 import { log } from '@repo/observability/log';
 import { headers } from 'next/headers';
@@ -187,6 +188,12 @@ export const POST = async (request: Request): Promise<Response> => {
         where: { id: deal.id },
         data: { calendlyEventAt: startTime ?? undefined },
       });
+      // A booked call means we are talking: a New card moves on by itself.
+      await moveNewCardToTalking(
+        database,
+        deal.id,
+        'seller booked a call'
+      ).catch((error) => log.warn('Calendly: stage move failed', { error }));
     }
     await database.dealActivity.create({
       data: {
