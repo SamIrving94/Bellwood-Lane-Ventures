@@ -24,13 +24,71 @@ export type UnsoldRow = {
   status: string;
   /** In one of the founder's scan areas (Settings → Scouting). */
   inArea: boolean;
+  /** Orders the list. Not a valuation. See @repo/auctions unsold-rank. */
+  score: number;
+  worthACall: boolean;
+  /** Why it scored, in plain words. */
+  reasons: string[];
+  /** What the lot page warns about. */
+  cautions: string[];
+  /** The auctioneer's own one-line summary. */
+  headline: string | null;
+  tenure: string | null;
+  branchPhone: string | null;
+  rentPerYearPence: number | null;
+  /** The ask at each sale it failed at, oldest first. */
+  askHistoryPence: number[];
+  /** Recorded Land Registry sales nearby. */
+  local: {
+    kind: string;
+    count: number;
+    medianPence: number;
+    samePostcode: Array<{ pricePence: number; date: string }>;
+  } | null;
 };
 
 type Props = {
   lots: UnsoldRow[];
   /** How many scan areas are set. Zero means "in my areas" cannot filter. */
   areaCount: number;
+  /** Set when the lots could not be ranked, with what to do about it. */
+  detailNote: string | null;
 };
+
+const kindLabels: Record<string, string> = {
+  flat: 'flats',
+  terraced: 'terraced houses',
+  semi: 'semis',
+  detached: 'detached houses',
+  house: 'houses',
+};
+
+function formatMonth(isoDay: string): string {
+  return new Date(`${isoDay}T12:00:00Z`).toLocaleDateString('en-GB', {
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+/** "Sold nearby" in one or two short lines. */
+function localLines(l: UnsoldRow): string[] {
+  if (!l.local) {
+    return [];
+  }
+  const lines = [
+    `Local ${kindLabels[l.local.kind] ?? 'homes'}: middle sold price ${formatGBP(l.local.medianPence)} (${l.local.count} sales)`,
+  ];
+  if (l.local.samePostcode.length > 0) {
+    lines.push(
+      `Same postcode: ${l.local.samePostcode
+        .map(
+          (sale) => `${formatGBP(sale.pricePence)} ${formatMonth(sale.date)}`
+        )
+        .join(', ')}`
+    );
+  }
+  return lines;
+}
 
 const houseLabels: Record<string, string> = {
   auction_house_uk: 'Auction House UK',
@@ -88,9 +146,16 @@ function daysSince(iso: string): number {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
 }
 
-export function UnsoldTable({ lots, areaCount }: Props) {
+export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
   const anyInArea = lots.some((l) => l.inArea);
-  const [onlyMine, setOnlyMine] = useState(anyInArea);
+  const worthCount = lots.filter(
+    (l) => l.worthACall && l.status === 'new'
+  ).length;
+  // Open on the shortlist when there is one. In that view the founder's
+  // areas come first but do not hide the rest: a good lot outside them is
+  // still worth seeing.
+  const [onlyWorth, setOnlyWorth] = useState(worthCount > 0);
+  const [onlyMine, setOnlyMine] = useState(anyInArea && worthCount === 0);
   const [showDone, setShowDone] = useState(false);
   const [postcode, setPostcode] = useState('');
   const [propertyType, setPropertyType] = useState('all');
@@ -100,7 +165,10 @@ export function UnsoldTable({ lots, areaCount }: Props) {
 
   const filtered = useMemo(() => {
     const max = Number.parseInt(maxPrice, 10) * 100;
-    return lots.filter((l) => {
+    const kept = lots.filter((l) => {
+      if (onlyWorth && !l.worthACall) {
+        return false;
+      }
       if (onlyMine && !l.inArea) {
         return false;
       }
@@ -124,7 +192,14 @@ export function UnsoldTable({ lots, areaCount }: Props) {
       }
       return true;
     });
-  }, [lots, onlyMine, showDone, postcode, propertyType, maxPrice]);
+    // Best first. The founder's own areas break a tie, then the newest.
+    return kept.sort(
+      (a, b) =>
+        b.score - a.score ||
+        Number(b.inArea) - Number(a.inArea) ||
+        b.firstSeenAt.localeCompare(a.firstSeenAt)
+    );
+  }, [lots, onlyWorth, onlyMine, showDone, postcode, propertyType, maxPrice]);
 
   const mark = (id: string, status: UnsoldTriageStatus) => {
     setError(null);
@@ -140,6 +215,14 @@ export function UnsoldTable({ lots, areaCount }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 font-medium text-sm">
+          <input
+            type="checkbox"
+            checked={onlyWorth}
+            onChange={(e) => setOnlyWorth(e.target.checked)}
+          />
+          Worth a call ({worthCount})
+        </label>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -194,6 +277,11 @@ export function UnsoldTable({ lots, areaCount }: Props) {
           your areas in Settings → Scouting to see yours first.
         </p>
       )}
+      {detailNote && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 text-sm">
+          {detailNote}
+        </p>
+      )}
       {error && <p className="text-rose-600 text-sm">{error}</p>}
 
       <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
@@ -201,7 +289,7 @@ export function UnsoldTable({ lots, areaCount }: Props) {
           <thead className="bg-gray-50 text-left dark:bg-gray-900">
             <tr>
               <th className="px-4 py-3 font-medium">Found</th>
-              <th className="px-4 py-3 font-medium">Address</th>
+              <th className="px-4 py-3 font-medium">Address and why</th>
               <th className="px-4 py-3 font-medium">Type</th>
               <th className="px-4 py-3 font-medium">Price</th>
               <th className="px-4 py-3 font-medium">Who to ring</th>
@@ -227,10 +315,11 @@ export function UnsoldTable({ lots, areaCount }: Props) {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div>{l.address}</div>
+                    <div className="font-medium">{l.address}</div>
                     <div className="text-gray-500 text-xs">
                       {[
                         l.summary,
+                        l.tenure,
                         l.auctionDate
                           ? `Offered ${formatDate(l.auctionDate)}`
                           : null,
@@ -239,6 +328,39 @@ export function UnsoldTable({ lots, areaCount }: Props) {
                         .filter(Boolean)
                         .join(' · ')}
                     </div>
+                    {(l.cautions.length > 0 || l.reasons.length > 0) && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {l.cautions.map((caution) => (
+                          <span
+                            key={caution}
+                            className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 font-medium text-[11px] text-amber-900"
+                          >
+                            Check: {caution}
+                          </span>
+                        ))}
+                        {l.reasons.map((reason) => (
+                          <span
+                            key={reason}
+                            className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-900"
+                          >
+                            {reason}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {l.headline && (
+                      <div className="mt-1.5 max-w-xl text-gray-700 text-xs dark:text-gray-300">
+                        {l.headline}
+                      </div>
+                    )}
+                    {localLines(l).map((line) => (
+                      <div
+                        key={line}
+                        className="mt-0.5 text-gray-500 text-xs dark:text-gray-400"
+                      >
+                        {line}
+                      </div>
+                    ))}
                   </td>
                   <td className="px-4 py-3">
                     {typeLabels[l.propertyType] ?? l.propertyType}
@@ -248,10 +370,29 @@ export function UnsoldTable({ lots, areaCount }: Props) {
                       <div className="text-gray-500 text-xs">{price.label}</div>
                     )}
                     {price.value}
+                    {l.askHistoryPence.length > 1 &&
+                      l.askHistoryPence[0] !== l.askHistoryPence.at(-1) && (
+                        <div className="text-gray-500 text-xs">
+                          was {formatGBP(l.askHistoryPence[0])}
+                        </div>
+                      )}
+                    {l.rentPerYearPence != null && (
+                      <div className="text-gray-500 text-xs">
+                        Rent stated: {formatGBP(l.rentPerYearPence)} a year
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-gray-600 text-xs dark:text-gray-400">
                     <div>{houseLabels[l.sourceHouse] ?? l.sourceHouse}</div>
                     {l.branch && <div>{l.branch}</div>}
+                    {l.branchPhone && (
+                      <a
+                        href={`tel:${l.branchPhone.replace(/\s+/g, '')}`}
+                        className="whitespace-nowrap font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        {l.branchPhone}
+                      </a>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <a
@@ -308,13 +449,24 @@ export function UnsoldTable({ lots, areaCount }: Props) {
                 >
                   {lots.length === 0
                     ? 'No unsold lots stored yet. The check runs every morning.'
-                    : 'No lots match. Try unticking "Only my areas".'}
+                    : 'No lots match. Try unticking "Worth a call" or "Only my areas".'}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <p className="max-w-3xl text-gray-500 text-xs dark:text-gray-400">
+        How this is ordered: a seller under pressure, a freehold house, a guide
+        that has already failed, and recorded sales nearby. Sold prices are Land
+        Registry records for the same kind of home in the same postcode sector,
+        in any condition, since January last year. They order this list. They
+        are not a valuation, and a guide is not the price: these lots failed at
+        it. Nothing here has been viewed. Contains HM Land Registry data © Crown
+        copyright and database right, licensed under the Open Government Licence
+        v3.0.
+      </p>
     </div>
   );
 }

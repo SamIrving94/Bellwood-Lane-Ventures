@@ -987,6 +987,44 @@ model UnsoldAuctionLot {
   @@index([goneAt, firstSeenAt])
 }
 
+/// What an unsold lot's own page says, and recorded sales near it. Filled
+/// by the auction-unsold-enrich cron, read by /auctions to rank the lots.
+///
+/// Its own table, not columns on UnsoldAuctionLot, so a deploy that lands
+/// before `pnpm migrate` still shows the plain list: only the ranking is
+/// missing. Joined on `lotId` by hand for the same reason (no relation, so
+/// neither table's queries depend on the other existing).
+model UnsoldLotDetail {
+  id               String    @id @default(cuid())
+  /// UnsoldAuctionLot.id
+  lotId            String    @unique
+  /// The auctioneer's own one-line summary. The full description is read
+  /// for signals and not stored.
+  headline         String?   @db.Text
+  /// As printed: "Freehold", "Leasehold", "See Legal Pack".
+  tenure           String?
+  /// The branch's own number, as printed on the lot page.
+  branchPhone      String?
+  /// What the page states: executors, receivers, vacant, needs_work, let,
+  /// cash_only, short_lease, structural, knotweed, coastal_erosion, hmo,
+  /// development. See packages/auctions/src/unsold-signals.ts.
+  signals          String[]
+  /// Rent the page states, pence a year.
+  rentPerYearPence Int?
+  epcRating        String?
+  /// The lot is on the unsold list but its page has been taken down.
+  pageGone         Boolean   @default(false)
+  /// When the detail was read: the lot page for Auction House UK, the
+  /// list heading for Clive Emson. Null = not read yet.
+  detailReadAt     DateTime?
+  /// Recorded Land Registry sales nearby (LocalSalesEvidence). For sorting
+  /// the list only: never a valuation.
+  localSales       Json?
+  localSalesAt     DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
 enum QuoteStatus {
   draft
   processing

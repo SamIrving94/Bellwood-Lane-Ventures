@@ -61,6 +61,10 @@
       "schedule": "20 6 * * *"
     },
     {
+      "path": "/cron/auction-unsold-enrich",
+      "schedule": "45 6 * * *"
+    },
+    {
       "path": "/cron/agent-prospecting",
       "schedule": "30 8 * * 1"
     },
