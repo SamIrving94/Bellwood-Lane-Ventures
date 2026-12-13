@@ -274,6 +274,15 @@ Run a task for one workspace with a filter, e.g.
   before each sold (`scripts/avm-holdout.mts`): median error 15.6% →
   12.3%. Sources carry `+sqft_led(n)`. Judge future method changes on
   the same hold-out before they ship.
+  **The worst-misses read points; it never changes the engine** (founder,
+  13 Dec 2026). Each monthly backtest stores the worst tenth of its
+  matched sales and what they share. Code does every count
+  (`avm-worst-misses.ts`); one model call (`avm_worst_misses`) only names
+  a combination and writes the words, sees labels and bands (no address,
+  postcode or price), and is dropped by `verifyNotes` when its pattern
+  does not hold up. It runs after the reading, card and heartbeat are
+  stored. A note from it is a guess to try on the hold-out, never
+  evidence for a method change. See `docs/AVM-BACKTEST.md`.
 - **The scout freezes every score, and its model read is measured**
   (Dec 2026). `saveScoutScoreSnapshots` (`@repo/scouting`) writes one
   `ScoutScoreSnapshot` row per lead per run, because `leadScore` is

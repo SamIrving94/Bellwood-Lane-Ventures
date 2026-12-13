@@ -63,6 +63,43 @@ The floor-area segment (`byFloorAreaSource` in the stored rollup) reads
 Rollups stored before 21 Oct 2026 have no `byFloorAreaSource`; the
 dashboard table appears from the next monthly run.
 
+## Worst misses (13 Dec 2026)
+
+Founder ask: "a model running over the top to check the AVM... and be able
+to suggest improvements". Each monthly run now also stores **the worst
+tenth of the matched sales** (never fewer than 10, never more than 40) and
+what they share. It is a place to look, not a finding, and it changes
+nothing in the engine.
+
+The split that keeps it honest:
+
+- **Code counts.** `computeWorstMisses` picks the worst misses and, for
+  each feature (direction, confidence, comps path, comps used, floor-area
+  source, type, sale-price band, source, engine version, postcode area,
+  months from appraisal to sale), counts how many of the worst carry a
+  value against how many of ALL matched sales do. A value is listed only
+  with 3+ of the worst behind it and at 1.5 times its share of the cohort.
+- **The model only points.** One call a month (feature `avm_worst_misses`)
+  names up to 4 combinations of 1 to 3 features and writes a title, a
+  reading and a "to test first". Its input is labels and bands: **no
+  address, no postcode, no price**.
+- **Code checks the model.** `verifyNotes` counts every combination
+  itself. A note is dropped if it cites a miss that is not on the list,
+  cites one that does not fit what it names, does not hold up when counted,
+  or puts a figure in its own words. How many were proposed and why any
+  were dropped is stored, so the read can be measured.
+- **It runs last.** The reading, the founder card and the heartbeat are
+  stored first. A failed, slow or missing model costs the month nothing;
+  the page then shows the counts alone and says why there is no read.
+
+Under 30 matched sales there is no list and no model call. The block is
+stored on the `avm_backtest` event as `worstMisses` (`{ facts, read }`); a
+miss names its house by snapshot id only, and the dashboard looks the
+address up for the founder.
+
+**A suggestion from this read is never a reason to change the AVM.** Try
+it on the hold-out first, as below.
+
 ## Sample-size honesty
 
 - Under **30** matched sales: no verdict. The card says "too few".
@@ -141,6 +178,9 @@ it ships; the backtest then confirms on our own appraisals.
 | Freeze helper | `packages/valuation/src/backtest-snapshot.ts` |
 | Scorer (MdAPE, bias, PE10/20, coverage) | `packages/valuation/src/backtest.ts` |
 | Matcher + report roll-up | `apps/api/app/cron/_lib/avm-backtest.ts` |
+| Worst misses: picking and counting | `apps/api/app/cron/_lib/avm-worst-misses.ts` |
+| Worst misses: the model read | `apps/api/app/cron/_lib/avm-worst-misses-read.ts` |
+| Worst misses: page data | `apps/app/lib/worst-misses-view.ts` |
 | Cron | `apps/api/app/cron/avm-backtest/route.ts`, schedule in `apps/api/vercel.json` |
 | Dashboard | `apps/app/app/(authenticated)/appraisals/backtest/page.tsx` |
-| Tests | `packages/valuation/src/__tests__/backtest*.test.ts`, `apps/api/__tests__/avm-backtest.test.ts` |
+| Tests | `packages/valuation/src/__tests__/backtest*.test.ts`, `apps/api/__tests__/avm-backtest.test.ts`, `avm-worst-misses.test.ts`, `avm-backtest-route.test.ts`, `apps/app/__tests__/worst-misses-view.test.ts` |
