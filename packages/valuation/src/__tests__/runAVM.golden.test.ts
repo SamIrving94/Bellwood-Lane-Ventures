@@ -426,6 +426,9 @@ describe('runAVM — evidence checks flag; only the own sale moves a number', ()
     const r = (await runAVM(input)).resultJson;
     expect(r.evidenceChecks?.flags).toEqual([]);
     expect(r.evidenceChecks?.ownSale).toBeNull();
+    // No usable sale of its own: the widest house range.
+    expect(r.typicalRange?.kind).toBe('house_no_sale');
+    expect(r.typicalRange?.withinPct).toBe(40);
   });
 
   it('disagreeing evidence raises the second check with reasons; the own sale is blended in', async () => {
@@ -469,6 +472,11 @@ describe('runAVM — evidence checks flag; only the own sale moves a number', ()
       6
     );
     expect(flagged.confidenceLevel).toBe(quiet.confidenceLevel);
+    // The honest range narrows with a recent sale of its own, around the
+    // blended figure; the engine's own band is untouched in kind.
+    expect(flagged.typicalRange?.kind).toBe('house_recent_sale');
+    expect(flagged.typicalRange?.low).toBe(Math.round(blended * 0.84));
+    expect(flagged.typicalRange?.high).toBe(Math.round(blended * 1.16));
   });
 
   it('a sale with no price index moves nothing', async () => {

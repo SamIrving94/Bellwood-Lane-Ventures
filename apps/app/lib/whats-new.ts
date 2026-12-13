@@ -50,6 +50,10 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: "**See it on the lead page,** under the source trail: the sale, today's price, and what nearby sales alone said.",
       },
       {
+        emoji: '📏',
+        text: '**An honest range under the figure.** "8 in 10 homes like this sell within ±16%", measured on real sales for each kind of home. **Just for you two**, never a seller.',
+      },
+      {
         emoji: '🧱',
         text: "**No nearby sales still means no valuation.** The home's own sale never values on its own.",
       },

@@ -63,6 +63,7 @@ import {
   type OwnSaleBlend,
   blendOwnSale,
 } from './own-sale-blend';
+import { type TypicalRange, typicalRange } from './typical-range';
 
 // ---------------------------------------------------------------------------
 // Re-exports for consumers
@@ -103,6 +104,13 @@ export {
   OWN_SALE_WEIGHT_RECENT,
 } from './own-sale-blend';
 export type { OwnSaleBlend } from './own-sale-blend';
+export {
+  TYPICAL_RANGE_MEASURED_ON,
+  TYPICAL_RANGE_TABLE,
+  typicalRange,
+  typicalRangeKind,
+} from './typical-range';
+export type { TypicalRange, TypicalRangeKind } from './typical-range';
 export {
   DEEP_APPRAISAL_FEATURE,
   DeepAppraisalSchema,
@@ -334,6 +342,13 @@ export interface AvmResultJson {
    * sale; absent on runs before the blend.
    */
   ownSaleBlend?: OwnSaleBlend | null;
+  /**
+   * The honest range for the founders: 8 in 10 homes like this sold within
+   * ±withinPct% of the figure on real sales (typical-range.ts). Display
+   * only; avmLow/avmHigh still feed the checks and the offer. Never shown
+   * to a seller. Absent on runs before 13 Dec 2026.
+   */
+  typicalRange?: TypicalRange | null;
   /** The actual sold comps that drove the estimate (address/price/date/dist). */
   comparables: {
     address: string | null;
@@ -686,6 +701,11 @@ export async function runAVM(input: AvmInput): Promise<AvmResultPayload> {
     secondCheckReasons,
     evidenceChecks: evidence,
     ownSaleBlend,
+    typicalRange: typicalRange({
+      pointEstimate: baseValuation.pointEstimate,
+      propertyType,
+      ownSaleBlend,
+    }),
     comparables: baseValuation.comparables.map((c) => ({
       address: c.address,
       postcode: c.postcode,

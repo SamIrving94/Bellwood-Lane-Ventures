@@ -282,6 +282,14 @@ Run a task for one workspace with a filter, e.g.
   read once on the hold-out: median error 13.8% → 9.7%, flats 19.7% →
   12.0%. It only moves a figure the comps made; no comps still means no
   valuation. Sources carry `+own_sale(60|30)`.
+  With it, the lead page shows an **honest range** (founder, 13 Dec 2026:
+  "just for Ant and I"): "8 in 10 homes like this sell within ±X%", X
+  measured per kind of home on 818 real sales (`typical-range.ts`: houses
+  16 to 40%, flats 22 to 49%). The engine's own ±3/5/8% band
+  (avmLow/avmHigh) is far narrower than real prices land; it still feeds
+  the uncertainty check and the offer and is left alone. The honest range
+  is founders only: never put it in front of a seller, an investor pack or
+  the marketing report without a founder decision.
   **The worst-misses read points; it never changes the engine** (founder,
   13 Dec 2026). Each monthly backtest stores the worst tenth of its
   matched sales and what they share. Code does every count

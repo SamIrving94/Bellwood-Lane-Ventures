@@ -440,6 +440,14 @@ const LeadDetailPage = async ({
     secondCheckRequired?: boolean | null;
     /** Plain-English causes. Absent on appraisals before Oct 2026. */
     secondCheckReasons?: string[] | null;
+    /** 8 in 10 homes like this sold within ±withinPct% (13 Dec 2026). */
+    typicalRange?: {
+      withinPct: number;
+      low: number;
+      high: number;
+      label: string;
+      sales: number;
+    } | null;
     /** The home's own last sale blended into the figure (13 Dec 2026). */
     ownSaleBlend?: {
       salePrice: number;
@@ -940,12 +948,27 @@ const LeadDetailPage = async ({
                 <p className="font-bold font-mono text-2xl tabular-nums leading-none">
                   {formatGBP(avmFull.pointEstimatePence)}
                 </p>
-                {avmFull.lowPence && avmFull.highPence && (
+                {avmFull.typicalRange ? (
+                  // The honest range (typical-range.ts). The engine's own
+                  // ±3–8% band is far narrower than real prices land, so
+                  // it is no longer shown where this one exists.
+                  <p
+                    className="mt-0.5 text-[11px] text-muted-foreground"
+                    title={`Measured on ${avmFull.typicalRange.sales} real sales of ${avmFull.typicalRange.label}`}
+                  >
+                    <span className="font-mono">
+                      £{avmFull.typicalRange.low.toLocaleString('en-GB')} – £
+                      {avmFull.typicalRange.high.toLocaleString('en-GB')}
+                    </span>
+                    <br />8 in 10 homes like this sell within ±
+                    {avmFull.typicalRange.withinPct}%
+                  </p>
+                ) : avmFull.lowPence && avmFull.highPence ? (
                   <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                     {formatGBP(avmFull.lowPence)} –{' '}
                     {formatGBP(avmFull.highPence)}
                   </p>
-                )}
+                ) : null}
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground">Our offer</p>

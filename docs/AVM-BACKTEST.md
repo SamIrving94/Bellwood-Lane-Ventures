@@ -168,6 +168,24 @@ it on the hold-out first, as below.
   (safe for a buyer, wrong for a seller wanting a figure); the hold-out does
   not model PropertyData's bedroom filter or the external AVM, so the live
   gain may be smaller. The backtest is still the real verdict.
+- **13 Dec 2026, with the own-sale blend: the honest range (display only).**
+  The engine's ±3/5/8% band holds well under half of real prices. The lead
+  page now shows "8 in 10 homes like this sell within ±X%", X the 80th
+  percentile of absolute error on 818 May–Jul 2026 sales for that kind of
+  home (`typical-range.ts`):
+
+  | Kind | ±X% | Sales |
+  |:---|:---|:---|
+  | House, own sale under 12 years | 16% | 171 |
+  | House, own sale older | 25% | 145 |
+  | House, no usable own sale | 40% | 80 |
+  | Flat, own sale under 12 years | 22% | 244 |
+  | Flat, own sale older | 36% | 110 |
+  | Flat, no usable own sale | 49% | 68 |
+
+  It changes no figure, offer or check. Re-measure the table when the
+  method changes, and check it against the backtest's own matched sales
+  once there are enough of each kind. Founders only.
 - **Proposed, not built (22 Oct 2026): category A, same-type comps only on
   the Land Registry postcode fallback.** Evidence and the case against:
   `docs/proposals/AVM-COMP-FILTER-FIX.md`. (Its second proposal, the
