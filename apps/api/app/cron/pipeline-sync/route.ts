@@ -6,6 +6,7 @@ import {
 } from '@repo/database/pipeline';
 import { NextResponse } from 'next/server';
 import { summariseChangedCards } from '../_lib/card-summary';
+import { recordCronHeartbeat } from '../_lib/heartbeat';
 
 /**
  * /cron/pipeline-sync — every 30 minutes.
@@ -74,6 +75,12 @@ async function handle(request: Request) {
   const summaries = await summariseChangedCards().catch((err) => {
     console.warn('[pipeline-sync] card summaries failed', err);
     return { checked: 0, written: 0, error: true };
+  });
+
+  // Only after the enquiries were really read: the "table missing" skip
+  // above leaves no heartbeat, so the watchdog flags a net that is not there.
+  await recordCronHeartbeat('pipeline-sync', {
+    note: `${pending.length} checked, ${counts.created} new cards, ${counts.failed} failed`,
   });
 
   return NextResponse.json({ checked: pending.length, ...counts, summaries });

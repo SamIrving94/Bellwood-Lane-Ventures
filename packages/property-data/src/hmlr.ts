@@ -97,7 +97,7 @@ function syntheticPricePaid(postcode: string): PricePaid {
   const types = ['D', 'S', 'T', 'F'];
   const transactions: PpdTransaction[] = Array.from({ length: 5 }, (_, i) => ({
     // Deterministic spread around the base from the hash + index.
-    price: Math.round(base * (0.85 + (((hash >> (i + 1)) % 31) / 100))),
+    price: Math.round(base * (0.85 + ((hash >> (i + 1)) % 31) / 100)),
     date: new Date(Date.now() - (i + 1) * 18 * 30 * 86_400_000)
       .toISOString()
       .slice(0, 10),
@@ -108,9 +108,7 @@ function syntheticPricePaid(postcode: string): PricePaid {
   }));
 
   const avgPrice = calcAvgPrice(transactions);
-  const sorted = [...transactions].sort((a, b) =>
-    b.date.localeCompare(a.date)
-  );
+  const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
 
   return {
     postcode,
@@ -171,7 +169,8 @@ function extractLinkedDataValue(raw: unknown): string | null {
       if (typeof entry === 'string') return entry.toLowerCase();
     }
   }
-  if (typeof obj._value === 'string') return (obj._value as string).toLowerCase();
+  if (typeof obj._value === 'string')
+    return (obj._value as string).toLowerCase();
   return null;
 }
 
@@ -209,11 +208,9 @@ async function fetchPricePaidLive(
   }
 
   const raw = data as Record<string, unknown>;
-  const items = (
-    (raw.result as Record<string, unknown> | undefined)?.items ??
+  const items = ((raw.result as Record<string, unknown> | undefined)?.items ??
     raw.items ??
-    []
-  ) as Record<string, unknown>[];
+    []) as Record<string, unknown>[];
 
   const transactions: PpdTransaction[] = items.map((t) => ({
     price: (t.pricePaid as number | undefined) ?? (t.price as number) ?? 0,
@@ -228,9 +225,7 @@ async function fetchPricePaidLive(
   }));
 
   const avgPrice = calcAvgPrice(transactions);
-  const sorted = [...transactions].sort((a, b) =>
-    b.date.localeCompare(a.date)
-  );
+  const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
 
   return {
     postcode,
@@ -313,25 +308,37 @@ function buildAddress(propertyAddress: unknown): {
       ? (a[k] as string).trim()
       : null;
   // PAON = house number/name, SAON = flat/sub-unit.
-  const parts = [str('saon'), str('paon'), str('street'), str('locality'), str('town')]
+  const parts = [
+    str('saon'),
+    str('paon'),
+    str('street'),
+    str('locality'),
+    str('town'),
+  ]
     .filter(Boolean)
     .join(', ');
   return { address: parts, postcode: str('postcode') };
 }
 
 /**
- * Fetch Price Paid sales for a postcode WITH addresses, REAL DATA ONLY.
+ * Fetch Price Paid sales for a postcode WITH addresses, REAL DATA ONLY, and
+ * THROW when the feed cannot be read.
  *
- * Unlike getPricePaid, this never falls back to synthetic — a per-address match
- * against fabricated sales would be meaningless. Returns an empty array on any
- * failure so the caller shows "no match" rather than a made-up sale.
+ * For callers that must tell "this postcode has no sales" from "we could not
+ * ask": the monthly backtest writes a snapshot off as unsold on the first and
+ * must never do it on the second. On 28 Nov 2026 every one of its 75 calls
+ * was refused (HMLR PPD API 403) and, because the only reader returned [] on
+ * failure, the run looked like 75 postcodes with no sales.
  */
-export async function getPricePaidWithAddresses(
+export async function fetchPricePaidWithAddresses(
   postcode: string,
   limit = 100
 ): Promise<PpdAddressRecord[]> {
   const url = new URL(PPD_BASE);
-  url.searchParams.set('propertyAddress.postcode', postcode.toUpperCase().trim());
+  url.searchParams.set(
+    'propertyAddress.postcode',
+    postcode.toUpperCase().trim()
+  );
   url.searchParams.set('_pageSize', String(limit));
   url.searchParams.set('_sort', '-transactionDate');
 
@@ -358,12 +365,29 @@ export async function getPricePaidWithAddresses(
         propertyType: extractLinkedDataValue(t.propertyType) ?? 'unknown',
       };
     });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Fetch Price Paid sales for a postcode WITH addresses, REAL DATA ONLY.
+ *
+ * Unlike getPricePaid, this never falls back to synthetic — a per-address match
+ * against fabricated sales would be meaningless. Returns an empty array on any
+ * failure so the caller shows "no match" rather than a made-up sale. A caller
+ * that acts on "no sales" must use fetchPricePaidWithAddresses instead.
+ */
+export async function getPricePaidWithAddresses(
+  postcode: string,
+  limit = 100
+): Promise<PpdAddressRecord[]> {
+  try {
+    return await fetchPricePaidWithAddresses(postcode, limit);
   } catch (err) {
     console.warn(
       `[property-data/hmlr-ppd] address fetch failed for ${postcode} (${(err as Error).message}) — returning [] (no synthetic)`
     );
     return [];
-  } finally {
-    clearTimeout(timer);
   }
 }

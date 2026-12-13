@@ -1,14 +1,17 @@
-import { createMetadata } from '@repo/seo/metadata';
 import type { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 
 const title = 'Create an account';
-const description = 'Enter your details to get started.';
+const description = 'Use the email address you were invited with.';
 const SignUp = dynamic(() =>
   import('@repo/auth/components/sign-up').then((mod) => mod.SignUp)
 );
 
-export const metadata: Metadata = createMetadata({ title, description });
+// Plain metadata: the template's helper titled this tab "... | next-forge".
+export const metadata: Metadata = {
+  title: 'Create an account — Kept',
+  description,
+};
 
 const SignUpPage = () => (
   <>

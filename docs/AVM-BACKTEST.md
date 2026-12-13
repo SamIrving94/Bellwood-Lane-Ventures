@@ -1,6 +1,6 @@
 # The AVM backtest: how we know if the valuation engine is any good
 
-_Last verified against the code: 2026-10-21._
+_Last verified against the code: 2026-12-13._
 
 The Sep 2026 review (`docs/research/scout-appraisal-review-2026-09.md`)
 said the AVM should not change again until it is measured. This is the
@@ -63,6 +63,43 @@ The floor-area segment (`byFloorAreaSource` in the stored rollup) reads
 Rollups stored before 21 Oct 2026 have no `byFloorAreaSource`; the
 dashboard table appears from the next monthly run.
 
+## Worst misses (13 Dec 2026)
+
+Founder ask: "a model running over the top to check the AVM... and be able
+to suggest improvements". Each monthly run now also stores **the worst
+tenth of the matched sales** (never fewer than 10, never more than 40) and
+what they share. It is a place to look, not a finding, and it changes
+nothing in the engine.
+
+The split that keeps it honest:
+
+- **Code counts.** `computeWorstMisses` picks the worst misses and, for
+  each feature (direction, confidence, comps path, comps used, floor-area
+  source, type, sale-price band, source, engine version, postcode area,
+  months from appraisal to sale), counts how many of the worst carry a
+  value against how many of ALL matched sales do. A value is listed only
+  with 3+ of the worst behind it and at 1.5 times its share of the cohort.
+- **The model only points.** One call a month (feature `avm_worst_misses`)
+  names up to 4 combinations of 1 to 3 features and writes a title, a
+  reading and a "to test first". Its input is labels and bands: **no
+  address, no postcode, no price**.
+- **Code checks the model.** `verifyNotes` counts every combination
+  itself. A note is dropped if it cites a miss that is not on the list,
+  cites one that does not fit what it names, does not hold up when counted,
+  or puts a figure in its own words. How many were proposed and why any
+  were dropped is stored, so the read can be measured.
+- **It runs last.** The reading, the founder card and the heartbeat are
+  stored first. A failed, slow or missing model costs the month nothing;
+  the page then shows the counts alone and says why there is no read.
+
+Under 30 matched sales there is no list and no model call. The block is
+stored on the `avm_backtest` event as `worstMisses` (`{ facts, read }`); a
+miss names its house by snapshot id only, and the dashboard looks the
+address up for the founder.
+
+**A suggestion from this read is never a reason to change the AVM.** Try
+it on the hold-out first, as below.
+
 ## Sample-size honesty
 
 - Under **30** matched sales: no verdict. The card says "too few".
@@ -80,6 +117,14 @@ dashboard table appears from the next monthly run.
 - Manual run: `POST https://bellwood-api.vercel.app/cron/avm-backtest`
   with `Authorization: Bearer $CRON_SECRET`.
 - Watchdog: heartbeat `avm-backtest`, alert after 35 days of silence.
+- **A postcode it could not read is left alone** (13 Dec 2026). The cron
+  reads the Land Registry with `fetchPricePaidWithAddresses`, which throws
+  on a refused or failed call. Those appraisals are not stamped as checked
+  and not written off; they are tried again next run. Before this, a failed
+  call looked like "no sales": on 28 Nov 2026 all 75 calls came back 403 and
+  the run recorded a clean month.
+- **A run that read nothing records no heartbeat**, and its founder card
+  says "could not read the Land Registry" instead of "too few to read yet".
 
 ## Method changes the backtest must split on
 
@@ -99,6 +144,48 @@ dashboard table appears from the next monthly run.
   on that and on engine version. Measured before shipping on the hold-out
   (`scripts/avm-holdout.mts`): 209 real sales, median error 15.6% →
   12.3%. The backtest is still the real verdict.
+- **13 Dec 2026 (proposed on a draft PR; ships only on the founder's yes):
+  the home's own last sale.** When the home has sold before (strict
+  `sameHome` match, at least 6 months ago, at least £20k) and the local UK
+  HPI for its type is known, that price at today's prices is blended into
+  the comp figure: 60% when it sold under 12 years ago, 30% when older
+  (`own-sale-blend.ts`). The sale is looked up 31 years back (the HPI starts
+  in 1995); the own-sale FLAG still reads only a sale from the last 5 years,
+  and now compares it with the comps-only figure. Those snapshots carry
+  `+own_sale(60)` or `+own_sale(30)` in `avmSources` and `ownSaleBlend` in
+  the result; split on that and on engine version.
+  **Why:** the worst misses were flats with no verified size (30.5% median
+  error, all over-valued), estate blocks, and small or cheap homes in mixed
+  areas. The comps cannot see an estate or a small flat among large ones;
+  the home's own sale can. Changing the size maths did not help (every size
+  variant was within noise on the design set).
+  **Measured first:** weights chosen on 610 OTHER May–Jul 2026 sales in the
+  same 14 districts, then checked once on the hold-out's 208: median error
+  13.8% → 9.7% (bootstrap −4.0 pts, 95% range −7.4 to −0.7); flats 19.7% →
+  12.0%; houses 9.9% → 7.0%; unsized 30.5% → 22.1%. 178 of the 208 had an
+  earlier sale; 59 moved over 10 points closer, 6 over 10 points further.
+  **Case against:** a home bought cheap and done up since is pulled down
+  (safe for a buyer, wrong for a seller wanting a figure); the hold-out does
+  not model PropertyData's bedroom filter or the external AVM, so the live
+  gain may be smaller. The backtest is still the real verdict.
+- **13 Dec 2026, with the own-sale blend: the honest range (display only).**
+  The engine's ±3/5/8% band holds well under half of real prices. The lead
+  page now shows "8 in 10 homes like this sell within ±X%", X the 80th
+  percentile of absolute error on 818 May–Jul 2026 sales for that kind of
+  home (`typical-range.ts`):
+
+  | Kind | ±X% | Sales |
+  |:---|:---|:---|
+  | House, own sale under 12 years | 16% | 171 |
+  | House, own sale older | 25% | 145 |
+  | House, no usable own sale | 40% | 80 |
+  | Flat, own sale under 12 years | 22% | 244 |
+  | Flat, own sale older | 36% | 110 |
+  | Flat, no usable own sale | 49% | 68 |
+
+  It changes no figure, offer or check. Re-measure the table when the
+  method changes, and check it against the backtest's own matched sales
+  once there are enough of each kind. Founders only.
 - **Proposed, not built (22 Oct 2026): category A, same-type comps only on
   the Land Registry postcode fallback.** Evidence and the case against:
   `docs/proposals/AVM-COMP-FILTER-FIX.md`. (Its second proposal, the
@@ -114,6 +201,11 @@ reports median error per method variant. It models the radius method; it
 does not call production (no PropertyData comps, no bedroom filter, no
 external AVM). Use it to compare a proposed change against today before
 it ships; the backtest then confirms on our own appraisals.
+
+Choose weights on sales OUTSIDE the hold-out, then read the hold-out once.
+The own-sale blend (13 Dec 2026) was tuned on 610 other May–Jul 2026 sales
+in the same districts before its 208 were read; tuning on the hold-out
+itself would make its number flattering.
 
 ## Rules
 
@@ -133,6 +225,9 @@ it ships; the backtest then confirms on our own appraisals.
 | Freeze helper | `packages/valuation/src/backtest-snapshot.ts` |
 | Scorer (MdAPE, bias, PE10/20, coverage) | `packages/valuation/src/backtest.ts` |
 | Matcher + report roll-up | `apps/api/app/cron/_lib/avm-backtest.ts` |
+| Worst misses: picking and counting | `apps/api/app/cron/_lib/avm-worst-misses.ts` |
+| Worst misses: the model read | `apps/api/app/cron/_lib/avm-worst-misses-read.ts` |
+| Worst misses: page data | `apps/app/lib/worst-misses-view.ts` |
 | Cron | `apps/api/app/cron/avm-backtest/route.ts`, schedule in `apps/api/vercel.json` |
 | Dashboard | `apps/app/app/(authenticated)/appraisals/backtest/page.tsx` |
-| Tests | `packages/valuation/src/__tests__/backtest*.test.ts`, `apps/api/__tests__/avm-backtest.test.ts` |
+| Tests | `packages/valuation/src/__tests__/backtest*.test.ts`, `apps/api/__tests__/avm-backtest.test.ts`, `avm-worst-misses.test.ts`, `avm-backtest-route.test.ts`, `apps/app/__tests__/worst-misses-view.test.ts` |

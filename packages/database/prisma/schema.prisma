@@ -945,6 +945,86 @@ model AuctionLot {
   @@index([postcode])
 }
 
+/// A lot an auction house lists as unsold and still available: it went
+/// under the hammer, did not sell, and the house is inviting offers. Read
+/// from the houses' own public unsold pages by /cron/auction-unsold
+/// (@repo/auctions `getUnsoldLots`). Its own table, not columns on
+/// AuctionLot, for the same deploy-safety reason as QuoteDealLink (a deploy
+/// before `pnpm migrate` must not break the Auctions page), and because an
+/// upcoming lot and an unsold one are keyed differently: this one on the
+/// house's stable lot id, which survives from sale to sale.
+/// NEVER store a guessed postcode or sale date here: null means the page
+/// did not print it.
+model UnsoldAuctionLot {
+  id                  String    @id @default(cuid())
+  sourceHouse         String // "auction_house_uk" | "clive_emson"
+  sourceLotRef        String // the house's own stable lot id (from its URL)
+  lotNumber           String? // as printed, e.g. "12A"
+  branch              String? // the branch or team holding the lot: who to ring
+  address             String
+  postcode            String
+  propertyType        String
+  summary             String?   @db.Text
+  guidePriceMinPence  Int?
+  guidePriceMaxPence  Int?
+  /// "Available at £x", where the house prints the price it can be bought at.
+  availablePricePence Int?
+  /// The sale it failed at. Null when the house's list does not print it.
+  auctionDate         DateTime?
+  lotUrl              String
+  firstSeenAt         DateTime  @default(now())
+  lastSeenAt          DateTime
+  /// Set when the lot leaves the house's list: sold after, or withdrawn.
+  /// Cleared if it comes back.
+  goneAt              DateTime?
+  /// Founder triage: new | contacted | passed
+  status              String    @default("new")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@unique([sourceHouse, sourceLotRef])
+  @@index([postcode])
+  @@index([goneAt, firstSeenAt])
+}
+
+/// What an unsold lot's own page says, and recorded sales near it. Filled
+/// by the auction-unsold-enrich cron, read by /auctions to rank the lots.
+///
+/// Its own table, not columns on UnsoldAuctionLot, so a deploy that lands
+/// before `pnpm migrate` still shows the plain list: only the ranking is
+/// missing. Joined on `lotId` by hand for the same reason (no relation, so
+/// neither table's queries depend on the other existing).
+model UnsoldLotDetail {
+  id               String    @id @default(cuid())
+  /// UnsoldAuctionLot.id
+  lotId            String    @unique
+  /// The auctioneer's own one-line summary. The full description is read
+  /// for signals and not stored.
+  headline         String?   @db.Text
+  /// As printed: "Freehold", "Leasehold", "See Legal Pack".
+  tenure           String?
+  /// The branch's own number, as printed on the lot page.
+  branchPhone      String?
+  /// What the page states: executors, receivers, vacant, needs_work, let,
+  /// cash_only, short_lease, structural, knotweed, coastal_erosion, hmo,
+  /// development. See packages/auctions/src/unsold-signals.ts.
+  signals          String[]
+  /// Rent the page states, pence a year.
+  rentPerYearPence Int?
+  epcRating        String?
+  /// The lot is on the unsold list but its page has been taken down.
+  pageGone         Boolean   @default(false)
+  /// When the detail was read: the lot page for Auction House UK, the
+  /// list heading for Clive Emson. Null = not read yet.
+  detailReadAt     DateTime?
+  /// Recorded Land Registry sales nearby (LocalSalesEvidence). For sorting
+  /// the list only: never a valuation.
+  localSales       Json?
+  localSalesAt     DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
 enum QuoteStatus {
   draft
   processing
@@ -1712,4 +1792,25 @@ model EmailMessage {
   @@index([direction, readAt])
   @@index([dealId])
   @@index([quoteRequestId])
+}
+
+// ─── Changelog comments ──────────────────────────────────────────────────
+// A founder's note on one changelog entry (/changelog/<entryId>). The
+// entries themselves live in code (apps/app/lib/changelog); this table
+// holds only what the founders write about them. entryId is that code id,
+// not a foreign key. A removed comment keeps its row (removedAt) so a
+// thread never silently loses context. Its own table, and the dashboard can
+// create it with "Switch on comments" (apps/app/lib/changelog/comments-setup.ts)
+// when `pnpm migrate` has not been run.
+model ChangelogComment {
+  id         String    @id @default(cuid())
+  entryId    String
+  authorId   String // Clerk userId
+  authorName String
+  body       String
+  createdAt  DateTime  @default(now())
+  removedAt  DateTime?
+
+  @@index([entryId, createdAt])
+  @@index([createdAt])
 }

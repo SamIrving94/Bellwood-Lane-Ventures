@@ -168,6 +168,12 @@ export async function enrichLeadById(leadId: string): Promise<{
       // Which comp source produced the number — shown on the lead page so a
       // sector-level or thin valuation is never mistaken for a street one.
       avmSources: r.avmSources ?? null,
+      // The home's own last sale, when it was blended into the figure
+      // (13 Dec 2026). Shown on the lead page beside the source trail.
+      ownSaleBlend: r.ownSaleBlend ?? null,
+      // The honest range: 8 in 10 homes like this sold within ±X%.
+      // Founders only (the lead page); never shown to a seller.
+      typicalRange: r.typicalRange ?? null,
       noValuationReason: null,
       requiresReview: Boolean(r.requiresCeoEscalation || r.discountCapped),
       // Listing body language + nearby distress — display context for the

@@ -4,7 +4,9 @@ import { NextResponse } from 'next/server';
 import {
   CRON_MAX_STALENESS_HOURS,
   type CronName,
+  neverRunIsStale,
   readCronHeartbeat,
+  watchStartKey,
 } from '../_lib/heartbeat';
 
 // Cron watchdog — checks every registered cron's heartbeat.
@@ -43,8 +45,31 @@ export const POST = async (request: Request) => {
     if (!hb) {
       // No recorded success yet — either it has never run or it fails before
       // it can report. Surface it so a never-running cron doesn't stay
-      // invisible.
-      stale.push({ name, hoursSince: null, maxHours });
+      // invisible, but only once we have been looking for a full window: a
+      // newly watched cron has no heartbeat until its first run, and that
+      // gap is not a fault (see neverRunIsStale).
+      let watchStartedAt: string | null = null;
+      try {
+        const row = await database.setting.findUnique({
+          where: { key: watchStartKey(name) },
+        });
+        watchStartedAt = typeof row?.value === 'string' ? row.value : null;
+        if (!watchStartedAt) {
+          await database.setting.upsert({
+            where: { key: watchStartKey(name) },
+            create: {
+              key: watchStartKey(name),
+              value: new Date(now).toISOString(),
+            },
+            update: { value: new Date(now).toISOString() },
+          });
+        }
+      } catch {
+        // Cannot read or write the marker: fall through as a first look.
+      }
+      if (neverRunIsStale(watchStartedAt, maxHours, now)) {
+        stale.push({ name, hoursSince: null, maxHours });
+      }
       continue;
     }
 

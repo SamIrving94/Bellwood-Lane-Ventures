@@ -112,6 +112,22 @@ const SettingsPage = async () => {
             </li>
             <li>
               <Link
+                href="/settings/marketing-access"
+                className="flex items-center justify-between p-5 transition hover:bg-accent"
+              >
+                <div>
+                  <p className="font-medium">Marketing access · Your ads person</p>
+                  <p className="text-sm text-muted-foreground">
+                    Let the person running your Google and Meta ads open one
+                    page: every enquiry and the advert it came from. Nothing
+                    else.
+                  </p>
+                </div>
+                <span aria-hidden className="text-muted-foreground">→</span>
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/settings/scouting"
                 className="flex items-center justify-between p-5 transition hover:bg-accent"
               >

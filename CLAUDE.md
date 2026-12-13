@@ -61,7 +61,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/scouting` | Probate / distressed-seller discovery + lead scoring |
 | `@repo/valuation` | AVM orchestrator (base + risk + trend → offer) |
 | `@repo/property-data` | HMLR, EPC, PropertyData, postcodes.io adapters (UPRNs via PropertyData `/uprns`; OS Places retired Oct 2026) |
-| `@repo/auctions` | Auction House UK / Savills / Clive Emson scrapers |
+| `@repo/auctions` | Auction scrapers: upcoming lots (Auction House UK / Allsop / Savills / Clive Emson) and **unsold lots still available** (Auction House UK, Clive Emson: `getUnsoldLots`), plus the unsold shortlist: lot-page reader, signals and ranking (`unsold-signals.ts`, `unsold-rank.ts`) |
 | `@repo/email` | Resend wrapper with graceful fallback |
 | `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
@@ -112,11 +112,22 @@ drafts one evergreen guide a week into `GuidePost`, published by hand from
 drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
 gives any enquiry from the last 14 days that has no pipeline card its card,
 then refreshes the one-line AI read on changed cards, `pipeline_card_summary`)
+`auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody),
+`auction-unsold-enrich` (25 minutes later; opens each NEW Auction House UK lot page once, reads its signals with code, and adds Land Registry sold prices for sorting: free, no model)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
 27 Aug 2026) — it is founder-triggered from Settings → Scouting ("Run scout
 now") to control PropertyData spend; same route, same CRON_SECRET auth.
 - **Auth:** `Authorization: Bearer <CRON_SECRET>` (checked inline in each route).
 - Long-running routes set `export const maxDuration = 300;` (Vercel Pro cap).
+- **A heartbeat means the job did its work, not that it ran.** Record
+  `recordCronHeartbeat` only after the source was really read (the
+  backtest skips it when every Land Registry call failed; `meta-leads-sync`,
+  `pipeline-sync`, `auction-unsold` and `auction-unsold-enrich` skip it on a
+  skip or a failed read).
+  The hourly `watchdog` raises one card for a job past its window in
+  `CRON_MAX_STALENESS_HOURS`; a newly listed job gets one full window of
+  grace before "never ran" is an alarm (`neverRunIsStale`). 28 Nov 2026: the
+  backtest read nothing and showed green.
 
 The 7 canonical Paperclip agents (CEO, Engineer, Designer, Appraiser, Counsel,
 Marketer, Liaison) and their onboarding prompts are documented in
@@ -264,6 +275,31 @@ Run a task for one workspace with a filter, e.g.
   before each sold (`scripts/avm-holdout.mts`): median error 15.6% →
   12.3%. Sources carry `+sqft_led(n)`. Judge future method changes on
   the same hold-out before they ship.
+  **Proposed third override, the home's own last sale (13 Dec 2026, on a
+  draft PR, ships only on the founder's yes):** when the home sold before
+  (strict `sameHome`, 6+ months ago) and the local UK HPI is known, that
+  price at today's prices carries 60% of the figure (under 12 years old)
+  or 30% (older) (`own-sale-blend.ts`). Tuned on 610 other sales, then
+  read once on the hold-out: median error 13.8% → 9.7%, flats 19.7% →
+  12.0%. It only moves a figure the comps made; no comps still means no
+  valuation. Sources carry `+own_sale(60|30)`.
+  With it, the lead page shows an **honest range** (founder, 13 Dec 2026:
+  "just for Ant and I"): "8 in 10 homes like this sell within ±X%", X
+  measured per kind of home on 818 real sales (`typical-range.ts`: houses
+  16 to 40%, flats 22 to 49%). The engine's own ±3/5/8% band
+  (avmLow/avmHigh) is far narrower than real prices land; it still feeds
+  the uncertainty check and the offer and is left alone. The honest range
+  is founders only: never put it in front of a seller, an investor pack or
+  the marketing report without a founder decision.
+  **The worst-misses read points; it never changes the engine** (founder,
+  13 Dec 2026). Each monthly backtest stores the worst tenth of its
+  matched sales and what they share. Code does every count
+  (`avm-worst-misses.ts`); one model call (`avm_worst_misses`) only names
+  a combination and writes the words, sees labels and bands (no address,
+  postcode or price), and is dropped by `verifyNotes` when its pattern
+  does not hold up. It runs after the reading, card and heartbeat are
+  stored. A note from it is a guess to try on the hold-out, never
+  evidence for a method change. See `docs/AVM-BACKTEST.md`.
 - **The scout freezes every score, and its model read is measured**
   (Dec 2026). `saveScoutScoreSnapshots` (`@repo/scouting`) writes one
   `ScoutScoreSnapshot` row per lead per run, because `leadScore` is
@@ -275,6 +311,64 @@ Run a task for one workspace with a filter, e.g.
   yet acted on. Judge a prompt or model change for that read on the
   founder-labelled test set first (`packages/scouting/evals/README.md`),
   and read the live numbers with `scripts/scout-numbers.mts` (read-only).
+- **Probate notices have their own door into the scout** (founder, 10 Dec
+  2026: "we just aren't finding the right leads"). At the 3 Dec reading all
+  262 stored leads were listings; Gazette notices had stored none. A notice
+  has no price, reductions or days on market, so it scored 25 where a
+  reduced listing scores 34 to 42, lost the shortlist every run, and sat
+  under the sourcing gate. Now the newest in-area notices get up to
+  `noticeReserve` (10) places outside the competition and pass the gate
+  (`index.ts`, "The notice door"). Each place costs a paid postcode
+  enrichment, so do not raise the cap without the founder. The address comes
+  from the feed's own "Address of Deceased" field (`gazette-notice.ts`), not
+  from prose: care homes and overseas addresses are dropped, and a notice
+  outside the scan districts is never fetched. The name on a notice is the
+  person who DIED (`rawPayload.gazette.deceasedName`): never put it in
+  `executorName` or `contactName`. The contact route is the firm the notice
+  names. Still open: receivership and Companies House charge leads take
+  their address from loose text or the company's office; reading those with
+  a model needs the labelled test set first.
+- **Unsold auction lots come from the houses' own unsold pages** (founder,
+  13 Dec 2026: "wire up the free route first, then decide on EIG"). The
+  `auction-unsold` cron reads Auction House UK `/unsold` (418 lots that day)
+  and Clive Emson's unsold list with code, no model, and stores them in
+  `UnsoldAuctionLot`, shown at the top of `/auctions` with the founder's
+  scan areas first. `getPastAuctionResults` is NOT the route: its three
+  per-house readers are stubs that return nothing. Rules: a lot is keyed on
+  the house's stable lot id, never its lot number; no postcode on the page
+  means the lot is dropped, and no printed sale date means null, never a
+  guess; a failed, empty or suddenly tiny list marks nothing as gone
+  (`planUnsoldSync`); Clive Emson's robots.txt asks for ten seconds between
+  requests, so its lot pages are opened 8 a run, new lots only. The contact
+  is the auctioneer and nothing is drafted or sent. Not covered: Savills
+  (prints "Available at" inside each past sale) and Allsop (results load
+  with JavaScript). Known at the same reading: on the 7 Dec Monday
+  `auction-scan`, three of the four UPCOMING sources returned nothing
+  (Auction House UK 0 parsed, Allsop and Clive Emson 404); only Savills
+  returned lots. EIG's price is not £30 a month: see the note at the top of
+  `docs/proposals/eig-subscription.md`.
+- **The unsold list is sorted by code, and its sold prices are never a
+  valuation** (founder, 13 Dec 2026, on the hand-made shortlist: "this is
+  what we want to see", automated and in the app). `auction-unsold-enrich`
+  opens each new Auction House UK lot page ONCE (3 at a time, never again
+  once read) and stores what it prints in `UnsoldLotDetail` (its own table,
+  joined by hand on `lotId`): tenure, branch phone, sale date, headline and
+  signals. Signals are plain patterns (`unsold-signals.ts`), each checked
+  against all 418 pages that day: no model. Clive Emson lots take their
+  signals from the list heading; its site is not opened a second time.
+  `/auctions` groups repeat listings into one home (`groupUnsoldHomes`: a
+  home at two sales is ONE row that "failed at 2 sales") and ranks it
+  (`rankUnsoldHome`); "Worth a call" is score 9 or more with no caution but
+  cash-only. A page that would not load is "not read yet", never "gone".
+  The sold prices come from HM Land Registry's yearly Price Paid files
+  (`ppd-bulk.ts`: free, plain http only, about 270 MB a run, re-read per
+  home every 30 days): the MIDDLE price for that kind of home in the
+  postcode sector. That is an area figure, used ONLY to order the list and
+  shown as "local sold prices". Never feed it to `runAVM`, an offer, or
+  anything a seller sees: the AVM rule above forbids a value off an area
+  average. A guide under 35% of the local figure earns no points and says
+  "find out why". Change a pattern or a weight only with a test naming the
+  real lot that showed the need.
 - **One pipeline: every enquiry is a pipeline card** (founder, 5 Dec 2026).
   A `QuoteRequest` (website form, Meta instant form, agent portal, plugin)
   gets a `Deal` at stage `new_lead` the moment it is saved, joined by
@@ -295,6 +389,28 @@ Run a task for one workspace with a filter, e.g.
   with the check-in as its next step (no schema change); Lost & done leaves
   those out. The card's AI read is a `DealActivity` (`ai_summary`),
   display-only, never shown to a seller, no prices or contact details.
+- **The dashboard has two roles, and the second is one page** (founder,
+  13 Dec 2026: the freelancer running the Google and Meta ads needed in).
+  `founder` is everything (`requireFounder`, env allowlist). `marketer` is
+  the **Marketing report** only (`/reports/marketing`): every enquiry, the
+  advert it came from, its stage now, and a CSV of the same.
+  The list of marketers is a `Setting` (`access.marketing`), edited in
+  Settings → Marketing access; matched on a **verified** Clerk email only
+  (`apps/app/lib/dashboard-role.ts`). Rules: a marketer never passes
+  `requireFounder`/`isFounder`, so never loosen one to make a button work
+  for them; marketer pages live in the `(marketing-view)` route group and
+  each page and route there checks `getDashboardRole()` **itself**, not only
+  in the layout; everything under `(authenticated)` stays founder-only, and is checked on
+  every request by `apps/app/middleware.ts`: a path is founder-only unless
+  `apps/app/lib/founder-gate.ts` lists it as open (a layout check alone can
+  be stepped round). Sign-ups are invite-only in Clerk: a marketer is
+  invited from the Clerk dashboard, never sent the sign-up link. The
+  founder cleared **contact details** for that page (name, phone, email,
+  address) and nothing else: the `select` in
+  `apps/app/lib/marketing-report-queries.ts` is the privacy rule, and adding
+  offers, valuations, notes or chats to it needs a founder decision. The
+  page has no `tel:`/`mailto:` links on purpose: a marketer measures, Kept
+  contacts. See `docs/MARKETING-ACCESS.md`.
 - **Never fabricate identifiers and hope downstream accepts them.** Resolve
   them, or fail loudly at the moment of input. The SW3 incident (Aug 2026):
   the area resolver guessed `"SW3 1AA"` for an unknown district, PropertyData
@@ -398,11 +514,23 @@ Rules:
   token-bearing pages never go in it; add them to `PRIVATE_PATHS` in
   `apps/web/components/cookie-consent.tsx` instead so GA never sees them.
 
-- **Announce shipped features in-app.** When you ship a founder-visible
-  feature, add an entry to the TOP of `apps/app/lib/whats-new.ts` (fresh
-  `id`, fun copy, one emoji per bullet). The dashboard shows the newest
-  entry as a one-time celebration popup at next login — that file is how
-  founders find out what's new.
+- **Announce shipped features in-app, with a guide** (founder, 13 Dec
+  2026: "every time we make a new change then we use this"). When you ship
+  a founder-visible feature:
+  1. Add an entry to the TOP of `apps/app/lib/whats-new.ts` (fresh `id`,
+     fun copy, one emoji per bullet). The newest entry is a one-time popup
+     at next login.
+  2. Add its guide, keyed by the same id, to
+     `apps/app/lib/changelog/guides-YYYY-MM.ts`: `area`, `who`, `value`
+     (why it matters: time, money or risk) and 2 to 6 `steps`. Each step
+     is a mocked screen as data (`types.ts`); `/changelog` plays it as an
+     animation. Grep the real page for every label and route you write.
+     The test fails when a What's New entry has no guide.
+  A change with no popup (website, plugin, fixes) goes in the same month
+  file as a whole `EXTRA` entry; plumbing goes in that month's "Under the
+  hood" entry. Founders comment on each change (`ChangelogComment`, its
+  own table, "Switch on comments" creates it). Sample data in a mock
+  screen is always made up: never a real seller, address or number.
 
 - **Branch:** develop on the assigned feature branch; do not push to `master`/`main`
   without explicit permission. Push with `git push -u origin <branch>` and open a

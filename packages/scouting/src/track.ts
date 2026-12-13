@@ -285,6 +285,62 @@ export function outwardCode(
 }
 
 /**
+ * The postcode districts a set of scan seeds covers, de-duplicated.
+ *
+ * Replaces an inline pattern in the pipeline that read the district as
+ * "letters, then up to two digits" off the space-stripped postcode. For a
+ * single-digit district that swallowed the first inward digit: `M1 1AA`
+ * became `M11`, a different district three miles away, and Companies House
+ * was searched there instead. `outwardCode` knows the inward part is always
+ * three characters. A seed it cannot read is left out, not guessed.
+ */
+export function targetDistrictsFromSeeds(
+  seedPostcodes: readonly string[]
+): string[] {
+  const districts = new Set<string>();
+  for (const seed of seedPostcodes) {
+    const district = outwardCode(seed);
+    if (district) {
+      districts.add(district);
+    }
+  }
+  return [...districts];
+}
+
+/**
+ * The postcode districts the founder's scan areas cover, read from the raw
+ * `scouting.areas` setting (Settings -> Scouting). Used where a feed carries
+ * its own full postcode and only needs to know "is this one of ours":
+ * unsold auction lots today.
+ *
+ * Each area's district is taken from its seed postcode first, because that
+ * is what the scout actually scans around, then from its `district` field.
+ * A row that yields neither is left out, not guessed. Anything that is not
+ * a list gives an empty set, which callers must read as "no areas set",
+ * never as "everywhere".
+ */
+export function scanDistrictsFromAreas(areasValue: unknown): Set<string> {
+  const districts = new Set<string>();
+  if (!Array.isArray(areasValue)) {
+    return districts;
+  }
+  for (const raw of areasValue) {
+    if (!raw || typeof raw !== 'object') {
+      continue;
+    }
+    const area = raw as { seedPostcode?: unknown; district?: unknown };
+    const district =
+      outwardCode(
+        typeof area.seedPostcode === 'string' ? area.seedPostcode : null
+      ) ?? outwardCode(typeof area.district === 'string' ? area.district : null);
+    if (district) {
+      districts.add(district);
+    }
+  }
+  return districts;
+}
+
+/**
  * True when the postcode sits in a district we run the prime strategy in.
  *
  * `extraDistricts` is the founder's own geography: districts they have
