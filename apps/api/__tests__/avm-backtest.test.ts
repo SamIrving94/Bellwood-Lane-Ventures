@@ -217,4 +217,48 @@ describe('buildBacktestActionCopy', () => {
     expect(copy.title).toContain('median error 10.0%');
     expect(copy.description).toContain('OVER-values');
   });
+
+  // 28 Nov 2026: all 75 Land Registry calls were refused and the card still
+  // read "too few to read yet", as if the run had looked and found no sales.
+  test('a run that read nothing says so, and does not look like a quiet month', () => {
+    const copy = buildBacktestActionCopy({
+      summary: summariseMatched([]),
+      pending: 75,
+      excluded: 0,
+      expired: 0,
+      monthLabel: '2026-11',
+      unreadable: { failed: 75, asked: 75 },
+    });
+    expect(copy.priority).toBe('medium');
+    expect(copy.title).toContain('could not read the Land Registry');
+    expect(copy.title).not.toContain('too few');
+    expect(copy.description).toContain('All 75 postcode lookups failed');
+    expect(copy.description).toContain('none was written off');
+  });
+
+  test('a partly failed run keeps its verdict and names what it could not read', () => {
+    const copy = buildBacktestActionCopy({
+      summary: summariseMatched([row({})]),
+      pending: 40,
+      excluded: 0,
+      expired: 0,
+      monthLabel: '2026-11',
+      unreadable: { failed: 3, asked: 20 },
+    });
+    expect(copy.title).toContain('too few to read yet');
+    expect(copy.description).toContain('3 of 20 postcode lookups failed');
+  });
+
+  test('a run with nothing due is not reported as unreadable', () => {
+    const copy = buildBacktestActionCopy({
+      summary: summariseMatched([row({})]),
+      pending: 0,
+      excluded: 0,
+      expired: 0,
+      monthLabel: '2026-11',
+      unreadable: { failed: 0, asked: 0 },
+    });
+    expect(copy.title).toContain('too few to read yet');
+    expect(copy.description).not.toContain('lookups failed');
+  });
 });

@@ -1,6 +1,6 @@
 import { env } from '@/env';
 import { type Prisma, database } from '@repo/database';
-import { getPricePaidWithAddresses } from '@repo/property-data/src/hmlr';
+import { fetchPricePaidWithAddresses } from '@repo/property-data/src/hmlr';
 import { normaliseUkAddress } from '@repo/scouting/src/address-normalise';
 import { NextResponse } from 'next/server';
 import {
@@ -65,7 +65,9 @@ async function handle(request: Request) {
     where: { status: { in: ['exchanged', 'completed'] } },
     select: { id: true, address: true, postcode: true },
   });
-  const boughtKeys = new Set(bought.map((d) => propertyKey(d.address, d.postcode)));
+  const boughtKeys = new Set(
+    bought.map((d) => propertyKey(d.address, d.postcode))
+  );
   const boughtDealIds = new Set(bought.map((d) => d.id));
 
   const pendingAll = await database.avmSnapshot.findMany({
@@ -126,17 +128,24 @@ async function handle(request: Request) {
   let hmlrErrors = 0;
   for (const postcode of postcodes) {
     const rows = byPostcode.get(postcode) ?? [];
-    let sales: Awaited<ReturnType<typeof getPricePaidWithAddresses>> = [];
+    let sales: Awaited<ReturnType<typeof fetchPricePaidWithAddresses>> = [];
+    // The reader THROWS when the Land Registry cannot be read. It used to
+    // return [] on failure, so this catch never ran: on 28 Nov 2026 all 75
+    // calls were refused and every row was stamped as checked with no sales.
+    // A postcode we could not ask about is left untouched and retried.
+    let unreadable = false;
     try {
-      sales = await getPricePaidWithAddresses(postcode, 100);
-    } catch {
+      sales = await fetchPricePaidWithAddresses(postcode, 100);
+    } catch (err) {
       hmlrErrors++;
+      unreadable = true;
+      console.warn(
+        `[avm-backtest] Land Registry unreadable for ${postcode} (${err instanceof Error ? err.message : String(err)}): rows left for the next run`
+      );
     }
     for (const s of rows) {
+      if (unreadable) continue;
       checked++;
-      // The adapter returns [] on failure; a row is only marked checked when
-      // we actually saw the postcode's sales, so a bad month is retried.
-      if (sales.length === 0 && hmlrErrors > 0) continue;
       const outcome = pickOutcomeSale(s, sales, now);
       if (outcome.status === 'matched') {
         await database.avmSnapshot.update({
@@ -218,6 +227,7 @@ async function handle(request: Request) {
     excluded: cohortCounts.excluded,
     expired: cohortCounts.expired,
     monthLabel,
+    unreadable: { failed: hmlrErrors, asked: postcodes.length },
   });
 
   const event = await database.agentEvent.create({
@@ -268,15 +278,28 @@ async function handle(request: Request) {
     update: { agentEventId: event.id, ...actionData },
   });
 
-  await recordCronHeartbeat('avm-backtest', {
-    runId,
-    note: `${matched} matched this run, ${summary.n} in cohort`,
-  });
+  // A run that could not read the Land Registry for ANY postcode did no
+  // work, so it records no heartbeat: the watchdog then says the backtest
+  // has gone quiet, instead of a green tick over a run that read nothing.
+  const readNothing = postcodes.length > 0 && hmlrErrors === postcodes.length;
+  if (!readNothing) {
+    await recordCronHeartbeat('avm-backtest', {
+      runId,
+      note: `${matched} matched this run, ${summary.n} in cohort${hmlrErrors > 0 ? `, ${hmlrErrors} of ${postcodes.length} postcodes unreadable` : ''}`,
+    });
+  }
 
   return NextResponse.json({
-    ok: true,
+    ok: !readNothing,
     runId,
-    thisRun: { checked, matched, expired, excluded, postcodesQueried: postcodes.length, hmlrErrors },
+    thisRun: {
+      checked,
+      matched,
+      expired,
+      excluded,
+      postcodesQueried: postcodes.length,
+      hmlrErrors,
+    },
     cohort: cohortCounts,
     overall: summary.overall,
   });

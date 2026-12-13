@@ -1,6 +1,6 @@
 # The AVM backtest: how we know if the valuation engine is any good
 
-_Last verified against the code: 2026-10-21._
+_Last verified against the code: 2026-12-13._
 
 The Sep 2026 review (`docs/research/scout-appraisal-review-2026-09.md`)
 said the AVM should not change again until it is measured. This is the
@@ -80,6 +80,14 @@ dashboard table appears from the next monthly run.
 - Manual run: `POST https://bellwood-api.vercel.app/cron/avm-backtest`
   with `Authorization: Bearer $CRON_SECRET`.
 - Watchdog: heartbeat `avm-backtest`, alert after 35 days of silence.
+- **A postcode it could not read is left alone** (13 Dec 2026). The cron
+  reads the Land Registry with `fetchPricePaidWithAddresses`, which throws
+  on a refused or failed call. Those appraisals are not stamped as checked
+  and not written off; they are tried again next run. Before this, a failed
+  call looked like "no sales": on 28 Nov 2026 all 75 calls came back 403 and
+  the run recorded a clean month.
+- **A run that read nothing records no heartbeat**, and its founder card
+  says "could not read the Land Registry" instead of "too few to read yet".
 
 ## Method changes the backtest must split on
 
