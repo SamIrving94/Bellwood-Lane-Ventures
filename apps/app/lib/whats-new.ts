@@ -26,6 +26,41 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-13-avm-worst-misses',
+    date: '2026-12-13',
+    emoji: '🎯',
+    title: 'Where the valuation misses worst, and why',
+    intro:
+      'The monthly accuracy check gave one headline number. Now it also shows the worst misses and what they have in common.',
+    bullets: [
+      {
+        emoji: '📉',
+        text: '**AVM accuracy → Worst misses.** The worst tenth of the matched sales, each with its estimate, its sale price and the gap.',
+      },
+      {
+        emoji: '🧮',
+        text: '**What they share, counted by code.** How many of the worst are flats, had no verified size or had few comps, set against **all** matched sales.',
+      },
+      {
+        emoji: '🤖',
+        text: '**A model reads them once a month.** It points at a combination and writes the words. **Code does the counting**, and a pattern that does not hold up is dropped.',
+      },
+      {
+        emoji: '🧪',
+        text: '**Each note ends with "To test first".** It is a guess to try on past sales. **Nothing here changes the valuation.**',
+      },
+      {
+        emoji: '⏳',
+        text: '**It needs 30 matched sales** before it says anything. Until then the page tells you how many there are.',
+      },
+      {
+        emoji: '☎️',
+        text: '**Also new today:** Auctions → **Worth a call**, the unsold lots sorted for you every morning.',
+      },
+    ],
+    cta: { label: 'Open AVM accuracy', href: '/appraisals/backtest' },
+  },
+  {
     id: '2026-12-13-unsold-lots-worth-a-call',
     date: '2026-12-13',
     emoji: '☎️',
