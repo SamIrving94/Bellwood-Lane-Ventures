@@ -84,11 +84,24 @@ const AuctionsPage = async () => {
     .catch(() => null);
   const districts = scanDistrictsFromAreas(areas?.value);
 
+  // The photo reads (Worth a call homes only, read each morning). Their own
+  // table: missing before `pnpm migrate`, and then the rows simply show no
+  // read. Nothing on the page depends on them.
+  const photoReads = await database.photoConditionRead
+    .findMany({
+      where: {
+        subject: 'unsold_lot',
+        subjectId: { in: unsoldAll.map((l) => l.id) },
+      },
+    })
+    .catch(() => []);
+
   const unsoldRows = buildUnsoldRows({
     lots: unsoldAll,
     details,
     districts,
     now,
+    photoReads,
   });
 
   return (

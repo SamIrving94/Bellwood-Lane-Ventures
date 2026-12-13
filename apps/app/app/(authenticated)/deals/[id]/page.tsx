@@ -117,6 +117,21 @@ const DealDetailPage = async ({
 
   if (!deal) notFound();
 
+  // Photo reads for this deal's viewings (the "Read the photos" button).
+  // Their own table: before `pnpm migrate` there are simply none to show.
+  const viewingPhotoReads = await database.photoConditionRead
+    .findMany({
+      where: {
+        subject: 'viewing',
+        subjectId: { in: deal.viewings.map((v) => v.id) },
+        outcome: 'read',
+      },
+    })
+    .catch(() => []);
+  const photoReadByViewing = new Map(
+    viewingPhotoReads.map((r) => [r.subjectId, r])
+  );
+
   // Only the booking page saved in Settings → Booking (Ant's), never a
   // hard-coded calendar.
   const bookingLink = getBookingLink(
@@ -729,6 +744,19 @@ const DealDetailPage = async ({
             vendorMotivation: v.vendorMotivation,
             summary: v.summary,
             redFlags: v.redFlags,
+            photoRead: (() => {
+              const r = photoReadByViewing.get(v.id);
+              return r?.condition
+                ? {
+                    condition: r.condition,
+                    flags: r.flags,
+                    rationale: r.rationale,
+                    confidence: r.confidence,
+                    photosRead: r.photosRead,
+                    photosFound: r.photosFound,
+                  }
+                : null;
+            })(),
           }))}
         />
 

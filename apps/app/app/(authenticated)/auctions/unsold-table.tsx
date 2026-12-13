@@ -4,6 +4,11 @@ import {
   type UnsoldTriageStatus,
   setUnsoldLotStatus,
 } from '@/app/actions/auctions/unsold-triage';
+import {
+  type PhotoReadView,
+  photoConditionTone,
+  photoReadLine,
+} from '@/lib/photo-condition';
 import { useMemo, useState, useTransition } from 'react';
 
 export type UnsoldRow = {
@@ -45,6 +50,14 @@ export type UnsoldRow = {
     medianPence: number;
     samePostcode: Array<{ pricePence: number; date: string }>;
   } | null;
+  /** A model's read of the lot's photos. Shown only; ranks nothing. */
+  photoRead: PhotoReadView | null;
+};
+
+const PHOTO_TONE: Record<'red' | 'amber' | 'green', string> = {
+  red: 'border-red-200 bg-red-50 text-red-900',
+  amber: 'border-amber-200 bg-amber-50 text-amber-900',
+  green: 'border-gray-200 bg-gray-50 text-gray-700',
 };
 
 type Props = {
@@ -351,6 +364,14 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                     {l.headline && (
                       <div className="mt-1.5 max-w-xl text-gray-700 text-xs dark:text-gray-300">
                         {l.headline}
+                      </div>
+                    )}
+                    {l.photoRead && (
+                      <div
+                        className={`mt-1.5 inline-block max-w-xl rounded-md border px-2 py-1 text-xs ${PHOTO_TONE[photoConditionTone(l.photoRead.condition)]}`}
+                        title={l.photoRead.rationale ?? undefined}
+                      >
+                        {photoReadLine(l.photoRead)}
                       </div>
                     )}
                     {localLines(l).map((line) => (

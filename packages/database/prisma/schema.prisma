@@ -1025,6 +1025,49 @@ model UnsoldLotDetail {
   updatedAt        DateTime  @updatedAt
 }
 
+/// A model's read of a home's condition from its photos: up to ten of
+/// them, not just the first. One row per thing read: an unsold auction lot
+/// (the auction-unsold-photos cron, for "Worth a call" homes) or a viewing
+/// report (the founder's "Read the photos" button).
+///
+/// A second opinion, never a number: it is shown beside the lot and the
+/// report and changes no rank, valuation or offer.
+///
+/// Its own table, joined by hand on `subjectId`, so a deploy that lands
+/// before `pnpm migrate` still shows the lots and the reports, without
+/// the read.
+model PhotoConditionRead {
+  id             String   @id @default(cuid())
+  /// "unsold_lot" | "viewing"
+  subject        String
+  /// UnsoldAuctionLot.id or Viewing.id
+  subjectId      String
+  /// "read" | "no_photos" | "failed"
+  outcome        String
+  /// pristine | fair | tired | distressed | derelict. Null unless read.
+  condition      String?
+  /// 0 (derelict shell) to 10 (pristine).
+  conditionScore Float?
+  /// What the photos clearly show: no_kitchen, damp_visible, recent_refurb…
+  flags          String[] @default([])
+  rationale      String?  @db.Text
+  /// 0 to 1: how sure the model says it is. Low when the photos are
+  /// exterior only.
+  confidence     Float?
+  /// Photos the model was sent, after any that would not load.
+  photosRead     Int      @default(0)
+  /// Photos the lot page or report had.
+  photosFound    Int      @default(0)
+  modelUsed      String?
+  /// Tries so far. A failed read is tried again on a later run, up to a cap.
+  attempts       Int      @default(1)
+  readAt         DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([subject, subjectId])
+}
+
 enum QuoteStatus {
   draft
   processing

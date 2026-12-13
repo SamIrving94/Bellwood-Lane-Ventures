@@ -156,3 +156,44 @@ export function parseAuctionHouseLotPage(html: string): AuctionHouseLotPage {
     epcRating: text.match(EPC)?.[1] ?? null,
   };
 }
+
+const PHOTO_HOST = 'https://www.auctionhouse.co.uk';
+/** An <img> tag. Attributes are read one by one: their order varies. */
+const IMG_TAG = /<img\b[^>]*>/gi;
+const SRC = /\bsrc\s*=\s*["']([^"']+)["']/i;
+const CLASS = /\bclass\s*=\s*["']([^"']*)["']/i;
+
+/**
+ * The lot's own photos, in the order the page shows them.
+ *
+ * Both page templates put them in one carousel as
+ * `<img src="/lot-image/<id>?w=670" class="img-full-width main">`. The
+ * thumbnails repeat the same pictures and the floor plan is a
+ * `/lot-image/` too, so only the carousel's `main` pictures count: a floor
+ * plan tells the photo reader nothing about condition. 16 photos on lot
+ * 154721 and 26 on lot 154971 on 13 Dec 2026.
+ *
+ * `/lot-image/` is not in the site's robots.txt disallow list.
+ */
+export function readLotPagePhotoUrls(html: string): string[] {
+  const seen = new Set<string>();
+  const urls: string[] = [];
+  for (const tag of html.match(IMG_TAG) ?? []) {
+    const src = tag.match(SRC)?.[1];
+    const classes = tag.match(CLASS)?.[1]?.split(/\s+/) ?? [];
+    if (!(src && classes.includes('main'))) {
+      continue;
+    }
+    const id = src.match(
+      /^(?:https:\/\/www\.auctionhouse\.co\.uk)?\/lot-image\/(\d+)/
+    )?.[1];
+    if (!id || seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    // 670 px wide is the size the page shows: plenty to judge a kitchen,
+    // and about 30 KB, so ten photos stay small.
+    urls.push(`${PHOTO_HOST}/lot-image/${id}?w=670`);
+  }
+  return urls;
+}

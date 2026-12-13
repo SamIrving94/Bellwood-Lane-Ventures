@@ -1,14 +1,7 @@
 import type { UnsoldRow } from '@/app/(authenticated)/auctions/unsold-table';
 // The pure files, by path: the package's index also loads its fetchers,
 // which are server-only and would stop this being tested on its own.
-import {
-  groupUnsoldHomes,
-  rankUnsoldHome,
-} from '@repo/auctions/src/unsold-rank';
-import {
-  UNSOLD_SIGNALS,
-  type UnsoldSignal,
-} from '@repo/auctions/src/unsold-signals';
+import { rankStoredUnsoldHomes } from '@repo/auctions/src/unsold-rank';
 import type { LocalSalesEvidence } from '@repo/property-data';
 import { outwardCode } from '@repo/scouting/src/track';
 
@@ -56,12 +49,36 @@ export interface StoredUnsoldDetail {
   localSales: unknown;
 }
 
+export interface StoredPhotoRead {
+  subjectId: string;
+  outcome: string;
+  condition: string | null;
+  flags: string[];
+  rationale: string | null;
+  confidence: number | null;
+  photosRead: number;
+  photosFound: number;
+}
+
+/** Only a successful read is shown; "no photos" and failures are not. */
+function photoReadOf(
+  read: StoredPhotoRead | undefined
+): UnsoldRow['photoRead'] {
+  if (!read || read.outcome !== 'read' || !read.condition) {
+    return null;
+  }
+  return {
+    condition: read.condition,
+    flags: read.flags,
+    rationale: read.rationale,
+    confidence: read.confidence,
+    photosRead: read.photosRead,
+    photosFound: read.photosFound,
+  };
+}
+
 /** Same-postcode sales shown on a row. The rest are one click away. */
 const SAME_POSTCODE_SHOWN = 3;
-
-function askOf(lot: StoredUnsoldLot): number | null {
-  return lot.availablePricePence ?? lot.guidePriceMinPence;
-}
 
 export function buildUnsoldRows(input: {
   lots: readonly StoredUnsoldLot[];
@@ -69,32 +86,30 @@ export function buildUnsoldRows(input: {
   /** The founder's scan districts, e.g. "M40". */
   districts: ReadonlySet<string>;
   now: Date;
+  /** Photo condition reads for lots (PhotoConditionRead, subject unsold_lot). */
+  photoReads?: readonly StoredPhotoRead[];
 }): UnsoldRow[] {
   const detailByLot = new Map(input.details.map((d) => [d.lotId, d]));
-  const homes = groupUnsoldHomes(
-    input.lots.map((l) => ({
-      id: l.id,
-      sourceHouse: l.sourceHouse,
-      address: l.address,
-      auctionDate: l.auctionDate,
-      firstSeenAt: l.firstSeenAt,
-      goneAt: l.goneAt,
-      askPence: askOf(l),
-    }))
+  const photoByLot = new Map(
+    (input.photoReads ?? []).map((r) => [r.subjectId, r])
   );
-  const homeByLot = new Map(homes.map((h) => [h.id, h]));
+  // The same ranking the photo-reading job uses, so both agree on which
+  // homes are "Worth a call".
+  const ranked = rankStoredUnsoldHomes({
+    lots: input.lots,
+    details: input.details,
+    now: input.now,
+  });
 
   return input.lots.flatMap((l) => {
-    const home = homeByLot.get(l.id);
-    if (!home) {
+    const entry = ranked.get(l.id);
+    if (!entry) {
       // An older listing of a home shown under its newest one, or a
       // listing that has left its list.
       return [];
     }
+    const { home, rank, lastAuctionDate } = entry;
     const detail = detailByLot.get(l.id);
-    const signals = (detail?.signals ?? []).filter((s): s is UnsoldSignal =>
-      (UNSOLD_SIGNALS as readonly string[]).includes(s)
-    );
     const stored = (detail?.localSales ?? null) as LocalSalesEvidence | null;
     const local =
       stored && typeof stored.medianPence === 'number'
@@ -110,22 +125,6 @@ export function buildUnsoldRows(input: {
               })),
           }
         : null;
-    const lastAuctionDate = home.lastAuctionDate ?? l.auctionDate;
-    const rank = rankUnsoldHome({
-      propertyType: l.propertyType,
-      summary: l.summary,
-      tenure: detail?.tenure ?? null,
-      signals,
-      pageGone: detail?.pageGone ?? false,
-      failedSales: home.failedSales,
-      askHistoryPence: home.askHistoryPence,
-      lastAuctionDate,
-      askPence: askOf(l),
-      local: local
-        ? { medianPence: local.medianPence, count: local.count }
-        : null,
-      now: input.now,
-    });
     const district = outwardCode(l.postcode);
     return [
       {
@@ -155,6 +154,7 @@ export function buildUnsoldRows(input: {
         rentPerYearPence: detail?.rentPerYearPence ?? null,
         askHistoryPence: home.askHistoryPence,
         local,
+        photoRead: photoReadOf(photoByLot.get(l.id)),
       },
     ];
   });

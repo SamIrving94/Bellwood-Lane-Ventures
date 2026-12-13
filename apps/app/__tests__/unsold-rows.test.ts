@@ -97,6 +97,42 @@ describe('buildUnsoldRows', () => {
     ]);
   });
 
+  test('a photo read is shown on its row; a failed one is not', () => {
+    const read = {
+      subjectId: 'ross-dec',
+      outcome: 'read',
+      condition: 'tired',
+      flags: ['no_kitchen'],
+      rationale: 'Kitchen stripped out.',
+      confidence: 0.8,
+      photosRead: 10,
+      photosFound: 16,
+    };
+    const [row] = buildUnsoldRows({
+      lots: [lot({})],
+      details: [detail({})],
+      districts: new Set(),
+      now: NOW,
+      photoReads: [read],
+    });
+    expect(row.photoRead).toEqual({
+      condition: 'tired',
+      flags: ['no_kitchen'],
+      rationale: 'Kitchen stripped out.',
+      confidence: 0.8,
+      photosRead: 10,
+      photosFound: 16,
+    });
+    const [failed] = buildUnsoldRows({
+      lots: [lot({})],
+      details: [detail({})],
+      districts: new Set(),
+      now: NOW,
+      photoReads: [{ ...read, outcome: 'failed', condition: null }],
+    });
+    expect(failed.photoRead).toBeNull();
+  });
+
   test('a lot whose page has not been read yet still gets a row, unranked', () => {
     const [row] = buildUnsoldRows({
       lots: [lot({})],
