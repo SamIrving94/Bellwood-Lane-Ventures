@@ -393,7 +393,11 @@ Run a task for one workspace with a filter, e.g.
   `requireFounder`/`isFounder`, so never loosen one to make a button work
   for them; marketer pages live in the `(marketing-view)` route group and
   each page and route there checks `getDashboardRole()` **itself**, not only
-  in the layout; everything under `(authenticated)` stays founder-only. The
+  in the layout; everything under `(authenticated)` stays founder-only, and is checked on
+  every request by `apps/app/middleware.ts`: a path is founder-only unless
+  `apps/app/lib/founder-gate.ts` lists it as open (a layout check alone can
+  be stepped round). Sign-ups are invite-only in Clerk: a marketer is
+  invited from the Clerk dashboard, never sent the sign-up link. The
   founder cleared **contact details** for that page (name, phone, email,
   address) and nothing else: the `select` in
   `apps/app/lib/marketing-report-queries.ts` is the privacy rule, and adding

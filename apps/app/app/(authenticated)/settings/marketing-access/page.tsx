@@ -79,17 +79,24 @@ const MarketingAccessPage = async () => {
 
   const viewers = await loadMarketingViewers();
   const signUps = await loadSignUps(viewers);
-  const signUpUrl = new URL('/sign-up', env.NEXT_PUBLIC_APP_URL).toString();
+  const signInUrl = new URL('/sign-in', env.NEXT_PUBLIC_APP_URL).toString();
 
+  // Sign-ups are invite-only in Clerk (13 Dec 2026: the freelancer was sent
+  // the sign-up link and got "Sign ups are currently disabled"). So the
+  // account is made from a Clerk invitation, never from our sign-up page.
   const steps: { title: string; text: string; copy?: string }[] = [
     {
       title: 'Add their email above',
-      text: 'Use the address they will sign up with. Access starts on their next page load.',
+      text: 'Use the address you will invite. Access starts on their next page load.',
     },
     {
-      title: 'Send them this sign-up link',
-      copy: signUpUrl,
-      text: 'They make their own account with the same email, and confirm it with the code they are emailed.',
+      title: 'Invite them in Clerk',
+      text: 'In the Clerk dashboard: Users, then Invitations, then Invite, with the same email. They make their account from the invitation email. Our sign-up page will not let them in without it.',
+    },
+    {
+      title: 'After that, they sign in here',
+      copy: signInUrl,
+      text: 'If they forget the password, "Forgot password?" on that page emails them a code.',
     },
     {
       title: 'They land on the Marketing report',

@@ -26,8 +26,10 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
     return redirectToSignIn();
   }
 
-  // Signed in is not the same as allowed in. Sign-up is open, so the dashboard
-  // itself has to check authorisation — see packages/auth/require-founder.ts.
+  // Signed in is not the same as allowed in — see
+  // packages/auth/require-founder.ts. The middleware checks every request
+  // first (lib/founder-gate.ts); this is the second check, kept because a
+  // layout check alone can be stepped round.
   // Rendered rather than thrown so an unauthorised account gets a dead end,
   // not a stack trace.
   if (!(await isFounder())) {

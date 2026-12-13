@@ -184,22 +184,25 @@ export const GUIDES: Record<string, ChangeGuide> = {
           'Their email joins the list. **Test with a spare email of your own first.**',
       },
       {
-        title: 'They sign up with that email',
-        surface: 'dashboard',
-        path: '/sign-up',
+        title: 'Invite them in **Clerk**; they sign up from the email',
+        surface: 'gmail',
+        path: 'Inbox',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Create an account' },
-          { kind: 'input', label: 'Email', value: 'ben@agency.co.uk' },
+          { kind: 'heading', text: 'You have been invited to Kept' },
+          {
+            kind: 'text',
+            text: 'Sent from the Clerk dashboard: Users, Invitations, Invite. Sign-ups are invite-only, so the sign-up page alone will not let them in.',
+          },
           {
             kind: 'button',
-            label: 'Continue',
+            label: 'Accept invitation',
             variant: 'primary',
             target: true,
           },
         ],
         result:
-          'Once the email is verified, they land on the **Marketing report**. Every other page stays closed.',
+          'They set a password and land on the **Marketing report**. Every other page stays closed.',
       },
       {
         title: 'They pick a window and read **By source**',

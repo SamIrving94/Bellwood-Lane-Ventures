@@ -1,6 +1,6 @@
 # Marketing access
 
-_Written: 2026-12-13_
+_Written: 2026-12-13. Updated 2026-12-13: invite through Clerk; founder pages checked in the middleware._
 
 A login for the person running the Google and Meta ads. They see **one
 page**, the Marketing report. They cannot open the rest of the dashboard
@@ -16,9 +16,13 @@ and cannot change or send anything.
    The page shows sellers' contact details to someone outside Kept.
 2. Open **Settings → Marketing access**.
 3. Type their email. Press **Give access**.
-4. Send them the **sign-up link** shown on that page.
-5. They sign up with **the same email** and confirm it with the code they
-   are emailed. They land on the report.
+4. **Invite them in Clerk.** Clerk dashboard → Users → Invitations →
+   Invite, with **the same email**. Sign-ups are invite-only, so our
+   sign-up page shows "Sign ups are currently disabled" to anyone without
+   an invitation (13 Dec 2026: that is what the first marketer saw).
+5. They make their account from the **invitation email**. They land on the
+   report. After that they sign in at the dashboard's sign-in page; a lost
+   password is reset with **Forgot password?** there.
 
 The list shows whether each person has signed up yet.
 
@@ -92,12 +96,22 @@ Files:
 | Report page and CSV route | `apps/app/app/(marketing-view)/reports/marketing/` |
 | Settings screen and actions | `apps/app/app/(authenticated)/settings/marketing-access/` |
 
-### Known gap, older than this feature
+### Founder pages are checked on every request (closed 13 Dec 2026)
 
-Pages under `(authenticated)` are gated by their **layout** only. Next.js
-does not re-run a layout on every navigation, so a signed-in account that
-is not a founder may be able to request a page's data directly. Sign-up
-is open, so this applies to any account, not only a marketer's. Server
-actions and API routes are not affected (they check `requireFounder`
-themselves). Not yet proven or fixed; the fix is a founder check in
-`apps/app/middleware.ts` or in each page.
+Pages under `(authenticated)` used to be gated by their **layout** only.
+Next.js does not re-run a layout on every navigation, and a request can ask
+for just a page's data, so the layout check could be stepped round, by a
+signed-in account that is not a founder and by a signed-out visitor too.
+
+Now `apps/app/middleware.ts` checks every page request. Every path is
+founder-only unless `apps/app/lib/founder-gate.ts` lists it as open
+(sign-in, sign-up, `/api`, the Marketing report). A signed-out visitor goes
+to sign-in; a signed-in account that is not a founder goes to the Marketing
+report, which shows "Not authorised" unless they are on the list. The
+founder rule is shared with `requireFounder()` (`packages/auth/founder-rule.ts`),
+so the two cannot disagree. Server actions and API routes still check
+`requireFounder` themselves, and the layout keeps its own check.
+
+If the founder list is by email (`FOUNDER_EMAIL_ALLOWLIST`), the middleware
+looks the email up in Clerk and remembers it for a minute per server
+instance. Setting `FOUNDER_USER_IDS` avoids that lookup.

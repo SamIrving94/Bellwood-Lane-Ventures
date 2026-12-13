@@ -62,7 +62,7 @@ export function AccessForm({ initial, signUps }: Props) {
       setEmail('');
       setStatus({
         kind: 'saved',
-        text: 'Added. Ask them to sign up with that email.',
+        text: 'Added. Now invite that email in Clerk (step 2 below).',
       });
     });
   };
@@ -108,7 +108,7 @@ export function AccessForm({ initial, signUps }: Props) {
           </Button>
         </div>
         <p className="text-muted-foreground text-xs">
-          Use the email they will sign up with. It must match exactly.
+          Use the email you will invite in Clerk. It must match exactly.
         </p>
       </form>
 
