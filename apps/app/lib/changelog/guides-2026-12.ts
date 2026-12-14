@@ -1128,12 +1128,20 @@ export const EXTRA: ChangelogEntry[] = [
         emoji: '📚',
         text: 'A **research report** on how to improve Kept’s product and business is in the repo, under `reports/`.',
       },
+      {
+        emoji: '🚪',
+        text: '**Founder pages are checked on every visit**, not only when you first open the dashboard. Signed out, or signed in as someone else, and you are sent away before anything loads.',
+      },
+      {
+        emoji: '🤖',
+        text: 'The **AI library** is three versions newer. Every AI feature sends OpenRouter the same request as before, and a new test checks that on every change.',
+      },
     ],
     area: 'Behind the scenes',
     who: 'Nobody needs to do anything. Sam and Ant will notice a few pages behave better.',
     value:
       'Fewer silent failures. A valuation that timed out, a check that read nothing and showed green, a page that crashed: each is the kind of fault that **costs a lead or misleads you** without anyone seeing it.',
-    prs: [199, 203, 204, 207],
+    prs: [199, 203, 204, 207, 210, 211],
     steps: [
       {
         title: 'Open the **Guide** page',
