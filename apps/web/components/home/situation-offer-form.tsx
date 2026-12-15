@@ -7,6 +7,7 @@ import {
   readBookingLink,
 } from '@/components/book-call-link';
 import { sendLead } from '@/components/cookie-consent';
+import { isPhone, saveContactFirst } from '@/lib/contact-first';
 import { leadSource } from '@/lib/lead-source';
 import { useFunnelTrack } from '@/lib/use-funnel-track';
 import { useState } from 'react';
@@ -20,8 +21,8 @@ import { useState } from 'react';
  * timeline, optional asking price and notes — as one-tap chips across four
  * short screens. Only address, property type, name and email are required.
  *
- * `contactFirst` is the ad page version (/inherited, founder, 13 Dec 2026:
- * Meta instant forms gave an email and nothing else). It asks name, phone
+ * `contactFirst` (every situation page and /inherited since 15 Dec 2026;
+ * founder: an email alone is a dead lead). It asks name, phone
  * and email FIRST and saves them straight away (/api/quote/start), so a
  * seller who stops part-way still leaves a number to call. Every field is
  * required, the optional asking price and notes are left out, and the
@@ -72,8 +73,6 @@ const TIMELINES = [
 const POSTCODE_RE = /([A-Z]{1,2}\d{1,2}[A-Z]?)\s*(\d[A-Z]{2})/i;
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 const NON_DIGITS_RE = /[^0-9]/g;
-/** A UK number has 10 or 11 digits; +44 makes 12. */
-const isPhone = (p: string) => p.replace(NON_DIGITS_RE, '').length >= 10;
 
 const INPUT =
   'w-full rounded-[2px] border border-[#D9D0BC] bg-cream px-4 py-3.5 text-[16px] text-forest outline-none transition focus:border-leaf focus:shadow-[0_0_0_3px_rgba(46,125,91,0.15)]';
@@ -167,36 +166,21 @@ export function SituationOfferForm({
    */
   const saveContact = async () => {
     setSending(true);
-    try {
-      const res = await fetch('/api/quote/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contactName: name,
-          contactEmail: email,
-          contactPhone: phone,
-          situation,
-          triggerLabel,
-          submissionSource: source,
-          leadSource: leadSource(),
-        }),
-      });
-      if (res.ok) {
-        const json = (await res.json().catch(() => null)) as {
-          quoteId?: unknown;
-        } | null;
-        if (typeof json?.quoteId === 'string') {
-          setStartedQuoteId(json.quoteId);
-        }
-        // The lead exists now (we can call them), so this is the moment
-        // the ad tags count it: Meta and Google learn to find people who
-        // leave a phone number, not just an email.
-        void sendLead(source, { name, email, phone, postcode: '' });
-      }
-    } catch {
-      // Carry on: the last screen saves everything.
-    } finally {
-      setSending(false);
+    const id = await saveContactFirst({
+      name,
+      email,
+      phone,
+      situation,
+      triggerLabel,
+      source,
+    });
+    setSending(false);
+    if (id) {
+      setStartedQuoteId(id);
+      // The lead exists now (we can call them), so this is the moment the
+      // ad tags count it: Meta and Google learn to find people who leave a
+      // phone number, not just an email.
+      void sendLead(source, { name, email, phone, postcode: '' });
     }
     advance('address');
   };
@@ -301,8 +285,8 @@ export function SituationOfferForm({
           <p className="mt-3.5 text-[13px] text-stone-600 leading-[1.55]">
             {contactFirst ? (
               <>
-                A few quick questions about the home, then you can pick a time
-                to talk. <BackLink onClick={() => setStep('contact')} />
+                A few quick questions about the home.{' '}
+                <BackLink onClick={() => setStep('contact')} />
               </>
             ) : (
               <>

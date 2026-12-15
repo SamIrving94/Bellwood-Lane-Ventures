@@ -88,7 +88,7 @@ const InputSchema = z.object({
    */
   leadSource: z.unknown().optional(),
   /**
-   * The ad page form (/inherited) saves name, phone and email first
+   * Every seller form saves name, phone and email first
    * (/api/quote/start). Its id comes back here so the finished form fills
    * in that same enquiry instead of making a second one.
    */

@@ -33,9 +33,10 @@ export function SituationLanding({
 }: {
   situationKey: SituationKey;
   /**
-   * An ad-only copy of the page (e.g. /inherited): the form asks contact
-   * details first, every field required, then these questions. The page
-   * itself must be noindex and stay out of site-map.ts.
+   * An ad-only copy of the page (e.g. /inherited): its own source tag and
+   * extra qualifying questions at the end of the form. The page itself must
+   * be noindex and stay out of site-map.ts. (Every situation page asks
+   * contact details first, every field required: founder, 15 Dec 2026.)
    */
   adPage?: { source: string; questions: QualifyingQuestion[] };
 }) {
@@ -138,7 +139,7 @@ export function SituationLanding({
               source={
                 adPage?.source ?? `landing_${situationKey.replace('-', '_')}`
               }
-              contactFirst={adPage !== undefined}
+              contactFirst
               questions={adPage?.questions}
             />
 
