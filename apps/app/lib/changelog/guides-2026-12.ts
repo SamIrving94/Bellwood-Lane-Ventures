@@ -1089,6 +1089,88 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-13-inherited-ad-page',
+    date: '2026-12-13',
+    emoji: '📞',
+    title: 'A page for the Meta ads that gets a phone number',
+    intro:
+      'Meta forms gave us an email and nothing else. The new **/inherited** page asks for a phone number first, then the rest.',
+    bullets: [
+      {
+        emoji: '☎️',
+        text: '**Name, phone and email come first**, and are saved straight away. Stop part-way and we still have a number to ring.',
+      },
+      {
+        emoji: '✅',
+        text: '**Every question is required:** the home, its condition, the timeline, how they are connected to it, probate stage, and if it is on the market.',
+      },
+      {
+        emoji: '📅',
+        text: 'The last screen leads with **your Google Calendar booking page** (Settings → Booking).',
+      },
+      {
+        emoji: '🗂️',
+        text: 'It is **one pipeline card**, made at the phone number and filled in when they finish.',
+      },
+    ],
+    area: 'Website',
+    who: 'Sam, when setting up the Meta ads. Point the inherited-homes ad at /inherited.',
+    value:
+      'An email-only lead is a dead lead. **A phone number and six answers** mean you can qualify and call the same day.',
+    prs: [],
+    steps: [
+      {
+        title: 'Contact details **first**',
+        surface: 'website',
+        path: 'wearekept.co.uk/inherited',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Where can we reach you?' },
+          { kind: 'input', label: 'Your name', value: 'Jo Example' },
+          {
+            kind: 'input',
+            label: 'Phone, so we can call you',
+            value: '07700 900000',
+            target: true,
+          },
+          { kind: 'button', label: 'Continue' },
+        ],
+        result:
+          'Saved now, with its pipeline card, before any property question.',
+      },
+      {
+        title: 'Then the **qualifying questions**',
+        surface: 'website',
+        path: 'wearekept.co.uk/inherited',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Last few questions' },
+          { kind: 'text', text: 'Where are you with probate?' },
+          {
+            kind: 'badge',
+            label: 'Grant received',
+            tone: 'green',
+            target: true,
+          },
+          { kind: 'button', label: 'Send' },
+        ],
+        result: 'The answers go in the card’s notes.',
+      },
+      {
+        title: 'They **book a call**',
+        surface: 'website',
+        path: 'wearekept.co.uk/inherited',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Thank you. Now pick a time to talk.' },
+          { kind: 'button', label: 'Book a call with Ant', target: true },
+        ],
+        result:
+          'It opens your Google Calendar booking page. The booking is logged on their timeline.',
+      },
+    ],
+  },
+  {
     id: '2026-12-13-under-the-hood',
     date: '2026-12-13',
     emoji: '🔧',

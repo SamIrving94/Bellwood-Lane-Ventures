@@ -1,0 +1,156 @@
+import {
+  LIMITS,
+  checkRateLimit,
+  clientIp,
+  retryAfterSeconds,
+} from '@/lib/rate-limit';
+import {
+  leadSourceColumns,
+  sanitizeLeadSource,
+} from '@repo/analytics/lead-source';
+import { database } from '@repo/database';
+import { ADDRESS_NOT_GIVEN, ensureDealForQuote } from '@repo/database/pipeline';
+import { NextResponse, after } from 'next/server';
+import { z } from 'zod';
+
+/**
+ * The first screen of the ad page form (/inherited): name, phone and email,
+ * all required, saved the moment the seller presses Continue.
+ *
+ * Why (founder, 13 Dec 2026): Meta instant forms gave us an email and
+ * nothing else, so a lead could not be called. Asking for contact details
+ * FIRST, and saving them straight away, means a seller who stops at the
+ * property questions still leaves a number we can ring.
+ *
+ * What it saves: a QuoteRequest in `draft`, with no address (the same
+ * "Address not given yet" a Meta lead has; never a guessed one), and its
+ * pipeline card. No email goes to the seller here: they get the usual
+ * "We have your details" email when they finish (/api/quote, which fills
+ * in this same row via `startedQuoteId`).
+ */
+
+const InputSchema = z.object({
+  contactName: z.string().trim().min(1).max(200),
+  contactEmail: z.string().trim().email().max(320),
+  contactPhone: z
+    .string()
+    .trim()
+    .min(7)
+    .max(40)
+    .refine((p) => p.replace(/\D/g, '').length >= 10, 'Not a phone number'),
+  situation: z.enum([
+    'probate',
+    'chain_break',
+    'repossession',
+    'relocation',
+    'short_lease',
+    'problem_property',
+    'other',
+  ]),
+  triggerLabel: z.string().max(200).optional(),
+  submissionSource: z.string().max(100).optional(),
+  leadSource: z.unknown().optional(),
+});
+
+export async function POST(request: Request) {
+  const ip = clientIp(request) ?? 'anonymous';
+  const ipLimit = await checkRateLimit(LIMITS.quoteByIp, `ip:${ip}`);
+  if (!ipLimit.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again later.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': retryAfterSeconds(ipLimit.resetAt) },
+      }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  const parsed = InputSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Validation failed', details: parsed.error.flatten() },
+      { status: 400 }
+    );
+  }
+  const input = parsed.data;
+
+  const emailLimit = await checkRateLimit(
+    LIMITS.quoteByEmail,
+    `email:${input.contactEmail.toLowerCase()}`
+  );
+  if (!emailLimit.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests for this email address.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': retryAfterSeconds(emailLimit.resetAt) },
+      }
+    );
+  }
+
+  const notes = [
+    input.triggerLabel ? `Trigger: ${input.triggerLabel}` : null,
+    input.submissionSource ? `Source: ${input.submissionSource}` : null,
+    'Gave contact details on the ad page. Address not given yet: if the form is not finished, ask on the call.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  let quoteId: string;
+  try {
+    const quote = await database.quoteRequest.create({
+      data: {
+        source: 'public_web',
+        role: 'seller',
+        contactName: input.contactName,
+        contactEmail: input.contactEmail,
+        contactPhone: input.contactPhone,
+        address: ADDRESS_NOT_GIVEN,
+        postcode: '',
+        sellerSituation: input.situation,
+        notes,
+        status: 'draft',
+      },
+      select: { id: true },
+    });
+    quoteId = quote.id;
+  } catch (err) {
+    console.error('[quote/start] DB create failed', err);
+    return NextResponse.json(
+      { error: 'Could not save your details. Please try again.' },
+      { status: 500 }
+    );
+  }
+
+  const visitSource = sanitizeLeadSource(input.leadSource);
+  if (visitSource) {
+    try {
+      await database.quoteRequestSource.create({
+        data: { quoteRequestId: quoteId, ...leadSourceColumns(visitSource) },
+      });
+    } catch (err) {
+      console.warn('[quote/start] lead source not saved (non-fatal)', err);
+    }
+  }
+
+  // The pipeline card, after the reply (the pipeline-sync cron is the
+  // safety net, as for every enquiry).
+  after(async () => {
+    try {
+      await ensureDealForQuote(database, quoteId);
+    } catch (err) {
+      console.warn(
+        '[quote/start] pipeline card failed (sweep will retry)',
+        err
+      );
+    }
+  });
+
+  return NextResponse.json({ quoteId });
+}

@@ -385,3 +385,63 @@ export async function moveQuoteCardToTalking(
   });
   return link ? moveNewCardToTalking(db, link.dealId, why) : false;
 }
+
+/**
+ * Where an address would be, on an enquiry that has none yet: a Meta
+ * instant form that asked for none, or an ad page visitor who gave their
+ * contact details and stopped before the property questions. Never a
+ * guessed address.
+ */
+export const ADDRESS_NOT_GIVEN = 'Address not given yet';
+
+/**
+ * The ad page (/inherited) saves an enquiry as soon as the seller gives
+ * their name, phone and email, so a visitor who stops part-way still
+ * leaves a number to call. Its card is made then, with no address. When
+ * they finish the form, the quote row is filled in and this copies the
+ * property onto that card. It only fills a card that still has no
+ * address: a card a person has already edited is left alone.
+ */
+export async function fillDealFromFinishedQuote(
+  db: Db,
+  quoteRequestId: string
+): Promise<{ dealId: string | null; filled: boolean }> {
+  const link = await db.quoteDealLink.findUnique({
+    where: { quoteRequestId },
+    select: { dealId: true },
+  });
+  if (!link) {
+    return { dealId: null, filled: false };
+  }
+  const [quote, deal] = await Promise.all([
+    db.quoteRequest.findUnique({ where: { id: quoteRequestId } }),
+    db.deal.findUnique({
+      where: { id: link.dealId },
+      select: { address: true, notes: true },
+    }),
+  ]);
+  if (!(quote && deal) || deal.address !== ADDRESS_NOT_GIVEN) {
+    return { dealId: link.dealId, filled: false };
+  }
+  await db.deal.update({
+    where: { id: link.dealId },
+    data: {
+      address: quote.address,
+      postcode: quote.postcode,
+      propertyType: quote.propertyType ?? 'unknown',
+      bedrooms: quote.bedrooms,
+      askingPricePence: quote.askingPricePence,
+      notes: [deal.notes?.trim(), quote.notes?.trim()]
+        .filter(Boolean)
+        .join('\n\n'),
+    },
+  });
+  await db.dealActivity.create({
+    data: {
+      dealId: link.dealId,
+      action: 'enquiry_completed',
+      detail: 'Finished the enquiry form: address and property added.',
+    },
+  });
+  return { dealId: link.dealId, filled: true };
+}
