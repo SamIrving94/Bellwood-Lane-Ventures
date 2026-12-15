@@ -5,6 +5,105 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-13-pipeline-six': {
+    area: 'Pipeline',
+    who: 'Sam and Ant, every day',
+    value:
+      'A seller who waits goes elsewhere. **Call or WhatsApp in one tap** from the board, and nobody who said "not now" is forgotten.',
+    prs: [202],
+    steps: [
+      {
+        title: 'Tap **💬 WhatsApp** on a card',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Pipeline' },
+          {
+            kind: 'card',
+            title: 'Sample Seller · AB1 2CD',
+            text: '✨ Inherited flat, wants a quick sale.',
+          },
+          { kind: 'button', label: '📞 Call', variant: 'outline' },
+          {
+            kind: 'button',
+            label: '💬 WhatsApp',
+            variant: 'primary',
+            target: true,
+          },
+        ],
+        result:
+          'Your own WhatsApp opens with a draft. You press Send. Nothing goes by itself.',
+      },
+      {
+        title: '**Find a seller** by postcode, name or phone',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'type',
+        screen: [
+          {
+            kind: 'input',
+            label: 'Search',
+            placeholder: 'Find a seller: postcode, name or phone',
+            value: 'AB1 2CD',
+            target: true,
+          },
+          {
+            kind: 'row',
+            cells: ['Sample Seller', 'AB1 2CD'],
+            badge: 'Talking',
+          },
+        ],
+        result: 'Every card that matches shows, whatever its stage.',
+      },
+      {
+        title: 'Not ready? Tap **✕ Remove**, then pick a month',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'click',
+        screen: [
+          { kind: 'text', text: '⏸ Not now? Check in:' },
+          { kind: 'button', label: '1 month', variant: 'outline' },
+          {
+            kind: 'button',
+            label: '3 months',
+            variant: 'outline',
+            target: true,
+          },
+          { kind: 'button', label: '6 months', variant: 'outline' },
+        ],
+        result:
+          'The card moves to the **Not now** tab and comes back on Today with **Check in now** on that date.',
+      },
+      {
+        title: 'Open the **Numbers** tab',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline?tab=numbers',
+        action: 'look',
+        screen: [
+          {
+            kind: 'tabs',
+            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            active: 3,
+          },
+          { kind: 'stat', label: 'New sellers', value: '6' },
+          {
+            kind: 'stat',
+            label: 'Reached within 24 hours',
+            value: '5 of 6',
+            target: true,
+          },
+          { kind: 'stat', label: 'Offers sent', value: '1' },
+        ],
+        result:
+          'This week next to the last four weeks. Made-up numbers here; yours are live.',
+      },
+    ],
+  },
   '2026-12-13-changelog': {
     area: 'Settings & access',
     who: 'Sam and Ant',
@@ -1111,12 +1210,20 @@ export const EXTRA: ChangelogEntry[] = [
         emoji: '📚',
         text: 'A **research report** on how to improve Kept’s product and business is in the repo, under `reports/`.',
       },
+      {
+        emoji: '🚪',
+        text: '**Founder pages are checked on every visit**, not only when you first open the dashboard. Signed out, or signed in as someone else, and you are sent away before anything loads.',
+      },
+      {
+        emoji: '🤖',
+        text: 'The **AI library** is three versions newer. Every AI feature sends OpenRouter the same request as before, and a new test checks that on every change.',
+      },
     ],
     area: 'Behind the scenes',
     who: 'Nobody needs to do anything. Sam and Ant will notice a few pages behave better.',
     value:
       'Fewer silent failures. A valuation that timed out, a check that read nothing and showed green, a page that crashed: each is the kind of fault that **costs a lead or misleads you** without anyone seeing it.',
-    prs: [199, 203, 204, 207],
+    prs: [199, 203, 204, 207, 210, 211],
     steps: [
       {
         title: 'Open the **Guide** page',

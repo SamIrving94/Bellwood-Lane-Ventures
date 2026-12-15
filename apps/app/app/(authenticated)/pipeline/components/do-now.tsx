@@ -30,7 +30,18 @@ const STYLE: Record<CardFlag['tone'], string> = {
     'border-emerald-300 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40',
 };
 
-export function DoNow({ cards }: { cards: DoNowCard[] }) {
+export function DoNow({
+  cards,
+  checkIns = [],
+}: {
+  cards: DoNowCard[];
+  /** Parked ("Not now") sellers whose check-in date has come. */
+  checkIns?: DoNowCard[];
+}) {
+  const due = checkIns.map((card) => ({
+    card,
+    flag: { tone: 'amber', text: 'Check in now' } as CardFlag,
+  }));
   const flagged = cards
     .map((c) => ({
       card: c,
@@ -49,7 +60,8 @@ export function DoNow({ cards }: { cards: DoNowCard[] }) {
         return na - nb;
       }
       return RANK[a.flag.tone] - RANK[b.flag.tone];
-    });
+    })
+    .concat(due);
 
   if (flagged.length === 0) {
     return (
@@ -77,7 +89,9 @@ export function DoNow({ cards }: { cards: DoNowCard[] }) {
             <p className="font-semibold">{flag.text}</p>
             <p className="mt-0.5 text-sm">{card.sellerName || card.address}</p>
             <p className="text-muted-foreground text-xs">
-              {stageLabel(card.status)}
+              {card.status === 'withdrawn'
+                ? 'Not now'
+                : stageLabel(card.status)}
               {card.postcode ? ` · ${card.postcode}` : ''}
             </p>
           </Link>

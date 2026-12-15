@@ -349,6 +349,44 @@ export async function ensureDealForQuote(
 }
 
 /**
+ * Self-moving early stage (founder, 5 Dec 2026): a card at New moves to
+ * Talking when the seller does something that only a person in a
+ * conversation does: books a call, or emails us on a deal thread. It only
+ * ever moves a card OUT of New; every other stage is a person's decision.
+ * Returns true when the card moved.
+ */
+export async function moveNewCardToTalking(
+  db: Pick<PrismaClient, 'deal' | 'dealActivity'>,
+  dealId: string,
+  why: string
+): Promise<boolean> {
+  const moved = await db.deal.updateMany({
+    where: { id: dealId, status: 'new_lead' },
+    data: { status: 'contacted', stageEnteredAt: new Date() },
+  });
+  if (moved.count === 0) {
+    return false;
+  }
+  await db.dealActivity.create({
+    data: { dealId, action: 'auto_stage', detail: `Moved to Talking: ${why}` },
+  });
+  return true;
+}
+
+/** The same, for an enquiry: finds its card through QuoteDealLink. */
+export async function moveQuoteCardToTalking(
+  db: Pick<PrismaClient, 'deal' | 'dealActivity' | 'quoteDealLink'>,
+  quoteRequestId: string,
+  why: string
+): Promise<boolean> {
+  const link = await db.quoteDealLink.findUnique({
+    where: { quoteRequestId },
+    select: { dealId: true },
+  });
+  return link ? moveNewCardToTalking(db, link.dealId, why) : false;
+}
+
+/**
  * Where an address would be, on an enquiry that has none yet: a Meta
  * instant form that asked for none, or an ad page visitor who gave their
  * contact details and stopped before the property questions. Never a
