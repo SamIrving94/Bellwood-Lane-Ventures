@@ -1,4 +1,5 @@
 import { generateReferralCode } from '@/app/partners/_lib/auth';
+import { HOLIDAY_ACK_DETAIL, isHolidayNoticeOn } from '@/lib/holiday';
 import {
   LIMITS,
   checkRateLimit,
@@ -564,8 +565,11 @@ async function recordQuoteReceived(
       quoteRequestId,
       kind: 'quote_requested',
       title: 'We have your details',
-      detail:
-        'A person reads every request and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, your written offer follows within two working days.',
+      // Over the Christmas break the 24-hour line is not true, so the
+      // holiday line replaces it until we are back (lib/holiday.ts).
+      detail: isHolidayNoticeOn()
+        ? HOLIDAY_ACK_DETAIL
+        : 'A person reads every request and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, your written offer follows within two working days.',
       metadata: requiresReview === null ? {} : { requiresReview },
       // The "Book a call" button in this email: most sellers read the
       // email, fewer open the track page.
