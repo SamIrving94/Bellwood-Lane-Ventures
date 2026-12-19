@@ -14,7 +14,8 @@ import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 
 /**
- * The first screen of the ad page form (/inherited): name, phone and email,
+ * The first screen of every seller form (situation pages, /sell, /inherited):
+ * name, phone and email,
  * all required, saved the moment the seller presses Continue.
  *
  * Why (founder, 13 Dec 2026): Meta instant forms gave us an email and
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
   const notes = [
     input.triggerLabel ? `Trigger: ${input.triggerLabel}` : null,
     input.submissionSource ? `Source: ${input.submissionSource}` : null,
-    'Gave contact details on the ad page. Address not given yet: if the form is not finished, ask on the call.',
+    'Gave contact details on the website form. Address not given yet: if the form is not finished, ask on the call.',
   ]
     .filter(Boolean)
     .join('\n');

@@ -388,14 +388,14 @@ export async function moveQuoteCardToTalking(
 
 /**
  * Where an address would be, on an enquiry that has none yet: a Meta
- * instant form that asked for none, or an ad page visitor who gave their
+ * instant form that asked for none, or a website visitor who gave their
  * contact details and stopped before the property questions. Never a
  * guessed address.
  */
 export const ADDRESS_NOT_GIVEN = 'Address not given yet';
 
 /**
- * The ad page (/inherited) saves an enquiry as soon as the seller gives
+ * Every seller form saves an enquiry as soon as the seller gives
  * their name, phone and email, so a visitor who stops part-way still
  * leaves a number to call. Its card is made then, with no address. When
  * they finish the form, the quote row is filled in and this copies the
@@ -431,6 +431,10 @@ export async function fillDealFromFinishedQuote(
       propertyType: quote.propertyType ?? 'unknown',
       bedrooms: quote.bedrooms,
       askingPricePence: quote.askingPricePence,
+      // The homepage form asks why they are selling AFTER the contact
+      // details, so the card was made before the reason was known.
+      sellerType:
+        SELLER_SITUATION_TO_TYPE[quote.sellerSituation ?? ''] ?? 'standard',
       notes: [deal.notes?.trim(), quote.notes?.trim()]
         .filter(Boolean)
         .join('\n\n'),

@@ -6,6 +6,7 @@ import {
   readBookingLink,
 } from '@/components/book-call-link';
 import { sendLead } from '@/components/cookie-consent';
+import { isPhone, saveContactFirst } from '@/lib/contact-first';
 import { leadSource } from '@/lib/lead-source';
 import { useFunnelTrack } from '@/lib/use-funnel-track';
 import { type ReactNode, useState } from 'react';
@@ -15,9 +16,14 @@ import { type ReactNode, useState } from 'react';
  * the first two; the founder then asked (22 Aug) that the form keep
  * capturing everything the old chat flow captured for pricing, so the AVM
  * and the triage see the same inputs as before: property type, bedrooms,
- * condition, timeline, situation, optional asking price and notes, and the
- * contact details last. Every step is one screen of taps; nothing except
- * address, property type, situation, name and email is required.
+ * condition, timeline and situation.
+ *
+ * Contact details FIRST, every field required (founder, 15 Dec 2026: an
+ * email alone is a dead lead). Name, phone and email are saved the moment
+ * the seller presses Continue (`saveContactFirst`), so a seller who stops
+ * at the property questions still leaves a number to call; the finished
+ * form fills in that same enquiry. The optional asking price and notes are
+ * gone, so every question on the form is one the seller must answer.
  *
  * No figure is ever shown on screen (founder decision, Aug 2026): the quote
  * engine still runs and stores its result, but the seller sees an
@@ -72,7 +78,6 @@ const SITUATIONS = [
  *  the handoff ("require a plausible UK postcode before advancing"). */
 const POSTCODE_RE = /([A-Z]{1,2}\d{1,2}[A-Z]?)\s*(\d[A-Z]{2})/i;
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const NON_DIGITS_RE = /[^0-9]/g;
 
 const INPUT =
   'min-w-0 flex-1 rounded-[2px] border border-[#D9D0BC] bg-cream px-4 py-3.5 text-[16px] text-forest outline-none transition focus:border-leaf focus:shadow-[0_0_0_3px_rgba(46,125,91,0.15)]';
@@ -130,7 +135,8 @@ type Step =
   | 'done';
 
 export function OfferForm() {
-  const [step, setStep] = useState<Step>('address');
+  const [step, setStep] = useState<Step>('contact');
+  const [startedQuoteId, setStartedQuoteId] = useState<string | null>(null);
   const [booking, setBooking] = useState<BookingLink | null>(null);
   const [address, setAddress] = useState('');
   const [propertyType, setPropertyType] = useState('');
@@ -139,8 +145,6 @@ export function OfferForm() {
   const [urgencyDays, setUrgencyDays] = useState<number | null>(null);
   const [situation, setSituation] = useState('');
   const [situationLabel, setSituationLabel] = useState('');
-  const [askingPrice, setAskingPrice] = useState('');
-  const [notes, setNotes] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -151,10 +155,34 @@ export function OfferForm() {
   /** A Continue that passed its check. Back links call setStep directly so
    *  the funnel counts forward progress only. Nothing typed goes with it. */
   const advance = (next: Step) => {
-    track(step === 'address' ? 'sell_form_started' : 'sell_form_step', {
+    track(step === 'contact' ? 'sell_form_started' : 'sell_form_step', {
       step: next,
     });
     setStep(next);
+  };
+
+  /** Save name, phone and email now (see the note at the top). */
+  const saveContact = async () => {
+    setSending(true);
+    const id = await saveContactFirst({
+      name,
+      email,
+      phone,
+      situation: 'other',
+      source: 'homepage_offer_form',
+    });
+    setSending(false);
+    if (id) {
+      setStartedQuoteId(id);
+      // The lead exists now, so the ad tags count it now.
+      void sendLead('homepage_offer_form', {
+        name,
+        email,
+        phone,
+        postcode: '',
+      });
+    }
+    advance('address');
   };
 
   const submit = async () => {
@@ -162,7 +190,6 @@ export function OfferForm() {
     setError(null);
     const m = address.match(POSTCODE_RE);
     const postcode = m ? `${m[1]} ${m[2]}`.toUpperCase() : '';
-    const askingDigits = askingPrice.replace(NON_DIGITS_RE, '');
     // Funnel properties only: the outward code places a lead on a map of
     // districts, never at a door. Name, email, phone and address stay out.
     const funnel = {
@@ -172,8 +199,6 @@ export function OfferForm() {
       condition: condition ?? undefined,
       urgency_days: urgencyDays ?? undefined,
       outward_code: m ? m[1].toUpperCase() : undefined,
-      has_asking_price: askingDigits.length > 0,
-      has_notes: notes.trim().length > 0,
     };
     try {
       const res = await fetch('/api/quote', {
@@ -190,11 +215,8 @@ export function OfferForm() {
           situation,
           contactName: name,
           contactEmail: email,
-          contactPhone: phone || undefined,
-          askingPricePence: askingDigits
-            ? Number(askingDigits) * 100
-            : undefined,
-          notes: notes.trim() || undefined,
+          contactPhone: phone,
+          startedQuoteId: startedQuoteId ?? undefined,
           triggerLabel: situationLabel || undefined,
           submissionSource: 'homepage_offer_form',
           leadSource: leadSource(),
@@ -205,7 +227,9 @@ export function OfferForm() {
         throw new Error(`HTTP ${res.status}`);
       }
       track('sell_form_submitted', funnel);
-      void sendLead('homepage_offer_form', { name, email, phone, postcode });
+      if (!startedQuoteId) {
+        void sendLead('homepage_offer_form', { name, email, phone, postcode });
+      }
       setBooking(readBookingLink(await res.json().catch(() => null)));
       setStep('done');
     } catch {
@@ -224,16 +248,40 @@ export function OfferForm() {
         id="offer"
       >
         <StepLabel>Enquiry received</StepLabel>
-        <p className="font-semibold font-serif text-[20px] text-forest">
-          Thank you. We will be in touch.
-        </p>
-        <p className="mt-2.5 text-[13.5px] text-stone-600 leading-relaxed">
-          One of us will come back to you within 24 hours, Monday to Friday, to
-          talk through your situation and arrange a time to come and see the
-          property. No figure until we&rsquo;ve stood in the house; once we
-          have, your written offer follows within two working days.
-        </p>
-        <BookCallLink booking={booking} place="homepage_offer_form" />
+        {booking ? (
+          // The booking page leads; the 24-hour promise stands under it
+          // (docs/BOOKING.md: an extra, never a replacement).
+          <>
+            <p className="font-semibold font-serif text-[20px] text-forest">
+              Thank you. Now pick a time to talk.
+            </p>
+            <p className="mt-2.5 text-[13.5px] text-stone-600 leading-relaxed">
+              Choose a time that suits you, and we will call you then.
+            </p>
+            <BookCallLink
+              booking={booking}
+              buttonOnly
+              place="homepage_offer_form"
+            />
+            <p className="mt-4 border-[#EFE9DB] border-t pt-4 text-[13px] text-stone-600 leading-relaxed">
+              Rather we called you? One of us will be in touch within 24 hours,
+              Monday to Friday. No figure until we&rsquo;ve stood in the house;
+              once we have, your written offer follows within two working days.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="font-semibold font-serif text-[20px] text-forest">
+              Thank you. We will be in touch.
+            </p>
+            <p className="mt-2.5 text-[13.5px] text-stone-600 leading-relaxed">
+              One of us will come back to you within 24 hours, Monday to Friday,
+              to talk through your situation and arrange a time to come and see
+              the property. No figure until we&rsquo;ve stood in the house; once
+              we have, your written offer follows within two working days.
+            </p>
+          </>
+        )}
       </div>
     );
   }
@@ -245,8 +293,8 @@ export function OfferForm() {
     >
       {step === 'address' && (
         <div>
-          <StepLabel short="1 of 5 · the address">
-            One of five · start with the address
+          <StepLabel short="2 of 5 · the address">
+            Two of five · the address
           </StepLabel>
           <div className="flex flex-wrap gap-3">
             <input
@@ -276,16 +324,16 @@ export function OfferForm() {
             </button>
           </div>
           <p className="mt-3.5 text-[13px] text-stone-600 leading-normal">
-            Four quick questions after this. No figure until we&rsquo;ve stood
-            in the house.
+            Three quick questions after this. No figure until we&rsquo;ve stood
+            in the house. <BackLink onClick={() => setStep('contact')} />
           </p>
         </div>
       )}
 
       {step === 'property' && (
         <div>
-          <StepLabel short="2 of 5 · the property">
-            Two of five · what kind of property?
+          <StepLabel short="3 of 5 · the property">
+            Three of five · what kind of property?
           </StepLabel>
           <div className="flex flex-wrap gap-2">
             {PROPERTY_TYPES.map((t) => (
@@ -324,6 +372,10 @@ export function OfferForm() {
                   setError('Pick the type that fits best.');
                   return;
                 }
+                if (bedrooms === null) {
+                  setError('Pick the number of bedrooms.');
+                  return;
+                }
                 setError(null);
                 advance('condition');
               }}
@@ -338,8 +390,8 @@ export function OfferForm() {
 
       {step === 'condition' && (
         <div>
-          <StepLabel short="3 of 5 · condition and timing">
-            Three of five · condition and timing
+          <StepLabel short="4 of 5 · condition and timing">
+            Four of five · condition and timing
           </StepLabel>
           <div className="flex flex-wrap gap-2">
             {CONDITIONS.map((c) => (
@@ -374,6 +426,14 @@ export function OfferForm() {
             <button
               className={PILL}
               onClick={() => {
+                if (condition === null) {
+                  setError('Pick the condition that fits best.');
+                  return;
+                }
+                if (urgencyDays === null) {
+                  setError('Pick how quickly this needs to move.');
+                  return;
+                }
                 setError(null);
                 advance('situation');
               }}
@@ -388,8 +448,8 @@ export function OfferForm() {
 
       {step === 'situation' && (
         <div>
-          <StepLabel short="4 of 5 · why you’re selling">
-            Four of five · why are you selling?
+          <StepLabel short="5 of 5 · why you’re selling">
+            Five of five · why are you selling?
           </StepLabel>
           <div className="flex flex-wrap gap-2">
             {SITUATIONS.map((s) => (
@@ -407,39 +467,21 @@ export function OfferForm() {
               </button>
             ))}
           </div>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <input
-              aria-label="Asking price, if it is on the market (optional)"
-              className={INPUT}
-              onChange={(e) => setAskingPrice(e.target.value)}
-              placeholder="Asking price, if it’s on the market (optional)"
-              style={{ minWidth: 220 }}
-              type="text"
-              value={askingPrice}
-            />
-          </div>
-          <textarea
-            aria-label="Anything we should know? (optional)"
-            className={`${INPUT} mt-3 w-full resize-none`}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Anything we should know? (optional)"
-            rows={2}
-            value={notes}
-          />
-          <div className="mt-3 flex items-center gap-4">
+          <div className="mt-4 flex items-center gap-4">
             <button
               className={PILL}
+              disabled={sending}
               onClick={() => {
                 if (!situation) {
                   setError('Pick the reason that fits best.');
                   return;
                 }
                 setError(null);
-                advance('contact');
+                submit();
               }}
               type="button"
             >
-              Continue <span aria-hidden>→</span>
+              {sending ? 'Sending…' : 'Send to Kept'} <span aria-hidden>→</span>
             </button>
             <BackLink onClick={() => setStep('condition')} />
           </div>
@@ -448,8 +490,8 @@ export function OfferForm() {
 
       {step === 'contact' && (
         <div>
-          <StepLabel short="5 of 5 · how to reach you">
-            Five of five · where can we reach you?
+          <StepLabel short="1 of 5 · how to reach you">
+            One of five · where can we reach you?
           </StepLabel>
           <div className="flex flex-wrap gap-3">
             <input
@@ -489,6 +531,10 @@ export function OfferForm() {
                   setError('A name helps us know who to ask for.');
                   return;
                 }
+                if (!isPhone(phone)) {
+                  setError('We need a phone number so we can call you back.');
+                  return;
+                }
                 if (!EMAIL_RE.test(email)) {
                   setError(
                     'The written offer arrives by email, so we need a working address.'
@@ -496,17 +542,17 @@ export function OfferForm() {
                   return;
                 }
                 setError(null);
-                submit();
+                saveContact();
               }}
               type="button"
             >
-              {sending ? 'Sending…' : 'Send to Kept'} <span aria-hidden>→</span>
+              {sending ? 'Sending…' : 'Continue'} <span aria-hidden>→</span>
             </button>
           </div>
           <p className="mt-3.5 text-[13px] text-stone-600 leading-normal">
             A real person reads it. 24-hour response, Monday to Friday. We only
             use these to get back to you; your details are never sold or passed
-            to anyone else. <BackLink onClick={() => setStep('situation')} />
+            to anyone else.
           </p>
         </div>
       )}

@@ -1,6 +1,6 @@
 # Bellwood Lane — Marketing Plan
 
-_Last verified against the live site: 2026-12-13 (the §3.1 landing line
+_Last verified against the live site: 2026-12-15 (the §3.1 landing line
 only; the tracking paragraph in §4.2 on 2026-11-27; the rest was last
 checked 2026-10-24)._
 
@@ -90,6 +90,9 @@ In priority order for Bellwood's economics:
   that saves name, phone and email first, then asks the property and three
   questions (relationship to the home, probate stage, on the market), all
   required, and ends on the Google Calendar booking page.
+  Since 15 Dec 2026 every seller form (homepage, `/sell`, every situation
+  page) works the same way: contact details first, saved at once, every
+  field required, booking page last.
 - **Content:** probate-specific blog posts, anonymised executor case studies
 
 ### 3.2 Chain break vendors going direct

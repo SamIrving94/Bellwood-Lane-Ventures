@@ -176,6 +176,7 @@ describe('fillDealFromFinishedQuote', () => {
     propertyType: 'semi_detached',
     bedrooms: 3,
     askingPricePence: null,
+    sellerSituation: 'chain_break',
     notes: 'Relationship to the home: Executor',
   };
   const db = (dealAddress: string | null, linked = true) => ({
@@ -205,6 +206,7 @@ describe('fillDealFromFinishedQuote', () => {
     expect(data.address).toBe('12 Mill Lane, ME14 1AA');
     expect(data.postcode).toBe('ME14 1AA');
     expect(data.notes).toContain('Executor');
+    expect(data.sellerType).toBe('chain_break');
     expect(fake.dealActivity.create).toHaveBeenCalled();
   });
 

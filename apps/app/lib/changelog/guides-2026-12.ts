@@ -1089,6 +1089,64 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-15-phone-first-forms',
+    date: '2026-12-15',
+    emoji: '☎️',
+    title: 'Every seller form asks for a phone number first',
+    intro:
+      'The homepage form, /sell and every situation page now start with name, phone and email, like the ad page.',
+    bullets: [
+      {
+        emoji: '💾',
+        text: '**Saved straight away.** Stop part-way and we still have a number to ring, on a pipeline card.',
+      },
+      {
+        emoji: '✅',
+        text: '**Every question is required.** The optional asking price and notes boxes are gone.',
+      },
+      {
+        emoji: '📅',
+        text: 'The last screen leads with **your Google Calendar booking page**, when one is set in Settings → Booking.',
+      },
+    ],
+    area: 'Website',
+    who: 'Every seller who fills in a form. Sam and Ant see the result in the pipeline.',
+    value:
+      'An email-only enquiry is a dead lead. **A phone number on every enquiry**, even one that stops part-way, means you can call.',
+    prs: [],
+    steps: [
+      {
+        title: 'Contact details **first**',
+        surface: 'website',
+        path: 'wearekept.co.uk/sell',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'One of five · where can we reach you?' },
+          { kind: 'input', label: 'Your name', value: 'Jo Example' },
+          {
+            kind: 'input',
+            label: 'Phone',
+            value: '07700 900000',
+            target: true,
+          },
+          { kind: 'button', label: 'Continue' },
+        ],
+        result: 'Saved now, with its pipeline card.',
+      },
+      {
+        title: 'They **book a call**',
+        surface: 'website',
+        path: 'wearekept.co.uk/sell',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Thank you. Now pick a time to talk.' },
+          { kind: 'button', label: 'Book a call with Ant', target: true },
+        ],
+        result: 'The same card fills in with the address and answers.',
+      },
+    ],
+  },
+  {
     id: '2026-12-13-inherited-ad-page',
     date: '2026-12-13',
     emoji: '📞',
