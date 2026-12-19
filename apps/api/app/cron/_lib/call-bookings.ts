@@ -1,6 +1,7 @@
 import { formatUkTime } from '@repo/calendly/booking';
 import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
+import { moveQuoteCardToTalking } from '@repo/database/pipeline';
 import { recordDealUpdate } from '@repo/deal-updates';
 import {
   type BookingEventRead,
@@ -268,6 +269,12 @@ const logBooking = async (
     skipNotify: true,
     notifiedBy: 'google-calendar',
   });
+  // A booked call means we are talking: a New card moves on by itself.
+  await moveQuoteCardToTalking(
+    database,
+    quote.id,
+    'seller booked a call'
+  ).catch((error) => log.warn('call bookings: stage move failed', { error }));
   return true;
 };
 

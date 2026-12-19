@@ -1,4 +1,5 @@
 import { generateReferralCode } from '@/app/partners/_lib/auth';
+import { HOLIDAY_ACK_DETAIL, isHolidayNoticeOn } from '@/lib/holiday';
 import {
   LIMITS,
   checkRateLimit,
@@ -12,7 +13,11 @@ import {
 } from '@repo/analytics/lead-source';
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
-import { ensureDealForQuote } from '@repo/database/pipeline';
+import {
+  ADDRESS_NOT_GIVEN,
+  ensureDealForQuote,
+  fillDealFromFinishedQuote,
+} from '@repo/database/pipeline';
 import { recordDealUpdate } from '@repo/deal-updates';
 import {
   getSellerBookingLink,
@@ -83,7 +88,63 @@ const InputSchema = z.object({
    * enquiry into a 400.
    */
   leadSource: z.unknown().optional(),
+  /**
+   * Every seller form saves name, phone and email first
+   * (/api/quote/start). Its id comes back here so the finished form fills
+   * in that same enquiry instead of making a second one.
+   */
+  startedQuoteId: z.string().max(64).optional(),
+  /**
+   * Qualifying answers with no column of their own (e.g. "Probate stage").
+   * Kept in the enquiry's notes, where the founder reads them.
+   */
+  answers: z
+    .array(
+      z.object({
+        q: z.string().trim().min(1).max(80),
+        a: z.string().trim().min(1).max(200),
+      })
+    )
+    .max(8)
+    .optional(),
 });
+
+/** How long a contact-details-only enquiry waits to be finished. */
+const STARTED_QUOTE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The enquiry /api/quote/start saved, if this is the same seller finishing
+ * it: still draft, still no address, the same email, under a day old.
+ * Anything else makes a new enquiry, as before, so a stale or wrong id can
+ * never overwrite someone else's details.
+ */
+async function findStartedQuote(
+  id: string,
+  email: string
+): Promise<{ id: string } | null> {
+  const row = await database.quoteRequest
+    .findUnique({
+      where: { id },
+      select: {
+        id: true,
+        status: true,
+        address: true,
+        contactEmail: true,
+        createdAt: true,
+      },
+    })
+    .catch(() => null);
+  if (
+    !row ||
+    row.status !== 'draft' ||
+    row.address !== ADDRESS_NOT_GIVEN ||
+    row.contactEmail.toLowerCase() !== email.toLowerCase() ||
+    Date.now() - row.createdAt.getTime() > STARTED_QUOTE_MAX_AGE_MS
+  ) {
+    return null;
+  }
+  return { id: row.id };
+}
 
 // ────────────────────────────────────────────────────────────────────────────
 // LLM triage — runs on every /save-the-sale submission. Returns a short
@@ -504,8 +565,11 @@ async function recordQuoteReceived(
       quoteRequestId,
       kind: 'quote_requested',
       title: 'We have your details',
-      detail:
-        'A person reads every request and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, your written offer follows within two working days.',
+      // Over the Christmas break the 24-hour line is not true, so the
+      // holiday line replaces it until we are back (lib/holiday.ts).
+      detail: isHolidayNoticeOn()
+        ? HOLIDAY_ACK_DETAIL
+        : 'A person reads every request and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, your written offer follows within two working days.',
       metadata: requiresReview === null ? {} : { requiresReview },
       // The "Book a call" button in this email: most sellers read the
       // email, fewer open the track page.
@@ -570,6 +634,7 @@ export async function POST(request: Request) {
 
   // Create QuoteRequest with processing status
   let quoteRequest;
+  let resumedQuote = false;
   let autoCreatedAgent: {
     referralCode: string;
     contactName: string;
@@ -582,6 +647,12 @@ export async function POST(request: Request) {
     if (input.triggerLabel) notesLines.push(`Trigger: ${input.triggerLabel}`);
     if (input.submissionSource)
       notesLines.push(`Source: ${input.submissionSource}`);
+    for (const { q, a } of input.answers ?? []) {
+      notesLines.push(`${q}: ${a}`);
+    }
+    if (input.notes?.trim()) {
+      notesLines.push(`Seller's note: ${input.notes.trim()}`);
+    }
     const notes = notesLines.length ? notesLines.join('\n') : undefined;
 
     // Source taxonomy for the dashboard:
@@ -595,35 +666,47 @@ export async function POST(request: Request) {
           ? 'agent_portal'
           : 'public_web';
 
-    quoteRequest = await database.quoteRequest.create({
-      data: {
-        source,
-        referralCode: input.referralCode
-          ? input.referralCode.toUpperCase()
-          : undefined,
-        contactName: input.contactName,
-        contactEmail: input.contactEmail,
-        contactPhone: input.contactPhone,
-        role: input.role,
-        firmName: input.firmName,
-        address: input.address,
-        postcode: input.postcode,
-        propertyType: input.propertyType,
-        bedrooms: input.bedrooms,
-        condition: input.condition,
-        askingPricePence: input.askingPricePence,
-        sellerSituation: input.situation,
-        urgencyDays: input.urgencyDays,
-        notes,
-        status: 'processing',
-      },
-    });
+    const started = input.startedQuoteId
+      ? await findStartedQuote(input.startedQuoteId, input.contactEmail)
+      : null;
+    resumedQuote = started !== null;
+
+    const fields = {
+      source,
+      referralCode: input.referralCode
+        ? input.referralCode.toUpperCase()
+        : undefined,
+      contactName: input.contactName,
+      contactEmail: input.contactEmail,
+      contactPhone: input.contactPhone,
+      role: input.role,
+      firmName: input.firmName,
+      address: input.address,
+      postcode: input.postcode,
+      propertyType: input.propertyType,
+      bedrooms: input.bedrooms,
+      condition: input.condition,
+      askingPricePence: input.askingPricePence,
+      sellerSituation: input.situation,
+      urgencyDays: input.urgencyDays,
+      notes,
+      status: 'processing' as const,
+    };
+    quoteRequest = started
+      ? await database.quoteRequest.update({
+          where: { id: started.id },
+          data: fields,
+        })
+      : await database.quoteRequest.create({ data: fields });
 
     // Which advert, search or site brought them. Best-effort, and in its own
     // table on purpose (QuoteRequestSource in schema.prisma): the enquiry is
     // already saved above, so a missing table or a failed row costs us the
     // source and nothing else.
-    const visitSource = sanitizeLeadSource(input.leadSource);
+    // A resumed enquiry already has its source row (saved at the start).
+    const visitSource = resumedQuote
+      ? null
+      : sanitizeLeadSource(input.leadSource);
     if (visitSource) {
       try {
         await database.quoteRequestSource.create({
@@ -719,6 +802,10 @@ export async function POST(request: Request) {
   after(async () => {
     try {
       await ensureDealForQuote(database, savedQuoteId);
+      // A card made at the contact-details step has no address yet.
+      if (resumedQuote) {
+        await fillDealFromFinishedQuote(database, savedQuoteId);
+      }
     } catch (err) {
       console.warn('[quote] pipeline card failed (sweep will retry)', err);
     }

@@ -5,6 +5,7 @@ import {
   ensureDealForQuote,
 } from '@repo/database/pipeline';
 import { NextResponse } from 'next/server';
+import { summariseChangedCards } from '../_lib/card-summary';
 import { recordCronHeartbeat } from '../_lib/heartbeat';
 
 /**
@@ -21,6 +22,9 @@ import { recordCronHeartbeat } from '../_lib/heartbeat';
  * backfill script (scripts/pipeline-backfill.mts), which has a dry run.
  *
  * Contacts nobody. A card is a to-do for a person.
+ *
+ * Then it refreshes the one-line read on cards that changed (feature
+ * `pipeline_card_summary`, display-only; see _lib/card-summary.ts).
  */
 
 export const maxDuration = 300;
@@ -67,13 +71,19 @@ async function handle(request: Request) {
     }
   }
 
+  // The one-line read on changed cards. Never fatal to the sweep.
+  const summaries = await summariseChangedCards().catch((err) => {
+    console.warn('[pipeline-sync] card summaries failed', err);
+    return { checked: 0, written: 0, error: true };
+  });
+
   // Only after the enquiries were really read: the "table missing" skip
   // above leaves no heartbeat, so the watchdog flags a net that is not there.
   await recordCronHeartbeat('pipeline-sync', {
     note: `${pending.length} checked, ${counts.created} new cards, ${counts.failed} failed`,
   });
 
-  return NextResponse.json({ checked: pending.length, ...counts });
+  return NextResponse.json({ checked: pending.length, ...counts, summaries });
 }
 
 export const GET = handle;

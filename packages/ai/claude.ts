@@ -49,7 +49,7 @@ import 'server-only';
 
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
-import { generateObject, generateText } from 'ai';
+import { generateText, tool } from 'ai';
 import type { z } from 'zod';
 import {
   DEFAULT_TOTAL_BUDGET_MS,
@@ -179,6 +179,14 @@ async function logSafely(metric: LlmCallMetric): Promise<void> {
 // ───────────────────────────────────────────────────────────────────────────
 // Provider attempt construction — shared by callClaude / callClaudeForObject
 // ───────────────────────────────────────────────────────────────────────────
+
+/** The one tool a structured-output call forces (see callClaudeForObject). */
+const OBJECT_TOOL = 'json';
+
+/** Named like SDK 4's error so ./fallback treats a schema miss the same way. */
+class NoObjectError extends Error {
+  override name = 'AI_NoObjectGeneratedError';
+}
 
 type ProviderAttempt<T> = { provider: string; call: () => Promise<T> };
 type AiModelInstance = Parameters<typeof generateText>[0]['model'];
@@ -372,7 +380,7 @@ export async function callClaudeWithMeta(
     input.attemptTimeoutMs ?? defaultAttemptTimeoutMs(maxTokens);
 
   // Track usage from whichever provider answers.
-  let lastUsage: { promptTokens?: number; completionTokens?: number } = {};
+  let lastUsage: { inputTokens?: number; outputTokens?: number } = {};
 
   const runModel = async (
     modelInstance: Parameters<typeof generateText>[0]['model']
@@ -381,15 +389,16 @@ export async function callClaudeWithMeta(
       shape.mode === 'simple'
         ? await generateText({
             model: modelInstance,
-            system: shape.system,
+            instructions: shape.system,
             prompt: shape.prompt,
-            maxTokens,
+            maxOutputTokens: maxTokens,
             temperature,
           })
         : await generateText({
             model: modelInstance,
+            instructions: shape.instructions,
             messages: shape.messages,
-            maxTokens,
+            maxOutputTokens: maxTokens,
             temperature,
           });
     lastUsage = result.usage;
@@ -436,8 +445,8 @@ export async function callClaudeWithMeta(
     await logSafely({
       feature: fallbackResult.viaFallback ? `${feature}_via_fallback` : feature,
       model: served,
-      inputTokens: lastUsage.promptTokens ?? 0,
-      outputTokens: lastUsage.completionTokens ?? 0,
+      inputTokens: lastUsage.inputTokens ?? 0,
+      outputTokens: lastUsage.outputTokens ?? 0,
       durationMs,
       success: !!text,
       errorReason: text ? undefined : 'empty_response',
@@ -602,18 +611,43 @@ export async function callClaudeForObject<T>(
   const model = route?.model ?? input.model ?? CLAUDE_SONNET;
   const startedAt = Date.now();
 
-  let lastUsage: { promptTokens?: number; completionTokens?: number } = {};
+  let lastUsage: { inputTokens?: number; outputTokens?: number } = {};
   const runModel = async (modelInstance: AiModelInstance): Promise<T> => {
-    const result = await generateObject({
+    // The answer comes back as the input of ONE forced tool, "json", whose
+    // schema is the caller's. That is how AI SDK 4's generateObject asked
+    // OpenRouter for structured output, and it is kept byte for byte: SDK 7's
+    // generateObject switched to `response_format: json_schema`, which not
+    // every host honours, and the per-feature model chains were tuned on the
+    // tool form (Oct 2026, founder desk). Change it only on measured evidence.
+    const result = await generateText({
       model: modelInstance,
-      schema: input.schema,
-      system: input.system,
+      instructions: input.system,
       prompt: input.user,
-      maxTokens: input.maxTokens ?? 800,
+      maxOutputTokens: input.maxTokens ?? 800,
       temperature: input.temperature ?? 0.2,
+      tools: {
+        [OBJECT_TOOL]: tool({
+          description: 'Respond with a JSON object.',
+          inputSchema: input.schema,
+        }),
+      },
+      toolChoice: { type: 'tool', toolName: OBJECT_TOOL },
     });
     lastUsage = result.usage;
-    return result.object;
+    const call = result.toolCalls.find(
+      (c) => c.toolName === OBJECT_TOOL && !c.invalid
+    );
+    if (!call) {
+      // Same wording as SDK 4's NoObjectGeneratedError, which
+      // isRecoverableProviderError (./fallback) matches: a model that
+      // misses the schema hands over to the next one in the chain.
+      throw new NoObjectError(
+        result.toolCalls.length > 0
+          ? 'No object generated: response did not match schema.'
+          : 'No object generated: the tool was not called.'
+      );
+    }
+    return call.input as T;
   };
 
   const providerPrefs = input.providerPrefs ?? openRouterProviderPrefs(route);
@@ -649,8 +683,8 @@ export async function callClaudeForObject<T>(
     await logSafely({
       feature: result.viaFallback ? `${feature}_via_fallback` : feature,
       model: served,
-      inputTokens: lastUsage.promptTokens ?? 0,
-      outputTokens: lastUsage.completionTokens ?? 0,
+      inputTokens: lastUsage.inputTokens ?? 0,
+      outputTokens: lastUsage.outputTokens ?? 0,
       durationMs,
       success: true,
     });

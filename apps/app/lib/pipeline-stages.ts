@@ -190,3 +190,21 @@ export function cardSourceLabel(input: {
   }
   return DEAL_SOURCE_LABELS[dealSource] ?? dealSource.replace(/_/g, ' ');
 }
+
+/**
+ * "Not now" sellers (Nurture): not ready yet (probate not granted, moving
+ * next year). The card leaves the board with a check-in date and comes back
+ * on Today and "Do now" on that date. Stored as status Withdrawn with this
+ * reason in DealPlan, and the check-in as its next step, so it needs no
+ * schema change; "Lost & done" leaves these out.
+ */
+export const NOT_NOW = 'Not now';
+
+export const NOT_NOW_CHOICES = [
+  { label: '1 month', months: 1 },
+  { label: '3 months', months: 3 },
+  { label: '6 months', months: 6 },
+] as const;
+
+/** The model's one-line read of a card (display-only), as a DealActivity. */
+export const CARD_SUMMARY_ACTION = 'ai_summary';

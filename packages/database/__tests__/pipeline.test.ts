@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ADDRESS_NOT_GIVEN,
   ensureDealForQuote,
+  fillDealFromFinishedQuote,
   matchingCards,
   normalisePhone,
   stageForQuote,
@@ -163,5 +165,63 @@ describe('ensureDealForQuote', () => {
     const r = await ensureDealForQuote(db as any, 'q1');
     expect(r).toEqual({ dealId: 'd-theirs', outcome: 'existing' });
     expect(db.deal.delete).toHaveBeenCalledWith({ where: { id: 'd-new' } });
+  });
+});
+
+describe('fillDealFromFinishedQuote', () => {
+  const finished = {
+    id: 'q1',
+    address: '12 Mill Lane, ME14 1AA',
+    postcode: 'ME14 1AA',
+    propertyType: 'semi_detached',
+    bedrooms: 3,
+    askingPricePence: null,
+    sellerSituation: 'chain_break',
+    notes: 'Relationship to the home: Executor',
+  };
+  const db = (dealAddress: string | null, linked = true) => ({
+    quoteDealLink: {
+      findUnique: vi.fn().mockResolvedValue(linked ? { dealId: 'd1' } : null),
+    },
+    quoteRequest: { findUnique: vi.fn().mockResolvedValue(finished) },
+    deal: {
+      findUnique: vi
+        .fn()
+        .mockResolvedValue(
+          dealAddress === null
+            ? null
+            : { address: dealAddress, notes: 'Enquiry via public_web.' }
+        ),
+      update: vi.fn().mockResolvedValue({}),
+    },
+    dealActivity: { create: vi.fn().mockResolvedValue({}) },
+  });
+
+  it('fills a card that was saved with contact details only', async () => {
+    const fake = db(ADDRESS_NOT_GIVEN);
+    // biome-ignore lint/suspicious/noExplicitAny: fake client
+    const r = await fillDealFromFinishedQuote(fake as any, 'q1');
+    expect(r).toEqual({ dealId: 'd1', filled: true });
+    const data = fake.deal.update.mock.calls[0][0].data;
+    expect(data.address).toBe('12 Mill Lane, ME14 1AA');
+    expect(data.postcode).toBe('ME14 1AA');
+    expect(data.notes).toContain('Executor');
+    expect(data.sellerType).toBe('chain_break');
+    expect(fake.dealActivity.create).toHaveBeenCalled();
+  });
+
+  it('leaves a card alone once it has an address', async () => {
+    const fake = db('Edited by hand, ME14 1AA');
+    // biome-ignore lint/suspicious/noExplicitAny: fake client
+    const r = await fillDealFromFinishedQuote(fake as any, 'q1');
+    expect(r.filled).toBe(false);
+    expect(fake.deal.update).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the enquiry has no card yet', async () => {
+    const fake = db(ADDRESS_NOT_GIVEN, false);
+    // biome-ignore lint/suspicious/noExplicitAny: fake client
+    const r = await fillDealFromFinishedQuote(fake as any, 'q1');
+    expect(r).toEqual({ dealId: null, filled: false });
   });
 });

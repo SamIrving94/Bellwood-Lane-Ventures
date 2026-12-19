@@ -347,3 +347,105 @@ export async function ensureDealForQuote(
 
   return { dealId: deal.id, outcome: 'created' };
 }
+
+/**
+ * Self-moving early stage (founder, 5 Dec 2026): a card at New moves to
+ * Talking when the seller does something that only a person in a
+ * conversation does: books a call, or emails us on a deal thread. It only
+ * ever moves a card OUT of New; every other stage is a person's decision.
+ * Returns true when the card moved.
+ */
+export async function moveNewCardToTalking(
+  db: Pick<PrismaClient, 'deal' | 'dealActivity'>,
+  dealId: string,
+  why: string
+): Promise<boolean> {
+  const moved = await db.deal.updateMany({
+    where: { id: dealId, status: 'new_lead' },
+    data: { status: 'contacted', stageEnteredAt: new Date() },
+  });
+  if (moved.count === 0) {
+    return false;
+  }
+  await db.dealActivity.create({
+    data: { dealId, action: 'auto_stage', detail: `Moved to Talking: ${why}` },
+  });
+  return true;
+}
+
+/** The same, for an enquiry: finds its card through QuoteDealLink. */
+export async function moveQuoteCardToTalking(
+  db: Pick<PrismaClient, 'deal' | 'dealActivity' | 'quoteDealLink'>,
+  quoteRequestId: string,
+  why: string
+): Promise<boolean> {
+  const link = await db.quoteDealLink.findUnique({
+    where: { quoteRequestId },
+    select: { dealId: true },
+  });
+  return link ? moveNewCardToTalking(db, link.dealId, why) : false;
+}
+
+/**
+ * Where an address would be, on an enquiry that has none yet: a Meta
+ * instant form that asked for none, or a website visitor who gave their
+ * contact details and stopped before the property questions. Never a
+ * guessed address.
+ */
+export const ADDRESS_NOT_GIVEN = 'Address not given yet';
+
+/**
+ * Every seller form saves an enquiry as soon as the seller gives
+ * their name, phone and email, so a visitor who stops part-way still
+ * leaves a number to call. Its card is made then, with no address. When
+ * they finish the form, the quote row is filled in and this copies the
+ * property onto that card. It only fills a card that still has no
+ * address: a card a person has already edited is left alone.
+ */
+export async function fillDealFromFinishedQuote(
+  db: Db,
+  quoteRequestId: string
+): Promise<{ dealId: string | null; filled: boolean }> {
+  const link = await db.quoteDealLink.findUnique({
+    where: { quoteRequestId },
+    select: { dealId: true },
+  });
+  if (!link) {
+    return { dealId: null, filled: false };
+  }
+  const [quote, deal] = await Promise.all([
+    db.quoteRequest.findUnique({ where: { id: quoteRequestId } }),
+    db.deal.findUnique({
+      where: { id: link.dealId },
+      select: { address: true, notes: true },
+    }),
+  ]);
+  if (!(quote && deal) || deal.address !== ADDRESS_NOT_GIVEN) {
+    return { dealId: link.dealId, filled: false };
+  }
+  await db.deal.update({
+    where: { id: link.dealId },
+    data: {
+      address: quote.address,
+      postcode: quote.postcode,
+      propertyType: quote.propertyType ?? 'unknown',
+      bedrooms: quote.bedrooms,
+      askingPricePence: quote.askingPricePence,
+      // The homepage form asks why they are selling AFTER the contact
+      // details, so the card was made before the reason was known.
+      sellerType:
+        SELLER_SITUATION_TO_TYPE[quote.sellerSituation ?? ''] ?? 'standard',
+      notes: [deal.notes?.trim(), quote.notes?.trim()]
+        .filter(Boolean)
+        .join('\n\n'),
+    },
+  });
+  await db.dealActivity.create({
+    data: {
+      dealId: link.dealId,
+      action: 'enquiry_completed',
+      detail: 'Finished the enquiry form: address and property added.',
+    },
+  });
+  return { dealId: link.dealId, filled: true };
+}

@@ -5,7 +5,7 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
-  '2026-12-13-dont-count-me': {
+  '2026-12-19-dont-count-me': {
     area: 'Marketing',
     who: 'Sam and Ant, once in each browser',
     value:
@@ -68,6 +68,105 @@ export const GUIDES: Record<string, ChangeGuide> = {
         ],
         result:
           'It is saved **per browser**. Clearing browsing data or a private window starts it fresh.',
+      },
+    ],
+  },
+  '2026-12-13-pipeline-six': {
+    area: 'Pipeline',
+    who: 'Sam and Ant, every day',
+    value:
+      'A seller who waits goes elsewhere. **Call or WhatsApp in one tap** from the board, and nobody who said "not now" is forgotten.',
+    prs: [202],
+    steps: [
+      {
+        title: 'Tap **💬 WhatsApp** on a card',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Pipeline' },
+          {
+            kind: 'card',
+            title: 'Sample Seller · AB1 2CD',
+            text: '✨ Inherited flat, wants a quick sale.',
+          },
+          { kind: 'button', label: '📞 Call', variant: 'outline' },
+          {
+            kind: 'button',
+            label: '💬 WhatsApp',
+            variant: 'primary',
+            target: true,
+          },
+        ],
+        result:
+          'Your own WhatsApp opens with a draft. You press Send. Nothing goes by itself.',
+      },
+      {
+        title: '**Find a seller** by postcode, name or phone',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'type',
+        screen: [
+          {
+            kind: 'input',
+            label: 'Search',
+            placeholder: 'Find a seller: postcode, name or phone',
+            value: 'AB1 2CD',
+            target: true,
+          },
+          {
+            kind: 'row',
+            cells: ['Sample Seller', 'AB1 2CD'],
+            badge: 'Talking',
+          },
+        ],
+        result: 'Every card that matches shows, whatever its stage.',
+      },
+      {
+        title: 'Not ready? Tap **✕ Remove**, then pick a month',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'click',
+        screen: [
+          { kind: 'text', text: '⏸ Not now? Check in:' },
+          { kind: 'button', label: '1 month', variant: 'outline' },
+          {
+            kind: 'button',
+            label: '3 months',
+            variant: 'outline',
+            target: true,
+          },
+          { kind: 'button', label: '6 months', variant: 'outline' },
+        ],
+        result:
+          'The card moves to the **Not now** tab and comes back on Today with **Check in now** on that date.',
+      },
+      {
+        title: 'Open the **Numbers** tab',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline?tab=numbers',
+        action: 'look',
+        screen: [
+          {
+            kind: 'tabs',
+            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            active: 3,
+          },
+          { kind: 'stat', label: 'New sellers', value: '6' },
+          {
+            kind: 'stat',
+            label: 'Reached within 24 hours',
+            value: '5 of 6',
+            target: true,
+          },
+          { kind: 'stat', label: 'Offers sent', value: '1' },
+        ],
+        result:
+          'This week next to the last four weeks. Made-up numbers here; yours are live.',
       },
     ],
   },
@@ -1056,6 +1155,146 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-15-phone-first-forms',
+    date: '2026-12-15',
+    emoji: '☎️',
+    title: 'Every seller form asks for a phone number first',
+    intro:
+      'The homepage form, /sell and every situation page now start with name, phone and email, like the ad page.',
+    bullets: [
+      {
+        emoji: '💾',
+        text: '**Saved straight away.** Stop part-way and we still have a number to ring, on a pipeline card.',
+      },
+      {
+        emoji: '✅',
+        text: '**Every question is required.** The optional asking price and notes boxes are gone.',
+      },
+      {
+        emoji: '📅',
+        text: 'The last screen leads with **your Google Calendar booking page**, when one is set in Settings → Booking.',
+      },
+    ],
+    area: 'Website',
+    who: 'Every seller who fills in a form. Sam and Ant see the result in the pipeline.',
+    value:
+      'An email-only enquiry is a dead lead. **A phone number on every enquiry**, even one that stops part-way, means you can call.',
+    prs: [],
+    steps: [
+      {
+        title: 'Contact details **first**',
+        surface: 'website',
+        path: 'wearekept.co.uk/sell',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'One of five · where can we reach you?' },
+          { kind: 'input', label: 'Your name', value: 'Jo Example' },
+          {
+            kind: 'input',
+            label: 'Phone',
+            value: '07700 900000',
+            target: true,
+          },
+          { kind: 'button', label: 'Continue' },
+        ],
+        result: 'Saved now, with its pipeline card.',
+      },
+      {
+        title: 'They **book a call**',
+        surface: 'website',
+        path: 'wearekept.co.uk/sell',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Thank you. Now pick a time to talk.' },
+          { kind: 'button', label: 'Book a call with Ant', target: true },
+        ],
+        result: 'The same card fills in with the address and answers.',
+      },
+    ],
+  },
+  {
+    id: '2026-12-13-inherited-ad-page',
+    date: '2026-12-13',
+    emoji: '📞',
+    title: 'A page for the Meta ads that gets a phone number',
+    intro:
+      'Meta forms gave us an email and nothing else. The new **/inherited** page asks for a phone number first, then the rest.',
+    bullets: [
+      {
+        emoji: '☎️',
+        text: '**Name, phone and email come first**, and are saved straight away. Stop part-way and we still have a number to ring.',
+      },
+      {
+        emoji: '✅',
+        text: '**Every question is required:** the home, its condition, the timeline, how they are connected to it, probate stage, and if it is on the market.',
+      },
+      {
+        emoji: '📅',
+        text: 'The last screen leads with **your Google Calendar booking page** (Settings → Booking).',
+      },
+      {
+        emoji: '🗂️',
+        text: 'It is **one pipeline card**, made at the phone number and filled in when they finish.',
+      },
+    ],
+    area: 'Website',
+    who: 'Sam, when setting up the Meta ads. Point the inherited-homes ad at /inherited.',
+    value:
+      'An email-only lead is a dead lead. **A phone number and six answers** mean you can qualify and call the same day.',
+    prs: [],
+    steps: [
+      {
+        title: 'Contact details **first**',
+        surface: 'website',
+        path: 'wearekept.co.uk/inherited',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Where can we reach you?' },
+          { kind: 'input', label: 'Your name', value: 'Jo Example' },
+          {
+            kind: 'input',
+            label: 'Phone, so we can call you',
+            value: '07700 900000',
+            target: true,
+          },
+          { kind: 'button', label: 'Continue' },
+        ],
+        result:
+          'Saved now, with its pipeline card, before any property question.',
+      },
+      {
+        title: 'Then the **qualifying questions**',
+        surface: 'website',
+        path: 'wearekept.co.uk/inherited',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Last few questions' },
+          { kind: 'text', text: 'Where are you with probate?' },
+          {
+            kind: 'badge',
+            label: 'Grant received',
+            tone: 'green',
+            target: true,
+          },
+          { kind: 'button', label: 'Send' },
+        ],
+        result: 'The answers go in the card’s notes.',
+      },
+      {
+        title: 'They **book a call**',
+        surface: 'website',
+        path: 'wearekept.co.uk/inherited',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Thank you. Now pick a time to talk.' },
+          { kind: 'button', label: 'Book a call with Ant', target: true },
+        ],
+        result:
+          'It opens your Google Calendar booking page. The booking is logged on their timeline.',
+      },
+    ],
+  },
+  {
     id: '2026-12-13-under-the-hood',
     date: '2026-12-13',
     emoji: '🔧',
@@ -1095,12 +1334,24 @@ export const EXTRA: ChangelogEntry[] = [
         emoji: '📚',
         text: 'A **research report** on how to improve Kept’s product and business is in the repo, under `reports/`.',
       },
+      {
+        emoji: '🚪',
+        text: '**Founder pages are checked on every visit**, not only when you first open the dashboard. Signed out, or signed in as someone else, and you are sent away before anything loads.',
+      },
+      {
+        emoji: '🤖',
+        text: 'The **AI library** is three versions newer. Every AI feature sends OpenRouter the same request as before, and a new test checks that on every change.',
+      },
+      {
+        emoji: '✍️',
+        text: 'AI marketing drafts now promise a **reply within 24 hours**, like the website. They still said “same-day response”.',
+      },
     ],
     area: 'Behind the scenes',
     who: 'Nobody needs to do anything. Sam and Ant will notice a few pages behave better.',
     value:
       'Fewer silent failures. A valuation that timed out, a check that read nothing and showed green, a page that crashed: each is the kind of fault that **costs a lead or misleads you** without anyone seeing it.',
-    prs: [199, 203, 204, 207],
+    prs: [199, 203, 204, 207, 210, 211],
     steps: [
       {
         title: 'Open the **Guide** page',

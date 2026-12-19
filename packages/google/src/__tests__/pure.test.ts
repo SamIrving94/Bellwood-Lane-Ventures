@@ -17,7 +17,15 @@ describe('token encryption', () => {
   it('returns null for a different secret or a tampered value', () => {
     const stored = encryptToken('1//refresh-token', 'secret-a');
     expect(decryptToken(stored, 'secret-b')).toBeNull();
-    expect(decryptToken(`${stored.slice(0, -2)}AA`, 'secret-a')).toBeNull();
+    // Flip one bit of the first ciphertext byte. (Overwriting the last two
+    // base64 characters with "AA" changed nothing about 1 time in 256: the
+    // last character carries only 2 bits, so the bytes were sometimes
+    // already those. That failed the 15 Dec 2026 bellwood-app build.)
+    const [v, iv, tag, body] = stored.split('.');
+    const bytes = Buffer.from(body, 'base64url');
+    bytes[0] ^= 0x01;
+    const tampered = [v, iv, tag, bytes.toString('base64url')].join('.');
+    expect(decryptToken(tampered, 'secret-a')).toBeNull();
     expect(decryptToken('not-a-token', 'secret-a')).toBeNull();
   });
 });
