@@ -18,6 +18,9 @@ const REMOVES = /\b(DROP|DELETE|TRUNCATE|UPDATE|ALTER|RENAME)\b/i;
 const ONLY_CREATES = /^CREATE (TABLE|INDEX) "ChangelogComment/;
 const LINE_COMMENT = /\/\/.*$/;
 const SPACES = /\s+/;
+// A Windows checkout (core.autocrlf) has CRLF in schema.prisma, and
+// MODEL_BLOCK expects \n: without this the model reads as empty there.
+const CRLF = /\r\n/g;
 
 const fakeDb = (opts: {
   exists: boolean;
@@ -85,7 +88,7 @@ describe('COMMENTS_DDL', () => {
     const schema = readFileSync(
       resolve(here, '../../../../packages/database/prisma/schema.prisma'),
       'utf8'
-    );
+    ).replace(CRLF, '\n');
     const block = MODEL_BLOCK.exec(schema)?.[1] ?? '';
     const modelFields = block
       .split('\n')

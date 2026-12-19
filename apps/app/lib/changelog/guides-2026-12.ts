@@ -5,6 +5,72 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-19-dont-count-me': {
+    area: 'Marketing',
+    who: 'Sam and Ant, once in each browser',
+    value:
+      'Our own visits and test enquiries were counted as if sellers made them. Switch it on and **PostHog leaves them out**, and test enquiries are **not reported to Google or Meta** as leads.',
+    prs: [186],
+    steps: [
+      {
+        title: 'Open **wearekept.co.uk/internal**',
+        surface: 'website',
+        path: 'wearekept.co.uk/internal',
+        action: 'click',
+        screen: [
+          { kind: 'text', text: 'For the Kept team' },
+          { kind: 'heading', text: 'Don’t count this browser' },
+          { kind: 'text', text: 'This browser is counted like any visitor.' },
+          {
+            kind: 'button',
+            label: 'Don’t count this browser',
+            variant: 'primary',
+            target: true,
+          },
+        ],
+        result:
+          'The page is linked from nowhere on the site. Type the address in. Press the button once.',
+      },
+      {
+        title: 'Check it says **not counted**',
+        surface: 'website',
+        path: 'wearekept.co.uk/internal',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Don’t count this browser' },
+          {
+            kind: 'text',
+            text: 'This browser is not counted.',
+            target: true,
+          },
+          {
+            kind: 'button',
+            label: 'Count this browser again',
+            variant: 'primary',
+          },
+        ],
+        result:
+          'Done for this browser. PostHog marks your visits as ours, and its standard filter leaves them out.',
+      },
+      {
+        title: 'Do the same on your **phone**',
+        surface: 'phone',
+        path: 'wearekept.co.uk/internal',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Don’t count this browser' },
+          {
+            kind: 'button',
+            label: 'Don’t count this browser',
+            variant: 'primary',
+            target: true,
+          },
+        ],
+        result:
+          'It is saved **per browser**. Clearing browsing data or a private window starts it fresh.',
+      },
+    ],
+  },
   '2026-12-13-pipeline-six': {
     area: 'Pipeline',
     who: 'Sam and Ant, every day',

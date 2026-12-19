@@ -1,6 +1,7 @@
 'use client';
 
 import { journeyStandIn } from '@/lib/journey-stand-ins';
+import { isInternalVisitor } from '@repo/analytics/posthog/internal';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -56,7 +57,10 @@ import { useEffect, useState } from 'react';
  * events and Meta custom events, so the ad manager can build conversions
  * from them. A form sent with advertising consent also sends hashed contact
  * details (Google enhanced conversions, Meta advanced matching). Never on a
- * private page, and never what the seller wrote about the property.
+ * private page, and never what the seller wrote about the property. Never
+ * from a team browser either (switched at /internal, see
+ * packages/analytics/posthog/internal.ts), so a test enquiry is never
+ * reported to the ad platforms as a lead.
  *
  * Google Tag Manager is for EXTRA tags only (founder decision, Oct 2026):
  * GA and Google Ads stay here in code, so never add a GA4 tag for the
@@ -111,9 +115,12 @@ const PRIVATE_PATHS = [
 export const isPrivatePath = (path: string) =>
   PRIVATE_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
-/** Paths that send PostHog no page view: private ones, and the stand-ins. */
+/**
+ * Paths that send PostHog no page view: private ones, the stand-ins, and the
+ * team's own "don't count this browser" page.
+ */
 export const noPostHogPageView = (path: string) =>
-  isPrivatePath(path) || path.startsWith('/journey/');
+  isPrivatePath(path) || path.startsWith('/journey/') || path === '/internal';
 
 type TagWindow = Window & {
   dataLayer?: unknown[];
@@ -310,11 +317,15 @@ const configureAllowedTags = () => {
 
 type TagParams = Record<string, string | number | boolean | undefined>;
 
-/** True when the tags may hear about something on the current page. */
+/**
+ * True when the tags may hear about something on the current page. A team
+ * browser never sends them events: its test enquiries are not leads.
+ */
 const canSend = () =>
   typeof window !== 'undefined' &&
   (granted.analytics || granted.advertising) &&
-  !isPrivatePath(window.location.pathname);
+  !isPrivatePath(window.location.pathname) &&
+  !isInternalVisitor();
 
 /**
  * A funnel event, sent to every tag the visitor allowed: a dataLayer event
