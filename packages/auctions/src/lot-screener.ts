@@ -132,11 +132,10 @@ export async function screenPropertyCondition(input: {
 
   const sampledPhotos = samplePhotos(photoUrls, MAX_PHOTOS);
 
-  // The installed @anthropic-ai/sdk (0.32.1) only accepts base64 image
-  // sources — URL-source images were added in a later SDK. We fetch each
-  // photo, validate the content-type, and inline it as base64. Any photo
-  // that fails to fetch is dropped silently; we only proceed if at least
-  // one image survived.
+  // callClaude* takes images as base64 data plus a media type, already
+  // fetched by the caller. So we fetch each photo, validate the
+  // content-type, and inline it as base64. Any photo that fails to fetch
+  // is dropped silently; we only proceed if at least one image survived.
   const fetched = await fetchImages(sampledPhotos);
   if (fetched.length === 0) {
     console.warn(
