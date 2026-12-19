@@ -3,6 +3,7 @@ import {
   isPrivatePath,
   noPostHogPageView,
 } from '@/components/cookie-consent';
+import { HolidayBanner } from '@/components/holiday-banner';
 import { LeadSourceCapture } from '@/components/lead-source-capture';
 import { consentTags, hasConsentTags } from '@/lib/consent-tags';
 import { PostHogProvider } from '@repo/analytics/posthog/client';
@@ -45,6 +46,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <PostHogPageView exclude={noPostHogPageView} />
           </Suspense>
+          {/* Christmas-break notice; switches itself off when we are back
+              (lib/holiday.ts). */}
+          <HolidayBanner />
           {children}
         </PostHogProvider>
         {/* Notes which advert, search or site began this visit, in memory
