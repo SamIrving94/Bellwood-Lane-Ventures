@@ -19,9 +19,12 @@ import { brand } from '@repo/brand';
 /**
  * The public promise. The only service claims any marketing copy may make.
  * Never state a faster figure; internal ops targets are not advertised.
+ * The reply time is 24 hours (founder, 18 Oct 2026; was same-day). The
+ * ban on "24-hour" went with it, narrowed to the retired "24-hour cash
+ * backup" line, since a blanket ban would flag the promise itself.
  */
 export const KEPT_PROMISE =
-  'Same-day response, Monday to Friday. We view every property. A confirmed written offer within two working days of viewing, binding upon Kept for a week. Completion in weeks not months, as little as two weeks. No fees to the seller: they instruct their own solicitor and pay those costs, we pay ours.';
+  'A reply within 24 hours, Monday to Friday. We view every property. A confirmed written offer within two working days of viewing, binding upon Kept for a week. Completion in weeks not months, as little as two weeks. No fees to the seller: they instruct their own solicitor and pay those costs, we pay ours.';
 
 /**
  * The three documented exceptions under which a confirmed price can change.
@@ -57,8 +60,7 @@ export const KEPT_BANNED_PHRASES: readonly string[] = [
   'legally binding',
   'we would rather you sold well',
   "we'd rather you sold well",
-  '24-hour',
-  '24 hour',
+  '24-hour cash',
   '4-hour',
   '4 hour',
   '60-second',
@@ -93,7 +95,7 @@ ${KEPT_PROMISE}
 ${KEPT_PRICE_EXCEPTIONS}
 
 NEVER.
-- Any timing faster than the promise: no "24-hour", "4-hour", "60-second", "instant", "same-day offer", "8 weeks", or any figure not in the promise above.
+- Any timing faster than the promise: no "24-hour cash backup", "same-day", "4-hour", "60-second", "instant", "8 weeks", or any figure not in the promise above.
 - Any price, figure, discount band or percentage of market value in front of a seller. There are no indicative offers. An offer is reviewed by a person and sent by email after viewing.
 - "Guaranteed offer", "we buy any house", "full market value", "highest price", "get cash today", "instant cash".
 - Urgency of any kind: countdown timers, false deadlines, scarcity, competing bids, "act now", exclamation marks.
@@ -107,6 +109,10 @@ NEVER.
 - The retired line "we'd rather you sold well than sold to us".
 - Implying the offer figure lands whole. Sellers pay their own legal costs; we pay ours.`;
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
  * Mechanical check for a draft. Returns the banned phrases found, lowercase,
  * plus 'em dash' if one is present. Empty array means clean by this test;
@@ -114,7 +120,11 @@ NEVER.
  */
 export function findBannedPhrases(text: string): string[] {
   const lower = text.toLowerCase();
-  const hits = KEPT_BANNED_PHRASES.filter((p) => lower.includes(p));
+  // A phrase must start at a word boundary: "4 hour" is banned, but it
+  // sits inside the promise's own "24 hours".
+  const hits = KEPT_BANNED_PHRASES.filter((p) =>
+    new RegExp(`(^|[^a-z0-9])${escapeRegExp(p)}`).test(lower)
+  );
   if (text.includes('—')) hits.push('em dash');
   return hits;
 }
