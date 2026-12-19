@@ -15,7 +15,9 @@ describe('Kept voice block', () => {
     expect(KEPT_PROMISE).toContain('two working days of viewing');
     expect(KEPT_PROMISE).toContain('binding upon Kept for a week');
     expect(KEPT_PROMISE).toContain('as little as two weeks');
-    expect(KEPT_PROMISE).not.toMatch(/24[- ]hour|4[- ]hour|60[- ]second/i);
+    expect(KEPT_PROMISE).toContain('within 24 hours');
+    expect(KEPT_PROMISE).not.toMatch(/same[- ]day|\b4[- ]hour|60[- ]second/i);
+    expect(findBannedPhrases(KEPT_PROMISE)).toEqual([]);
   });
 
   it('never shows the model an em dash', () => {
@@ -49,7 +51,7 @@ describe('findBannedPhrases', () => {
     const draft = `We buy any house with a 24-hour cash backup ${EM_DASH} guaranteed.`;
     const hits = findBannedPhrases(draft);
     expect(hits).toContain('we buy any house');
-    expect(hits).toContain('24-hour');
+    expect(hits).toContain('24-hour cash');
     expect(hits).toContain('em dash');
   });
 

@@ -1276,6 +1276,10 @@ export const EXTRA: ChangelogEntry[] = [
         emoji: '🤖',
         text: 'The **AI library** is three versions newer. Every AI feature sends OpenRouter the same request as before, and a new test checks that on every change.',
       },
+      {
+        emoji: '✍️',
+        text: 'AI marketing drafts now promise a **reply within 24 hours**, like the website. They still said “same-day response”.',
+      },
     ],
     area: 'Behind the scenes',
     who: 'Nobody needs to do anything. Sam and Ant will notice a few pages behave better.',
