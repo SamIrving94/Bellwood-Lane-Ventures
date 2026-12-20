@@ -26,6 +26,35 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-20-text-number',
+    date: '2026-12-20',
+    emoji: '☎️',
+    title: 'Seller calls go to Ant',
+    intro: 'The Kept text number now takes calls too, and has its own page.',
+    bullets: [
+      {
+        emoji: '📞',
+        text: 'A seller who **rings the text number** is put through to **Ant’s mobile**. You see the seller’s own number.',
+      },
+      {
+        emoji: '✏️',
+        text: '**Change who takes calls** any time in **Settings → Text number**.',
+      },
+      {
+        emoji: '💬',
+        text: 'No answer? They hear **“please text us, we reply within 24 hours”**.',
+      },
+      {
+        emoji: '✅',
+        text: 'One page shows **if it’s all working**, with a **Connect** button and a **test text**.',
+      },
+    ],
+    cta: {
+      label: 'Open Settings → Text number',
+      href: '/settings/text-number',
+    },
+  },
+  {
     id: '2026-12-20-seller-texts',
     date: '2026-12-20',
     emoji: '📱',

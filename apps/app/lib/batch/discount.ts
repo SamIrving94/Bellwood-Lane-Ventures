@@ -31,7 +31,7 @@ function positive(n?: number | null): number | null {
 export function computeDiscount(
   estimatedMarketValue: number | null | undefined,
   tradeOffer?: number | null,
-  signOffPrice?: number | null,
+  signOffPrice?: number | null
 ): DiscountResult {
   const trade = positive(tradeOffer);
   const signOff = positive(signOffPrice);
@@ -43,10 +43,16 @@ export function computeDiscount(
       : 'none';
 
   if (!estimatedMarketValue || estimatedMarketValue <= 0 || benchmark == null) {
-    return { discountPercent: null, benchmarkUsed, benchmark: benchmark ?? null };
+    return {
+      discountPercent: null,
+      benchmarkUsed,
+      benchmark: benchmark ?? null,
+    };
   }
 
   const pct =
-    Math.round(((estimatedMarketValue - benchmark) / estimatedMarketValue) * 1000) / 10;
+    Math.round(
+      ((estimatedMarketValue - benchmark) / estimatedMarketValue) * 1000
+    ) / 10;
   return { discountPercent: pct, benchmarkUsed, benchmark };
 }

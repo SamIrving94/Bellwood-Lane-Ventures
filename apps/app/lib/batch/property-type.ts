@@ -7,7 +7,11 @@
  * sales at. Everything else collapses into the nearest of those four.
  */
 
-export type AvmPropertyType = 'detached' | 'semi-detached' | 'terraced' | 'flat';
+export type AvmPropertyType =
+  | 'detached'
+  | 'semi-detached'
+  | 'terraced'
+  | 'flat';
 
 /** Ordered rules: first substring that matches wins. */
 const RULES: Array<{ test: RegExp; type: AvmPropertyType }> = [

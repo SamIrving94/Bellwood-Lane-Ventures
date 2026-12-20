@@ -5,6 +5,62 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-20-text-number': {
+    area: 'Settings & access',
+    who: 'Ant takes the calls; Sam or Ant can change who',
+    prs: [223],
+    value:
+      'A seller who rang the text number heard a **Twilio demo**. Now the call **reaches a person**, and if nobody answers they are asked to text, so **no caller is lost**.',
+    steps: [
+      {
+        title: 'Check **it’s all working**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/text-number',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Is it all working?' },
+          { kind: 'text', text: '✅ Twilio secret key (Auth Token)' },
+          { kind: 'text', text: '❌ Seller calls come to the app' },
+          { kind: 'button', label: 'Connect the number', target: true },
+        ],
+        result: 'One tap points the number’s texts and calls at the app.',
+      },
+      {
+        title: 'Set **who takes calls**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/text-number',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Calls to this number' },
+          { kind: 'input', label: 'Who takes calls', value: 'Ant' },
+          {
+            kind: 'input',
+            label: 'Their mobile',
+            value: '07700 900000',
+            target: true,
+          },
+          { kind: 'button', label: 'Save' },
+        ],
+        result:
+          'Calls ring that mobile, showing the seller’s number. The call is noted on the seller’s card.',
+      },
+      {
+        title: 'Send a **test text**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/text-number',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Send a test text' },
+          { kind: 'input', label: 'Your mobile', value: '07700 900000' },
+          { kind: 'button', label: 'Send test', target: true },
+        ],
+        result: '✅ Sent. It should arrive in a few seconds.',
+      },
+    ],
+  },
   '2026-12-20-seller-texts': {
     area: 'Pipeline',
     who: 'Sam and Ant; Sam sets up Twilio once',

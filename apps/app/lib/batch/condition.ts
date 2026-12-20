@@ -37,7 +37,9 @@ export function conditionFactor(condition?: string | null): number {
  */
 export function conservativeMarketValue(
   avmPointEstimate: number,
-  condition?: string | null,
+  condition?: string | null
 ): number {
-  return Math.round(avmPointEstimate * PRUDENCE_FACTOR * conditionFactor(condition));
+  return Math.round(
+    avmPointEstimate * PRUDENCE_FACTOR * conditionFactor(condition)
+  );
 }
