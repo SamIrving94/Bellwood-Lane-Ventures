@@ -4,7 +4,8 @@ import {
   loadNotNow,
   notNowIds,
 } from '@/lib/pipeline-queries';
-import { cardSourceLabel, stageLabel } from '@/lib/pipeline-stages';
+import { getWhatsappTemplate } from '@/lib/message-settings';
+import { cardSourceLabel, chaseTries, stageLabel } from '@/lib/pipeline-stages';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
@@ -189,15 +190,35 @@ async function DealsTabContent() {
       firstEnquiry.set(l.dealId, l);
     }
   }
-  const [summaries, checkIns] = await Promise.all([
+  const newCards = deals.filter((d) => d.status === 'new_lead');
+  const [summaries, checkIns, whatsappTemplate, contacts] = await Promise.all([
     loadCardSummaries(deals.map((d) => d.id)),
     loadCheckInsDue(),
+    getWhatsappTemplate(),
+    // Chase steps: the tries on each New card.
+    database.dealActivity
+      .findMany({
+        where: {
+          dealId: { in: newCards.map((d) => d.id) },
+          action: 'contact',
+        },
+        select: { dealId: true, action: true, detail: true, createdAt: true },
+      })
+      .catch(() => []),
   ]);
+  const triesFor = (d: (typeof deals)[number]) =>
+    d.status === 'new_lead'
+      ? chaseTries(
+          contacts.filter((a) => a.dealId === d.id),
+          d.stageEnteredAt
+        )
+      : 0;
   const cards: BoardCard[] = deals.map((d) => {
     const q = firstEnquiry.get(d.id)?.quoteRequest;
     return {
       summary: summaries.get(d.id) ?? null,
       ...d,
+      tries: triesFor(d),
       nextStepAt: byDeal.get(d.id)?.nextStepAt ?? null,
       nextStepNote: byDeal.get(d.id)?.nextStepNote ?? null,
       sourceLabel: cardSourceLabel({
@@ -210,7 +231,7 @@ async function DealsTabContent() {
   return (
     <>
       <DoNow cards={cards} checkIns={checkIns} />
-      <PipelineBoard initialDeals={cards} />
+      <PipelineBoard initialDeals={cards} whatsappTemplate={whatsappTemplate} />
     </>
   );
 }

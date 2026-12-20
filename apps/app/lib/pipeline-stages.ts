@@ -117,6 +117,54 @@ export function whatsappNumber(
 }
 
 /**
+ * The WhatsApp button's message, as the founders wrote it in Settings →
+ * Messages (Setting `pipeline.whatsappMessage`). {name} becomes the seller's
+ * first name and {postcode} their postcode. Null means the default below.
+ */
+export const WHATSAPP_MESSAGE_KEY = 'pipeline.whatsappMessage';
+
+export const DEFAULT_WHATSAPP_MESSAGE =
+  "Hi {name}, it's Kept here. Thanks for your enquiry about your home in {postcode}. When is a good time for a quick call? It takes about 10 minutes.";
+
+/** Longest message Settings accepts: a WhatsApp opener, not a letter. */
+export const WHATSAPP_MESSAGE_MAX = 600;
+
+/**
+ * Fill a message template for one seller. A missing name or postcode is
+ * taken out cleanly ("Hi Jo," or "Hi,", "your home in ME14 1AA" or "your
+ * home"), never left as a gap or a placeholder.
+ */
+const SPACES = /\s+/;
+const NAME_GAP = / ?\{name\}/g;
+const POSTCODE_PHRASE = / (in|near|at) \{postcode\}/g;
+const POSTCODE_GAP = / ?\{postcode\}/g;
+const NAME = /\{name\}/g;
+const POSTCODE = /\{postcode\}/g;
+const SPACE_BEFORE_PUNCT = /[ \t]+([,.!?])/g;
+const DOUBLE_SPACE = /[ \t]{2,}/g;
+
+export function fillMessage(
+  template: string,
+  input: { sellerName: string | null; postcode: string | null }
+): string {
+  const first = input.sellerName?.trim().split(SPACES)[0] || '';
+  const postcode = input.postcode?.trim() || '';
+  let text = template;
+  if (!first) {
+    text = text.replace(NAME_GAP, '');
+  }
+  if (!postcode) {
+    text = text.replace(POSTCODE_PHRASE, '').replace(POSTCODE_GAP, '');
+  }
+  return text
+    .replace(NAME, first)
+    .replace(POSTCODE, postcode)
+    .replace(SPACE_BEFORE_PUNCT, '$1')
+    .replace(DOUBLE_SPACE, ' ')
+    .trim();
+}
+
+/**
  * A first WhatsApp message, for the founder to read, change and send from
  * their own phone. It opens WhatsApp with this text in the box; nothing is
  * sent until they press Send (vendor messages are always a person's call).
@@ -125,25 +173,85 @@ export function whatsappNumber(
 export function whatsappDraft(input: {
   sellerName: string | null;
   postcode: string | null;
+  /** The founders' own wording from Settings; the default when empty. */
+  template?: string | null;
 }): string {
-  const first = input.sellerName?.trim().split(/\s+/)[0];
-  const place = input.postcode?.trim() ? ` in ${input.postcode.trim()}` : '';
-  return [
-    `Hi${first ? ` ${first}` : ''}, it's Kept here. Thanks for your enquiry about your home${place}.`,
-    'When is a good time for a quick call? It takes about 10 minutes.',
-  ].join(' ');
+  return fillMessage(input.template?.trim() || DEFAULT_WHATSAPP_MESSAGE, input);
 }
 
 export function whatsappLink(input: {
   phone: string | null;
   sellerName: string | null;
   postcode: string | null;
+  template?: string | null;
 }): string | null {
   const n = whatsappNumber(input.phone);
   if (!n) {
     return null;
   }
   return `https://wa.me/${n}?text=${encodeURIComponent(whatsappDraft(input))}`;
+}
+
+/**
+ * Chase steps (founders, 20 Dec 2026, from Ant's old CRM): a New seller we
+ * cannot reach gets three tries, then is closed as "No reply". A try is a
+ * call with no answer, a WhatsApp or an email opened, or a text we sent,
+ * counted once per day (a call and a WhatsApp the same morning are one
+ * try). Speaking to them moves the card to Talking, where chasing stops.
+ */
+export const CHASE_LIMIT = 3;
+
+/** Days to the next try after try 1 and try 2. */
+export const CHASE_GAP_DAYS = [1, 3] as const;
+
+const TRY_DETAILS = new Set([
+  'Called, no answer',
+  'Opened WhatsApp',
+  'Opened email',
+  'Text sent',
+]);
+
+export function isChaseTry(a: { action: string; detail: string | null }) {
+  return (
+    a.action === 'contact' && a.detail !== null && TRY_DETAILS.has(a.detail)
+  );
+}
+
+const londonDay = (d: Date) =>
+  d.toLocaleDateString('en-GB', { timeZone: 'Europe/London' });
+
+/** How many tries a card has had since it entered its stage. */
+export function chaseTries(
+  activities: { action: string; detail: string | null; createdAt: Date }[],
+  since: Date
+): number {
+  const days = new Set<string>();
+  for (const a of activities) {
+    if (new Date(a.createdAt) >= new Date(since) && isChaseTry(a)) {
+      days.add(londonDay(new Date(a.createdAt)));
+    }
+  }
+  return days.size;
+}
+
+/**
+ * What comes after a try: the next try with its date, or, after the third,
+ * a prompt to close the card. 10am London-ish (server time), like the
+ * card's own "Tomorrow 10am" button.
+ */
+export function nextChaseStep(
+  tries: number,
+  now: Date = new Date()
+): { at: Date; note: string } {
+  if (tries >= CHASE_LIMIT) {
+    return { at: now, note: 'No reply after 3 tries: close it?' };
+  }
+  const gap = CHASE_GAP_DAYS[Math.max(0, tries - 1)] ?? 1;
+  const at = new Date(now);
+  at.setDate(at.getDate() + gap);
+  at.setHours(10, 0, 0, 0);
+  const label = tries + 1 === 2 ? '2nd try' : '3rd try';
+  return { at, note: label };
 }
 
 /**

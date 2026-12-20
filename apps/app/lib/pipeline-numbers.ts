@@ -17,10 +17,17 @@ export type NumbersCard = {
   sourceLabel: string;
   /** True when the card came from an enquiry (the 24-hour promise applies). */
   isEnquiry: boolean;
+  /** True when we have a phone number for them (the first thing we need). */
+  hasPhone?: boolean;
 };
 
 export type PipelineNumbersResult = {
   enquiries: number;
+  /** New sellers who gave a phone number. */
+  withPhone: number;
+  /** Sellers who moved to Talking (we spoke, or they replied). */
+  talking: number;
+  completed: number;
   bySource: { label: string; count: number }[];
   calls: number;
   spoke: number;
@@ -76,6 +83,20 @@ export function computeNumbers(input: {
       (a) => a.action === 'status_change' && a.detail?.endsWith(`to ${stage}`)
     ).length;
 
+  // Talking: a person moved the card there, or it moved itself (a booking,
+  // an email or a reply). Counted once per card.
+  const talkingCards = new Set(
+    inWindow
+      .filter(
+        (a) =>
+          a.action === 'auto_stage' ||
+          (a.action === 'status_change' &&
+            (a.detail?.endsWith('to contacted') ||
+              a.detail?.includes('to Talking')))
+      )
+      .map((a) => a.dealId)
+  );
+
   // Speed to lead: first touch after each enquiry card was made.
   const firstTouch = new Map<string, number>();
   for (const a of activities) {
@@ -120,6 +141,9 @@ export function computeNumbers(input: {
   const med = median(hours);
   return {
     enquiries: newCards.length,
+    withPhone: newCards.filter((c) => c.hasPhone).length,
+    talking: talkingCards.size,
+    completed: movedTo('completed'),
     bySource: byCount(sourceCounts, 'label'),
     calls: calls.length,
     spoke: spoke.length,

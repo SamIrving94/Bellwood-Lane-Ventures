@@ -1,11 +1,17 @@
 'use client';
 
 import {
+  closeAsNoReply,
   logContact,
   saveNextStep,
   setLostReason,
 } from '@/app/actions/deals/plan';
-import { LOST_REASONS, cardFlag, whatsappLink } from '@/lib/pipeline-stages';
+import {
+  CHASE_LIMIT,
+  LOST_REASONS,
+  cardFlag,
+  whatsappLink,
+} from '@/lib/pipeline-stages';
 import type { DealStatus } from '@repo/database/generated/client';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -32,6 +38,10 @@ type Props = {
   lostReason: string | null;
   /** False until the DealPlan table is migrated: hides the next-step form. */
   planReady: boolean;
+  /** Chase steps: tries so far while the seller is New. */
+  tries: number;
+  /** The founders' WhatsApp wording from Settings → Messages, if set. */
+  whatsappTemplate: string | null;
 };
 
 const toLocalInput = (iso: string | null): string => {
@@ -69,6 +79,7 @@ export function ContactPanel(props: Props) {
     phone: props.sellerPhone,
     sellerName: props.sellerName,
     postcode: props.postcode,
+    template: props.whatsappTemplate,
   });
   const closed = ['completed', 'rejected', 'withdrawn'].includes(props.status);
   const flag = closed
@@ -182,6 +193,38 @@ export function ContactPanel(props: Props) {
           >
             ⏳ No answer
           </button>
+        </div>
+      )}
+
+      {/* Chase steps: three tries, then close as No reply */}
+      {props.status === 'new_lead' && (
+        <div className="mt-4 rounded-lg bg-muted/50 p-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold">Tries</span>
+            <span aria-hidden className="tracking-widest">
+              {Array.from({ length: CHASE_LIMIT }, (_, i) =>
+                i < props.tries ? '●' : '○'
+              ).join(' ')}
+            </span>
+            <span className="text-muted-foreground">
+              {Math.min(props.tries, CHASE_LIMIT)} of {CHASE_LIMIT}
+            </span>
+            {props.tries >= CHASE_LIMIT && (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => run(() => closeAsNoReply(props.dealId))}
+                className="ml-auto rounded-md border bg-background px-3 py-1.5 font-medium hover:bg-accent disabled:opacity-50"
+              >
+                Close: no reply
+              </button>
+            )}
+          </div>
+          <p className="mt-1 text-muted-foreground text-xs">
+            A try is a call with no answer, a WhatsApp, an email or a text. One
+            a day counts. The next try is booked for you. Spoke to them? Tap ✅
+            and chasing stops.
+          </p>
         </div>
       )}
 

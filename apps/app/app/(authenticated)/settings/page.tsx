@@ -47,12 +47,14 @@ const SettingsPage = async () => {
           <div>
             <h2 className="text-base font-semibold">API Keys</h2>
             <p className="text-sm text-muted-foreground">
-              Configure external service API keys for property data, valuations, and email.
+              Configure external service API keys for property data, valuations,
+              and email.
             </p>
           </div>
           <div className="rounded-xl border p-5">
             <p className="text-sm text-muted-foreground">
-              API key management coming soon. Currently configured via environment variables.
+              API key management coming soon. Currently configured via
+              environment variables.
             </p>
           </div>
         </section>
@@ -88,11 +90,13 @@ const SettingsPage = async () => {
                   <p className="font-medium">Google · Gmail, Calendar, Drive</p>
                   <p className="text-sm text-muted-foreground">
                     Connect the Kept Google account. Emails go to your Gmail
-                    drafts, viewings go in your calendar, each deal gets a
-                    Drive folder.
+                    drafts, viewings go in your calendar, each deal gets a Drive
+                    folder.
                   </p>
                 </div>
-                <span aria-hidden className="text-muted-foreground">→</span>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
               </Link>
             </li>
             <li>
@@ -103,11 +107,32 @@ const SettingsPage = async () => {
                 <div>
                   <p className="font-medium">Booking · Calls with sellers</p>
                   <p className="text-sm text-muted-foreground">
-                    Paste Ant’s Google Calendar booking link so sellers pick
-                    a time for a call themselves.
+                    Paste Ant’s Google Calendar booking link so sellers pick a
+                    time for a call themselves.
                   </p>
                 </div>
-                <span aria-hidden className="text-muted-foreground">→</span>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/settings/messages"
+                className="flex items-center justify-between p-5 transition hover:bg-accent"
+              >
+                <div>
+                  <p className="font-medium">
+                    Messages · What sellers hear first
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    The WhatsApp button’s message on every pipeline card. Change
+                    the words any time.
+                  </p>
+                </div>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
               </Link>
             </li>
             <li>
@@ -116,14 +141,18 @@ const SettingsPage = async () => {
                 className="flex items-center justify-between p-5 transition hover:bg-accent"
               >
                 <div>
-                  <p className="font-medium">Marketing access · Your ads person</p>
+                  <p className="font-medium">
+                    Marketing access · Your ads person
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     Let the person running your Google and Meta ads open one
                     page: every enquiry and the advert it came from. Nothing
                     else.
                   </p>
                 </div>
-                <span aria-hidden className="text-muted-foreground">→</span>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
               </Link>
             </li>
             <li>
@@ -134,11 +163,14 @@ const SettingsPage = async () => {
                 <div>
                   <p className="font-medium">Scouting · Target postcodes</p>
                   <p className="text-sm text-muted-foreground">
-                    The postcodes the scout pulls distressed listings from
-                    when you press Run scout now. Add or remove without a code deploy.
+                    The postcodes the scout pulls distressed listings from when
+                    you press Run scout now. Add or remove without a code
+                    deploy.
                   </p>
                 </div>
-                <span aria-hidden className="text-muted-foreground">→</span>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
               </Link>
             </li>
             <li>
@@ -153,7 +185,9 @@ const SettingsPage = async () => {
                     confidence and outreach quality.
                   </p>
                 </div>
-                <span aria-hidden className="text-muted-foreground">→</span>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
               </Link>
             </li>
             <li>
@@ -162,13 +196,17 @@ const SettingsPage = async () => {
                 className="flex items-center justify-between p-5 transition hover:bg-accent"
               >
                 <div>
-                  <p className="font-medium">AI models · Routing &amp; shadow evals</p>
+                  <p className="font-medium">
+                    AI models · Routing &amp; shadow evals
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     Pick which model (Claude, Kimi, Gemini…) runs each AI
                     feature, and A/B challengers silently. No deploy needed.
                   </p>
                 </div>
-                <span aria-hidden className="text-muted-foreground">→</span>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
               </Link>
             </li>
           </ul>

@@ -1,12 +1,14 @@
 'use client';
 
 import {
+  closeAsNoReply,
   logContact,
   parkCard,
   removeFromPipeline,
 } from '@/app/actions/deals/plan';
 import { updateDealStatus } from '@/app/actions/deals/update-status';
 import {
+  CHASE_LIMIT,
   type CardFlag,
   type LOST_REASONS,
   NOT_NOW_CHOICES,
@@ -32,6 +34,8 @@ export type BoardCard = Deal & {
   sourceLabel?: string;
   /** The model's one-line read of the card (display-only), if any. */
   summary?: string | null;
+  /** Chase steps: tries so far on a New card (0 elsewhere). */
+  tries?: number;
 };
 
 /** The reasons offered when taking a card off the board, most likely first. */
@@ -49,6 +53,8 @@ const REMOVE_REASONS: readonly (typeof LOST_REASONS)[number][] = [
 
 type PipelineBoardProps = {
   initialDeals: BoardCard[];
+  /** The founders' WhatsApp wording from Settings → Messages, if set. */
+  whatsappTemplate?: string | null;
 };
 
 const COLUMN_TOP: Record<string, string> = {
@@ -88,9 +94,11 @@ export function flagFor(deal: BoardCard): CardFlag | null {
 function DealCard({
   deal,
   stageIndex,
+  whatsappTemplate,
 }: {
   deal: BoardCard;
   stageIndex: number;
+  whatsappTemplate?: string | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -101,7 +109,9 @@ function DealCard({
     phone: deal.sellerPhone,
     sellerName: deal.sellerName,
     postcode: deal.postcode,
+    template: whatsappTemplate,
   });
+  const tries = deal.status === 'new_lead' ? (deal.tries ?? 0) : 0;
 
   const run = (fn: () => Promise<void>) => {
     startTransition(async () => {
@@ -172,6 +182,24 @@ function DealCard({
         >
           {flag.text}
         </p>
+      )}
+
+      {tries > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-[11px]">
+            Try {Math.min(tries, CHASE_LIMIT)} of {CHASE_LIMIT}
+          </span>
+          {tries >= CHASE_LIMIT && (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => run(() => closeAsNoReply(deal.id))}
+              className="rounded border bg-background px-1.5 py-0.5 font-medium text-[11px] hover:bg-accent"
+            >
+              Close: no reply
+            </button>
+          )}
+        </div>
       )}
 
       {deal.nextStepNote && deal.nextStepAt && (
@@ -330,7 +358,10 @@ function DealCard({
   );
 }
 
-export const PipelineBoard = ({ initialDeals }: PipelineBoardProps) => {
+export const PipelineBoard = ({
+  initialDeals,
+  whatsappTemplate,
+}: PipelineBoardProps) => {
   // Render straight from the server prop — router.refresh() after a stage
   // move re-serialises it, so holding a useState copy would show stale
   // columns forever.
@@ -376,7 +407,12 @@ export const PipelineBoard = ({ initialDeals }: PipelineBoardProps) => {
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-2">
               {stageDeals.map((deal) => (
-                <DealCard key={deal.id} deal={deal} stageIndex={stageIndex} />
+                <DealCard
+                  key={deal.id}
+                  deal={deal}
+                  stageIndex={stageIndex}
+                  whatsappTemplate={whatsappTemplate}
+                />
               ))}
               {stageDeals.length === 0 && (
                 <p className="py-4 text-center text-muted-foreground text-xs">

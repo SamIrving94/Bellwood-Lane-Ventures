@@ -26,6 +26,40 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-20-chase-steps',
+    date: '2026-12-20',
+    emoji: '🎯',
+    title: 'Three tries, then let go',
+    intro: 'Sellers who never answer stop clogging the board.',
+    bullets: [
+      {
+        emoji: '🔢',
+        text: 'Each New card shows **Try 1 of 3**. A call with no answer, a WhatsApp or an email is a try.',
+      },
+      {
+        emoji: '📅',
+        text: 'The **next try books itself**: tomorrow, then in 3 days.',
+      },
+      {
+        emoji: '👋',
+        text: 'After 3 tries, tap **Close: no reply**. Bring them back any time.',
+      },
+      {
+        emoji: '✍️',
+        text: 'Write your own **WhatsApp message** in **Settings → Messages**.',
+      },
+      {
+        emoji: '📊',
+        text: 'Numbers now show **who gave a phone number**, Talking and Completed.',
+      },
+      {
+        emoji: '🐛',
+        text: 'Fixed: finished website enquiries now land in **New**, not Talking.',
+      },
+    ],
+    cta: { label: 'Open the pipeline', href: '/pipeline' },
+  },
+  {
     id: '2026-12-19-dont-count-me',
     date: '2026-12-19',
     emoji: '🙈',

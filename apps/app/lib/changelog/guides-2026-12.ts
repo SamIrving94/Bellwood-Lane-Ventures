@@ -5,6 +5,100 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-20-chase-steps': {
+    area: 'Pipeline',
+    who: 'Ant, every day; Sam to set the WhatsApp words',
+    prs: [220],
+    value:
+      'Leads with no reply sat on the board for weeks. Now each gets **three tries**, the next try is booked for you, and then the card is **closed as No reply**, so the board shows only sellers worth time.',
+    steps: [
+      {
+        title: 'See **Try 1 of 3** on a New card',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'New' },
+          {
+            kind: 'card',
+            title: 'Sample Seller',
+            text: 'AB1 2CD · From: Facebook form',
+          },
+          { kind: 'badge', label: 'Try 1 of 3', tone: 'grey', target: true },
+          { kind: 'text', text: 'Next: Tue 22 Dec · 2nd try' },
+        ],
+        result:
+          'A call with no answer, a WhatsApp or an email counts as a try, once a day. The next try is booked for you.',
+      },
+      {
+        title: 'After 3 tries, tap **Close: no reply**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline',
+        action: 'click',
+        screen: [
+          {
+            kind: 'card',
+            title: 'Sample Seller',
+            text: 'AB1 2CD · From: Website',
+          },
+          { kind: 'badge', label: 'Try 3 of 3', tone: 'amber' },
+          {
+            kind: 'button',
+            label: 'Close: no reply',
+            variant: 'outline',
+            target: true,
+          },
+        ],
+        result:
+          'The card moves to Lost & done as **No reply**. Open it and tap Bring back if they get in touch.',
+      },
+      {
+        title: 'Write your own WhatsApp message',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Messages' },
+          {
+            kind: 'input',
+            label: 'Message',
+            value: 'Hi {name}, it’s Ant at Kept. Thanks for your enquiry…',
+            target: true,
+          },
+          { kind: 'button', label: 'Save', variant: 'primary' },
+        ],
+        result:
+          '{name} and {postcode} fill in for each seller. The 💬 WhatsApp button uses it at once.',
+      },
+      {
+        title: 'Check the **Numbers** tab',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/pipeline?tab=numbers',
+        action: 'look',
+        screen: [
+          {
+            kind: 'tabs',
+            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            active: 3,
+          },
+          {
+            kind: 'stat',
+            label: 'Gave a phone number',
+            value: '6 of 9',
+            target: true,
+          },
+          { kind: 'stat', label: 'Moved to Talking', value: '4' },
+          { kind: 'stat', label: 'Completed', value: '0' },
+        ],
+        result:
+          'Each step from enquiry to sale, this week and the last four. Fix the step where most sellers drop out.',
+      },
+    ],
+  },
   '2026-12-19-dont-count-me': {
     area: 'Marketing',
     who: 'Sam and Ant, once in each browser',

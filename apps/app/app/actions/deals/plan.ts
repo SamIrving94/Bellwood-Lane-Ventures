@@ -1,6 +1,14 @@
 'use server';
 
-import { LOST_REASONS, NOT_NOW, NOT_NOW_CHOICES } from '@/lib/pipeline-stages';
+import {
+  CHASE_LIMIT,
+  LOST_REASONS,
+  NOT_NOW,
+  NOT_NOW_CHOICES,
+  chaseTries,
+  isChaseTry,
+  nextChaseStep,
+} from '@/lib/pipeline-stages';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -83,6 +91,11 @@ export async function logContact(
   await database.dealActivity.create({
     data: { dealId, action: 'contact', detail: label, userId },
   });
+  // A try on a New seller books the next try (chase steps). Never fatal:
+  // the tap is logged whatever happens here.
+  if (isChaseTry({ action: 'contact', detail: label })) {
+    await bookNextChase(dealId, userId).catch(() => undefined);
+  }
   // First real conversation moves a New card to Talking by itself.
   if (kind === 'call_answered') {
     const moved = await database.deal.updateMany({
@@ -211,6 +224,106 @@ export async function bringBack(dealId: string): Promise<void> {
       dealId,
       action: 'brought_back',
       detail: 'Back on the board (Talking)',
+      userId,
+    },
+  });
+  refresh(dealId);
+}
+
+/**
+ * Chase steps (founders, 20 Dec 2026): after each try on a New seller, set
+ * the next step to the next try (tomorrow, then in 3 days), and after the
+ * third, to "close it?". Leaves a next step alone when a person booked one
+ * further ahead (a call back they agreed, say).
+ */
+const CHASE_NOTE = /^(2nd|3rd) try$/;
+
+async function bookNextChase(dealId: string, userId: string): Promise<void> {
+  const deal = await database.deal.findUnique({
+    where: { id: dealId },
+    select: { status: true, stageEnteredAt: true },
+  });
+  if (deal?.status !== 'new_lead') {
+    return;
+  }
+  const activities = await database.dealActivity.findMany({
+    where: {
+      dealId,
+      action: 'contact',
+      createdAt: { gte: deal.stageEnteredAt },
+    },
+    select: { action: true, detail: true, createdAt: true },
+  });
+  const tries = chaseTries(activities, deal.stageEnteredAt);
+  const step = nextChaseStep(tries);
+  const plan = await database.dealPlan.findUnique({
+    where: { dealId },
+    select: { nextStepAt: true, nextStepNote: true },
+  });
+  const personBooked =
+    plan?.nextStepAt &&
+    plan.nextStepAt > step.at &&
+    !CHASE_NOTE.test(plan.nextStepNote ?? '');
+  if (personBooked) {
+    return;
+  }
+  await database.dealPlan.upsert({
+    where: { dealId },
+    create: {
+      dealId,
+      nextStepAt: step.at,
+      nextStepNote: step.note,
+      updatedBy: userId,
+    },
+    update: { nextStepAt: step.at, nextStepNote: step.note, updatedBy: userId },
+  });
+}
+
+/**
+ * Close a seller we could not reach after the three tries: Lost, reason
+ * "No reply". Soft like every close: "Bring back" undoes it.
+ */
+export async function closeAsNoReply(dealId: string): Promise<void> {
+  const { userId } = await requireFounder();
+  const deal = await database.deal.findUnique({
+    where: { id: dealId },
+    select: { status: true, stageEnteredAt: true },
+  });
+  if (!deal || deal.status !== 'new_lead') {
+    throw new Error('Only a New seller can be closed as No reply');
+  }
+  const activities = await database.dealActivity.findMany({
+    where: {
+      dealId,
+      action: 'contact',
+      createdAt: { gte: deal.stageEnteredAt },
+    },
+    select: { action: true, detail: true, createdAt: true },
+  });
+  if (chaseTries(activities, deal.stageEnteredAt) < CHASE_LIMIT) {
+    throw new Error(`Try them ${CHASE_LIMIT} times first`);
+  }
+  await database.deal.update({
+    where: { id: dealId },
+    data: { status: 'rejected', stageEnteredAt: new Date() },
+  });
+  await database.dealPlan
+    .upsert({
+      where: { dealId },
+      create: { dealId, lostReason: 'No reply', updatedBy: userId },
+      update: {
+        lostReason: 'No reply',
+        nextStepAt: null,
+        nextStepNote: null,
+        updatedBy: userId,
+      },
+    })
+    .catch(() => undefined);
+  await database.dealActivity.create({
+    data: {
+      dealId,
+      action: 'lost_reason',
+      detail: `Lost: No reply after ${CHASE_LIMIT} tries`,
       userId,
     },
   });
