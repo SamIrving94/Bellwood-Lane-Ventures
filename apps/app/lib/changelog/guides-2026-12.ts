@@ -8,6 +8,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
   '2026-12-20-seller-texts': {
     area: 'Pipeline',
     who: 'Sam and Ant; Sam sets up Twilio once',
+    prs: [221],
     value:
       'Leads went cold because we answered hours later and had only an email. Now every seller with a mobile gets a **text in a minute**, the assistant gathers **address, reason, name and a call time**, and sends the booking link, so **more clicks become calls**.',
     steps: [
