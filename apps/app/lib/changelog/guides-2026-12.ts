@@ -1666,6 +1666,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
     ],
     area: 'Website',
+    prs: [232],
     who: 'Every seller who fills in a form. Sam and Ant, for the legal pages.',
     value:
       'Texts now send by themselves, so **sellers must be told first**. It keeps us on the right side of the UK rules.',
