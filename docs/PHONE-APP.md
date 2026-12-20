@@ -47,6 +47,27 @@ notification/action showing as well".
   Feature tag `ask_kept` (Settings → AI models). Simple asks like
   "pipeline" or "open settings" skip the model (`lib/ask/quick.ts`).
 
+## Charts in Ask Kept (20 Dec 2026)
+
+Sam: "on the app in the chat we can't use graphs or anything like that?"
+A numbers question now comes back as a picture: bar chart, line chart,
+ranked table, funnel ("where leads drop out") or a numbered call list.
+
+- **The model picks, code counts.** The model (or the quick matcher,
+  `specForQuestion`, for the common phrasings: no model call) fills a
+  small spec from a fixed menu in `lib/ask/views.ts`: a measure (new leads,
+  calls, calls answered, viewings, offers, completed, lost, open cards), a
+  grouping (day, week, month, source, stage, lost reason, area), a block and
+  a period. There is no query language. `runView` counts from rows that
+  `lib/ask/stats.ts` reads once, read-only.
+- **No model-written number on screen.** When a picture is shown, the
+  reply is replaced by the summary line code wrote from the same counts.
+- **Privacy:** the rows carry no names, phones, emails, addresses, prices
+  or notes; the most a chart shows is a first name and an outward code.
+- Spam and duplicates are left out of every count. "Not now" is not lost.
+- Add a new measure or grouping to the menu with a test in
+  `__tests__/ask-views.test.ts`.
+
 ## Switching it on
 
 1. `pnpm migrate:add-only` (adds `PushSubscription`, its own table).

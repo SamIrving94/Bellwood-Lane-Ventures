@@ -26,6 +26,32 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-20-ask-kept-charts',
+    date: '2026-12-20',
+    emoji: '📊',
+    title: 'Ask Kept now draws charts',
+    intro: 'Ask a numbers question and get a picture back, not just words.',
+    bullets: [
+      {
+        emoji: '📈',
+        text: 'Ask **“leads by week”** for a bar chart, split by **where they came from**.',
+      },
+      {
+        emoji: '🪜',
+        text: 'Ask **“where do leads drop out?”** to see the **biggest drop** and why we lost them.',
+      },
+      {
+        emoji: '📞',
+        text: 'Ask **“who should I call today?”** for a **numbered call list**. Tap a name to open the card.',
+      },
+      {
+        emoji: '🔢',
+        text: 'Every number is **counted from the pipeline**, never guessed by the AI. Questions **never change anything**.',
+      },
+    ],
+    cta: { label: 'Open Ask Kept', href: '/ask' },
+  },
+  {
     id: '2026-12-20-text-number',
     date: '2026-12-20',
     emoji: '☎️',
