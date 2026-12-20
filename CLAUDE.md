@@ -65,6 +65,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/email` | Resend wrapper with graceful fallback |
 | `@repo/push` | Web Push alerts to the founders' phones (`notifyDeal`), graceful skip without VAPID keys. See `docs/PHONE-APP.md` |
 | `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
+| `@repo/sms` | Seller texts: first text, the text assistant (feature `sms_assistant`), texts on the card. Twilio behind `twilio.ts`. Rules in `rules.ts`. See `docs/SMS.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
 | `@repo/whatsapp-parser` | Parse inbound WhatsApp intake messages |
 | `@repo/instant-offer`, `@repo/quote-ops`, `@repo/deal-updates`, `@repo/document-pipeline`, `@repo/knowledge-base`, `@repo/notifications` | Deal/offer/document/notification workflows |
@@ -113,6 +114,7 @@ drafts one evergreen guide a week into `GuidePost`, published by hand from
 drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
 gives any enquiry from the last 14 days that has no pipeline card its card,
 then refreshes the one-line AI read on changed cards, `pipeline_card_summary`)
+`sms-first-text` (every minute; the first text to new enquiries, 8am to 9pm, see `docs/SMS.md`),
 `auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody),
 `auction-unsold-enrich` (25 minutes later; opens each NEW Auction House UK lot page once, reads its signals with code, and adds Land Registry sold prices for sorting: free, no model)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
@@ -206,7 +208,11 @@ Run a task for one workspace with a filter, e.g.
   non-obvious logic. Match that density; explain _why_, not _what_.
 - **Money:** stored in **pence** as integers (e.g. `estimatedEquityPence`).
 - **Safety rails (do not break these):** vendor emails are always held for
-  founder review (`OutreachHold`); CEO escalation fires for offers <60% of AVM;
+  founder review (`OutreachHold`); seller TEXTS are the one exception,
+  by founder decision (Sam, 20 Dec 2026): the first text and the text
+  assistant send by themselves, and only inside the rules in
+  `packages/sms/rules.ts` (no figure, no promise, STOP is final, a reply
+  that breaks a rule is held and handed to a person; see `docs/SMS.md`); CEO escalation fires for offers <60% of AVM;
   SLA breaches are deduplicated so they don't spawn duplicate `FounderAction`s.
 - **The email log reads Gmail, keeps only deal mail, and never guesses a
   deal** (founder, 23 Nov 2026: no Postmark, no address to CC). The

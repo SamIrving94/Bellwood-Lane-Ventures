@@ -1,0 +1,244 @@
+import { describe, expect, it } from 'vitest';
+import type { AssistantOutput } from '../assistant';
+import { handleInbound, sendFirstTexts, sendFromPerson } from '../conversation';
+import { fakeDb } from './fake-db';
+
+const deal = {
+  id: 'deal1',
+  status: 'new_lead',
+  sellerPhone: '07700 900123',
+  sellerName: null,
+  sellerEmail: null,
+  address: 'Address not given yet',
+  postcode: '',
+};
+
+const okSend = async () => ({
+  ok: true as const,
+  providerId: `SM${Math.random()}`,
+  status: 'queued',
+});
+
+const say = (o: Partial<AssistantOutput>): AssistantOutput => ({
+  reply: 'Thanks. Why are you thinking of selling?',
+  facts: {
+    address: null,
+    postcode: null,
+    reason: null,
+    fullName: null,
+    email: null,
+    callTime: null,
+  },
+  handover: false,
+  handoverReason: null,
+  ...o,
+});
+
+const sent = (db: ReturnType<typeof fakeDb>) =>
+  db.smsMessage.rows.filter((m) => m.direction === 'outbound');
+
+describe('a seller texts us', () => {
+  it('stores it, moves the card to Talking, and the assistant answers', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    const r = await handleInbound(
+      db as never,
+      {
+        from: '+447700900123',
+        body: '12 Example Road ME14 1AA',
+        providerId: 'SMin1',
+      },
+      {
+        send: okSend,
+        assistant: async () =>
+          say({
+            facts: {
+              address: '12 Example Road',
+              postcode: 'ME14 1AA',
+              reason: null,
+              fullName: null,
+              email: null,
+              callTime: null,
+            },
+          }),
+      }
+    );
+    expect(r.dealId).toBe('deal1');
+    expect(db.deal.rows[0].status).toBe('contacted');
+    expect(db.deal.rows[0].postcode).toBe('ME14 1AA');
+    expect(sent(db).map((m) => m.author)).toEqual(['assistant']);
+  });
+
+  it('never sends a reply that breaks a rule, and hands over', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    const r = await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'what will you pay?', providerId: 'SMin2' },
+      {
+        send: okSend,
+        assistant: async () => say({ reply: 'Around £200,000 I expect.' }),
+      }
+    );
+    expect(sent(db)).toHaveLength(0);
+    expect(r.alert).toEqual({
+      kind: 'handover',
+      reason: "The assistant's reply was held back: mentions a figure.",
+    });
+    expect(db.smsThread.rows[0].mode).toBe('person');
+  });
+
+  it('on STOP, confirms once and never texts again', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'STOP', providerId: 'SMin3' },
+      { send: okSend }
+    );
+    expect(db.smsThread.rows[0].mode).toBe('opted_out');
+    expect(sent(db)).toHaveLength(1);
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'hello?', providerId: 'SMin4' },
+      {
+        send: okSend,
+        assistant: async () => say({}),
+      }
+    );
+    expect(sent(db)).toHaveLength(1);
+    const r = await sendFromPerson(
+      db as never,
+      { dealId: 'deal1', body: 'Hi', userId: 'u' },
+      okSend
+    );
+    expect(r.ok).toBe(false);
+  });
+
+  it('sends the booking link once all four answers are in', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    const r = await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'Tuesday 10am works', providerId: 'SMin5' },
+      {
+        send: okSend,
+        bookingLink: async () => ({
+          url: 'https://cal.example/book',
+          hostName: 'Ant',
+        }),
+        assistant: async () =>
+          say({
+            facts: {
+              address: '12 Example Road',
+              postcode: 'ME14 1AA',
+              reason: 'Probate',
+              fullName: 'Jo Example',
+              email: null,
+              callTime: 'Tuesday 10am',
+            },
+          }),
+      }
+    );
+    expect(r.alert).toEqual({ kind: 'ready_to_call' });
+    expect(sent(db).at(-1)?.body).toContain('https://cal.example/book');
+    expect(db.smsThread.rows[0].mode).toBe('done');
+  });
+
+  it('a Twilio retry of the same text is stored once', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    const input = { from: '07700900123', body: 'hi', providerId: 'SMdup' };
+    await handleInbound(db as never, input, {
+      send: okSend,
+      assistant: async () => say({}),
+    });
+    await handleInbound(db as never, input, {
+      send: okSend,
+      assistant: async () => say({}),
+    });
+    expect(
+      db.smsMessage.rows.filter((m) => m.direction === 'inbound')
+    ).toHaveLength(1);
+    expect(sent(db)).toHaveLength(1);
+  });
+
+  it('a founder texting from the card pauses the assistant', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'hi', providerId: 'SMa' },
+      { send: okSend, assistant: async () => say({}) }
+    );
+    await sendFromPerson(
+      db as never,
+      { dealId: 'deal1', body: 'Ant here, I will call at 4.', userId: 'u' },
+      okSend
+    );
+    expect(db.smsThread.rows[0].mode).toBe('person');
+    const r = await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'ok', providerId: 'SMb' },
+      {
+        send: okSend,
+        assistant: async () => say({}),
+      }
+    );
+    expect(r.alert).toEqual({ kind: 'replied' });
+    expect(sent(db).map((m) => m.author)).toEqual(['assistant', 'person']);
+  });
+});
+
+describe('the first text', () => {
+  const quote = (over: Record<string, unknown> = {}) => ({
+    id: 'q1',
+    createdAt: new Date('2026-12-21T09:55:00Z'),
+    contactName: 'Jo Example',
+    contactPhone: '07700 900123',
+    contactEmail: 'jo@example.com',
+    address: 'Address not given yet',
+    postcode: '',
+    sellerSituation: null,
+    dealLink: { dealId: 'deal1', deal: { status: 'new_lead' } },
+    ...over,
+  });
+  const at10am = new Date('2026-12-21T10:00:00Z');
+
+  it('goes once per number, and says how to stop', async () => {
+    const db = fakeDb({ quotes: [quote(), quote({ id: 'q2' })] });
+    const r = await sendFirstTexts(db as never, at10am, okSend);
+    expect(r.sent).toBe(1);
+    expect(sent(db)[0].body).toMatch(/^Hi Jo, it's Kept\./);
+    expect(sent(db)[0].body).toContain('STOP');
+    const again = await sendFirstTexts(db as never, at10am, okSend);
+    expect(again.sent).toBe(0);
+  });
+
+  it('waits for 8am, skips landlines and cards already moved on', async () => {
+    const db = fakeDb({
+      quotes: [
+        quote({ id: 'a', contactPhone: '01622 123456' }),
+        quote({
+          id: 'b',
+          contactPhone: '07700 900999',
+          dealLink: { dealId: 'd2', deal: { status: 'contacted' } },
+        }),
+      ],
+    });
+    expect(
+      (
+        await sendFirstTexts(
+          db as never,
+          new Date('2026-12-21T22:00:00Z'),
+          okSend
+        )
+      ).skipped
+    ).toBe('quiet hours');
+    expect((await sendFirstTexts(db as never, at10am, okSend)).sent).toBe(0);
+  });
+
+  it('sends nothing when switched off', async () => {
+    const db = fakeDb({
+      quotes: [quote()],
+      settings: [{ key: 'sms.settings', value: { autoFirstText: false } }],
+    });
+    expect((await sendFirstTexts(db as never, at10am, okSend)).skipped).toBe(
+      'switched off'
+    );
+  });
+});

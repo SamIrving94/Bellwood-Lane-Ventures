@@ -111,6 +111,9 @@ importers:
       '@repo/scouting':
         specifier: workspace:*
         version: link:../../packages/scouting
+      '@repo/sms':
+        specifier: workspace:*
+        version: link:../../packages/sms
       '@repo/valuation':
         specifier: workspace:*
         version: link:../../packages/valuation
@@ -220,6 +223,9 @@ importers:
       '@repo/seo':
         specifier: workspace:*
         version: link:../../packages/seo
+      '@repo/sms':
+        specifier: workspace:*
+        version: link:../../packages/sms
       '@repo/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -1587,6 +1593,37 @@ importers:
       next:
         specifier: 15.5.29
         version: 15.5.29(@opentelemetry/api@1.9.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+
+  packages/sms:
+    dependencies:
+      '@repo/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@repo/calendly':
+        specifier: workspace:*
+        version: link:../calendly
+      '@repo/database':
+        specifier: workspace:*
+        version: link:../database
+      '@t3-oss/env-nextjs':
+        specifier: ^0.12.0
+        version: 0.12.0(typescript@5.8.2)(zod@3.25.76)
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+    devDependencies:
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 22.13.9
+        version: 22.13.9
+      typescript:
+        specifier: ^5.8.2
+        version: 5.8.2
+      vitest:
+        specifier: ^3.0.7
+        version: 3.0.7(@types/debug@4.1.12)(@types/node@22.13.9)(jiti@2.4.2)(jsdom@26.0.0(bufferutil@4.0.9))(lightningcss@1.29.2)(terser@5.39.0)(tsx@4.21.0)(yaml@2.7.0)
 
   packages/storage:
     dependencies:

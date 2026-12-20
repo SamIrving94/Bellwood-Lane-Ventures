@@ -1,0 +1,96 @@
+# Seller texts (SMS)
+
+_Last verified: 2026-12-20_
+
+Founders' decision, 20 Dec 2026 (Sam: "yes to texts sending without us").
+Every enquiry with a UK mobile gets a **first text within a minute**. A
+**text assistant** then asks four things, one at a time:
+
+1. the full address, with postcode
+2. why they are selling
+3. their full name
+4. a good time for a 10-minute call
+
+When it has all four, it texts the **booking link** (Settings → Booking).
+Every text in and out shows on the seller's card under **Messages**, with
+their emails, and founders can reply from there.
+
+Code: `packages/sms` (`@repo/sms`). Provider: Twilio, behind
+`packages/sms/twilio.ts`, so another provider can replace it there alone.
+Resend sends email only; it has no text service.
+
+## The rules (`packages/sms/rules.ts`)
+
+- **Never a figure.** Every assistant text passes `checkAssistantReply`
+  before it goes: no price, value, offer, percentage, promise about timing,
+  link, or tax or legal advice. A text that fails is **not sent**: the
+  conversation goes to a person and the founders get an email.
+- **STOP means stop.** STOP, unsubscribe and "don't text me" end it for
+  good (mode `opted_out`). One confirmation, then nothing, ever, from the
+  assistant or the card.
+- **Every first text says it is Kept and how to stop.**
+- **First text 8am to 9pm UK time.** A late enquiry gets it at 8am.
+  Replies to a seller who texted us go at once.
+- **The assistant steps back** when the seller is upset, asks for a
+  person, goes off script, or after 6 texts. A founder texting from the
+  card pauses it too. "Let the assistant carry on" on the card resumes it.
+- **Code, not the model, decides when we have everything**, and code
+  writes the booking-link text.
+- Facts the seller texts fill gaps on the card (address only when the card
+  has none). Never overwrites.
+- Each text we send counts as a try in the chase steps.
+
+## The control panel (Settings → Messages)
+
+- Two switches: the first text, and the assistant's replies.
+- **Every text we send is editable**: the first text, the booking text
+  (with and without a booking page), the reply to STOP and the hand-over
+  text. Each is checked against the rules above before it saves
+  (`checkTemplate`), and shows a live example.
+- **A/B test of the first text.** Write a version B and tick the box: half
+  of new sellers get each, fixed by their number (`pickVariant`). The table
+  shows sent, replied, all four answers and STOP for each. A winner is
+  only called with 30+ sent each and a 5-point gap (`abWinner`); then a
+  founder taps "Use A/B" to keep it. The assistant is shown the winning
+  opening as the tone to match (`houseStyle`), never told to copy it.
+- The rules list, in plain words (`SMS_RULES`).
+
+## Evals: nothing drifts
+
+- **Every build:** `packages/sms/__tests__/rules-contract.test.ts` has a
+  block of checks for each rule in `SMS_RULES`, and fails if a rule has
+  none. It runs in `pnpm test`, which every build runs first.
+- **Every Monday:** `/cron/sms-assistant-eval` runs the assistant on the
+  made-up test set (`packages/sms/evals`) against the live model. Any
+  failure puts one card on the founders' desk. By hand:
+  `pnpm tsx scripts/sms-assistant-eval.mts`.
+- Add a made-up case whenever a real conversation goes wrong.
+
+## Cost
+
+Twilio UK, Dec 2026: about 4.4p a text sent, under 1p received, about £2 a
+month for the number. [Prices](https://www.twilio.com/en-us/sms/pricing/gb).
+
+## Set up (Sam, once)
+
+1. Sign up at twilio.com and upgrade from the trial (a card is needed).
+2. **Buy a UK mobile number** (Phone Numbers → Buy a number → United
+   Kingdom → Mobile, with SMS). UK numbers need a **regulatory bundle**:
+   business name, address and ID. Twilio reviews it, usually in 1 to 3
+   working days.
+3. On the number, under Messaging → "A message comes in": Webhook, POST,
+   `https://bellwood-api.vercel.app/webhooks/sms/inbound`.
+4. In Vercel, on **both** `bellwood-api` and `bellwood-app`, add:
+   - `TWILIO_ACCOUNT_SID` (starts AC, on the Twilio console home)
+   - `TWILIO_AUTH_TOKEN`
+   - `TWILIO_FROM_NUMBER` (the number, as +447...)
+   - on `bellwood-api` also `SMS_PUBLIC_BASE_URL` =
+     `https://bellwood-api.vercel.app` (delivery receipts, and the
+     signature check uses it)
+5. From the repo root: `pnpm migrate:add-only` (adds `SmsThread` and
+   `SmsMessage`; deletes nothing).
+6. Redeploy both. Settings → Messages should say "Set up".
+7. Test: send an enquiry from the site with your own mobile, reply, check
+   the card's Messages.
+
+Until step 4, nothing is sent and the card says texts are not set up.

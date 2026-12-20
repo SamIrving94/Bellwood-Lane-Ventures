@@ -1,0 +1,14 @@
+{
+  "extends": "@repo/typescript-config/nextjs.json",
+  "compilerOptions": {
+    "baseUrl": "."
+  },
+  "include": [
+    "./*.ts",
+    "./*.tsx",
+    "__tests__/**/*.ts",
+    "test-shims/**/*.ts",
+    "evals/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

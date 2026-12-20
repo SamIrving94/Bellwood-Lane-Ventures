@@ -5,6 +5,136 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-20-seller-texts': {
+    area: 'Pipeline',
+    who: 'Sam and Ant; Sam sets up Twilio once',
+    prs: [221],
+    value:
+      'Leads went cold because we answered hours later and had only an email. Now every seller with a mobile gets a **text in a minute**, the assistant gathers **address, reason, name and a call time**, and sends the booking link, so **more clicks become calls**.',
+    steps: [
+      {
+        title: 'Check texts are **set up**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Texts to sellers' },
+          {
+            kind: 'text',
+            text: '✅ Set up. Texts go from the Kept number.',
+            target: true,
+          },
+          {
+            kind: 'checkbox',
+            label: 'Send the first text by itself',
+            checked: true,
+          },
+          {
+            kind: 'checkbox',
+            label: 'The assistant replies by itself',
+            checked: true,
+          },
+        ],
+        result:
+          'Until the Twilio keys are added it says "Not set up yet" and nothing is sent. Steps are in docs/SMS.md.',
+      },
+      {
+        title: '**A/B test** the first text',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'click',
+        screen: [
+          {
+            kind: 'checkbox',
+            label: 'Run the A/B test',
+            checked: true,
+            target: true,
+          },
+          { kind: 'row', cells: ['A', 'Sent 34', 'Replied 41%'] },
+          {
+            kind: 'row',
+            cells: ['B', 'Sent 31', 'Replied 58%'],
+            badge: '🏆',
+            tone: 'green',
+          },
+          { kind: 'button', label: 'Use B', variant: 'outline' },
+        ],
+        result:
+          'Write a version B, tick the box, and half of new sellers get each. Once one clearly wins, tap Use. The assistant copies the winner’s tone.',
+      },
+      {
+        title: 'Change the **first text** if you like',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'type',
+        screen: [
+          {
+            kind: 'input',
+            label: 'First text',
+            value: 'Hi {name}, it’s Kept. Thanks for your enquiry…',
+            target: true,
+          },
+          { kind: 'button', label: 'Save', variant: 'primary' },
+        ],
+        result: '"Reply STOP to stop texts." is added if you leave it out.',
+      },
+      {
+        title: 'Read the chat on the card under **Messages**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/sample',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Messages' },
+          { kind: 'text', text: '🤖 The assistant is answering' },
+          {
+            kind: 'card',
+            title: '📱 Text · Kept assistant',
+            text: 'Thanks. Why are you thinking of selling?',
+          },
+          {
+            kind: 'card',
+            title: '📱 Text · Seller',
+            text: 'It was my dad’s house.',
+            target: true,
+          },
+        ],
+        result:
+          'Texts and emails in one chat. What they told us shows at the top: address, reason, name, call time.',
+      },
+      {
+        title: 'Reply yourself with **Send text**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/sample',
+        action: 'click',
+        screen: [
+          {
+            kind: 'input',
+            label: 'Text them',
+            placeholder: 'Write a text…',
+            value: 'Ant here, I’ll call you at 4.',
+          },
+          {
+            kind: 'button',
+            label: 'Send text',
+            variant: 'primary',
+            target: true,
+          },
+          {
+            kind: 'button',
+            label: '▶️ Let the assistant carry on',
+            variant: 'outline',
+          },
+        ],
+        result:
+          'It sends from the Kept number. The assistant pauses for this seller until you let it carry on.',
+      },
+    ],
+  },
   '2026-12-20-phone-app': {
     area: 'Pipeline',
     who: 'Sam and Ant, on your phones',
@@ -18,9 +148,15 @@ export const GUIDES: Record<string, ChangeGuide> = {
         action: 'look',
         screen: [
           { kind: 'heading', text: 'Kept on your phone' },
-          { kind: 'card', title: 'Put Kept on your home screen', text: 'In Safari, tap Share, then Add to Home Screen.', target: true },
+          {
+            kind: 'card',
+            title: 'Put Kept on your home screen',
+            text: 'In Safari, tap Share, then Add to Home Screen.',
+            target: true,
+          },
         ],
-        result: 'Kept gets its own icon and opens like an app. On iPhone this step is needed for alerts.',
+        result:
+          'Kept gets its own icon and opens like an app. On iPhone this step is needed for alerts.',
       },
       {
         title: 'Tap **Turn on alerts on this phone**',
@@ -29,7 +165,11 @@ export const GUIDES: Record<string, ChangeGuide> = {
         action: 'click',
         screen: [
           { kind: 'heading', text: 'Turn on alerts' },
-          { kind: 'button', label: 'Turn on alerts on this phone', target: true },
+          {
+            kind: 'button',
+            label: 'Turn on alerts on this phone',
+            target: true,
+          },
         ],
         result: 'Say Allow. A test alert arrives in a few seconds.',
       },
@@ -40,10 +180,20 @@ export const GUIDES: Record<string, ChangeGuide> = {
         action: 'type',
         screen: [
           { kind: 'heading', text: 'Good morning, Sam.' },
-          { kind: 'input', label: 'Ask Kept anything…', value: 'Who do I need to call today?', target: true },
-          { kind: 'card', title: 'Sample Seller, AB1', text: 'New · Mon 10:00 · Second try' },
+          {
+            kind: 'input',
+            label: 'Ask Kept anything…',
+            value: 'Who do I need to call today?',
+            target: true,
+          },
+          {
+            kind: 'card',
+            title: 'Sample Seller, AB1',
+            text: 'New · Mon 10:00 · Second try',
+          },
         ],
-        result: 'It answers in plain words and shows the cards. Tap a card to open it.',
+        result:
+          'It answers in plain words and shows the cards. Tap a card to open it.',
       },
       {
         title: 'Tap **Do it** to make a change',
@@ -51,11 +201,18 @@ export const GUIDES: Record<string, ChangeGuide> = {
         path: '/ask',
         action: 'click',
         screen: [
-          { kind: 'text', text: 'Sample Seller didn’t answer, try again tomorrow at 10' },
-          { kind: 'card', title: 'Log a call with Sample Seller, AB1: no answer' },
+          {
+            kind: 'text',
+            text: 'Sample Seller didn’t answer, try again tomorrow at 10',
+          },
+          {
+            kind: 'card',
+            title: 'Log a call with Sample Seller, AB1: no answer',
+          },
           { kind: 'button', label: 'Do it', target: true },
         ],
-        result: 'Nothing changes until you tap. It never texts, emails or makes an offer: you do that from the card.',
+        result:
+          'Nothing changes until you tap. It never texts, emails or makes an offer: you do that from the card.',
       },
     ],
   },

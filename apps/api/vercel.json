@@ -113,6 +113,14 @@
       "schedule": "10,40 * * * *"
     },
     {
+      "path": "/cron/sms-first-text",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/cron/sms-assistant-eval",
+      "schedule": "10 7 * * 1"
+    },
+    {
       "path": "/cron/google-daily",
       "schedule": "40 6 * * *"
     }

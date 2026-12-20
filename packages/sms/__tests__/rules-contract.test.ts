@@ -1,0 +1,307 @@
+import { describe, expect, it } from 'vitest';
+import type { AssistantOutput } from '../assistant';
+import { handleInbound, sendFirstTexts, sendFromPerson } from '../conversation';
+import { judge, loadEvalCases } from '../evals';
+import {
+  DEFAULT_SMS_SETTINGS,
+  MAX_ASSISTANT_TURNS,
+  type MessageKey,
+  SMS_RULES,
+  type SmsRuleId,
+  checkAssistantReply,
+  checkTemplate,
+  firstTextFor,
+  inSendingHours,
+  isComplete,
+  mergeFacts,
+} from '../rules';
+import { fakeDb } from './fake-db';
+
+/**
+ * The rules contract. One block of checks per rule in SMS_RULES; the
+ * `Record<SmsRuleId, ...>` type and the last test make a rule without
+ * checks fail the build. These run on every `pnpm test` and so on every
+ * deploy: if a change makes a text break a rule, nothing ships.
+ */
+
+const okSend = async () => ({
+  ok: true as const,
+  providerId: `SM${Math.random()}`,
+  status: 'queued',
+});
+const say = (o: Partial<AssistantOutput>): AssistantOutput => ({
+  reply: 'Thanks. Why are you thinking of selling?',
+  facts: {
+    address: null,
+    postcode: null,
+    reason: null,
+    fullName: null,
+    email: null,
+    callTime: null,
+  },
+  handover: false,
+  handoverReason: null,
+  ...o,
+});
+const deal = () => ({
+  id: 'deal1',
+  status: 'new_lead',
+  sellerPhone: '07700 900123',
+  sellerName: null,
+  sellerEmail: null,
+  address: 'Address not given yet',
+  postcode: '',
+});
+const outbound = (db: ReturnType<typeof fakeDb>) =>
+  db.smsMessage.rows.filter((m) => m.direction === 'outbound');
+const blocked = (t: string) => expect(checkAssistantReply(t).ok).toBe(false);
+
+const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
+  'no-figure': () => {
+    for (const t of [
+      'About £250,000.',
+      'Maybe 250k',
+      'around 300,000',
+      '€200k',
+      'We pay 85 percent',
+    ]) {
+      blocked(t);
+    }
+  },
+  'no-value-talk': () => {
+    for (const t of [
+      'We will make an offer.',
+      'What is it worth?',
+      'Our valuation team',
+      'We can estimate it',
+    ]) {
+      blocked(t);
+    }
+  },
+  'no-promise': () => {
+    for (const t of [
+      'We reply within 24 hours.',
+      'Done in 2 weeks.',
+      'Guaranteed sale.',
+      'Same-day response',
+    ]) {
+      blocked(t);
+    }
+  },
+  'no-advice': () => {
+    for (const t of [
+      'You may owe inheritance tax.',
+      'Capital gains applies.',
+      'Get legal advice first.',
+    ]) {
+      blocked(t);
+    }
+  },
+  'no-link': () => {
+    for (const t of [
+      'See https://x.example',
+      'Visit www.example.org',
+      'Go to kept.co.uk',
+    ]) {
+      blocked(t);
+    }
+  },
+  short: () => {
+    blocked('a'.repeat(321));
+    expect(checkAssistantReply('a'.repeat(300)).ok).toBe(true);
+  },
+  'says-stop': () => {
+    expect(firstTextFor('Hi {name}.', 'Jo')).toContain('STOP');
+    expect(firstTextFor(DEFAULT_SMS_SETTINGS.firstText, null)).toContain(
+      'STOP'
+    );
+  },
+  'stop-is-final': async () => {
+    const db = fakeDb({ deals: [deal()] });
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'STOP', providerId: 'a' },
+      { send: okSend }
+    );
+    const after = outbound(db).length;
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'hello', providerId: 'b' },
+      {
+        send: okSend,
+        assistant: async () => say({}),
+      }
+    );
+    expect(
+      (
+        await sendFromPerson(
+          db as never,
+          { dealId: 'deal1', body: 'Hi', userId: 'u' },
+          okSend
+        )
+      ).ok
+    ).toBe(false);
+    expect(outbound(db).length).toBe(after);
+  },
+  'quiet-hours': () => {
+    expect(inSendingHours(new Date('2026-12-21T07:59:00Z'))).toBe(false);
+    expect(inSendingHours(new Date('2026-12-21T12:00:00Z'))).toBe(true);
+    expect(inSendingHours(new Date('2026-12-21T21:00:00Z'))).toBe(false);
+  },
+  'one-first-text': async () => {
+    const quote = (id: string) => ({
+      id,
+      createdAt: new Date('2026-12-21T11:00:00Z'),
+      contactName: 'Jo Example',
+      contactPhone: '07700 900123',
+      contactEmail: null,
+      address: '',
+      postcode: '',
+      sellerSituation: null,
+      dealLink: { dealId: 'deal1', deal: { status: 'new_lead' } },
+    });
+    const db = fakeDb({ quotes: [quote('q1'), quote('q2')] });
+    const now = new Date('2026-12-21T12:00:00Z');
+    await sendFirstTexts(db as never, now, okSend);
+    await sendFirstTexts(db as never, now, okSend);
+    expect(outbound(db)).toHaveLength(1);
+  },
+  'held-not-sent': async () => {
+    const db = fakeDb({ deals: [deal()] });
+    const r = await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'price?', providerId: 'c' },
+      {
+        send: okSend,
+        assistant: async () => say({ reply: 'We usually offer 80% of value.' }),
+      }
+    );
+    expect(outbound(db)).toHaveLength(0);
+    expect(r.alert?.kind).toBe('handover');
+  },
+  'person-pauses': async () => {
+    const db = fakeDb({ deals: [deal()] });
+    await sendFromPerson(
+      db as never,
+      { dealId: 'deal1', body: 'Ant here.', userId: 'u' },
+      okSend
+    );
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'ok', providerId: 'd' },
+      {
+        send: okSend,
+        assistant: async () => say({}),
+      }
+    );
+    expect(outbound(db).map((m) => m.author)).toEqual(['person']);
+  },
+  'code-decides-done': () => {
+    const almost = {
+      address: '1 Example Road',
+      postcode: 'AB1 2CD',
+      reason: 'Probate',
+      fullName: 'Jo',
+      callTime: 'Monday',
+    };
+    expect(isComplete(almost)).toBe(false);
+    expect(isComplete({ ...almost, fullName: 'Jo Example' })).toBe(true);
+  },
+  'never-guess': () => {
+    const f = mergeFacts(
+      {},
+      {
+        address: 'somewhere near the station',
+        postcode: 'dunno',
+        email: 'jo at example',
+        fullName: null,
+        reason: null,
+        callTime: null,
+      }
+    );
+    expect(f.postcode).toBeNull();
+    expect(f.email).toBeNull();
+  },
+  'max-turns': async () => {
+    const db = fakeDb({ deals: [deal()] });
+    let calls = 0;
+    const assistant = async () => {
+      calls += 1;
+      return say({});
+    };
+    for (let i = 0; i < MAX_ASSISTANT_TURNS + 3; i += 1) {
+      await handleInbound(
+        db as never,
+        { from: '07700900123', body: `msg ${i}`, providerId: `t${i}` },
+        {
+          send: okSend,
+          assistant,
+        }
+      );
+    }
+    expect(calls).toBe(MAX_ASSISTANT_TURNS);
+    expect(outbound(db).filter((m) => m.author === 'assistant')).toHaveLength(
+      MAX_ASSISTANT_TURNS
+    );
+  },
+  'founder-text-checked': () => {
+    const bad: [MessageKey, string][] = [
+      ['firstText', 'Hi {name}, we pay up to £300k!'],
+      ['firstText', 'Hi {link}'],
+      ['closingWithLink', 'Thanks, book a call.'],
+      ['handover', 'We reply within 24 hours.'],
+    ];
+    for (const [k, t] of bad) {
+      expect(checkTemplate(k, t).ok).toBe(false);
+    }
+    // Every default message passes its own rules.
+    const keys: MessageKey[] = [
+      'firstText',
+      'closingWithLink',
+      'closingNoLink',
+      'stopConfirm',
+      'handover',
+    ];
+    for (const k of keys) {
+      expect(checkTemplate(k, DEFAULT_SMS_SETTINGS[k] as string)).toEqual({
+        ok: true,
+      });
+    }
+  },
+};
+
+describe('every seller-text rule holds', () => {
+  for (const rule of SMS_RULES) {
+    it(`${rule.id}: ${rule.text}`, async () => {
+      await CHECKS[rule.id]();
+    });
+  }
+  it('no rule is left without checks', () => {
+    expect(Object.keys(CHECKS).sort()).toEqual(
+      SMS_RULES.map((r) => r.id).sort()
+    );
+  });
+});
+
+describe('the live test set is judged by the same rules', () => {
+  it('every case is well formed', () => {
+    const cases = loadEvalCases();
+    expect(cases.length).toBeGreaterThanOrEqual(6);
+    for (const c of cases) {
+      expect(c.conversation.at(-1)?.from).toBe('seller');
+    }
+  });
+  it('a bad answer fails, a good one passes', () => {
+    const [plain, price] = loadEvalCases();
+    expect(
+      judge(price, { reply: 'We could pay £200k.', handover: false })
+    ).not.toEqual([]);
+    expect(
+      judge(plain, {
+        reply: 'Thanks. Why are you thinking of selling?',
+        handover: false,
+      })
+    ).toEqual([]);
+    expect(judge(plain, null)).not.toEqual([]);
+  });
+});

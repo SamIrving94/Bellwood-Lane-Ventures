@@ -2,8 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { env } from '@/env';
 import { database } from '@repo/database';
 import {
-  extractProbateFromPdf,
   type ProbateExtract,
+  extractProbateFromPdf,
 } from '@repo/document-pipeline';
 import { sendEmail } from '@repo/email';
 import { NextResponse } from 'next/server';
@@ -107,9 +107,17 @@ type DocType = 'probate' | 'lease' | 'contract' | 'other';
 
 function inferDocType(subject: string, filename: string): DocType {
   const haystack = `${subject} ${filename}`.toLowerCase();
-  if (/\b(probate|grant of|letters of admin|deceased)\b/.test(haystack)) return 'probate';
-  if (/\b(lease|leasehold|ground rent|service charge|tp1|lpe1)\b/.test(haystack)) return 'lease';
-  if (/\b(contract|redline|tr1|sale agreement|memorandum|completion statement)\b/.test(haystack))
+  if (/\b(probate|grant of|letters of admin|deceased)\b/.test(haystack))
+    return 'probate';
+  if (
+    /\b(lease|leasehold|ground rent|service charge|tp1|lpe1)\b/.test(haystack)
+  )
+    return 'lease';
+  if (
+    /\b(contract|redline|tr1|sale agreement|memorandum|completion statement)\b/.test(
+      haystack
+    )
+  )
     return 'contract';
   return 'other';
 }
@@ -117,7 +125,7 @@ function inferDocType(subject: string, filename: string): DocType {
 function extractPostcodes(text: string): string[] {
   const matches = text.match(POSTCODE_REGEX) ?? [];
   return Array.from(
-    new Set(matches.map((m) => m.toUpperCase().replace(/\s+/g, ' ').trim())),
+    new Set(matches.map((m) => m.toUpperCase().replace(/\s+/g, ' ').trim()))
   );
 }
 
@@ -125,7 +133,9 @@ function extractPostcodes(text: string): string[] {
  * Given an array of candidate postcodes (full or outward), find the first
  * active deal whose postcode matches. Returns null if no match.
  */
-async function findDealByPostcodes(postcodes: string[]): Promise<string | null> {
+async function findDealByPostcodes(
+  postcodes: string[]
+): Promise<string | null> {
   if (postcodes.length === 0) return null;
 
   // Try full postcodes first (most specific), then outward codes.
@@ -192,7 +202,7 @@ export const POST = async (request: Request) => {
   if (!parsed.success) {
     return NextResponse.json(
       { error: 'Validation failed', details: parsed.error.flatten() },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
@@ -203,7 +213,7 @@ export const POST = async (request: Request) => {
   // We log it but never disclose that the address exists.
   if (!senderAllowed(fromEmail)) {
     console.warn(
-      `[postmark/inbound] dropped email from non-allowlisted sender: ${fromEmail}`,
+      `[postmark/inbound] dropped email from non-allowlisted sender: ${fromEmail}`
     );
     return NextResponse.json({ success: true, dropped: true });
   }
@@ -315,9 +325,7 @@ export const POST = async (request: Request) => {
       const title = dealId
         ? `Email forward filed: ${extractedCount} doc${extractedCount === 1 ? '' : 's'} on deal`
         : `Email forward needs filing: ${extractedCount} doc${extractedCount === 1 ? '' : 's'}`;
-      const dashboardLink = dealId
-        ? `/deals/${dealId}`
-        : '/documents';
+      const dashboardLink = dealId ? `/deals/${dealId}` : '/documents';
       await database.founderAction.create({
         data: {
           type: 'general',
@@ -333,8 +341,10 @@ export const POST = async (request: Request) => {
             ...summaries.map(
               (s) =>
                 `· ${s.filename} → ${s.status}${
-                  s.confidence !== undefined ? ` (${Math.round(s.confidence * 100)}%)` : ''
-                }${s.detail ? ` — ${s.detail}` : ''}`,
+                  s.confidence !== undefined
+                    ? ` (${Math.round(s.confidence * 100)}%)`
+                    : ''
+                }${s.detail ? ` — ${s.detail}` : ''}`
             ),
           ].join('\n'),
           // Round-trip via JSON to satisfy Prisma's InputJsonValue at the
@@ -349,7 +359,7 @@ export const POST = async (request: Request) => {
                 .map((s) => s.extractId)
                 .filter((v): v is string => typeof v === 'string'),
               dealId,
-            }),
+            })
           ),
         },
       });
@@ -386,12 +396,14 @@ function buildAckBody(input: {
 
   if (input.extractedCount > 0) {
     lines.push(
-      `Filed ${input.extractedCount} document${input.extractedCount === 1 ? '' : 's'}:`,
+      `Filed ${input.extractedCount} document${input.extractedCount === 1 ? '' : 's'}:`
     );
     for (const s of input.summaries) {
       if (s.status !== 'extracted') continue;
       const conf =
-        s.confidence !== undefined ? ` — ${Math.round(s.confidence * 100)}% confidence` : '';
+        s.confidence !== undefined
+          ? ` — ${Math.round(s.confidence * 100)}% confidence`
+          : '';
       lines.push(`  · ${s.filename}${conf}`);
     }
     lines.push('');
@@ -401,22 +413,24 @@ function buildAckBody(input: {
   if (skipped.length > 0) {
     lines.push(`Skipped ${skipped.length}:`);
     for (const s of skipped) {
-      lines.push(`  · ${s.filename} (${s.status}${s.detail ? `: ${s.detail}` : ''})`);
+      lines.push(
+        `  · ${s.filename} (${s.status}${s.detail ? `: ${s.detail}` : ''})`
+      );
     }
     lines.push('');
   }
 
   if (input.dealId) {
     lines.push(
-      `Linked to active deal — review at https://bellwood-app.vercel.app/deals/${input.dealId}`,
+      `Linked to active deal — review at https://bellwood-app.vercel.app/deals/${input.dealId}`
     );
   } else if (input.postcodesFound.length > 0) {
     lines.push(
-      `Postcodes found (${input.postcodesFound.join(', ')}) — no active deal matched. File manually at https://bellwood-app.vercel.app/documents`,
+      `Postcodes found (${input.postcodesFound.join(', ')}) — no active deal matched. File manually at https://bellwood-app.vercel.app/documents`
     );
   } else {
     lines.push(
-      `No postcode found in email body. File manually at https://bellwood-app.vercel.app/documents`,
+      `No postcode found in email body. File manually at https://bellwood-app.vercel.app/documents`
     );
   }
 

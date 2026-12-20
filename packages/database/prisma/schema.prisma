@@ -1815,6 +1815,68 @@ model ChangelogComment {
   @@index([createdAt])
 }
 
+// ---------------------------------------------------------------------------
+// Seller texts (founders, 20 Dec 2026). Every enquiry with a UK mobile gets
+// a first text within a minute, an assistant asks the four things we need
+// (the home, why they are selling, their details, a time to call), then
+// sends the booking link. Founders chose texts that send by themselves
+// (Sam, 20 Dec 2026: "yes to texts sending without us"). Own tables, joined
+// by hand on dealId (no relation fields), so a deploy before `pnpm migrate`
+// breaks nothing: every read tolerates the tables being missing.
+// ---------------------------------------------------------------------------
+
+/// One text conversation per seller phone number (E.164, +447...).
+model SmsThread {
+  id             String    @id @default(cuid())
+  phone          String    @unique
+  /// The pipeline card it belongs to, when exactly one is known.
+  dealId         String?
+  quoteRequestId String?
+  /// assistant (the assistant replies) | person (a founder took over; the
+  /// assistant is quiet) | done (all four answers in, booking link sent)
+  /// | opted_out (they said STOP: nothing more is ever sent).
+  mode           String    @default("assistant")
+  /// What the assistant has gathered: address, postcode, reason, fullName,
+  /// email, callTime. Seller's own words, never guessed.
+  facts          Json?
+  assistantTurns Int       @default(0)
+  /// Which first text they got in an A/B test: A or B.
+  variant        String?
+  /// Why the assistant stepped back (shown on the card).
+  handoverReason String?
+  optedOutAt     DateTime?
+  lastInboundAt  DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([dealId])
+}
+
+/// Every text in or out. Body is the seller's or our own words.
+model SmsMessage {
+  id         String   @id @default(cuid())
+  threadId   String
+  dealId     String?
+  /// inbound | outbound
+  direction  String
+  /// seller | system (first text, booking link) | assistant | person
+  author     String
+  userId     String?
+  body       String   @db.Text
+  /// Which founder message it came from (firstText, closingWithLink...),
+  /// null for the assistant's and a person's own words.
+  template   String?
+  /// The provider's own id (Twilio MessageSid), for delivery updates.
+  providerId String?  @unique
+  /// queued | sent | delivered | failed | undelivered | received | blocked
+  status     String
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([threadId, createdAt])
+  @@index([dealId, createdAt])
+}
+
 /// A phone or computer that gets the founders' push alerts (founders,
 /// 20 Dec 2026: "live push notifications ... that Ant and I can use").
 /// One row per browser that said yes in Settings → Phone app. Its own table

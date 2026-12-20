@@ -1,4 +1,3 @@
-import { notifyDeal } from '@repo/push';
 import { env } from '@/env';
 import {
   type CalendlyInviteeEvent,
@@ -10,6 +9,7 @@ import { database } from '@repo/database';
 import { moveNewCardToTalking } from '@repo/database/pipeline';
 import { recordDealUpdate } from '@repo/deal-updates';
 import { log } from '@repo/observability/log';
+import { notifyDeal } from '@repo/push';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 

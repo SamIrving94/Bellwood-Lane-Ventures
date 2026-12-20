@@ -1,5 +1,6 @@
 import { loadDealEmails } from '@/lib/deal-emails';
 import { loadCardSummaries } from '@/lib/pipeline-queries';
+import { loadDealChat } from '@/lib/deal-texts';
 import { getWhatsappTemplate } from '@/lib/message-settings';
 import { CARD_SUMMARY_ACTION, chaseTries } from '@/lib/pipeline-stages';
 import { getEmailLogState } from '@/lib/email-log-db';
@@ -15,6 +16,7 @@ import { FeedbackPanel } from '../../components/feedback-panel';
 import { Header } from '../../components/header';
 import { DealEconomicsPanel } from './deal-economics-panel';
 import { EmailsPanel } from './emails-panel';
+import { MessagesPanel } from './messages-panel';
 import { GenerateOfferButton } from './generate-offer-button';
 import { InvestorPackPanel } from './investor-pack-panel';
 import { InvestorPanel } from './investor-panel';
@@ -159,7 +161,7 @@ const DealDetailPage = async ({
   const latestAvm = deal.avmResults[0];
 
   // Chase steps (tries on a New seller) and the founders' WhatsApp wording.
-  const [whatsappTemplate, chaseActivities] = await Promise.all([
+  const [whatsappTemplate, chaseActivities, chat] = await Promise.all([
     getWhatsappTemplate(),
     deal.status === 'new_lead'
       ? database.dealActivity.findMany({
@@ -171,6 +173,7 @@ const DealDetailPage = async ({
           select: { action: true, detail: true, createdAt: true },
         })
       : Promise.resolve([]),
+    loadDealChat({ dealId: deal.id, sellerPhone: deal.sellerPhone, emails }),
   ]);
   const tries = chaseTries(chaseActivities, deal.stageEnteredAt);
 
@@ -561,6 +564,9 @@ const DealDetailPage = async ({
             whatsappTemplate={whatsappTemplate}
           />
         </div>
+
+        {/* Messages: texts and emails with the seller, one chat */}
+        <MessagesPanel dealId={deal.id} chat={chat} />
 
         {/* Enquiry: what they told us, from the form (was the Quotes page) */}
         {pipeline.enquiries.length > 0 && (
