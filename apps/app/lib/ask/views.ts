@@ -1,0 +1,749 @@
+/**
+ * ASK KEPT'S PICTURE ANSWERS
+ * --------------------------
+ * Founder, 20 Dec 2026: "on the app in the chat we can't use graphs or
+ * anything like that?" and then "why do you have to limit it to three?"
+ *
+ * So the answer can be a picture, built from a few blocks:
+ * bar chart, line chart, table, funnel, and a list of seller cards.
+ *
+ * How a question becomes a chart:
+ * 1. The model (or the quick matcher below) fills a small QUESTION SPEC:
+ *    what to count (`measure`), how to split it (`groupBy`), over how many
+ *    days, and which block to draw. It is a menu, not code: there is no
+ *    query language, so a question can't read anything off the menu and
+ *    can't change anything at all.
+ * 2. Code counts (`runChart`, `buildDropoff`, `buildCallList`) from rows
+ *    read once from the pipeline (`lib/ask/stats.ts`, read-only).
+ * 3. The model never writes a number. The summary line under each chart is
+ *    written by code from the same counts, so a chart can't show a figure
+ *    that was made up.
+ *
+ * Pure, so every count is tested (__tests__/ask-views.test.ts). No contact
+ * details and no prices: the most a chart shows is a first name and an
+ * outward code, the same as an alert.
+ */
+
+export const MEASURES = [
+  'new_leads',
+  'calls',
+  'conversations',
+  'viewings',
+  'offers',
+  'completed',
+  'lost',
+  'open_cards',
+] as const;
+export type Measure = (typeof MEASURES)[number];
+
+export const GROUP_BYS = [
+  'day',
+  'week',
+  'month',
+  'source',
+  'stage',
+  'lost_reason',
+  'area',
+] as const;
+export type GroupBy = (typeof GROUP_BYS)[number];
+
+export const CHARTS = ['bar', 'line', 'table'] as const;
+export type ChartType = (typeof CHARTS)[number];
+
+export const VIEW_TYPES = ['chart', 'funnel', 'call_list'] as const;
+export type ViewType = (typeof VIEW_TYPES)[number];
+
+/** What a question asks for. Every field is from a fixed list. */
+export type ViewSpec =
+  | {
+      type: 'chart';
+      measure: Measure;
+      groupBy: GroupBy;
+      /** Split each bar by where the lead came from (time groupings only). */
+      splitBySource: boolean;
+      chart: ChartType;
+      days: number;
+    }
+  | { type: 'funnel'; days: number }
+  | { type: 'call_list' };
+
+const MEASURE_LABEL: Record<Measure, string> = {
+  new_leads: 'New leads',
+  calls: 'Calls made',
+  conversations: 'Calls answered',
+  viewings: 'Viewings booked',
+  offers: 'Offers sent',
+  completed: 'Completed',
+  lost: 'Lost',
+  open_cards: 'Open cards',
+};
+
+const GROUP_LABEL: Record<GroupBy, string> = {
+  day: 'by day',
+  week: 'by week',
+  month: 'by month',
+  source: 'by where they came from',
+  stage: 'by stage',
+  lost_reason: 'by reason',
+  area: 'by area',
+};
+
+export type ChartView = {
+  kind: 'chart';
+  chart: ChartType;
+  /** Rows are days, weeks or months, oldest first. */
+  timeline: boolean;
+  title: string;
+  /** Names for each part of a bar, biggest first. One entry when unsplit. */
+  series: string[];
+  rows: { label: string; total: number; parts: number[] }[];
+  total: number;
+  summary: string;
+};
+
+export type DropoffView = {
+  kind: 'dropoff';
+  days: number;
+  steps: { label: string; count: number }[];
+  /** The step after which most leads were lost, null when none were. */
+  biggestDrop: { from: string; to: string; lost: number } | null;
+  lostReasons: { reason: string; count: number }[];
+  summary: string;
+};
+
+export type CallListView = {
+  kind: 'call_list';
+  items: {
+    dealId: string;
+    name: string;
+    stageName: string;
+    why: string;
+    tone: 'red' | 'amber' | 'green';
+  }[];
+  more: number;
+  summary: string;
+};
+
+export type AskView = ChartView | DropoffView | CallListView;
+
+const DAY = 24 * 60 * 60 * 1000;
+export const MAX_DAYS = 365;
+
+/** Reasons that are not real sellers: kept out of every count. */
+export const NOT_A_SELLER = new Set(['Spam or test', 'Duplicate']);
+
+// ------------------------------------------------------------ the rows
+
+/** One pipeline card, as the counts see it. No contact details, no prices. */
+export type StatDeal = {
+  id: string;
+  createdAt: Date;
+  status: string;
+  stageName: string;
+  sourceLabel: string;
+  area: string | null;
+  lostReason: string | null;
+  /** When the lost reason was set (DealPlan.updatedAt). */
+  lostAt: Date | null;
+};
+
+/** One line of a card's activity log. */
+export type StatActivity = {
+  dealId: string;
+  action: string;
+  detail: string | null;
+  createdAt: Date;
+};
+
+const OPEN = new Set([
+  'new_lead',
+  'contacted',
+  'valuation',
+  'offer_made',
+  'under_offer',
+  'exchanged',
+]);
+
+/** A thing that happened to a card, at a time. What every chart counts. */
+type Event = { at: Date; deal: StatDeal };
+
+const movedTo = (a: StatActivity, stage: string) =>
+  a.action === 'status_change' &&
+  (a.detail?.replace(/_/g, ' ').endsWith(`to ${stage.replace(/_/g, ' ')}`) ??
+    false);
+
+export function eventsFor(
+  measure: Measure,
+  deals: StatDeal[],
+  activities: StatActivity[],
+  now: Date = new Date()
+): Event[] {
+  const real = deals.filter(
+    (d) => !(d.lostReason && NOT_A_SELLER.has(d.lostReason))
+  );
+  const byId = new Map(real.map((d) => [d.id, d]));
+  const fromLog = (match: (a: StatActivity) => boolean): Event[] =>
+    activities.flatMap((a) => {
+      const deal = byId.get(a.dealId);
+      return deal && match(a) ? [{ at: a.createdAt, deal }] : [];
+    });
+
+  switch (measure) {
+    case 'new_leads':
+      return real.map((d) => ({ at: d.createdAt, deal: d }));
+    case 'calls':
+      return fromLog(
+        (a) => a.action === 'contact' && Boolean(a.detail?.startsWith('Called'))
+      );
+    case 'conversations':
+      return fromLog(
+        (a) => a.action === 'contact' && a.detail === 'Called, spoke to them'
+      );
+    case 'viewings':
+      return fromLog((a) => movedTo(a, 'valuation'));
+    case 'offers':
+      return fromLog((a) => movedTo(a, 'offer_made'));
+    case 'completed':
+      return fromLog((a) => movedTo(a, 'completed'));
+    case 'lost':
+      return real
+        .filter(
+          (d) =>
+            (d.status === 'rejected' || d.status === 'withdrawn') &&
+            d.lostReason &&
+            d.lostReason !== 'Not now'
+        )
+        .map((d) => ({ at: d.lostAt ?? d.createdAt, deal: d }));
+    case 'open_cards':
+      // A snapshot: every open card, dated now so any period holds it.
+      return real
+        .filter((d) => OPEN.has(d.status))
+        .map((d) => ({ at: now, deal: d }));
+    default:
+      return [];
+  }
+}
+
+// ------------------------------------------------------------ grouping
+
+const ukDate = (d: Date) =>
+  d.toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+
+/** Monday (UK date) of the week holding `d`, as yyyy-mm-dd. */
+export function weekKey(d: Date): string {
+  const [y, m, day] = ukDate(d).split('-').map(Number);
+  const asUtc = new Date(Date.UTC(y, m - 1, day));
+  asUtc.setUTCDate(asUtc.getUTCDate() - ((asUtc.getUTCDay() + 6) % 7));
+  return asUtc.toISOString().slice(0, 10);
+}
+
+const TIME = new Set<GroupBy>(['day', 'week', 'month']);
+
+function timeKey(d: Date, g: GroupBy): string {
+  if (g === 'day') {
+    return ukDate(d);
+  }
+  if (g === 'week') {
+    return weekKey(d);
+  }
+  return ukDate(d).slice(0, 7);
+}
+
+function timeLabel(key: string, g: GroupBy): string {
+  const d = new Date(`${key.length === 7 ? `${key}-01` : key}T12:00:00Z`);
+  if (g === 'month') {
+    return d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+  }
+  return d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
+/** Every day/week/month key from `from` to `now`, so empty weeks show. */
+function timeKeys(from: Date, now: Date, g: GroupBy): string[] {
+  const keys: string[] = [];
+  for (let t = from.getTime(); t <= now.getTime() + DAY; t += DAY) {
+    const k = timeKey(new Date(Math.min(t, now.getTime())), g);
+    if (keys.at(-1) !== k && !keys.includes(k)) {
+      keys.push(k);
+    }
+  }
+  return keys;
+}
+
+function groupOf(e: Event, g: GroupBy): string {
+  switch (g) {
+    case 'source':
+      return e.deal.sourceLabel;
+    case 'stage':
+      return e.deal.stageName;
+    case 'lost_reason':
+      return e.deal.lostReason ?? 'No reason given';
+    case 'area':
+      return e.deal.area ?? 'Area not known';
+    default:
+      return timeKey(e.at, g);
+  }
+}
+
+/** Sensible spans: a day chart past 31 days is unreadable on a phone. */
+export function clampDays(days: number, g: GroupBy): number {
+  const max = g === 'day' ? 31 : g === 'week' ? 182 : MAX_DAYS;
+  const n = Number.isFinite(days) ? Math.round(days) : 56;
+  return Math.min(max, Math.max(7, n));
+}
+
+const MAX_SERIES = 3;
+const MAX_ROWS = 12;
+
+const plural = (n: number, word: string) =>
+  `${n} ${n === 1 ? word.replace(/s$/, '') : word}`;
+
+export function runChart(
+  spec: Extract<ViewSpec, { type: 'chart' }>,
+  deals: StatDeal[],
+  activities: StatActivity[],
+  now: Date = new Date()
+): ChartView {
+  const g = spec.groupBy;
+  const isTime = TIME.has(g);
+  const days = clampDays(spec.days, g);
+  const from = new Date(now.getTime() - (days - 1) * DAY);
+  const events = eventsFor(spec.measure, deals, activities, now).filter(
+    (e) => e.at >= from && e.at <= new Date(now.getTime() + 60_000)
+  );
+
+  // Split by source only along time, where it reads as stacked bars.
+  const split = spec.splitBySource && isTime;
+  const sourceTotals = new Map<string, number>();
+  for (const e of events) {
+    sourceTotals.set(
+      e.deal.sourceLabel,
+      (sourceTotals.get(e.deal.sourceLabel) ?? 0) + 1
+    );
+  }
+  const ranked = [...sourceTotals.entries()].sort((a, b) => b[1] - a[1]);
+  const named = split
+    ? ranked.length > MAX_SERIES + 1
+      ? ranked.slice(0, MAX_SERIES).map(([s]) => s)
+      : ranked.map(([s]) => s)
+    : [];
+  const series = split
+    ? ranked.length > named.length
+      ? [...named, 'Other']
+      : named.length
+        ? named
+        : [MEASURE_LABEL[spec.measure]]
+    : [MEASURE_LABEL[spec.measure]];
+
+  const counts = new Map<string, number[]>();
+  const keys = isTime ? timeKeys(from, now, g) : [];
+  for (const k of keys) {
+    counts.set(
+      k,
+      series.map(() => 0)
+    );
+  }
+  for (const e of events) {
+    const k = groupOf(e, g);
+    const parts = counts.get(k) ?? series.map(() => 0);
+    let i = 0;
+    if (split) {
+      const at = named.indexOf(e.deal.sourceLabel);
+      i = at === -1 ? series.length - 1 : at;
+    }
+    parts[i] += 1;
+    counts.set(k, parts);
+  }
+
+  let rows = [...counts.entries()].map(([k, parts]) => ({
+    label: isTime ? timeLabel(k, g) : k,
+    total: parts.reduce((a, b) => a + b, 0),
+    parts,
+    key: k,
+  }));
+  if (isTime) {
+    rows.sort((a, b) => a.key.localeCompare(b.key));
+    rows = rows.slice(-Math.max(MAX_ROWS, g === 'day' ? 31 : MAX_ROWS));
+  } else {
+    rows.sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
+    if (rows.length > MAX_ROWS) {
+      const rest = rows.slice(MAX_ROWS - 1);
+      rows = [
+        ...rows.slice(0, MAX_ROWS - 1),
+        {
+          label: 'Everything else',
+          total: rest.reduce((a, r) => a + r.total, 0),
+          parts: [rest.reduce((a, r) => a + r.total, 0)],
+          key: '~',
+        },
+      ];
+    }
+  }
+
+  const total = events.length;
+  const what = MEASURE_LABEL[spec.measure].toLowerCase();
+  const span =
+    spec.measure === 'open_cards' ? 'right now' : `in the last ${days} days`;
+  let summary: string;
+  if (total === 0) {
+    summary = `No ${what} ${span}.`;
+  } else if (isTime && rows.length >= 2) {
+    const cur = rows.at(-1)?.total ?? 0;
+    const prev = rows.at(-2)?.total ?? 0;
+    const unit = g === 'day' ? 'today' : `this ${g}`;
+    const last = g === 'day' ? 'yesterday' : `last ${g}`;
+    summary = `${plural(total, what)} ${span}. ${cur} ${unit}${cur === prev ? `, the same as ${last}` : `, ${cur > prev ? 'up' : 'down'} from ${prev} ${last}`}.`;
+  } else {
+    const top = rows[0];
+    summary = `${plural(total, what)} ${span}.${top && !isTime ? ` Most: ${top.label} (${top.total}).` : ''}`;
+  }
+  if (split && ranked[0]) {
+    summary += ` Most came from ${ranked[0][0]}.`;
+  }
+
+  return {
+    kind: 'chart',
+    chart: !isTime && spec.chart === 'line' ? 'bar' : spec.chart,
+    timeline: isTime,
+    title: `${MEASURE_LABEL[spec.measure]} ${GROUP_LABEL[g]}`,
+    series,
+    rows: rows.map(({ key: _k, ...r }) => r),
+    total,
+    summary,
+  };
+}
+
+// ---------------------------------------------------------------- funnel
+
+/** The pipeline in order. "Completed" counts as past every stage. */
+const LADDER = [
+  { key: 'new_lead', label: 'New' },
+  { key: 'contacted', label: 'Talking' },
+  { key: 'valuation', label: 'Viewing' },
+  { key: 'offer_made', label: 'Offer sent' },
+  { key: 'under_offer', label: 'Agreed' },
+  { key: 'exchanged', label: 'Exchanged' },
+  { key: 'completed', label: 'Completed' },
+] as const;
+
+const rankOf = (status: string): number =>
+  LADDER.findIndex((s) => s.key === status);
+
+/**
+ * The stages named in a status_change line. update-status writes
+ * "Moved from offer made to rejected" (first underscore only replaced),
+ * so spaces are put back to underscores before matching.
+ */
+export function stagesInMove(detail: string | null): number[] {
+  const m = detail?.match(/^Moved from (.+?) to (.+)$/);
+  if (!m) {
+    return [];
+  }
+  return [m[1], m[2]]
+    .map((s) => rankOf(s.trim().replace(/\s+/g, '_')))
+    .filter((r) => r >= 0);
+}
+
+export function buildDropoff(
+  input: {
+    deals: { id: string; status: string; lostReason: string | null }[];
+    moves: { dealId: string; detail: string | null }[];
+    notNowReason: string;
+  },
+  days = 90
+): DropoffView {
+  const real = input.deals.filter(
+    (d) => !(d.lostReason && NOT_A_SELLER.has(d.lostReason))
+  );
+  const furthest = new Map<string, number>();
+  for (const d of real) {
+    furthest.set(d.id, Math.max(0, rankOf(d.status)));
+  }
+  for (const m of input.moves) {
+    const cur = furthest.get(m.dealId);
+    if (cur === undefined) {
+      continue;
+    }
+    furthest.set(m.dealId, Math.max(cur, ...stagesInMove(m.detail)));
+  }
+
+  // Exchanged is short-lived and rare; fold it into Agreed's column so the
+  // funnel stays five readable steps.
+  const shown = LADDER.filter((s) => s.key !== 'exchanged');
+  const steps = shown.map((s) => ({
+    label: s.label,
+    count: [...furthest.values()].filter((r) => r >= rankOf(s.key)).length,
+  }));
+
+  let biggestDrop: DropoffView['biggestDrop'] = null;
+  for (let i = 0; i < steps.length - 1; i++) {
+    const lost = steps[i].count - steps[i + 1].count;
+    if (lost > 0 && (!biggestDrop || lost > biggestDrop.lost)) {
+      biggestDrop = { from: steps[i].label, to: steps[i + 1].label, lost };
+    }
+  }
+
+  const reasons = new Map<string, number>();
+  for (const d of real) {
+    if (
+      d.lostReason &&
+      d.lostReason !== input.notNowReason &&
+      (d.status === 'rejected' || d.status === 'withdrawn')
+    ) {
+      reasons.set(d.lostReason, (reasons.get(d.lostReason) ?? 0) + 1);
+    }
+  }
+  const lostReasons = [...reasons.entries()]
+    .map(([reason, count]) => ({ reason, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 4);
+
+  const total = steps[0].count;
+  let summary: string;
+  if (total === 0) {
+    summary = `No leads in the last ${days} days yet.`;
+  } else if (biggestDrop) {
+    summary = `Of ${total} leads in the last ${days} days, the most stop between ${biggestDrop.from} and ${biggestDrop.to}: ${biggestDrop.lost} of them.`;
+  } else {
+    summary = `${total} leads in the last ${days} days, none lost yet.`;
+  }
+  if (lostReasons[0]) {
+    summary += ` Top reason lost: ${lostReasons[0].reason}.`;
+  }
+
+  return {
+    kind: 'dropoff',
+    days,
+    steps,
+    biggestDrop,
+    lostReasons,
+    summary,
+  };
+}
+
+// ---------------------------------------------------------------- calls
+
+export type CallCard = {
+  id: string;
+  name: string;
+  stage: string;
+  stageName: string;
+  createdAt: Date;
+  nextStepAt: Date | null;
+  nextStepNote: string | null;
+};
+
+const MAX_CALLS = 8;
+
+function ago(ms: number): string {
+  const h = Math.round(ms / 3_600_000);
+  if (h < 1) {
+    return 'just now';
+  }
+  if (h < 48) {
+    return `${h} hour${h === 1 ? '' : 's'} ago`;
+  }
+  return `${Math.round(h / 24)} days ago`;
+}
+
+const ukTime = (d: Date) =>
+  d.toLocaleTimeString('en-GB', {
+    timeZone: 'Europe/London',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+/**
+ * Who to ring today, in this order:
+ * 1. next steps already overdue (oldest first),
+ * 2. next steps due later today,
+ * 3. new leads nobody has a next step for (the 24-hour promise; oldest
+ *    first, so the one nearest breaking it is at the top),
+ * 4. other open cards with no next step.
+ */
+export function buildCallList(
+  cards: CallCard[],
+  now: Date = new Date()
+): CallListView {
+  const today = ukDate(now);
+  type Item = CallListView['items'][number] & { order: number; t: number };
+  const items: Item[] = [];
+  for (const c of cards) {
+    const base = { dealId: c.id, name: c.name, stageName: c.stageName };
+    const note = c.nextStepNote ? `: ${c.nextStepNote.slice(0, 50)}` : '';
+    if (c.nextStepAt && c.nextStepAt < now) {
+      items.push({
+        ...base,
+        why: `Overdue since ${ukDate(c.nextStepAt) === today ? ukTime(c.nextStepAt) : ago(now.getTime() - c.nextStepAt.getTime())}${note}`,
+        tone: 'red',
+        order: 1,
+        t: c.nextStepAt.getTime(),
+      });
+    } else if (c.nextStepAt && ukDate(c.nextStepAt) === today) {
+      items.push({
+        ...base,
+        why: `Due at ${ukTime(c.nextStepAt)}${note}`,
+        tone: 'amber',
+        order: 2,
+        t: c.nextStepAt.getTime(),
+      });
+    } else if (!c.nextStepAt && c.stage === 'new_lead') {
+      const age = now.getTime() - c.createdAt.getTime();
+      items.push({
+        ...base,
+        why: `New lead, came in ${ago(age)}`,
+        tone: age > DAY ? 'red' : 'amber',
+        order: 3,
+        t: c.createdAt.getTime(),
+      });
+    } else if (!c.nextStepAt) {
+      items.push({
+        ...base,
+        why: 'No next step booked',
+        tone: 'green',
+        order: 4,
+        t: c.createdAt.getTime(),
+      });
+    }
+  }
+  items.sort((a, b) => a.order - b.order || a.t - b.t);
+  const top = items.slice(0, MAX_CALLS);
+  const overdue = items.filter((i) => i.order === 1).length;
+  const fresh = items.filter((i) => i.order === 3).length;
+  let summary: string;
+  if (items.length === 0) {
+    summary = 'Nobody to call right now. Every card has a next step booked.';
+  } else {
+    const bits = [`${items.length} to call`];
+    if (overdue) {
+      bits.push(`${overdue} overdue`);
+    }
+    if (fresh) {
+      bits.push(`${fresh} new lead${fresh === 1 ? '' : 's'}`);
+    }
+    summary = `${bits.join(', ')}. Start at the top.`;
+  }
+  return {
+    kind: 'call_list',
+    items: top.map(({ order: _o, t: _t, ...rest }) => rest),
+    more: items.length - top.length,
+    summary,
+  };
+}
+
+// ---------------------------------------------------------------- words
+
+/**
+ * The common ways to ask, answered with no model at all (instant, free,
+ * and still works when the AI is down). Anything else goes to the model,
+ * which fills the same spec from the same menu.
+ */
+export function specForQuestion(question: string): ViewSpec | null {
+  const q = question.toLowerCase();
+  if (
+    /\b(who|what)\b.*\b(call|ring|phone|chase)\b|\bcall list\b|\bcalls? (for )?today\b/.test(
+      q
+    )
+  ) {
+    return { type: 'call_list' };
+  }
+  if (
+    /\b(drop(ping)?[ -]?off|drop(ping)? out|funnel|conversion|where\b.*\b(lose|losing|lost|stop))/.test(
+      q
+    )
+  ) {
+    return { type: 'funnel', days: 90 };
+  }
+  if (/\bwhy\b.*\b(lose|losing|lost)\b|\blost reasons?\b/.test(q)) {
+    return {
+      type: 'chart',
+      measure: 'lost',
+      groupBy: 'lost_reason',
+      splitBySource: false,
+      chart: 'table',
+      days: 90,
+    };
+  }
+  if (/\bcalls?\b.*\b(this|per|by|each|last)\b.*\b(week|month)\b/.test(q)) {
+    const month = /\bmonth\b/.test(q);
+    return {
+      type: 'chart',
+      measure: 'calls',
+      groupBy: 'day',
+      splitBySource: false,
+      chart: 'bar',
+      days: month ? 30 : 7,
+    };
+  }
+  if (
+    /\b(leads?|enquir(y|ies))\b.*\b(by week|per week|weekly|each week|a week|this week|trend|doing|coming in)\b|\bhow (many|are)\b.*\b(leads?|enquir(y|ies))\b/.test(
+      q
+    )
+  ) {
+    return {
+      type: 'chart',
+      measure: 'new_leads',
+      groupBy: /\bmonth/.test(q) ? 'month' : 'week',
+      splitBySource: true,
+      chart: 'bar',
+      days: /\bmonth/.test(q) ? 182 : 56,
+    };
+  }
+  return null;
+}
+
+/** The model's flat choice, made into a safe spec (or null for no picture). */
+export function specFromModel(raw: {
+  type: ViewType | null;
+  measure: Measure | null;
+  groupBy: GroupBy | null;
+  splitBySource: boolean | null;
+  chart: ChartType | null;
+  days: number | null;
+}): ViewSpec | null {
+  if (raw.type === 'call_list') {
+    return { type: 'call_list' };
+  }
+  if (raw.type === 'funnel') {
+    return { type: 'funnel', days: clampDays(raw.days ?? 90, 'month') };
+  }
+  if (raw.type !== 'chart' || !raw.measure) {
+    return null;
+  }
+  const groupBy: GroupBy =
+    raw.groupBy ?? (raw.measure === 'open_cards' ? 'stage' : 'week');
+  return {
+    type: 'chart',
+    measure: raw.measure,
+    groupBy,
+    splitBySource: Boolean(raw.splitBySource),
+    chart: raw.chart ?? 'bar',
+    days: clampDays(raw.days ?? 56, groupBy),
+  };
+}
+
+/** The one entry point: a spec plus the rows read for it, to a picture. */
+export function runView(
+  spec: ViewSpec,
+  data: { deals: StatDeal[]; activities: StatActivity[]; cards: CallCard[] },
+  now: Date = new Date()
+): AskView {
+  if (spec.type === 'call_list') {
+    return buildCallList(data.cards, now);
+  }
+  if (spec.type === 'funnel') {
+    const from = now.getTime() - spec.days * DAY;
+    return buildDropoff(
+      {
+        deals: data.deals.filter((d) => d.createdAt.getTime() >= from),
+        moves: data.activities.filter((a) => a.action === 'status_change'),
+        notNowReason: 'Not now',
+      },
+      spec.days
+    );
+  }
+  return runChart(spec, data.deals, data.activities, now);
+}

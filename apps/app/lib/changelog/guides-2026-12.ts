@@ -5,6 +5,72 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-20-ask-kept-charts': {
+    area: 'Pipeline',
+    who: 'Sam and Ant, on your phones',
+    value:
+      'Numbers in **one question** instead of digging through pages: how many leads came in, **where we lose them**, and **who to ring next**. Every figure is counted by code, so you can trust it.',
+    steps: [
+      {
+        title: 'Ask for **leads by week**',
+        surface: 'phone',
+        path: '/ask',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Good afternoon, Sam.' },
+          {
+            kind: 'input',
+            label: 'Ask Kept anything…',
+            value: 'Leads by week',
+            target: true,
+          },
+          { kind: 'stat', label: 'New leads by week', value: '8 this week' },
+        ],
+        result:
+          'A bar for each week, split by where the leads came from. The line above it says if we are up or down.',
+      },
+      {
+        title: 'See **where leads drop out**',
+        surface: 'phone',
+        path: '/ask',
+        action: 'look',
+        screen: [
+          { kind: 'text', text: 'Where do leads drop out?' },
+          {
+            kind: 'card',
+            title: 'Where leads drop out · last 90 days',
+            text: 'New 20 → Talking 12 → Viewing 6',
+            target: true,
+          },
+          { kind: 'badge', label: 'The biggest drop', tone: 'red' },
+        ],
+        result:
+          'The biggest drop is marked in red, with the top reasons we lost people underneath.',
+      },
+      {
+        title: 'Ask **who should I call today?**',
+        surface: 'phone',
+        path: '/ask',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: "Today's call list" },
+          {
+            kind: 'card',
+            title: '1 · Sample Seller, AB1',
+            text: 'Overdue since 10:00',
+            target: true,
+          },
+          {
+            kind: 'card',
+            title: '2 · Test Person, CD2',
+            text: 'New lead, came in 2 hours ago',
+          },
+        ],
+        result:
+          'Overdue first, then due today, then new leads. Tap a name to open the card and press Call.',
+      },
+    ],
+  },
   '2026-12-20-text-number': {
     area: 'Settings & access',
     who: 'Ant takes the calls; Sam or Ant can change who',

@@ -14,6 +14,14 @@ const blank: ModelAnswer = {
   openNow: false,
   cardIds: [],
   actions: [],
+  view: {
+    type: null,
+    measure: null,
+    groupBy: null,
+    splitBySource: null,
+    chart: null,
+    days: null,
+  },
 };
 
 describe('allowedPath', () => {
