@@ -73,7 +73,7 @@ Create a **4th Vercel project**, `kept-plugin`:
 
 Redesigned at DevDay (29 Sep 2026); details are from search summaries, so check the live page.
 
-1. **Verify the organisation** in the OpenAI Platform dashboard. Use the name you'll publish under: "Bellwoods Lane Ventures Ltd, trading as Kept".
+1. **Verify the organisation** in the OpenAI Platform dashboard. Use the name you'll publish under: "We Are Kept Ltd, trading as Kept".
 2. **Privacy policy:** update `/legal/privacy`.
    - Add a plugin section: what the tools receive, that public tools store nothing, what Pro stores.
    - **Add the missing ICO number.** The page is still marked DRAFT.

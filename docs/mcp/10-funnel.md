@@ -171,7 +171,7 @@ _Last verified against the live site: 2026-11-29._ (Read from the site's source 
 4. **Test it yourself** in Claude and ChatGPT as a custom connector (`06-go-live.md`, steps 2 and 3).
 5. **Claude:** on a paid plan, go to **claude.ai/directory/manage** and submit with the listing pack.
 6. **ChatGPT:**
-   - verify the organisation (**Bellwoods Lane Ventures Ltd**) on the OpenAI platform;
+   - verify the organisation (**We Are Kept Ltd**) on the OpenAI platform;
    - start the plugin submission. It gives you a **domain token**;
    - add it on kept-plugin as **`OPENAI_APPS_CHALLENGE`**, then redeploy;
    - finish the submission. When it's approved, **press Publish**.

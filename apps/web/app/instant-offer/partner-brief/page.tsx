@@ -1,5 +1,5 @@
 import { AGENT_SIDE_PUBLIC } from '@/lib/public-sections';
-import { brand } from '@repo/brand';
+import { brand, regulatedEntity } from '@repo/brand';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
@@ -180,13 +180,13 @@ export default function PartnerBriefPage() {
       <footer className="mt-10 border-stone-200 border-t pt-6 text-stone-500 text-xs">
         <p>
           {brand.name} is a UK cash property buyer, a trading name of{' '}
-          {brand.legalName} (registered in England &amp; Wales, company no.{' '}
-          {brand.companyNumber}). Member of the Property Redress Scheme (PRS)
-          and HMRC-registered for AML supervision under the Money Laundering
-          Regulations 2017. Fees disclosed to sellers in writing per NTSELAT /
-          National Trading Standards guidance and the Digital Markets,
-          Competition and Consumers Act 2024. This document is intended for
-          professional recipients only.
+          {regulatedEntity.legalName} (registered in England &amp; Wales,
+          company no. {regulatedEntity.companyNumber}). Member of the Property
+          Redress Scheme (PRS) and HMRC-registered for AML supervision under the
+          Money Laundering Regulations 2017. Fees disclosed to sellers in
+          writing per NTSELAT / National Trading Standards guidance and the
+          Digital Markets, Competition and Consumers Act 2024. This document is
+          intended for professional recipients only.
         </p>
       </footer>
     </div>

@@ -2,6 +2,7 @@ import { LogoLockup } from '@/components/brand';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { KeyholeLookupForm } from './lookup-form';
+import { brand } from '@repo/brand';
 
 /**
  * Keyhole — the free condition-and-value report for professionals
@@ -117,8 +118,8 @@ export default function KeyholePage() {
         </section>
 
         <p className="mt-16 border-hair border-t pt-6 text-[12.5px] text-stone-500 leading-[1.6]">
-          Keyhole is provided by Kept (Bellwoods Lane Ventures Ltd). Sold prices
-          are HM Land Registry Price Paid Data, Crown copyright, under the Open
+          Keyhole is provided by Kept ({brand.legalName}). Sold prices are HM
+          Land Registry Price Paid Data, Crown copyright, under the Open
           Government Licence. Energy data is from the official EPC register.
           Refurbishment bands are typical cost ranges, not quotes. The report is
           information, not advice, and not a valuation for lending, probate or

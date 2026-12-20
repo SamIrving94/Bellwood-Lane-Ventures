@@ -3,7 +3,7 @@
 
 import { LogoLockup } from '@/components/brand';
 import { type PackState, gbp } from '@/lib/investor-pack';
-import { brand } from '@repo/brand';
+import { brand, regulatedEntity } from '@repo/brand';
 import Link from 'next/link';
 import { InterestForm } from './interest-form';
 import { NumbersCalculator } from './numbers-calculator';
@@ -288,8 +288,9 @@ export function PackView({
           advice: verify them independently before you commit.
         </p>
         <p className="mt-2">
-          {brand.legalName} · Company no. {brand.companyNumber} · Property
-          Redress Scheme (PRS) · HMRC AML supervised
+          {regulatedEntity.legalName} · Company no.{' '}
+          {regulatedEntity.companyNumber} · Property Redress Scheme (PRS) · HMRC
+          AML supervised
         </p>
       </footer>
     </Shell>

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PrintButton, ReferralPanel } from './referral-panel';
+import { brand } from '@repo/brand';
 
 /**
  * The durable Keyhole report page. Renders the STORED snapshot, never a
@@ -256,12 +257,12 @@ export default async function KeyholeReportPage({
 
         {/* ── Attribution ── */}
         <p className="mt-8 border-hair border-t pt-5 text-[11.5px] text-stone-500 leading-[1.6] print:mt-6">
-          Produced with Keyhole by Kept (Bellwoods Lane Ventures Ltd). Sold
-          prices: HM Land Registry Price Paid Data, Crown copyright and database
-          right, Open Government Licence v3.0. Energy data: the official EPC
-          register. Figures are shown as recorded at generation time. This page
-          is information, not advice, and not a valuation for lending, probate
-          or tax purposes.
+          Produced with Keyhole by Kept ({brand.legalName}). Sold prices: HM
+          Land Registry Price Paid Data, Crown copyright and database right,
+          Open Government Licence v3.0. Energy data: the official EPC register.
+          Figures are shown as recorded at generation time. This page is
+          information, not advice, and not a valuation for lending, probate or
+          tax purposes.
         </p>
       </main>
     </div>

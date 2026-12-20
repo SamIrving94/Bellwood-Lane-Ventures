@@ -1,7 +1,9 @@
 # BINDING OFFER — {{address}}
 
-**Bellwood Lane Ventures Ltd**
-Companies House registration: 16234567 (England & Wales)
+_Last verified against the live site: 2026-12-20_
+
+**We Are Kept Ltd**
+Companies House registration: 17577543 (England & Wales)
 {{registeredAddress}}
 
 ---
@@ -39,7 +41,7 @@ Following our review of the property at **{{address}}, {{postcode}}** introduced
 
 ## Terms and warranties (binding)
 
-This offer is binding on Bellwood Lane Ventures Ltd subject only to the carve-outs below. There is no chain. There is no mortgage finance condition. Funds are confirmed prior to instruction.
+This offer is binding on We Are Kept Ltd subject only to the carve-outs below. There is no chain. There is no mortgage finance condition. Funds are confirmed prior to instruction.
 
 ### RICS-defect carve-out
 
@@ -82,7 +84,7 @@ To accept, please countersign below and return to **deals@bellwoodlane.co.uk** o
 
 ---
 
-**Signed for and on behalf of Bellwood Lane Ventures Ltd**
+**Signed for and on behalf of We Are Kept Ltd**
 
 _________________________________
 {{signatoryName}}
@@ -101,4 +103,4 @@ Date: _____________________________________
 
 ---
 
-_This is a binding offer issued pursuant to the Consumer Protection from Unfair Trading Regulations 2008 and is subject to the carve-outs above. Bellwood Lane Ventures Ltd is registered in England & Wales._
+_This is a binding offer issued pursuant to the Consumer Protection from Unfair Trading Regulations 2008 and is subject to the carve-outs above. We Are Kept Ltd is registered in England & Wales._

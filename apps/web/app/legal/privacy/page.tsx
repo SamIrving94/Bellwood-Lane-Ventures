@@ -83,11 +83,21 @@ export const metadata: Metadata = {
  * The training claim is not restated: it holds only where a route has
  * PII-safe pinning ticked in Settings → AI models, so add it back only
  * once every route that sees enquiry details has it.
+ *
+ * v1.9 (20 Dec 2026, founders): calls and texts. The first text and the
+ * text assistant now send by themselves (docs/SMS.md, packages/sms), so
+ * this page says so, names Twilio, and says the texts are about the
+ * enquiry only (PECR service messages, never marketing). Every seller form
+ * carries the same promise in one line (components/contact-consent.tsx),
+ * which links to #texts here. Start sending anything else by text and both
+ * change first. Also: the trading company is now WE ARE KEPT LTD
+ * (17577543), verified on Companies House 2026-12-20; it comes from
+ * @repo/brand.
  */
-const LAST_UPDATED = '29 November 2026';
-const VERSION = '1.8';
+const LAST_UPDATED = '20 December 2026';
+const VERSION = '1.9';
 
-/** Verified against the Companies House register, 2026-07-31. */
+/** Verified against the Companies House register, 2026-12-20. */
 const REGISTERED_OFFICE = '20 Wenlock Road, London N1 7GU';
 
 /** The mailbox a person actually reads — same contact as the regulatory page. */
@@ -126,8 +136,8 @@ const SECTIONS: Array<{
     body: (
       <>
         <p>
-          When you ask us for an offer, through a form on this site, by email or
-          by WhatsApp, we ask for and store:
+          When you ask us for an offer, through a form on this site, by email,
+          by text or by WhatsApp, we ask for and store:
         </p>
         <ul>
           <li>
@@ -142,7 +152,7 @@ const SECTIONS: Array<{
           </li>
           <li>
             <strong>Anything you type in a free-text field</strong>, including
-            messages sent from a deal timeline page or over WhatsApp.
+            messages sent from a deal timeline page, by text or over WhatsApp.
           </li>
           <li>
             <strong>How you found us.</strong> When you send a form on this
@@ -254,6 +264,38 @@ const SECTIONS: Array<{
     ),
   },
   {
+    id: 'texts',
+    eyebrow: 'Calls, texts and emails',
+    title: 'We call, text and email you about your enquiry, and nothing else.',
+    body: (
+      <>
+        <p>
+          If you give us a mobile number, we text you within minutes of your
+          enquiry, between 8am and 9pm. Our text assistant may ask for the
+          property&rsquo;s address and a good time to call. It is software, not
+          a person, and it says so if you ask. If you do not reply, it sends one
+          reminder at most; after that, any text comes from one of us. A person
+          reads every conversation and calls you.
+        </p>
+        <p>
+          We only call, text or email you about your enquiry. We never send
+          marketing texts or emails, and we never give your number or email
+          address to anyone to market to you.
+        </p>
+        <p>
+          <strong>Reply STOP to any text and we stop texting you.</strong> That
+          is final. You can also ask us by email.
+        </p>
+        <p>
+          The texts, and what you text back, are kept with your enquiry. We rely
+          on the same bases as above: steps you asked us to take before a
+          possible sale, and our legitimate interest in getting back to you
+          quickly.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'sharing',
     eyebrow: 'Who else sees it',
     title: 'Our processors, and the people in your chain.',
@@ -268,6 +310,10 @@ const SECTIONS: Array<{
           <li>Vercel — website and application hosting.</li>
           <li>Neon — the database your record is stored in.</li>
           <li>Resend — sending the emails we send you.</li>
+          <li>
+            Twilio — sending and receiving our texts, and passing calls to our
+            text number on to our team.
+          </li>
           <li>Clerk — sign-in for our internal team.</li>
           <li>
             Google — Google Analytics, only if you accept analytics cookies.
@@ -275,8 +321,9 @@ const SECTIONS: Array<{
           <li>WhatsApp (Meta) — only if you choose to contact us that way.</li>
           <li>
             OpenRouter — we pass submission details through OpenRouter to an AI
-            model, to summarise them for our team. OpenRouter sends each request
-            to the provider of the model we choose for that task, for example
+            model, to summarise them for our team and to write our text
+            assistant&rsquo;s replies. OpenRouter sends each request to the
+            provider of the model we choose for that task, for example
             Anthropic.
           </li>
           <li>

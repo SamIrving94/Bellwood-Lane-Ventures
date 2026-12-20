@@ -13,7 +13,7 @@
 
 import 'server-only';
 
-import { brand } from '@repo/brand';
+import { brand, regulatedEntity } from '@repo/brand';
 import type { DealUpdateKind } from '@repo/database';
 
 export type UpdateEmailContext = {
@@ -214,7 +214,7 @@ export function renderUpdateEmail(ctx: UpdateEmailContext): {
         ${escapeHtml(brand.mark)} · <a href="${brand.url}" style="color:#4C5A50">${escapeHtml(brand.domain)}</a> · ${escapeHtml(brand.dealsEmail)}
       </p>
       <p style="margin:8px 0 0;font-family:'Courier New',monospace;font-size:11px;color:#4C5A50;line-height:1.6">
-        ${escapeHtml(brand.name)} is the trading name of ${escapeHtml(brand.legalName)}, registered in England &amp; Wales (Company No. ${escapeHtml(brand.companyNumber)}). Property Redress Scheme (PRS) · HMRC AML supervised
+        ${escapeHtml(brand.name)} is the trading name of ${escapeHtml(regulatedEntity.legalName)}, registered in England &amp; Wales (Company No. ${escapeHtml(regulatedEntity.companyNumber)}). Property Redress Scheme (PRS) · HMRC AML supervised
       </p>
     </div>
   `;
@@ -233,7 +233,7 @@ export function renderUpdateEmail(ctx: UpdateEmailContext): {
       : '',
     ctx.trackUrl ? `\nLive timeline: ${ctx.trackUrl}` : '',
     `\n${brand.mark} · ${brand.domain}`,
-    `${brand.name} is the trading name of ${brand.legalName}, registered in England & Wales (Company No. ${brand.companyNumber}).`,
+    `${brand.name} is the trading name of ${regulatedEntity.legalName}, registered in England & Wales (Company No. ${regulatedEntity.companyNumber}).`,
   ]
     .filter(Boolean)
     .join('\n');
