@@ -265,8 +265,8 @@ const SECTIONS: Array<{
   },
   {
     id: 'texts',
-    eyebrow: 'Calls and texts',
-    title: 'We call and text you about your enquiry, and nothing else.',
+    eyebrow: 'Calls, texts and emails',
+    title: 'We call, text and email you about your enquiry, and nothing else.',
     body: (
       <>
         <p>
@@ -278,8 +278,9 @@ const SECTIONS: Array<{
           reads every conversation and calls you.
         </p>
         <p>
-          We only call or text you about your enquiry. We never send marketing
-          texts, and we never give your number to anyone to market to you.
+          We only call, text or email you about your enquiry. We never send
+          marketing texts or emails, and we never give your number or email
+          address to anyone to market to you.
         </p>
         <p>
           <strong>Reply STOP to any text and we stop texting you.</strong> That

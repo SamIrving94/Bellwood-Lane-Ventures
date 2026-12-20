@@ -1654,11 +1654,11 @@ export const EXTRA: ChangelogEntry[] = [
     bullets: [
       {
         emoji: '💬',
-        text: '**One line under every seller form**: we call or text about this enquiry only, and STOP stops it.',
+        text: '**One line under every seller form**: we call, text or email about this enquiry only, and STOP stops it.',
       },
       {
         emoji: '🔒',
-        text: '**The privacy notice has a Calls and texts part**, and names Twilio.',
+        text: '**The privacy notice has a Calls, texts and emails part**, and names Twilio.',
       },
       {
         emoji: '🏢',
@@ -1686,22 +1686,22 @@ export const EXTRA: ChangelogEntry[] = [
           { kind: 'button', label: 'Continue', variant: 'primary' },
           {
             kind: 'text',
-            text: 'We’ll call or text you about this enquiry only. Reply STOP to any text and we stop.',
+            text: 'We’ll call, text or email you about this enquiry only. Reply STOP to any text and we stop.',
             target: true,
           },
         ],
         result: 'The seller sees it before their details are sent.',
       },
       {
-        title: 'Read **Calls and texts** in the privacy notice',
+        title: 'Read **Calls, texts and emails** in the privacy notice',
         surface: 'website',
         path: 'wearekept.co.uk/legal/privacy#texts',
         action: 'look',
         screen: [
-          { kind: 'text', text: 'Calls and texts' },
+          { kind: 'text', text: 'Calls, texts and emails' },
           {
             kind: 'heading',
-            text: 'We call and text you about your enquiry, and nothing else.',
+            text: 'We call, text and email you about your enquiry, and nothing else.',
             target: true,
           },
         ],

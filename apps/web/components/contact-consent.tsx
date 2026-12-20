@@ -15,8 +15,8 @@ import Link from 'next/link';
 export function ContactConsent({ className = '' }: { className?: string }) {
   return (
     <p className={className}>
-      We&rsquo;ll call or text you about this enquiry only. Reply STOP to any
-      text and we stop. We never sell your details.{' '}
+      We&rsquo;ll call, text or email you about this enquiry only. Reply STOP to
+      any text and we stop. We never sell your details.{' '}
       <Link className="underline" href="/legal/privacy#texts">
         Privacy notice
       </Link>
