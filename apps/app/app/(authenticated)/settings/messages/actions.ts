@@ -69,6 +69,10 @@ export async function saveWhatsappMessage(
 const MESSAGE_LABELS: Record<MessageKey, string> = {
   firstText: 'First text',
   firstTextB: 'First text, version B',
+  firstTextHaveAddress: 'First text (address already given)',
+  inheritedLine: 'Gentle line for an inherited home',
+  nudge: 'Reminder, the next day',
+  botAnswer: 'Answer to "is this a real person?"',
   closingWithLink: 'Booking text',
   closingNoLink: 'Booking text (no booking page)',
   stopConfirm: 'Reply to STOP',
@@ -92,6 +96,13 @@ export async function saveSmsSettings(
     autoFirstText: input.autoFirstText === true,
     assistantOn: input.assistantOn === true,
     firstText: input.firstText.trim() || DEFAULT_SMS_SETTINGS.firstText,
+    firstTextHaveAddress:
+      input.firstTextHaveAddress?.trim() ||
+      DEFAULT_SMS_SETTINGS.firstTextHaveAddress,
+    inheritedLine:
+      input.inheritedLine?.trim() || DEFAULT_SMS_SETTINGS.inheritedLine,
+    nudge: input.nudge?.trim() || DEFAULT_SMS_SETTINGS.nudge,
+    botAnswer: input.botAnswer?.trim() || DEFAULT_SMS_SETTINGS.botAnswer,
     firstTextB: input.firstTextB?.trim() || null,
     abTestOn: input.abTestOn === true && Boolean(input.firstTextB?.trim()),
     closingWithLink:
@@ -104,6 +115,10 @@ export async function saveSmsSettings(
   const keys: MessageKey[] = [
     'firstText',
     'firstTextB',
+    'firstTextHaveAddress',
+    'inheritedLine',
+    'nudge',
+    'botAnswer',
     'closingWithLink',
     'closingNoLink',
     'stopConfirm',

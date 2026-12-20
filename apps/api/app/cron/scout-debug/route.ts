@@ -45,8 +45,11 @@ async function handle(request: Request) {
     radiusMiles: number;
   };
   let areas: Area[] = [];
-  let areasSource: 'scouting.areas' | 'legacy_fallback' | 'env_fallback' | 'none' =
-    'none';
+  let areasSource:
+    | 'scouting.areas'
+    | 'legacy_fallback'
+    | 'env_fallback'
+    | 'none' = 'none';
 
   try {
     const areasSetting = await database.setting.findUnique({
@@ -74,7 +77,7 @@ async function handle(request: Request) {
         stage: 'read_scouting_areas',
         error: (err as Error)?.message ?? String(err),
       },
-      { status: 500 },
+      { status: 500 }
     );
   }
 
@@ -83,8 +86,7 @@ async function handle(request: Request) {
       ok: false,
       stage: 'config',
       reason: 'no_scan_seeds',
-      hint:
-        'scouting.areas Setting is empty and no legacy fallback resolved. Configure target postcodes in /settings/scouting.',
+      hint: 'scouting.areas Setting is empty and no legacy fallback resolved. Configure target postcodes in /settings/scouting.',
       env: envSnapshot,
     });
   }

@@ -7,10 +7,30 @@ Every enquiry with a UK mobile gets a **first text within a minute**. A
 **text assistant** then asks for one thing only: the full address, with
 postcode. Once the address is in (code decides: `hasAddress`), it stops
 asking (founders, 20 Dec 2026: "once we get the address, the agent
-shouldn't ask any more, let Ant look at this"), sends one last text (the
-**booking link** from Settings → Booking, else "someone from Kept will call
-you soon") and hands the chat to a person. Anything else the seller says
-(reason, name, call time) is still noted on the card.
+shouldn't ask any more, let Ant look at this") and sends one last text:
+**one call-time choice** ("Ant will call you. Is later today or tomorrow
+morning better?", `callChoice` picks it from the time of day, plus the
+booking link from Settings → Booking if there is one). Their answer is
+kept on the card as they wrote it, and nothing more is sent by itself.
+Anything else the seller says (reason, name) is still noted on the card.
+
+Five more rules from the same day (Sam's yes to all five):
+- **Only ask for what's missing.** If the form already gave the full
+  address, the first text skips the address question and goes straight
+  to the call-time choice (`firstTextHaveAddress`).
+- **Gentler for inherited homes.** An enquiry with situation `probate`
+  gets "We're sorry for your loss, and there's no rush." after the
+  greeting, and the assistant is told to be gentle.
+- **One nudge, then stop.** A seller who never replied gets ONE reminder
+  20 to 72 hours later, 8am to 9pm, only while the card is still New and
+  nobody has texted them from the card (`sendNudges`, run by the same
+  every-minute cron). After that the chase tries are a person's.
+- **Honest if asked.** "Is this a real person?" gets a fixed answer from
+  code ("I'm Kept's text assistant, not a person. Ant will call you"),
+  never the model's words. A founder cannot save an answer that drops
+  the word "assistant".
+- `{caller}` in a text is the first name in Settings → Text number (who
+  takes calls), else "Someone from Kept".
 Every text in and out shows on the seller's card under **Messages**, with
 their emails, and founders can reply from there.
 
@@ -42,9 +62,12 @@ Resend sends email only; it has no text service.
 ## The control panel (Settings → Messages)
 
 - Two switches: the first text, and the assistant's replies.
-- **Every text we send is editable**: the first text, the booking text
-  (with and without a booking page), the reply to STOP and the hand-over
-  text. Each is checked against the rules above before it saves
+- **Every text we send is editable**: the first text (and the one for
+  when the address is already in), the gentle line for inherited homes,
+  the next-day reminder, the answer to "is this a real person?", the
+  booking text (with and without a booking page), the reply to STOP and
+  the hand-over text. A message you saved before keeps your words: blank
+  it and save to get the new default. Each is checked against the rules above before it saves
   (`checkTemplate`), and shows a live example.
 - **A/B test of the first text.** Write a version B and tick the box: half
   of new sellers get each, fixed by their number (`pickVariant`). The table

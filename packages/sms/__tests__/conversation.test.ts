@@ -137,16 +137,19 @@ describe('a seller texts us', () => {
     expect(r.alert).toEqual({ kind: 'ready_to_call' });
     const last = sent(db).at(-1)?.body ?? '';
     expect(last).not.toContain('why are you selling');
-    expect(last).toContain('Someone from Kept will call you soon');
+    expect(last).toContain('Someone from Kept will call you.');
+    expect(last).toMatch(/Is .+ or .+ better\?/);
     expect(db.smsThread.rows[0].mode).toBe('done');
-    // A later text from the seller gets no automatic reply.
+    // Their answer to the call-time question is kept for the card, and gets
+    // no automatic reply.
     const before = sent(db).length;
     await handleInbound(
       db as never,
-      { from: '07700900123', body: 'Great thanks', providerId: 'SMaddr2' },
+      { from: '07700900123', body: 'Tomorrow morning', providerId: 'SMaddr2' },
       { send: okSend, assistant: async () => say({ reply: 'Hi' }) }
     );
     expect(sent(db)).toHaveLength(before);
+    expect(db.smsThread.rows[0].facts.callTime).toBe('Tomorrow morning');
   });
 
   it('sends the booking link once the address is in', async () => {

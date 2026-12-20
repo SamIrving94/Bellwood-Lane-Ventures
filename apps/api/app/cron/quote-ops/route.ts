@@ -53,7 +53,8 @@ async function handle(request: Request) {
   let enriched = 0;
   let skippedDedup = 0;
   let failed = 0;
-  const sample: Array<{ quoteId: string; address: string; verdict: string }> = [];
+  const sample: Array<{ quoteId: string; address: string; verdict: string }> =
+    [];
 
   for (const q of candidates) {
     const dedupKey = `quote_ops:enrich:${q.id}`;
@@ -150,7 +151,7 @@ async function handle(request: Request) {
               drift,
               link: `/quotes/${q.id}`,
               workflow: 'approve_then_send_email',
-            }),
+            })
           ),
         },
       });
@@ -212,7 +213,7 @@ async function handle(request: Request) {
             expiresAt: action.expiresAt,
             originalMetadata: action.metadata,
             link,
-          }),
+          })
         ),
       },
     });
@@ -236,9 +237,7 @@ async function handle(request: Request) {
         },
       },
     })
-    .catch((err: unknown) =>
-      console.warn('[quote-ops] event log failed', err),
-    );
+    .catch((err: unknown) => console.warn('[quote-ops] event log failed', err));
 
   return NextResponse.json({
     success: true,
@@ -252,7 +251,7 @@ async function handle(request: Request) {
 }
 
 function mapSellerSituation(
-  s: string | null | undefined,
+  s: string | null | undefined
 ): 'probate' | 'chain_break' | 'short_lease' | 'repossession' | 'standard' {
   switch ((s ?? '').toLowerCase()) {
     case 'probate':

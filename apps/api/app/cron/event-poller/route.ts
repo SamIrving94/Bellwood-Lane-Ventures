@@ -246,7 +246,7 @@ async function pollVendorHolds(windowStart: Date): Promise<{
                 recipientName: hold.recipientName,
                 recipientEmail: hold.recipientEmail,
                 heldSubject: hold.renderedSubject,
-              }),
+              })
             ),
           },
         })
@@ -288,7 +288,7 @@ async function pollVendorHolds(windowStart: Date): Promise<{
               heldSubject: hold.renderedSubject,
               triage,
               link: '/outreach/holds',
-            }),
+            })
           ),
         },
       });
@@ -385,14 +385,15 @@ async function pollFreshOffers(windowStart: Date): Promise<{
             dedupKey,
             dealId: deal.id,
             title: `Offer in ${postcodeArea(deal.postcode)} — IG post needs manual drafting`,
-            description: 'Claude was unavailable for catch-up IG draft. Write manually.',
+            description:
+              'Claude was unavailable for catch-up IG draft. Write manually.',
             metadata: JSON.parse(
               JSON.stringify({
                 workflow: 'event_poller_ig_fallback',
                 dealId: deal.id,
                 postcodeArea: postcodeArea(deal.postcode),
                 sellerType: deal.sellerType,
-              }),
+              })
             ),
           },
         })
@@ -437,7 +438,7 @@ async function pollFreshOffers(windowStart: Date): Promise<{
               anonymisationCheck: draft.anonymisationCheck,
               complianceFlags: draft.complianceFlags ?? [],
               source: 'event_poller_catchup',
-            }),
+            })
           ),
         },
       });

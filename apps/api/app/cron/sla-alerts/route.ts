@@ -7,12 +7,12 @@ import { NextResponse } from 'next/server';
 // Flags deals that have been in a stage too long
 // Creates FounderActions so breaches appear in the Action Centre
 const SLA_LIMITS: Record<string, number> = {
-  new_lead: 2,       // 2 days max before first contact
-  contacted: 5,      // 5 days max before valuation
-  valuation: 7,      // 7 days max before offer
-  offer_made: 14,    // 14 days for vendor decision
-  under_offer: 28,   // 28 days to exchange
-  exchanged: 14,     // 14 days to complete
+  new_lead: 2, // 2 days max before first contact
+  contacted: 5, // 5 days max before valuation
+  valuation: 7, // 7 days max before offer
+  offer_made: 14, // 14 days for vendor decision
+  under_offer: 28, // 28 days to exchange
+  exchanged: 14, // 14 days to complete
 };
 
 export const POST = async (request: Request) => {
@@ -22,7 +22,12 @@ export const POST = async (request: Request) => {
   }
 
   const now = new Date();
-  const breaches: Array<{ dealId: string; address: string; status: string; daysInStage: number }> = [];
+  const breaches: Array<{
+    dealId: string;
+    address: string;
+    status: string;
+    daysInStage: number;
+  }> = [];
 
   for (const [status, maxDays] of Object.entries(SLA_LIMITS)) {
     const cutoff = new Date(now.getTime() - maxDays * 24 * 60 * 60 * 1000);
@@ -32,7 +37,13 @@ export const POST = async (request: Request) => {
         status: status as any,
         stageEnteredAt: { lt: cutoff },
       },
-      select: { id: true, address: true, postcode: true, status: true, stageEnteredAt: true },
+      select: {
+        id: true,
+        address: true,
+        postcode: true,
+        status: true,
+        stageEnteredAt: true,
+      },
     });
 
     for (const deal of overdueDeals) {
