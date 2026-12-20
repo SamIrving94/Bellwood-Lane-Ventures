@@ -1,3 +1,4 @@
+import { notifyDeal } from '@repo/push';
 import {
   LIMITS,
   checkRateLimit,
@@ -144,7 +145,12 @@ export async function POST(request: Request) {
   // safety net, as for every enquiry).
   after(async () => {
     try {
-      await ensureDealForQuote(database, quoteId);
+      const card = await ensureDealForQuote(database, quoteId);
+      // A brand-new card buzzes the founders' phones (docs/PHONE-APP.md).
+      // Never fatal; skips when push is not set up.
+      if (card.outcome === 'created') {
+        await notifyDeal('new_lead', card.dealId, { via: 'website form' });
+      }
     } catch (err) {
       console.warn(
         '[quote/start] pipeline card failed (sweep will retry)',

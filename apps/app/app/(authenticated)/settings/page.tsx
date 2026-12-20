@@ -101,6 +101,23 @@ const SettingsPage = async () => {
             </li>
             <li>
               <Link
+                href="/settings/phone"
+                className="flex items-center justify-between p-5 transition hover:bg-accent"
+              >
+                <div>
+                  <p className="font-medium">Phone app · Alerts</p>
+                  <p className="text-sm text-muted-foreground">
+                    Put Kept on your phone’s home screen and get an alert for
+                    every new lead, seller email or text, and booked call.
+                  </p>
+                </div>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/settings/booking"
                 className="flex items-center justify-between p-5 transition hover:bg-accent"
               >
