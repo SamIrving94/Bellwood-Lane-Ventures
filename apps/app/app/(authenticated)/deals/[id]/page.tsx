@@ -1,31 +1,31 @@
 import { loadDealEmails } from '@/lib/deal-emails';
-import { loadCardSummaries } from '@/lib/pipeline-queries';
 import { loadDealChat } from '@/lib/deal-texts';
-import { getWhatsappTemplate } from '@/lib/message-settings';
-import { CARD_SUMMARY_ACTION, chaseTries } from '@/lib/pipeline-stages';
 import { getEmailLogState } from '@/lib/email-log-db';
+import { getWhatsappTemplate } from '@/lib/message-settings';
+import { loadCardSummaries } from '@/lib/pipeline-queries';
+import { CARD_SUMMARY_ACTION, chaseTries } from '@/lib/pipeline-stages';
 import { auth } from '@repo/auth/server';
 import { getBookingLink } from '@repo/calendly';
 import { getBookingSettings } from '@repo/calendly/settings';
-import { NoBookingPage } from '../../components/booking-link-button';
 import { database } from '@repo/database';
+import { getDealFolderUrl, getGoogleStatus } from '@repo/google';
 import { canonicalPropertyType } from '@repo/property-data/src/property-type';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { NoBookingPage } from '../../components/booking-link-button';
 import { FeedbackPanel } from '../../components/feedback-panel';
 import { Header } from '../../components/header';
+import { ContactPanel } from './contact-panel';
 import { DealEconomicsPanel } from './deal-economics-panel';
+import { DriveFolderButton } from './drive-folder-button';
 import { EmailsPanel } from './emails-panel';
-import { MessagesPanel } from './messages-panel';
 import { GenerateOfferButton } from './generate-offer-button';
 import { InvestorPackPanel } from './investor-pack-panel';
 import { InvestorPanel } from './investor-panel';
 import { LegalPanel } from './legal-panel';
+import { MessagesPanel } from './messages-panel';
 import { ReleaseControl } from './release-control';
 import { SourcingFeePanel } from './sourcing-fee-panel';
-import { getDealFolderUrl, getGoogleStatus } from '@repo/google';
-import { DriveFolderButton } from './drive-folder-button';
-import { ContactPanel } from './contact-panel';
 import { DealStatusControl } from './status-control';
 import { ViewingsPanel } from './viewings-panel';
 import { WorksPanel } from './works-panel';
@@ -34,6 +34,33 @@ import { offerFigureLabel } from '@/lib/offer-label';
 export const metadata: Metadata = {
   title: 'Deal Detail — Kept',
 };
+
+/** Early cards fold the money and investor panels under one line. */
+function MoneyFold({
+  early,
+  children,
+}: {
+  early: boolean;
+  children: React.ReactNode;
+}) {
+  if (!early) {
+    return <>{children}</>;
+  }
+  return (
+    <details className="group rounded-xl border bg-card p-4">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium">
+        <span>💷 Offer, money and investors</span>
+        <span className="text-muted-foreground text-sm group-open:hidden">
+          For later. Tap to open
+        </span>
+        <span className="hidden text-muted-foreground text-sm group-open:inline">
+          Tap to fold
+        </span>
+      </summary>
+      <div className="mt-4 flex flex-col gap-6">{children}</div>
+    </details>
+  );
+}
 
 function formatGBP(pence: number): string {
   return new Intl.NumberFormat('en-GB', {
@@ -177,6 +204,17 @@ const DealDetailPage = async ({
     loadDealChat({ dealId: deal.id, sellerPhone: deal.sellerPhone, emails }),
   ]);
   const tries = chaseTries(chaseActivities, deal.stageEnteredAt);
+  const lastTextItem = chat?.items.filter((m) => m.kind === 'text').at(-1);
+  const lastText = lastTextItem
+    ? {
+        at: lastTextItem.at,
+        fromSeller: lastTextItem.direction === 'inbound',
+        body: lastTextItem.body,
+      }
+    : null;
+  // New and Talking: nothing is agreed yet, so the money and investor
+  // panels fold away under one line instead of filling the phone screen.
+  const early = deal.status === 'new_lead' || deal.status === 'contacted';
 
   // Market signals recorded by runAVM — the listing's own body language.
   // Older AvmResult rows predate the field; treat absence as "not recorded".
@@ -385,122 +423,130 @@ const DealDetailPage = async ({
           </div>
         )}
 
-        {/* Pass & release to investor feed (Horizon 2 guardrail) */}
-        <ReleaseControl
-          dealId={deal.id}
-          released={deal.releasedForResale}
-          reason={deal.resaleReason}
-        />
-
-        {/* Back-to-back investor pack: we stay in the deal and offer it on
-            to the investor list at seller price + our fee. */}
-        {!deal.releasedForResale && (
-          <InvestorPackPanel
+        {/* Money and investors. Folded away while the seller is New or
+            Talking: nothing to price or pass on yet. */}
+        <MoneyFold early={early}>
+          {/* Pass & release to investor feed (Horizon 2 guardrail) */}
+          <ReleaseControl
             dealId={deal.id}
-            pack={deal.investorPack}
-            defaults={{
-              sellerPricePence: deal.ourOfferPence ?? deal.askingPricePence,
-              marketValuePence: deal.estimatedMarketValuePence,
-              refurbEstimatePence:
-                deal.viewings.find((v) => v.refurbEstimatePence !== null)
-                  ?.refurbEstimatePence ?? null,
-            }}
-            viewingPhotos={deal.viewings.flatMap((v) => v.photos)}
-            recipientCount={investorRecipientCount}
+            released={deal.releasedForResale}
+            reason={deal.resaleReason}
           />
-        )}
 
-        {/* Investor interest + updates (once released, or once a pack exists) */}
-        {(deal.releasedForResale || deal.investorPack) && (
-          <>
-            <InvestorPanel
+          {/* Back-to-back investor pack: we stay in the deal and offer it on
+            to the investor list at seller price + our fee. */}
+          {!deal.releasedForResale && (
+            <InvestorPackPanel
               dealId={deal.id}
-              interests={deal.investorInterests}
-            />
-            <SourcingFeePanel
-              dealId={deal.id}
-              fee={{
-                sourcingFeePence: deal.sourcingFeePence,
-                sourcingFeeStatus: deal.sourcingFeeStatus,
-                sourcedToName: deal.sourcedToName,
-                sourcedToEmail: deal.sourcedToEmail,
+              pack={deal.investorPack}
+              defaults={{
+                sellerPricePence: deal.ourOfferPence ?? deal.askingPricePence,
+                marketValuePence: deal.estimatedMarketValuePence,
+                refurbEstimatePence:
+                  deal.viewings.find((v) => v.refurbEstimatePence !== null)
+                    ?.refurbEstimatePence ?? null,
               }}
-              interests={deal.investorInterests.map((i) => ({
-                investorName: i.investorName,
-                investorEmail: i.investorEmail,
-              }))}
+              viewingPhotos={deal.viewings.flatMap((v) => v.photos)}
+              recipientCount={investorRecipientCount}
             />
-          </>
-        )}
+          )}
 
-        {/* Financials */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
-              Financials
-            </h2>
-            <div className="flex items-center gap-3">
-              <a
-                href="/deals/offer-config"
-                className="text-muted-foreground text-xs hover:text-foreground hover:underline"
-              >
-                Tune offer policy
-              </a>
-              <GenerateOfferButton
+          {/* Investor interest + updates (once released, or once a pack exists) */}
+          {(deal.releasedForResale || deal.investorPack) && (
+            <>
+              <InvestorPanel
                 dealId={deal.id}
-                hasOffer={deal.ourOfferPence !== null}
+                interests={deal.investorInterests}
               />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border bg-card p-4">
-              <p className="text-muted-foreground text-sm">Asking Price</p>
-              <p className="font-bold text-xl">
-                {deal.askingPricePence ? formatGBP(deal.askingPricePence) : '—'}
-              </p>
-            </div>
-            <div className="rounded-lg border bg-card p-4">
-              <p className="text-muted-foreground text-sm">
-                {offerFigureLabel(deal.status)}
-              </p>
-              <p className="font-bold text-xl">
-                {deal.ourOfferPence ? formatGBP(deal.ourOfferPence) : '—'}
-              </p>
-            </div>
-            <div className="rounded-lg border bg-card p-4">
-              <p className="text-muted-foreground text-sm">EMV</p>
-              <p className="font-bold text-xl">
-                {deal.estimatedMarketValuePence
-                  ? formatGBP(deal.estimatedMarketValuePence)
-                  : '—'}
-              </p>
-            </div>
-            <div className="rounded-lg border bg-card p-4">
-              <p className="text-muted-foreground text-sm">Margin</p>
-              <p className="font-bold text-xl">
-                {deal.marginPercent ? `${deal.marginPercent.toFixed(1)}%` : '—'}
-              </p>
-            </div>
-          </div>
-        </div>
+              <SourcingFeePanel
+                dealId={deal.id}
+                fee={{
+                  sourcingFeePence: deal.sourcingFeePence,
+                  sourcingFeeStatus: deal.sourcingFeeStatus,
+                  sourcedToName: deal.sourcedToName,
+                  sourcedToEmail: deal.sourcedToEmail,
+                }}
+                interests={deal.investorInterests.map((i) => ({
+                  investorName: i.investorName,
+                  investorEmail: i.investorEmail,
+                }))}
+              />
+            </>
+          )}
 
-        {/* Line 1 — trade economics / realised P&L */}
-        <DealEconomicsPanel
-          dealId={deal.id}
-          economics={{
-            acquisitionPricePence: deal.acquisitionPricePence,
-            acquiredAt: deal.acquiredAt,
-            refurbCostPence: deal.refurbCostPence,
-            legalFeesPence: deal.legalFeesPence,
-            otherCostsPence: deal.otherCostsPence,
-            exitPricePence: deal.exitPricePence,
-            exitedAt: deal.exitedAt,
-            realisedProfitPence: deal.realisedProfitPence,
-          }}
-          estimatedMarketValuePence={deal.estimatedMarketValuePence}
-          ourOfferPence={deal.ourOfferPence}
-          dealStatus={deal.status}
-        />
+          {/* Financials */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+                Financials
+              </h2>
+              <div className="flex items-center gap-3">
+                <a
+                  href="/deals/offer-config"
+                  className="text-muted-foreground text-xs hover:text-foreground hover:underline"
+                >
+                  Tune offer policy
+                </a>
+                <GenerateOfferButton
+                  dealId={deal.id}
+                  hasOffer={deal.ourOfferPence !== null}
+                />
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border bg-card p-4">
+                <p className="text-muted-foreground text-sm">Asking Price</p>
+                <p className="font-bold text-xl">
+                  {deal.askingPricePence
+                    ? formatGBP(deal.askingPricePence)
+                    : '—'}
+                </p>
+              </div>
+              <div className="rounded-lg border bg-card p-4">
+                <p className="text-muted-foreground text-sm">
+                  {offerFigureLabel(deal.status)}
+                </p>
+                <p className="font-bold text-xl">
+                  {deal.ourOfferPence ? formatGBP(deal.ourOfferPence) : '—'}
+                </p>
+              </div>
+              <div className="rounded-lg border bg-card p-4">
+                <p className="text-muted-foreground text-sm">EMV</p>
+                <p className="font-bold text-xl">
+                  {deal.estimatedMarketValuePence
+                    ? formatGBP(deal.estimatedMarketValuePence)
+                    : '—'}
+                </p>
+              </div>
+              <div className="rounded-lg border bg-card p-4">
+                <p className="text-muted-foreground text-sm">Margin</p>
+                <p className="font-bold text-xl">
+                  {deal.marginPercent
+                    ? `${deal.marginPercent.toFixed(1)}%`
+                    : '—'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Line 1 — trade economics / realised P&L */}
+          <DealEconomicsPanel
+            dealId={deal.id}
+            economics={{
+              acquisitionPricePence: deal.acquisitionPricePence,
+              acquiredAt: deal.acquiredAt,
+              refurbCostPence: deal.refurbCostPence,
+              legalFeesPence: deal.legalFeesPence,
+              otherCostsPence: deal.otherCostsPence,
+              exitPricePence: deal.exitPricePence,
+              exitedAt: deal.exitedAt,
+              realisedProfitPence: deal.realisedProfitPence,
+            }}
+            estimatedMarketValuePence={deal.estimatedMarketValuePence}
+            ourOfferPence={deal.ourOfferPence}
+            dealStatus={deal.status}
+          />
+        </MoneyFold>
 
         {/* Calendly booking status */}
         <div className="rounded-lg border bg-card p-4">
@@ -566,11 +612,22 @@ const DealDetailPage = async ({
             planReady={pipeline.ready}
             tries={tries}
             whatsappTemplate={whatsappTemplate}
+            canText={Boolean(chat?.phone)}
+            lastText={lastText}
+            callBookedAt={deal.calendlyEventAt?.toISOString() ?? null}
           />
         </div>
 
-        {/* Messages: texts and emails with the seller, one chat */}
-        <MessagesPanel dealId={deal.id} chat={chat} />
+        {/* Messages: texts and emails with the seller, one chat. On a phone
+            it comes straight after the seller (same CSS order, later in the
+            page), not under the money panels. */}
+        <div className="-order-1 md:order-none">
+          <MessagesPanel
+            dealId={deal.id}
+            chat={chat}
+            sellerName={deal.sellerName}
+          />
+        </div>
 
         {/* Enquiry: what they told us, from the form (was the Quotes page) */}
         {pipeline.enquiries.length > 0 && (
