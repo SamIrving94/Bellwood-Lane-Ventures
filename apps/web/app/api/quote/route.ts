@@ -498,34 +498,26 @@ async function priceQuote(
       console.warn('[quote] founder-action (agent SLA) create failed', err);
     }
 
-    // Confirmation email to the agent. The signed PDF will arrive
-    // separately within 24 hours - this is just acknowledgement.
+    // Confirmation email to the agent: an acknowledgement with NO figure
+    // (founder, 20 Dec 2026: "switch off agent email"). It used to print
+    // the engine's indicative offer automatically, before anyone had looked
+    // at the property. The figure stays on QuoteOffer for the founder; the
+    // only email that carries one is the person-approved signed offer
+    // (@repo/quote-ops send-signed-offer).
     try {
-      const offerGbp = Math.round(offer.offerPence / 100).toLocaleString(
-        'en-GB'
-      );
-      const followUpLine = input.contactPhone
-        ? "We'll also drop you a WhatsApp on the number you gave us when the signed offer is ready."
-        : 'If you share a work mobile on reply, we can WhatsApp you the moment the signed offer is ready.';
       await sendEmail({
         to: input.contactEmail,
-        subject: `Your indicative offer for ${input.address}`,
+        subject: `We have your referral: ${input.address}`,
         text: [
           `Hi ${input.contactName.split(' ')[0]},`,
           '',
           `Thanks for sending us ${input.address}, ${input.postcode}.`,
           '',
-          `Indicative cash offer: £${offerGbp}.`,
-          '',
-          'This is our honest starting point, based on comparable sales and public records. We need to view the property before we can confirm. We send the confirmed price in writing within two working days of the viewing, and that is the price we complete at.',
-          '',
-          'The price can only change for three reasons, all documented in writing:',
-          '  1. A structural survey reveals a material defect not visible or disclosed at viewing.',
-          '  2. A title issue emerges during conveyancing that materially affects value.',
-          '  3. Information provided about the property turns out to be materially incorrect.',
-          '',
-          'We will be in touch to arrange the viewing.',
-          followUpLine,
+          // Over the Christmas break the 24-hour line is not true, so the
+          // holiday line replaces it, as on the seller acknowledgement.
+          isHolidayNoticeOn()
+            ? HOLIDAY_ACK_DETAIL
+            : 'A person reads every referral and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, the written offer follows within two working days.',
           '',
           brand.name,
           'Member of the Property Redress Scheme (PRS) · HMRC AML supervised',
