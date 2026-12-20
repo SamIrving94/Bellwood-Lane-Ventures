@@ -22,7 +22,7 @@ async function load(since: Date): Promise<{
   const [cards, activities, plans] = await Promise.all([
     database.deal.findMany({
       where: { createdAt: { gte: since } },
-      select: { id: true, createdAt: true, source: true },
+      select: { id: true, createdAt: true, source: true, sellerPhone: true },
     }),
     database.dealActivity.findMany({
       where: {
@@ -62,6 +62,7 @@ async function load(since: Date): Promise<{
       id: c.id,
       createdAt: c.createdAt,
       isEnquiry: Boolean(q) || c.source === 'intake_form',
+      hasPhone: Boolean(c.sellerPhone?.trim()),
       sourceLabel: cardSourceLabel({
         dealSource: c.source,
         formSource: q?.source,
@@ -130,6 +131,12 @@ export async function PipelineNumbers() {
               month={month.enquiries}
             />
             <Stat
+              label="Gave a phone number"
+              hint="What we need first"
+              week={`${week.withPhone} of ${week.enquiries}`}
+              month={`${month.withPhone} of ${month.enquiries}`}
+            />
+            <Stat
               label="Reached within 24 hours"
               hint="Our promise. Call, WhatsApp or moved on."
               week={`${week.within24h} of ${week.enquiries}`}
@@ -158,11 +165,22 @@ export async function PipelineNumbers() {
               month={month.whatsapps}
             />
             <Stat
+              label="Moved to Talking"
+              hint="We spoke, or they replied"
+              week={week.talking}
+              month={month.talking}
+            />
+            <Stat
               label="Moved to Viewing"
               week={week.viewings}
               month={month.viewings}
             />
             <Stat label="Offers sent" week={week.offers} month={month.offers} />
+            <Stat
+              label="Completed"
+              week={week.completed}
+              month={month.completed}
+            />
             <Stat
               label="Parked (Not now)"
               week={week.parked}

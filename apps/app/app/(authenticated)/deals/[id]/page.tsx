@@ -1,6 +1,7 @@
 import { loadDealEmails } from '@/lib/deal-emails';
 import { loadCardSummaries } from '@/lib/pipeline-queries';
-import { CARD_SUMMARY_ACTION } from '@/lib/pipeline-stages';
+import { getWhatsappTemplate } from '@/lib/message-settings';
+import { CARD_SUMMARY_ACTION, chaseTries } from '@/lib/pipeline-stages';
 import { getEmailLogState } from '@/lib/email-log-db';
 import { auth } from '@repo/auth/server';
 import { getBookingLink } from '@repo/calendly';
@@ -156,6 +157,22 @@ const DealDetailPage = async ({
     deal.status === 'completed' || deal.acquisitionPricePence !== null;
 
   const latestAvm = deal.avmResults[0];
+
+  // Chase steps (tries on a New seller) and the founders' WhatsApp wording.
+  const [whatsappTemplate, chaseActivities] = await Promise.all([
+    getWhatsappTemplate(),
+    deal.status === 'new_lead'
+      ? database.dealActivity.findMany({
+          where: {
+            dealId: deal.id,
+            action: 'contact',
+            createdAt: { gte: deal.stageEnteredAt },
+          },
+          select: { action: true, detail: true, createdAt: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const tries = chaseTries(chaseActivities, deal.stageEnteredAt);
 
   // Market signals recorded by runAVM — the listing's own body language.
   // Older AvmResult rows predate the field; treat absence as "not recorded".
@@ -535,6 +552,8 @@ const DealDetailPage = async ({
           nextStepNote={pipeline.plan?.nextStepNote ?? null}
           lostReason={pipeline.plan?.lostReason ?? null}
           planReady={pipeline.ready}
+          tries={tries}
+          whatsappTemplate={whatsappTemplate}
         />
 
         {/* Enquiry: what they told us, from the form (was the Quotes page) */}

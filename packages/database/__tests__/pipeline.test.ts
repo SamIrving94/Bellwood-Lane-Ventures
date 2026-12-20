@@ -23,40 +23,63 @@ describe('normalisePhone', () => {
 describe('stageForQuote', () => {
   it('starts a new enquiry at New, a talked-to seller at contacted', () => {
     expect(stageForQuote('draft')).toBe('new_lead');
-    expect(stageForQuote('quoted')).toBe('contacted');
+    expect(stageForQuote('processing')).toBe('new_lead');
+    expect(stageForQuote('quoted')).toBe('new_lead');
     expect(stageForQuote('accepted')).toBe('contacted');
     expect(stageForQuote('declined')).toBe('rejected');
   });
 });
 
 describe('matchingCards', () => {
-  const card = (id: string, phone: string | null, email: string | null, postcode: string) => ({
+  const card = (
+    id: string,
+    phone: string | null,
+    email: string | null,
+    postcode: string
+  ) => ({
     id,
     sellerPhone: phone,
     sellerEmail: email,
     postcode,
   });
-  const person = { phone: '07700900123', email: 'jo@example.com', postcode: 'ME14 1AA'.replace(' ', '') };
+  const person = {
+    phone: '07700900123',
+    email: 'jo@example.com',
+    postcode: 'ME14 1AA'.replace(' ', ''),
+  };
 
   it('matches the same person on the same postcode', () => {
-    expect(matchingCards(person, [card('a', '+447700900123', null, 'me14 1aa')])).toHaveLength(1);
+    expect(
+      matchingCards(person, [card('a', '+447700900123', null, 'me14 1aa')])
+    ).toHaveLength(1);
   });
   it('matches when the enquiry has no postcode yet (Meta lead)', () => {
     expect(
-      matchingCards({ ...person, postcode: null }, [card('a', null, 'JO@example.com', 'ME14 1AA')])
+      matchingCards({ ...person, postcode: null }, [
+        card('a', null, 'JO@example.com', 'ME14 1AA'),
+      ])
     ).toHaveLength(1);
   });
   it('does not match the same person on another property', () => {
-    expect(matchingCards(person, [card('a', '07700900123', null, 'CT1 2AB')])).toHaveLength(0);
+    expect(
+      matchingCards(person, [card('a', '07700900123', null, 'CT1 2AB')])
+    ).toHaveLength(0);
   });
   it('does not match a different person on the same postcode', () => {
-    expect(matchingCards(person, [card('a', '07000000000', 'x@y.com', 'ME141AA')])).toHaveLength(0);
+    expect(
+      matchingCards(person, [card('a', '07000000000', 'x@y.com', 'ME141AA')])
+    ).toHaveLength(0);
   });
 });
 
 function fakeDb(opts: {
   link?: { dealId: string } | null;
-  candidates?: Array<{ id: string; sellerPhone: string | null; sellerEmail: string | null; postcode: string }>;
+  candidates?: Array<{
+    id: string;
+    sellerPhone: string | null;
+    sellerEmail: string | null;
+    postcode: string;
+  }>;
   linkCreateError?: unknown;
 }) {
   const quote = {
@@ -119,7 +142,14 @@ describe('ensureDealForQuote', () => {
 
   it('attaches to the one open card of the same seller', async () => {
     const db = fakeDb({
-      candidates: [{ id: 'd1', sellerPhone: '+447700900123', sellerEmail: null, postcode: 'ME14 1AA' }],
+      candidates: [
+        {
+          id: 'd1',
+          sellerPhone: '+447700900123',
+          sellerEmail: null,
+          postcode: 'ME14 1AA',
+        },
+      ],
     });
     // biome-ignore lint/suspicious/noExplicitAny: fake client
     const r = await ensureDealForQuote(db as any, 'q1');
@@ -130,14 +160,26 @@ describe('ensureDealForQuote', () => {
   it('never guesses between two cards: makes a new one and flags it', async () => {
     const db = fakeDb({
       candidates: [
-        { id: 'd1', sellerPhone: '07700900123', sellerEmail: null, postcode: 'ME14 1AA' },
-        { id: 'd2', sellerPhone: null, sellerEmail: 'jo@example.com', postcode: 'CT1 2AB' },
+        {
+          id: 'd1',
+          sellerPhone: '07700900123',
+          sellerEmail: null,
+          postcode: 'ME14 1AA',
+        },
+        {
+          id: 'd2',
+          sellerPhone: null,
+          sellerEmail: 'jo@example.com',
+          postcode: 'CT1 2AB',
+        },
       ],
     });
     // biome-ignore lint/suspicious/noExplicitAny: fake client
     const r = await ensureDealForQuote(db as any, 'q1');
     expect(r.outcome).toBe('created');
-    expect(db.deal.create.mock.calls[0][0].data.notes).toContain('Possible duplicate');
+    expect(db.deal.create.mock.calls[0][0].data.notes).toContain(
+      'Possible duplicate'
+    );
   });
 
   it("keeps an agent's details out of the seller fields", async () => {

@@ -62,13 +62,18 @@ export const SELLER_SITUATION_TO_TYPE: Record<string, SellerType> = {
 };
 
 /**
- * Where a quote's card starts. `accepted` starts at contacted, exactly as
- * the old "convert to deal" did: the seller has talked to us.
+ * Where a quote's card starts. Only `accepted` starts at contacted (Talking),
+ * exactly as the old "convert to deal" did: the seller has talked to us.
+ *
+ * `processing` and `quoted` start at New. They only mean the website form
+ * finished and the system worked out its hidden offer (never shown to the
+ * seller), not that anyone spoke to them. Until 20 Dec 2026 they started at
+ * Talking, so finished website enquiries skipped New and lost their
+ * "call now" timer (founders, 20 Dec 2026: "they don't always land in the
+ * right place").
  */
 export function stageForQuote(status: QuoteStatus): DealStatus {
   switch (status) {
-    case 'processing':
-    case 'quoted':
     case 'accepted':
       return 'contacted';
     case 'declined':

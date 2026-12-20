@@ -385,6 +385,11 @@ Run a task for one workspace with a filter, e.g.
   nothing is sent automatically. Plain stage names: `apps/app/lib/pipeline-stages.ts`.
   A card moves itself ONLY out of New, to Talking, when the seller books a
   call or emails us (`moveNewCardToTalking`); every other move is a person's.
+  Chase steps (founders, 20 Dec 2026): a New card gets three tries (a call
+  with no answer, a WhatsApp, an email or a text, one a day; `chaseTries`),
+  the next try books itself, and after the third a person can close it as
+  Lost, "No reply". A finished website enquiry starts at New: only an
+  `accepted` quote starts at Talking (`stageForQuote`).
   "Not now" (Nurture) is status `withdrawn` + `DealPlan.lostReason` "Not now"
   with the check-in as its next step (no schema change); Lost & done leaves
   those out. The card's AI read is a `DealActivity` (`ai_summary`),
