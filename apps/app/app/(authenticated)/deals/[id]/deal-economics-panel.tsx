@@ -4,6 +4,7 @@ import { Button } from '@repo/design-system/components/ui/button';
 import { useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { recordDealEconomics } from '@/app/actions/deals/record-economics';
+import { offerFigureLine } from '@/lib/offer-label';
 
 type Economics = {
   acquisitionPricePence: number | null;
@@ -76,11 +77,14 @@ export function DealEconomicsPanel({
   economics,
   estimatedMarketValuePence,
   ourOfferPence,
+  dealStatus,
 }: {
   dealId: string;
   economics: Economics;
   estimatedMarketValuePence: number | null;
   ourOfferPence: number | null;
+  /** The card's stage: the figure is only "We offered" once it was sent. */
+  dealStatus: string;
 }) {
   const [isPending, startTransition] = useTransition();
 
@@ -150,7 +154,7 @@ export function DealEconomicsPanel({
         </h2>
         {ourOfferPence !== null && (
           <span className="text-xs text-muted-foreground">
-            We offered {formatGBP(ourOfferPence)}
+            {offerFigureLine(dealStatus, formatGBP(ourOfferPence))}
           </span>
         )}
       </div>
