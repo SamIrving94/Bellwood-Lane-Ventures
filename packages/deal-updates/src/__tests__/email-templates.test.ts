@@ -30,13 +30,31 @@ describe('renderUpdateEmail — no figure before a person sends the offer', () =
     }
   });
 
-  it('shows it once the offer has been sent or accepted', () => {
+  it('shows it once a person has sent the offer', () => {
     expect(renderUpdateEmail({ ...base, kind: 'offer_sent' }).html).toContain(
       '£150,000'
     );
     expect(
-      renderUpdateEmail({ ...base, kind: 'offer_accepted' }).html
+      renderUpdateEmail({
+        ...base,
+        kind: 'offer_accepted',
+        offerSentByPerson: true,
+      }).html
     ).toContain('£150,000');
+  });
+
+  it('never shows the internal estimate on an acceptance when no offer was sent', () => {
+    // 20 Dec 2026: "Mark accepted" on a quote with no sent offer would have
+    // emailed the seller the engine's estimate.
+    for (const offerSentByPerson of [undefined, false]) {
+      const { html, text } = renderUpdateEmail({
+        ...base,
+        kind: 'offer_accepted',
+        offerSentByPerson,
+      });
+      expect(html).not.toContain('150,000');
+      expect(text).not.toContain('150,000');
+    }
   });
 });
 

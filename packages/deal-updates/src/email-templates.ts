@@ -25,6 +25,14 @@ export type UpdateEmailContext = {
   property: { address: string; postcode: string } | null;
   offer: { offerPence: number; completionDays: number } | null;
   /**
+   * True only when a person has approved and sent the signed offer
+   * (an `offer_sent` update by SIGNED_OFFER_NOTIFIER). Without it the
+   * stored figure is the engine's internal estimate and never goes in an
+   * email, even on "offer accepted" (20 Dec 2026: "Mark accepted" on a
+   * quote would otherwise have emailed the seller the unsent estimate).
+   */
+  offerSentByPerson?: boolean;
+  /**
    * The founder's booking page (Settings → Booking), sent with the
    * acknowledgement so a seller can pick a call time straight from the
    * email, without opening the track page. Null or absent: no button.
@@ -130,10 +138,13 @@ export function renderUpdateEmail(ctx: UpdateEmailContext): {
     : copy.subjectPrefix;
 
   // The figure only ever appears once a person has sent the offer
-  // (offer_sent from quote-ops) or the seller has accepted it. Every other
-  // update — a note, a delay, a decline — must not repeat it.
+  // (offer_sent from quote-ops), and on the acceptance of an offer a person
+  // sent. Every other update — a note, a delay, a decline, or an acceptance
+  // where no offer was ever sent — must not show it: until then the stored
+  // figure is the engine's internal estimate.
   const figureAllowed =
-    ctx.kind === 'offer_sent' || ctx.kind === 'offer_accepted';
+    ctx.kind === 'offer_sent' ||
+    (ctx.kind === 'offer_accepted' && ctx.offerSentByPerson === true);
   const offerLine =
     ctx.offer && figureAllowed
       ? `Cash offer: £${Math.round(ctx.offer.offerPence / 100).toLocaleString('en-GB')} · target completion ${ctx.offer.completionDays} days`
