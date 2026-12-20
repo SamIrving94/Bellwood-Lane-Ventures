@@ -149,7 +149,7 @@ describe('closing text', () => {
       "Thanks Jo, that's everything we need. Pick a time for your call with Ant here: https://cal.example/x"
     );
   });
-  it('else says we will call at their time', () => {
+  it('else says someone will call', () => {
     expect(
       closingText({
         firstName: null,
@@ -157,7 +157,7 @@ describe('closing text', () => {
         hostName: null,
         callTime: 'Tue 10am',
       })
-    ).toMatch(/We'll call you at the time you gave \(Tue 10am\)/);
+    ).toMatch(/Someone from Kept will call you soon/);
   });
 });
 

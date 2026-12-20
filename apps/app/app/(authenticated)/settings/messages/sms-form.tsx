@@ -35,7 +35,7 @@ const MESSAGES: {
   {
     key: 'closingWithLink',
     label: 'Booking text',
-    hint: 'Sent when all four answers are in. Must have {link}. You can use {name} and {host}.',
+    hint: 'Sent once the seller gives the address. Must have {link}. You can use {name} and {host}.',
   },
   {
     key: 'closingNoLink',
@@ -231,7 +231,7 @@ export function SmsForm({
                   <th className="px-3 py-2 text-left">Version</th>
                   <th className="px-3 py-2 text-right">Sent</th>
                   <th className="px-3 py-2 text-right">Replied</th>
-                  <th className="px-3 py-2 text-right">All four answers</th>
+                  <th className="px-3 py-2 text-right">Address in</th>
                   <th className="px-3 py-2 text-right">Said STOP</th>
                   <th className="px-3 py-2" />
                 </tr>

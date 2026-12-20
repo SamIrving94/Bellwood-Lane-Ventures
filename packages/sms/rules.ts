@@ -30,9 +30,9 @@ export type SmsSettings = {
   firstTextB: string | null;
   /** Half the sellers get A, half B, while this is on and B is written. */
   abTestOn: boolean;
-  /** After all four answers, with the booking link. Needs {link}. */
+  /** Once the address is in, with the booking link. Needs {link}. */
   closingWithLink: string;
-  /** After all four answers, when there is no booking page. */
+  /** Once the address is in, when there is no booking page. */
   closingNoLink: string;
   /** The one reply to STOP. */
   stopConfirm: string;
@@ -43,13 +43,13 @@ export type SmsSettings = {
 export const SMS_SETTINGS_KEY = 'sms.settings';
 
 export const DEFAULT_FIRST_TEXT =
-  "Hi {name}, it's Kept. Thanks for your enquiry about selling your home. A few quick questions so we can call you at a good time. First, what's the full address, with postcode?";
+  "Hi {name}, it's Kept. Thanks for your enquiry about selling your home. So we can look before we call, what's the full address of the home, with postcode?";
 
 export const DEFAULT_CLOSING_WITH_LINK =
   "Thanks {name}, that's everything we need. Pick a time for your call with {host} here: {link}";
 
 export const DEFAULT_CLOSING_NO_LINK =
-  "Thanks {name}, that's everything we need. We'll call you at the time you gave ({callTime}).";
+  "Thanks {name}, that's all we need for now. Someone from Kept will call you soon.";
 
 export const DEFAULT_STOP_CONFIRM =
   "Done. You won't get any more texts from Kept.";
@@ -373,6 +373,15 @@ export function missingFacts(f: SmsFacts): string[] {
   return missing;
 }
 
+/**
+ * The assistant's one job is done once the address is in (founders, 20 Dec
+ * 2026: "once we get the address, the agent shouldn't ask any more, let Ant
+ * look at this"). Code decides, not the model: an address line and a real
+ * postcode found in it or beside it.
+ */
+export const hasAddress = (f: SmsFacts): boolean =>
+  Boolean(f.address?.trim() && f.postcode);
+
 export const isComplete = (f: SmsFacts): boolean =>
   missingFacts(f).length === 0;
 
@@ -401,7 +410,7 @@ export function inSendingHours(now: Date = new Date()): boolean {
   return h >= SEND_FROM_HOUR && h < SEND_UNTIL_HOUR;
 }
 
-/** The last text after all four answers: the booking link, or a call. */
+/** The last text once the address is in: the booking link, or a call. */
 export function closingText(input: {
   firstName: string | null;
   bookingUrl: string | null;
@@ -455,7 +464,7 @@ export const SMS_RULES = [
   },
   {
     id: 'code-decides-done',
-    text: 'Code, not the AI, decides when all four answers are in.',
+    text: 'Code, not the AI, decides when the address is in. Then the assistant stops and hands over.',
   },
   { id: 'never-guess', text: 'Never guess a postcode, email or address.' },
   {

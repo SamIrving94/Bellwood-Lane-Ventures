@@ -20,7 +20,7 @@ import {
   closingText,
   firstTextFor,
   inSendingHours,
-  isComplete,
+  hasAddress,
   isStopRequest,
   mergeFacts,
   parseSmsSettings,
@@ -532,7 +532,7 @@ export async function handleInbound(
     );
   }
 
-  if (isComplete(facts)) {
+  if (hasAddress(facts)) {
     const first = facts.fullName?.split(/\s+/)[0] ?? null;
     let link: { url: string; hostName: string | null } | null = null;
     try {

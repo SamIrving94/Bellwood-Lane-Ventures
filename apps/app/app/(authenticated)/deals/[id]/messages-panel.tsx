@@ -21,7 +21,7 @@ const WHO: Record<string, string> = {
 const MODE: Record<string, string> = {
   assistant: '🤖 The assistant is answering',
   person: '🙋 You are answering. The assistant is paused.',
-  done: '✅ All four answers in. Booking link sent.',
+  done: '✅ Address in. The assistant has stopped: over to you.',
   opted_out: '⛔ They said STOP. No more texts.',
 };
 

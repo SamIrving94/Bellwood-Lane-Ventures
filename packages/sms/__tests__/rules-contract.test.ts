@@ -12,7 +12,7 @@ import {
   checkTemplate,
   firstTextFor,
   inSendingHours,
-  isComplete,
+  hasAddress,
   mergeFacts,
 } from '../rules';
 import { fakeDb } from './fake-db';
@@ -197,15 +197,20 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
     expect(outbound(db).map((m) => m.author)).toEqual(['person']);
   },
   'code-decides-done': () => {
-    const almost = {
-      address: '1 Example Road',
-      postcode: 'AB1 2CD',
-      reason: 'Probate',
-      fullName: 'Jo',
-      callTime: 'Monday',
-    };
-    expect(isComplete(almost)).toBe(false);
-    expect(isComplete({ ...almost, fullName: 'Jo Example' })).toBe(true);
+    // The address with a real postcode is enough; nothing else is needed.
+    expect(hasAddress({ address: '1 Example Road', postcode: 'AB1 2CD' })).toBe(
+      true
+    );
+    // A model that claims an address without a postcode does not end it.
+    expect(hasAddress({ address: 'the house', postcode: null })).toBe(false);
+    expect(
+      hasAddress(
+        mergeFacts(
+          {},
+          { address: 'somewhere near the station', postcode: 'nope' }
+        )
+      )
+    ).toBe(false);
   },
   'never-guess': () => {
     const f = mergeFacts(
@@ -298,7 +303,7 @@ describe('the live test set is judged by the same rules', () => {
     ).not.toEqual([]);
     expect(
       judge(plain, {
-        reply: 'Thanks. Why are you thinking of selling?',
+        reply: 'Thanks. What is the full address of the home, with postcode?',
         handover: false,
       })
     ).toEqual([]);

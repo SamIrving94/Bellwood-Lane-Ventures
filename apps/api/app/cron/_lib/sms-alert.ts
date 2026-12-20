@@ -37,7 +37,7 @@ export async function sendSmsAlert(outcome: InboundOutcome): Promise<void> {
     ],
     ready_to_call: [
       `${first}${where} is ready for a call`,
-      'They answered all four questions and got the booking link. Their answers are on the card:',
+      'They gave the address. The assistant has stopped and sent the booking link if there is one. Over to you. The card:',
     ],
     opted_out: [
       `${first}${where} said STOP`,

@@ -4,14 +4,13 @@ _Last verified: 2026-12-20_
 
 Founders' decision, 20 Dec 2026 (Sam: "yes to texts sending without us").
 Every enquiry with a UK mobile gets a **first text within a minute**. A
-**text assistant** then asks four things, one at a time:
-
-1. the full address, with postcode
-2. why they are selling
-3. their full name
-4. a good time for a 10-minute call
-
-When it has all four, it texts the **booking link** (Settings → Booking).
+**text assistant** then asks for one thing only: the full address, with
+postcode. Once the address is in (code decides: `hasAddress`), it stops
+asking (founders, 20 Dec 2026: "once we get the address, the agent
+shouldn't ask any more, let Ant look at this"), sends one last text (the
+**booking link** from Settings → Booking, else "someone from Kept will call
+you soon") and hands the chat to a person. Anything else the seller says
+(reason, name, call time) is still noted on the card.
 Every text in and out shows on the seller's card under **Messages**, with
 their emails, and founders can reply from there.
 
