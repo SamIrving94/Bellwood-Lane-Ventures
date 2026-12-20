@@ -6,7 +6,9 @@ import {
   type AlertKind,
   type PushAlert,
   alertFor,
+  alertPrefsKey,
   deviceLabel,
+  readOffKinds,
 } from './message';
 
 /**
@@ -28,7 +30,14 @@ import {
  */
 
 export type { AlertKind, PushAlert } from './message';
-export { alertFor, deviceLabel, TEST_ALERT } from './message';
+export {
+  ALERT_CHOICES,
+  alertFor,
+  alertPrefsKey,
+  deviceLabel,
+  readOffKinds,
+  TEST_ALERT,
+} from './message';
 
 type Keys = { publicKey: string; privateKey: string; subject: string };
 
@@ -122,9 +131,28 @@ export async function pushToFounders(alert: PushAlert): Promise<SendResult> {
     if (!pushConfigured()) {
       return { skipped: true, reason: 'VAPID keys not set' };
     }
-    const targets = await database.pushSubscription.findMany({
-      select: { id: true, endpoint: true, p256dh: true, auth: true },
-    });
+    const [all, prefs] = await Promise.all([
+      database.pushSubscription.findMany({
+        select: {
+          id: true,
+          endpoint: true,
+          p256dh: true,
+          auth: true,
+          userId: true,
+        },
+      }),
+      database.setting
+        .findMany({
+          where: { key: { startsWith: 'push.alerts.' } },
+          select: { key: true, value: true },
+        })
+        .catch(() => []),
+    ]);
+    // Each founder chooses what buzzes their phone (Settings → Phone app).
+    const offFor = new Map(prefs.map((p) => [p.key, readOffKinds(p.value)]));
+    const targets = all.filter(
+      (t) => !offFor.get(alertPrefsKey(t.userId))?.includes(alert.kind)
+    );
     return await sendTo(targets, alert);
   } catch (error) {
     // Most likely the table is not there yet (deploy before migrate).
@@ -235,4 +263,33 @@ export async function listDevices(userId: string) {
       select: { id: true, device: true, createdAt: true, lastOkAt: true },
     })
     .catch(() => null);
+}
+
+/** The kinds this founder has switched off. */
+export async function getOffKinds(userId: string): Promise<AlertKind[]> {
+  const row = await database.setting
+    .findUnique({ where: { key: alertPrefsKey(userId) } })
+    .catch(() => null);
+  return readOffKinds(row?.value ?? null);
+}
+
+export async function setOffKinds(
+  userId: string,
+  off: AlertKind[]
+): Promise<void> {
+  const clean = readOffKinds({ off });
+  await database.setting.upsert({
+    where: { key: alertPrefsKey(userId) },
+    create: {
+      key: alertPrefsKey(userId),
+      value: { off: clean },
+      updatedBy: userId,
+    },
+    update: { value: { off: clean }, updatedBy: userId },
+  });
+}
+
+/** How many devices get alerts, for the status line. */
+export async function deviceCount(): Promise<number | null> {
+  return database.pushSubscription.count().catch(() => null);
 }

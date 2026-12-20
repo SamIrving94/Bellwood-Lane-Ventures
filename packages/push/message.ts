@@ -17,6 +17,32 @@ export type AlertKind =
   | 'call_booked'
   | 'test';
 
+/** The kinds a founder can switch off, in the order Settings shows them. */
+export const ALERT_CHOICES: {
+  kind: Exclude<AlertKind, 'test'>;
+  label: string;
+}[] = [
+  { kind: 'new_lead', label: 'New leads' },
+  { kind: 'seller_text', label: 'Texts from sellers' },
+  { kind: 'seller_email', label: 'Emails on a card' },
+  { kind: 'call_booked', label: 'Calls booked' },
+];
+
+/** Setting key holding one founder's switched-off kinds. */
+export const alertPrefsKey = (userId: string) => `push.alerts.${userId}`;
+
+/** The kinds a stored Setting value switches off. Anything odd: none. */
+export function readOffKinds(value: unknown): AlertKind[] {
+  const off = (value as { off?: unknown } | null)?.off;
+  if (!Array.isArray(off)) {
+    return [];
+  }
+  const known = new Set<string>(ALERT_CHOICES.map((c) => c.kind));
+  return off.filter(
+    (k): k is AlertKind => typeof k === 'string' && known.has(k)
+  );
+}
+
 export type PushAlert = {
   kind: AlertKind;
   title: string;

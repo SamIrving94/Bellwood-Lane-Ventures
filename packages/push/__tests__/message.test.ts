@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { alertFor, deviceLabel, firstName, outwardCode } from '../message';
+import {
+  alertFor,
+  deviceLabel,
+  firstName,
+  outwardCode,
+  readOffKinds,
+} from '../message';
 
 describe('firstName', () => {
   it('keeps the first name only', () => {
@@ -77,5 +83,17 @@ describe('deviceLabel', () => {
         'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'
       )
     ).toBe('Android, Chrome');
+  });
+});
+
+describe('readOffKinds', () => {
+  it('keeps only known kinds', () => {
+    expect(readOffKinds({ off: ['new_lead', 'nonsense', 'test', 3] })).toEqual([
+      'new_lead',
+    ]);
+  });
+  it('treats anything odd as nothing switched off', () => {
+    expect(readOffKinds(null)).toEqual([]);
+    expect(readOffKinds({ off: 'new_lead' })).toEqual([]);
   });
 });
