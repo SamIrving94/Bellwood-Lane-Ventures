@@ -8,6 +8,7 @@ import {
   type ConversationLine,
   runAssistant,
 } from './assistant';
+import { CALL_SETTINGS_KEY, parseCallSettings } from './calls';
 import { phoneKey, ukMobileE164 } from './phone';
 import {
   DEFAULT_SMS_SETTINGS,
@@ -15,13 +16,20 @@ import {
   SMS_SETTINGS_KEY,
   type SmsFacts,
   type SmsSettings,
+  NUDGE_AFTER_MS,
+  NUDGE_UNTIL_MS,
   abWinner,
+  callChoice,
   checkAssistantReply,
   closingText,
+  fillTemplate,
   firstTextFor,
   inSendingHours,
-  isComplete,
+  hasAddress,
+  isAskingIfBot,
+  isInheritedEnquiry,
   isStopRequest,
+  withStopLine,
   mergeFacts,
   parseSmsSettings,
   pickVariant,
@@ -51,6 +59,27 @@ export async function getSmsSettings(db: Db): Promise<SmsSettings> {
     .findUnique({ where: { key: SMS_SETTINGS_KEY } })
     .catch(() => null);
   return row ? parseSmsSettings(row.value) : DEFAULT_SMS_SETTINGS;
+}
+
+/**
+ * Who takes the call, by first name, from Settings → Text number ("Ant").
+ * Null: the texts say "Someone from Kept".
+ */
+export async function getCallerName(db: Db): Promise<string | null> {
+  const row = await db.setting
+    .findUnique({ where: { key: CALL_SETTINGS_KEY } })
+    .catch(() => null);
+  const name = row ? parseCallSettings(row.value).forwardName : null;
+  return name?.split(/\s+/)[0] ?? null;
+}
+
+/** Whether this thread has ever sent a text from this founder message. */
+async function hasSent(db: Db, threadId: string, template: string) {
+  const row = await db.smsMessage.findFirst({
+    where: { threadId, direction: 'outbound', template },
+    select: { id: true },
+  });
+  return Boolean(row);
 }
 
 function statusCallbackUrl(): string | undefined {
@@ -210,6 +239,7 @@ export async function sendFirstTexts(
     ).map((t) => t.phone)
   );
 
+  const caller = await getCallerName(db);
   let sent = 0;
   let failed = 0;
   for (const { q, phone } of candidates) {
@@ -224,15 +254,24 @@ export async function sendFirstTexts(
       mode: string;
       variant: string | null;
     };
+    const facts = factsFromEnquiry(q);
+    // Only ask for what is missing: with the address already in, the first
+    // text goes straight to the call-time choice and the assistant is done.
+    const haveAddress = hasAddress(facts);
     try {
       thread = await db.smsThread.create({
         data: {
           phone,
           dealId: q.dealLink?.dealId ?? null,
           quoteRequestId: q.id,
-          mode: settings.assistantOn ? 'assistant' : 'person',
-          facts: factsFromEnquiry(q),
-          variant: pickVariant(phone, settings),
+          mode: haveAddress
+            ? 'done'
+            : settings.assistantOn
+              ? 'assistant'
+              : 'person',
+          facts,
+          // The A/B test is of the address question only.
+          variant: haveAddress ? null : pickVariant(phone, settings),
         },
         select: {
           id: true,
@@ -250,13 +289,26 @@ export async function sendFirstTexts(
       thread,
       {
         body: firstTextFor(
-          thread.variant === 'B' && settings.firstTextB
-            ? settings.firstTextB
-            : settings.firstText,
-          q.contactName
+          haveAddress
+            ? settings.firstTextHaveAddress
+            : thread.variant === 'B' && settings.firstTextB
+              ? settings.firstTextB
+              : settings.firstText,
+          q.contactName,
+          {
+            caller,
+            choice: callChoice(now),
+            gentle: isInheritedEnquiry(q.sellerSituation)
+              ? settings.inheritedLine
+              : null,
+          }
         ),
         author: 'system',
-        template: thread.variant === 'B' ? 'firstTextB' : 'firstText',
+        template: haveAddress
+          ? 'firstTextHaveAddress'
+          : thread.variant === 'B'
+            ? 'firstTextB'
+            : 'firstText',
       },
       send
     );
@@ -464,6 +516,54 @@ export async function handleInbound(
     );
     return out({ kind: 'opted_out' });
   }
+  const held = (thread.facts ?? {}) as SmsFacts;
+  const caller = await getCallerName(db);
+
+  // Honest if asked (founders, 20 Dec 2026): "is this a real person?" gets
+  // a fixed answer from code, once, while texts are automatic.
+  if (
+    settings.assistantOn &&
+    (thread.mode === 'assistant' || thread.mode === 'done') &&
+    isAskingIfBot(body) &&
+    !(await hasSent(db, thread.id, 'botAnswer'))
+  ) {
+    const answer = fillTemplate(settings.botAnswer, { caller });
+    const ask =
+      thread.mode === 'assistant' && !hasAddress(held)
+        ? " If you're happy to, what's the full address of the home, with postcode?"
+        : '';
+    await sendAndStore(
+      db,
+      thread,
+      { body: `${answer}${ask}`, author: 'system', template: 'botAnswer' },
+      deps.send
+    );
+    return out({ kind: 'replied' });
+  }
+
+  if (thread.mode === 'done') {
+    // Their answer to the one call-time question. Kept as they wrote it,
+    // for the card; nothing more is sent by itself.
+    if (!held.callTime && body.trim()) {
+      const facts = { ...held, callTime: body.trim().slice(0, 120) };
+      await db.smsThread.update({
+        where: { id: thread.id },
+        data: { facts },
+      });
+      if (thread.dealId) {
+        await db.dealActivity
+          .create({
+            data: {
+              dealId: thread.dealId,
+              action: 'sms_facts',
+              detail: `By text, about a call: ${facts.callTime}`,
+            },
+          })
+          .catch(() => undefined);
+      }
+    }
+    return out({ kind: 'replied' });
+  }
   if (thread.mode !== 'assistant') {
     return out({ kind: 'replied' });
   }
@@ -490,14 +590,26 @@ export async function handleInbound(
     return stepBack('The assistant has asked enough. Over to you.');
   }
 
-  const held = (thread.facts ?? {}) as SmsFacts;
   const lines = await loadLines(db, thread.id);
+  const inherited = thread.quoteRequestId
+    ? isInheritedEnquiry(
+        (
+          await db.quoteRequest
+            .findUnique({
+              where: { id: thread.quoteRequestId },
+              select: { sellerSituation: true },
+            })
+            .catch(() => null)
+        )?.sellerSituation
+      )
+    : false;
   let result: AssistantOutput | null = null;
   try {
     result = await (deps.assistant ?? runAssistant)({
       held,
       conversation: lines,
       houseStyle: await winningOpening(db, settings),
+      inherited,
     });
   } catch {
     result = null;
@@ -532,7 +644,7 @@ export async function handleInbound(
     );
   }
 
-  if (isComplete(facts)) {
+  if (hasAddress(facts)) {
     const first = facts.fullName?.split(/\s+/)[0] ?? null;
     let link: { url: string; hostName: string | null } | null = null;
     try {
@@ -554,6 +666,8 @@ export async function handleInbound(
           bookingUrl: link?.url ?? null,
           hostName: link?.hostName ?? null,
           callTime: facts.callTime ?? null,
+          caller,
+          now: deps.now,
           settings,
         }),
         author: 'system',
@@ -580,6 +694,123 @@ export async function handleInbound(
     deps.send
   );
   return out(null);
+}
+
+/**
+ * One reminder, the next day, to a seller who never answered the first
+ * text (founders, 20 Dec 2026: "one nudge, then stop"; after that the
+ * chase tries are a person's). Only while their card is still New, the
+ * texts are automatic, nobody has texted them from the card, and inside
+ * 8am to 9pm. Claimed by a fixed id before sending, so it goes once.
+ */
+export async function sendNudges(
+  db: Db,
+  now: Date = new Date(),
+  send?: (to: string, body: string) => Promise<SendResult>
+): Promise<{ sent: number; failed: number; skipped?: string }> {
+  if (!(send || smsConfig())) {
+    return { sent: 0, failed: 0, skipped: 'not set up' };
+  }
+  const sendOne = send ?? defaultSend;
+  const settings = await getSmsSettings(db);
+  if (!settings.autoFirstText) {
+    return { sent: 0, failed: 0, skipped: 'switched off' };
+  }
+  if (!inSendingHours(now)) {
+    return { sent: 0, failed: 0, skipped: 'quiet hours' };
+  }
+  const threads = await db.smsThread.findMany({
+    where: {
+      mode: { in: ['assistant', 'done'] },
+      lastInboundAt: null,
+      dealId: { not: null },
+      createdAt: {
+        gte: new Date(now.getTime() - NUDGE_UNTIL_MS),
+        lte: new Date(now.getTime() - NUDGE_AFTER_MS),
+      },
+    },
+    select: {
+      id: true,
+      phone: true,
+      dealId: true,
+      mode: true,
+      quoteRequestId: true,
+    },
+    take: 25,
+  });
+  if (threads.length === 0) {
+    return { sent: 0, failed: 0 };
+  }
+  const caller = await getCallerName(db);
+  let sent = 0;
+  let failed = 0;
+  for (const t of threads) {
+    const deal = await db.deal.findUnique({
+      where: { id: t.dealId as string },
+      select: { status: true, sellerName: true },
+    });
+    if (deal?.status !== 'new_lead') {
+      continue;
+    }
+    const msgs = await db.smsMessage.findMany({
+      where: { threadId: t.id, direction: 'outbound' },
+      select: { author: true, template: true },
+    });
+    // A person has texted, or it went already: leave it.
+    if (msgs.some((m) => m.author === 'person' || m.template === 'nudge')) {
+      continue;
+    }
+    if (!msgs.some((m) => m.template?.startsWith('firstText'))) {
+      continue;
+    }
+    const first = deal.sellerName?.trim().split(/\s+/)[0] ?? null;
+    const body = withStopLine(
+      fillTemplate(settings.nudge, { name: first, caller })
+    );
+    let claim: { id: string };
+    try {
+      claim = await db.smsMessage.create({
+        data: {
+          threadId: t.id,
+          dealId: t.dealId,
+          direction: 'outbound',
+          author: 'system',
+          body,
+          template: 'nudge',
+          providerId: `nudge:${t.id}`,
+          status: 'queued',
+        },
+        select: { id: true },
+      });
+    } catch {
+      continue; // another run claimed it
+    }
+    const r = await sendOne(t.phone, body);
+    await db.smsMessage.update({
+      where: { id: claim.id },
+      data: {
+        providerId: r.ok ? r.providerId : `nudge:${t.id}`,
+        status: r.ok ? r.status : 'failed',
+        error: r.ok ? null : r.error.slice(0, 300),
+      },
+    });
+    if (r.ok) {
+      sent += 1;
+      await db.dealActivity
+        .create({
+          data: {
+            dealId: t.dealId as string,
+            action: 'contact',
+            detail: 'Text sent',
+          },
+        })
+        .catch(() => undefined);
+    } else {
+      failed += 1;
+      console.warn('[sms] nudge failed', { threadId: t.id, error: r.error });
+    }
+  }
+  return { sent, failed };
 }
 
 /** A founder's own text, typed on the card. Pauses the assistant. */

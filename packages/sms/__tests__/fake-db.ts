@@ -13,7 +13,12 @@ function matches(row: Row, where: Row = {}): boolean {
       if ('in' in v) return (v.in as unknown[]).includes(row[k]);
       if ('notIn' in v) return !(v.notIn as unknown[]).includes(row[k]);
       if ('not' in v) return row[k] !== v.not;
-      if ('gte' in v) return row[k] >= v.gte;
+      if ('gte' in v || 'lte' in v) {
+        return (
+          (!('gte' in v) || row[k] >= v.gte) &&
+          (!('lte' in v) || row[k] <= v.lte)
+        );
+      }
       return true;
     }
     return row[k] === v;
@@ -27,6 +32,8 @@ function table(rows: Row[], unique: string[] = []) {
       rows.find((r) => matches(r, where)) ?? null,
     findMany: async ({ where }: { where?: Row } = {}) =>
       rows.filter((r) => matches(r, where)),
+    findFirst: async ({ where }: { where?: Row } = {}) =>
+      rows.find((r) => matches(r, where)) ?? null,
     create: async ({ data }: { data: Row }) => {
       for (const u of unique) {
         if (data[u] != null && rows.some((r) => r[u] === data[u])) {

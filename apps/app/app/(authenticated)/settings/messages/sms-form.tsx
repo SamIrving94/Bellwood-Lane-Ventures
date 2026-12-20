@@ -25,6 +25,8 @@ const SAMPLE = {
   host: 'Ant',
   link: 'https://calendar.app.google/sample',
   callTime: 'Tuesday 10am',
+  caller: 'Ant',
+  choice: 'later today or tomorrow morning',
 };
 
 const MESSAGES: {
@@ -33,14 +35,34 @@ const MESSAGES: {
   hint: string;
 }[] = [
   {
+    key: 'firstTextHaveAddress',
+    label: 'First text, when the form already gave the address',
+    hint: 'No address question: straight to one call-time choice. You can use {name}, {caller} (who takes calls) and {choice} (picked from the time of day).',
+  },
+  {
+    key: 'inheritedLine',
+    label: 'Gentle line for an inherited home',
+    hint: 'Added after "Hi Jo, it\'s Kept." when the enquiry is about an inherited home.',
+  },
+  {
+    key: 'nudge',
+    label: 'Reminder, the next day',
+    hint: 'Sent once, the next day, if they never replied. Then no more. You can use {name} and {caller}.',
+  },
+  {
+    key: 'botAnswer',
+    label: 'Answer to "is this a real person?"',
+    hint: 'Must say it is an assistant. You can use {caller}.',
+  },
+  {
     key: 'closingWithLink',
     label: 'Booking text',
-    hint: 'Sent when all four answers are in. Must have {link}. You can use {name} and {host}.',
+    hint: 'Sent once the seller gives the address: one call-time choice, then the assistant stops. Must have {link}. You can use {name}, {caller} and {choice}.',
   },
   {
     key: 'closingNoLink',
     label: 'Booking text, when there is no booking page',
-    hint: 'You can use {name} and {callTime} (the time they gave).',
+    hint: 'You can use {name}, {caller} and {choice}.',
   },
   {
     key: 'stopConfirm',
@@ -231,7 +253,7 @@ export function SmsForm({
                   <th className="px-3 py-2 text-left">Version</th>
                   <th className="px-3 py-2 text-right">Sent</th>
                   <th className="px-3 py-2 text-right">Replied</th>
-                  <th className="px-3 py-2 text-right">All four answers</th>
+                  <th className="px-3 py-2 text-right">Address in</th>
                   <th className="px-3 py-2 text-right">Said STOP</th>
                   <th className="px-3 py-2" />
                 </tr>

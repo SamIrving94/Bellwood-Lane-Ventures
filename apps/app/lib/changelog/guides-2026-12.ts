@@ -1645,6 +1645,85 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-20-text-flow-five',
+    date: '2026-12-20',
+    emoji: '💬',
+    title: 'Seller texts: ask for the address, then one call-time question',
+    intro:
+      'The text assistant now asks for the address only, then hands over to Ant with one simple question.',
+    bullets: [
+      {
+        emoji: '🏠',
+        text: '**Only asks what is missing.** If the form gave the address, the first text skips it.',
+      },
+      {
+        emoji: '📞',
+        text: '**Ends with one call-time choice**, like "later today or tomorrow morning?". Then it stops.',
+      },
+      {
+        emoji: '🕊️',
+        text: '**Gentler for inherited homes**: "We\'re sorry for your loss, and there\'s no rush."',
+      },
+      {
+        emoji: '🔔',
+        text: '**One reminder the next day** if they never replied. Then no more.',
+      },
+      {
+        emoji: '🙋',
+        text: '**Honest if asked**: "is this a real person?" gets "I\'m Kept\'s text assistant, not a person."',
+      },
+    ],
+    area: 'Pipeline',
+    who: 'Every seller who gets a text. Sam and Ant see the chat on the card.',
+    value:
+      'Fewer questions means more answers. **A simple choice of call time** gets a reply far more often than a link, so Ant calls sooner.',
+    prs: [229],
+    steps: [
+      {
+        title: 'The seller gives the **address**',
+        surface: 'phone',
+        path: 'Messages',
+        action: 'look',
+        screen: [
+          {
+            kind: 'text',
+            text: 'Kept: What is the full address of the home, with postcode?',
+          },
+          { kind: 'text', text: 'Jo: 12 Example Road, AB1 2CD', target: true },
+        ],
+        result:
+          'Code checks the postcode is real. The assistant asks nothing more.',
+      },
+      {
+        title: 'One **call-time** question, then it stops',
+        surface: 'phone',
+        path: 'Messages',
+        action: 'look',
+        screen: [
+          {
+            kind: 'text',
+            text: 'Kept: Thanks Jo, that is all we need for now. Ant will call you. Is later today or tomorrow morning better?',
+            target: true,
+          },
+          { kind: 'text', text: 'Jo: Tomorrow morning' },
+        ],
+        result: 'Their answer goes on the card. Ant takes it from there.',
+      },
+      {
+        title: 'Change any of these words in **Settings → Messages**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Reminder, the next day', target: true },
+          { kind: 'heading', text: 'Answer to "is this a real person?"' },
+        ],
+        result: 'Each message is checked against the rules before it saves.',
+      },
+    ],
+  },
+  {
     id: '2026-12-15-phone-first-forms',
     date: '2026-12-15',
     emoji: '☎️',

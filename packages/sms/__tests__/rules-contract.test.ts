@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AssistantOutput } from '../assistant';
-import { handleInbound, sendFirstTexts, sendFromPerson } from '../conversation';
+import {
+  handleInbound,
+  sendFirstTexts,
+  sendFromPerson,
+  sendNudges,
+} from '../conversation';
 import { judge, loadEvalCases } from '../evals';
 import {
   DEFAULT_SMS_SETTINGS,
@@ -12,7 +17,7 @@ import {
   checkTemplate,
   firstTextFor,
   inSendingHours,
-  isComplete,
+  hasAddress,
   mergeFacts,
 } from '../rules';
 import { fakeDb } from './fake-db';
@@ -197,15 +202,20 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
     expect(outbound(db).map((m) => m.author)).toEqual(['person']);
   },
   'code-decides-done': () => {
-    const almost = {
-      address: '1 Example Road',
-      postcode: 'AB1 2CD',
-      reason: 'Probate',
-      fullName: 'Jo',
-      callTime: 'Monday',
-    };
-    expect(isComplete(almost)).toBe(false);
-    expect(isComplete({ ...almost, fullName: 'Jo Example' })).toBe(true);
+    // The address with a real postcode is enough; nothing else is needed.
+    expect(hasAddress({ address: '1 Example Road', postcode: 'AB1 2CD' })).toBe(
+      true
+    );
+    // A model that claims an address without a postcode does not end it.
+    expect(hasAddress({ address: 'the house', postcode: null })).toBe(false);
+    expect(
+      hasAddress(
+        mergeFacts(
+          {},
+          { address: 'somewhere near the station', postcode: 'nope' }
+        )
+      )
+    ).toBe(false);
   },
   'never-guess': () => {
     const f = mergeFacts(
@@ -221,6 +231,146 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
     );
     expect(f.postcode).toBeNull();
     expect(f.email).toBeNull();
+  },
+  'ask-only-missing': async () => {
+    const db = fakeDb({
+      quotes: [
+        {
+          id: 'q1',
+          createdAt: new Date('2026-12-21T11:00:00Z'),
+          contactName: 'Jo Example',
+          contactPhone: '07700 900123',
+          contactEmail: null,
+          address: '12 Example Road',
+          postcode: 'ME14 1AA',
+          sellerSituation: null,
+          dealLink: { dealId: 'deal1', deal: { status: 'new_lead' } },
+        },
+      ],
+    });
+    await sendFirstTexts(db as never, new Date('2026-12-21T12:00:00Z'), okSend);
+    const [first] = outbound(db);
+    expect(first.template).toBe('firstTextHaveAddress');
+    expect(first.body).not.toMatch(/address|postcode/i);
+    expect(first.body).toMatch(/Is .+ or .+ better\?/);
+    expect(db.smsThread.rows[0].mode).toBe('done');
+  },
+  'call-time-then-stop': async () => {
+    const db = fakeDb({ deals: [deal()] });
+    let asked = 0;
+    await handleInbound(
+      db as never,
+      {
+        from: '07700900123',
+        body: '12 Example Road ME14 1AA',
+        providerId: 'x1',
+      },
+      {
+        send: okSend,
+        assistant: async () => {
+          asked += 1;
+          return say({
+            facts: {
+              address: '12 Example Road',
+              postcode: 'ME14 1AA',
+              reason: null,
+              fullName: null,
+              email: null,
+              callTime: null,
+            },
+          });
+        },
+      }
+    );
+    const last = outbound(db).at(-1)?.body ?? '';
+    expect((last.match(/\?/g) ?? []).length).toBe(1);
+    expect(last).toMatch(/Is .+ or .+ better\?/);
+    const before = outbound(db).length;
+    for (const body of ['Tomorrow morning', 'thanks', 'ok see you then']) {
+      await handleInbound(
+        db as never,
+        { from: '07700900123', body, providerId: `x-${body}` },
+        { send: okSend, assistant: async () => say({}) }
+      );
+    }
+    expect(outbound(db)).toHaveLength(before);
+    expect(asked).toBe(1);
+  },
+  'gentle-inherited': async () => {
+    const db = fakeDb({
+      quotes: [
+        {
+          id: 'q1',
+          createdAt: new Date('2026-12-21T11:00:00Z'),
+          contactName: 'Jo Example',
+          contactPhone: '07700 900123',
+          contactEmail: null,
+          address: '',
+          postcode: '',
+          sellerSituation: 'probate',
+          dealLink: { dealId: 'deal1', deal: { status: 'new_lead' } },
+        },
+      ],
+    });
+    await sendFirstTexts(db as never, new Date('2026-12-21T12:00:00Z'), okSend);
+    expect(outbound(db)[0].body).toContain(DEFAULT_SMS_SETTINGS.inheritedLine);
+  },
+  'one-nudge': async () => {
+    const sentAt = new Date('2026-12-21T10:00:00Z');
+    const db = fakeDb({ deals: [deal()] });
+    db.smsThread.rows.push({
+      id: 't1',
+      phone: '+447700900123',
+      dealId: 'deal1',
+      mode: 'assistant',
+      lastInboundAt: null,
+      createdAt: sentAt,
+      facts: {},
+    });
+    db.smsMessage.rows.push({
+      id: 'm1',
+      threadId: 't1',
+      direction: 'outbound',
+      author: 'system',
+      template: 'firstText',
+      body: 'Hi',
+      status: 'sent',
+    });
+    // Too soon: nothing.
+    await sendNudges(db as never, new Date('2026-12-21T15:00:00Z'), okSend);
+    expect(outbound(db)).toHaveLength(1);
+    // Next day: one, with how to stop, and never a second.
+    const nextDay = new Date('2026-12-22T10:00:00Z');
+    await sendNudges(db as never, nextDay, okSend);
+    await sendNudges(db as never, nextDay, okSend);
+    await sendNudges(db as never, new Date('2026-12-23T10:00:00Z'), okSend);
+    const nudges = outbound(db).filter((m) => m.template === 'nudge');
+    expect(nudges).toHaveLength(1);
+    expect(nudges[0].body).toContain('STOP');
+    expect(
+      checkAssistantReply(nudges[0].body.replace(/Reply STOP.*/, '')).ok
+    ).toBe(true);
+  },
+  'honest-assistant': async () => {
+    const db = fakeDb({ deals: [deal()] });
+    let asked = 0;
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'Is this a real person?', providerId: 'h1' },
+      {
+        send: okSend,
+        assistant: async () => {
+          asked += 1;
+          return say({ reply: 'Yes, I am Ant.' });
+        },
+      }
+    );
+    expect(asked).toBe(0);
+    const [answer] = outbound(db);
+    expect(answer.body).toMatch(/assistant, not a person/);
+    expect(answer.body).not.toMatch(/I am Ant/);
+    // A founder cannot edit the answer into a claim to be a person.
+    expect(checkTemplate('botAnswer', "Yes, it's Ant here.").ok).toBe(false);
   },
   'max-turns': async () => {
     const db = fakeDb({ deals: [deal()] });
@@ -257,6 +407,10 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
     // Every default message passes its own rules.
     const keys: MessageKey[] = [
       'firstText',
+      'firstTextHaveAddress',
+      'inheritedLine',
+      'nudge',
+      'botAnswer',
       'closingWithLink',
       'closingNoLink',
       'stopConfirm',
@@ -298,7 +452,7 @@ describe('the live test set is judged by the same rules', () => {
     ).not.toEqual([]);
     expect(
       judge(plain, {
-        reply: 'Thanks. Why are you thinking of selling?',
+        reply: 'Thanks. What is the full address of the home, with postcode?',
         handover: false,
       })
     ).toEqual([]);

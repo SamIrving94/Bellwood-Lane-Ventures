@@ -96,7 +96,12 @@ export const POST = async (request: Request) => {
       where: { createdAt: { gte: todayStart }, verdict: 'STRONG' },
       orderBy: { leadScore: 'desc' },
       take: 5,
-      select: { address: true, postcode: true, leadScore: true, leadType: true },
+      select: {
+        address: true,
+        postcode: true,
+        leadScore: true,
+        leadType: true,
+      },
     }),
   ]);
 
@@ -108,14 +113,19 @@ export const POST = async (request: Request) => {
   // before.
   const desk = await rankFounderDesk();
 
-  const outreachPayload = outreachSent?.payload as Record<string, number> | null;
+  const outreachPayload = outreachSent?.payload as Record<
+    string,
+    number
+  > | null;
   const emailsSent = outreachPayload?.autoSent ?? 0;
 
   // Build the deterministic fallback summary
   const lines: string[] = [];
 
   if (newLeadsToday > 0) {
-    lines.push(`**Scout:** ${newLeadsToday} new leads found (${strongLeadsToday} STRONG)`);
+    lines.push(
+      `**Scout:** ${newLeadsToday} new leads found (${strongLeadsToday} STRONG)`
+    );
   } else {
     lines.push('**Scout:** No new leads today');
   }
@@ -132,7 +142,9 @@ export const POST = async (request: Request) => {
   }
 
   if (slaBreaches > 0) {
-    lines.push(`**SLA:** ${slaBreaches} breach${slaBreaches === 1 ? '' : 'es'} need attention`);
+    lines.push(
+      `**SLA:** ${slaBreaches} breach${slaBreaches === 1 ? '' : 'es'} need attention`
+    );
   }
 
   // NOTE: no "total pending actions" line — the Action Centre already shows
@@ -169,32 +181,34 @@ export const POST = async (request: Request) => {
   // pendingActions alone is deliberately not a trigger anymore.
   if (hasActivity || hasCritical) {
     // Unique violation on dedupKey == already briefed today (cron retry).
-    await database.founderAction.create({
-      data: {
-        type: 'general',
-        priority: hasCritical ? 'high' : 'medium',
-        title: summaryTitle,
-        description: summaryBody,
-        agent: 'orchestrator',
-        // One briefing per UTC day, even if Vercel retries the cron.
-        dedupKey: `morning-briefing:${dayBucket}`,
-        // Yesterday's briefing is dead news — expire instead of piling up.
-        expiresAt: new Date(Date.now() + 24 * 3600_000),
-        metadata: {
-          newLeadsToday,
-          strongLeadsToday,
-          dealsAppraised,
-          emailsSent,
-          heldComms,
-          slaBreaches,
-          pendingActions,
-          totalEvents: todayEvents.length,
-          deskTop: desk.slice(0, 5),
+    await database.founderAction
+      .create({
+        data: {
+          type: 'general',
+          priority: hasCritical ? 'high' : 'medium',
+          title: summaryTitle,
+          description: summaryBody,
+          agent: 'orchestrator',
+          // One briefing per UTC day, even if Vercel retries the cron.
+          dedupKey: `morning-briefing:${dayBucket}`,
+          // Yesterday's briefing is dead news — expire instead of piling up.
+          expiresAt: new Date(Date.now() + 24 * 3600_000),
+          metadata: {
+            newLeadsToday,
+            strongLeadsToday,
+            dealsAppraised,
+            emailsSent,
+            heldComms,
+            slaBreaches,
+            pendingActions,
+            totalEvents: todayEvents.length,
+            deskTop: desk.slice(0, 5),
+          },
         },
-      },
-    }).catch(() => {
-      // Already briefed today — cron retry, nothing to do.
-    });
+      })
+      .catch(() => {
+        // Already briefed today — cron retry, nothing to do.
+      });
   }
 
   // Log the summary event
@@ -284,7 +298,7 @@ async function buildLlmBriefing(input: BriefingInput): Promise<string | null> {
       : input.topStrongLeads
           .map(
             (l) =>
-              `- ${l.address ?? '?'} ${l.postcode ?? ''} · ${l.leadType ?? '?'} · score ${l.leadScore ?? '?'}`,
+              `- ${l.address ?? '?'} ${l.postcode ?? ''} · ${l.leadType ?? '?'} · score ${l.leadScore ?? '?'}`
           )
           .join('\n');
 
@@ -413,8 +427,13 @@ async function rankFounderDesk(): Promise<DeskCall[]> {
 
   const block = actions
     .map((a) => {
-      const ageDays = Math.floor((Date.now() - a.createdAt.getTime()) / 86_400_000);
-      const desc = (a.description ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      const ageDays = Math.floor(
+        (Date.now() - a.createdAt.getTime()) / 86_400_000
+      );
+      const desc = (a.description ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 300);
       return [
         `id: ${a.id}`,
         `type: ${a.type} · priority: ${a.priority} · age: ${ageDays}d${a.expiresAt ? ` · expires: ${a.expiresAt.toISOString().slice(0, 10)}` : ''}`,
@@ -472,7 +491,10 @@ async function rankFounderDesk(): Promise<DeskCall[]> {
         .update({
           where: { id: c.id },
           data: {
-            metadata: { ...base, desk: { rank: c.rank, call: c.call, why: c.why, at } },
+            metadata: {
+              ...base,
+              desk: { rank: c.rank, call: c.call, why: c.why, at },
+            },
           },
         })
         .catch((err: unknown) =>

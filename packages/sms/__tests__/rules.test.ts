@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { phoneKey, ukMobileE164 } from '../phone';
 import {
+  DEFAULT_SMS_SETTINGS,
+  callChoice,
   checkAssistantReply,
   closingText,
   findPostcode,
   firstTextFor,
   inSendingHours,
+  isAskingIfBot,
   isComplete,
   isStopRequest,
   mergeFacts,
@@ -137,27 +140,66 @@ describe('sending hours (first text only)', () => {
 });
 
 describe('closing text', () => {
-  it('sends the booking link when there is one', () => {
+  const noon = new Date('2026-12-21T12:00:00Z');
+  it('asks one call-time choice, with the booking link when there is one', () => {
     expect(
       closingText({
         firstName: 'Jo',
         bookingUrl: 'https://cal.example/x',
         hostName: 'Ant',
         callTime: null,
+        now: noon,
       })
     ).toBe(
-      "Thanks Jo, that's everything we need. Pick a time for your call with Ant here: https://cal.example/x"
+      "Thanks Jo, that's all we need for now. Ant will call you. Is later today or tomorrow morning better? Or pick a time here: https://cal.example/x"
     );
   });
-  it('else says we will call at their time', () => {
+  it('says someone from Kept when nobody is set to take calls', () => {
     expect(
       closingText({
         firstName: null,
         bookingUrl: null,
         hostName: null,
         callTime: 'Tue 10am',
+        now: noon,
       })
-    ).toMatch(/We'll call you at the time you gave \(Tue 10am\)/);
+    ).toBe(
+      "Thanks, that's all we need for now. Someone from Kept will call you. Is later today or tomorrow morning better?"
+    );
+  });
+  it('never offers a time that has passed', () => {
+    expect(callChoice(new Date('2026-12-21T09:00:00Z'))).toBe(
+      'this afternoon or this evening'
+    );
+    expect(callChoice(new Date('2026-12-21T18:30:00Z'))).toBe(
+      'tomorrow morning or tomorrow afternoon'
+    );
+  });
+});
+
+describe('gentle line and honest answer', () => {
+  it('puts the gentle line after the greeting', () => {
+    expect(
+      firstTextFor(DEFAULT_SMS_SETTINGS.firstText, 'Jo Example', {
+        gentle: DEFAULT_SMS_SETTINGS.inheritedLine,
+      })
+    ).toMatch(
+      /^Hi Jo, it's Kept\. We're sorry for your loss, and there's no rush\. Thanks for your enquiry/
+    );
+  });
+  it('spots "is this a real person?"', () => {
+    for (const t of [
+      'Is this a real person?',
+      'am I talking to a bot',
+      'Are you a human?',
+      'is this automated',
+      'Are you AI?',
+    ]) {
+      expect(isAskingIfBot(t), t).toBe(true);
+    }
+    for (const t of ['12 Mill Lane, ME14 1AA', 'Yes please', 'my mum passed']) {
+      expect(isAskingIfBot(t), t).toBe(false);
+    }
   });
 });
 

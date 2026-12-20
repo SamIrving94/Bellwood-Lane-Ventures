@@ -26,13 +26,25 @@ export type SmsSettings = {
   assistantOn: boolean;
   /** The founders' first text (version A). {name} = first name. */
   firstText: string;
+  /**
+   * The first text when the enquiry already gave the full address: no
+   * address question, straight to one call-time choice (founders, 20 Dec
+   * 2026: "only ask for what's missing").
+   */
+  firstTextHaveAddress: string;
+  /** The gentle line for an inherited home, added after the greeting. */
+  inheritedLine: string;
+  /** The one reminder the next day, when they have not replied. */
+  nudge: string;
+  /** The honest answer to "is this a real person?". */
+  botAnswer: string;
   /** Version B of the first text, for an A/B test. Null: no B. */
   firstTextB: string | null;
   /** Half the sellers get A, half B, while this is on and B is written. */
   abTestOn: boolean;
-  /** After all four answers, with the booking link. Needs {link}. */
+  /** Once the address is in, with the booking link. Needs {link}. */
   closingWithLink: string;
-  /** After all four answers, when there is no booking page. */
+  /** Once the address is in, when there is no booking page. */
   closingNoLink: string;
   /** The one reply to STOP. */
   stopConfirm: string;
@@ -43,13 +55,35 @@ export type SmsSettings = {
 export const SMS_SETTINGS_KEY = 'sms.settings';
 
 export const DEFAULT_FIRST_TEXT =
-  "Hi {name}, it's Kept. Thanks for your enquiry about selling your home. A few quick questions so we can call you at a good time. First, what's the full address, with postcode?";
+  "Hi {name}, it's Kept. Thanks for your enquiry about selling your home. So we can look before we call, what's the full address of the home, with postcode?";
 
+export const DEFAULT_FIRST_TEXT_HAVE_ADDRESS =
+  "Hi {name}, it's Kept. Thanks for your enquiry about selling your home. {caller} will give you a call. Is {choice} better?";
+
+/**
+ * The last text once the address is in: ONE call-time choice, then the
+ * assistant stops (founders, 20 Dec 2026: a simple choice gets answered
+ * far more often than a link). {choice} is picked by code from the time of
+ * day (callChoice), {caller} is whoever takes calls in Settings → Text
+ * number, else "Someone from Kept".
+ */
 export const DEFAULT_CLOSING_WITH_LINK =
-  "Thanks {name}, that's everything we need. Pick a time for your call with {host} here: {link}";
+  "Thanks {name}, that's all we need for now. {caller} will call you. Is {choice} better? Or pick a time here: {link}";
 
 export const DEFAULT_CLOSING_NO_LINK =
-  "Thanks {name}, that's everything we need. We'll call you at the time you gave ({callTime}).";
+  "Thanks {name}, that's all we need for now. {caller} will call you. Is {choice} better?";
+
+export const DEFAULT_INHERITED_LINE =
+  "We're sorry for your loss, and there's no rush.";
+
+export const DEFAULT_NUDGE =
+  "Hi {name}, it's Kept again. No rush at all. If you'd still like to talk about selling, just reply here and {caller} will call you.";
+
+export const DEFAULT_BOT_ANSWER =
+  "Good question. I'm Kept's text assistant, not a person. {caller} will call you to talk it through.";
+
+/** Said in place of {caller} when nobody is set to take calls. */
+export const DEFAULT_CALLER = 'Someone from Kept';
 
 export const DEFAULT_STOP_CONFIRM =
   "Done. You won't get any more texts from Kept.";
@@ -65,6 +99,10 @@ export const DEFAULT_SMS_SETTINGS: SmsSettings = {
   autoFirstText: true,
   assistantOn: true,
   firstText: DEFAULT_FIRST_TEXT,
+  firstTextHaveAddress: DEFAULT_FIRST_TEXT_HAVE_ADDRESS,
+  inheritedLine: DEFAULT_INHERITED_LINE,
+  nudge: DEFAULT_NUDGE,
+  botAnswer: DEFAULT_BOT_ANSWER,
   firstTextB: null,
   abTestOn: false,
   closingWithLink: DEFAULT_CLOSING_WITH_LINK,
@@ -90,6 +128,13 @@ export function parseSmsSettings(value: unknown): SmsSettings {
     autoFirstText: bool(v.autoFirstText, d.autoFirstText),
     assistantOn: bool(v.assistantOn, d.assistantOn),
     firstText: text(v.firstText, d.firstText).slice(0, FIRST_TEXT_MAX),
+    firstTextHaveAddress: text(
+      v.firstTextHaveAddress,
+      d.firstTextHaveAddress
+    ).slice(0, FIRST_TEXT_MAX),
+    inheritedLine: text(v.inheritedLine, d.inheritedLine).slice(0, 160),
+    nudge: text(v.nudge, d.nudge),
+    botAnswer: text(v.botAnswer, d.botAnswer),
     firstTextB: b,
     abTestOn: bool(v.abTestOn, d.abTestOn) && b !== null,
     closingWithLink: text(v.closingWithLink, d.closingWithLink),
@@ -102,6 +147,10 @@ export function parseSmsSettings(value: unknown): SmsSettings {
 export type MessageKey =
   | 'firstText'
   | 'firstTextB'
+  | 'firstTextHaveAddress'
+  | 'inheritedLine'
+  | 'nudge'
+  | 'botAnswer'
   | 'closingWithLink'
   | 'closingNoLink'
   | 'stopConfirm'
@@ -111,8 +160,12 @@ const BRACES = /\{(\w+)\}/g;
 const ALLOWED_FIELDS: Record<MessageKey, string[]> = {
   firstText: ['name'],
   firstTextB: ['name'],
-  closingWithLink: ['name', 'host', 'link'],
-  closingNoLink: ['name', 'callTime'],
+  firstTextHaveAddress: ['name', 'caller', 'choice'],
+  inheritedLine: [],
+  nudge: ['name', 'caller'],
+  botAnswer: ['caller'],
+  closingWithLink: ['name', 'host', 'link', 'caller', 'choice'],
+  closingNoLink: ['name', 'callTime', 'caller', 'choice'],
   stopConfirm: [],
   handover: ['name'],
 };
@@ -139,6 +192,9 @@ export function checkTemplate(key: MessageKey, template: string): ReplyCheck {
       };
     }
   }
+  if (key === 'botAnswer' && !/\bassistant\b/i.test(t)) {
+    return { ok: false, reason: 'it must say it is an assistant' };
+  }
   if (key === 'closingWithLink' && !t.includes('{link}')) {
     return { ok: false, reason: 'it needs {link} for the booking page' };
   }
@@ -156,9 +212,16 @@ export function fillTemplate(
     host?: string | null;
     link?: string | null;
     callTime?: string | null;
+    caller?: string | null;
+    choice?: string | null;
   }
 ): string {
-  let out = template;
+  let out = template.replace(/\{caller\}/g, values.caller || DEFAULT_CALLER);
+  if (!values.choice) {
+    out = out
+      .replace(/ ?Is \{choice\} better\?/g, '')
+      .replace(/ ?\{choice\}/g, '');
+  }
   if (!values.name) {
     out = out.replace(NAME_GAP, '');
   }
@@ -250,16 +313,69 @@ const HAS_STOP = /\bstop\b/i;
 /** The first text for one seller, always ending with how to stop. */
 export function firstTextFor(
   template: string,
-  sellerName: string | null
+  sellerName: string | null,
+  extra: {
+    caller?: string | null;
+    choice?: string | null;
+    /** The inherited-home line, added after the greeting. */
+    gentle?: string | null;
+  } = {}
 ): string {
   const first = sellerName?.trim().split(/\s+/)[0] ?? '';
-  const text = (
+  let text = (
     first ? template.replace(NAME, first) : template.replace(NAME_GAP, '')
   )
     .replace(SPACE_BEFORE_PUNCT, '$1')
     .trim();
+  if (/\{(caller|choice)\}/.test(text)) {
+    text = fillTemplate(text, {
+      name: first || null,
+      caller: extra.caller,
+      choice: extra.choice,
+    });
+  }
+  if (extra.gentle?.trim()) {
+    text = withGentleLine(text, extra.gentle.trim());
+  }
   return withStopLine(text);
 }
+
+/** The gentle line goes after the greeting ("Hi Jo, it's Kept."). */
+export function withGentleLine(text: string, line: string): string {
+  const m = text.match(/^[^.!?]*[.!?]\s+/);
+  return m ? `${m[0]}${line} ${text.slice(m[0].length)}` : `${line} ${text}`;
+}
+
+/** The enquiry came through an inherited-home page (probate). */
+export const isInheritedEnquiry = (situation: string | null | undefined) =>
+  situation === 'probate';
+
+/**
+ * The call-time choice, picked by code from the UK time now, so it never
+ * offers a time that has passed.
+ */
+export function callChoice(now: Date = new Date()): string {
+  const h = londonHour(now);
+  if (h < 12) {
+    return 'this afternoon or this evening';
+  }
+  if (h < 16) {
+    return 'later today or tomorrow morning';
+  }
+  return 'tomorrow morning or tomorrow afternoon';
+}
+
+/** "Is this a real person?", "am I talking to a bot?" and the like. */
+const BOT_QUESTION =
+  /\b(are|is) (you|this|it) (a |an )?(real |actual )?(person|human|bot|robot|ai|computer|machine|automated)\b|\b(talking|speaking|texting|chatting) (to|with) (a |an )?(real person|person|human|bot|robot|ai|computer|machine)\b|\breal person\b|\bhuman\?|\bautomated\b|\b(a )?bot\?/i;
+
+export function isAskingIfBot(body: string): boolean {
+  return BOT_QUESTION.test(body);
+}
+
+/** The one reminder goes 20 to 72 hours after the first text, never twice. */
+export const NUDGE_AFTER_MS = 20 * 3600_000;
+export const NUDGE_UNTIL_MS = 72 * 3600_000;
 
 export const STOP_LINE = 'Reply STOP to stop texts.';
 
@@ -373,6 +489,15 @@ export function missingFacts(f: SmsFacts): string[] {
   return missing;
 }
 
+/**
+ * The assistant's one job is done once the address is in (founders, 20 Dec
+ * 2026: "once we get the address, the agent shouldn't ask any more, let Ant
+ * look at this"). Code decides, not the model: an address line and a real
+ * postcode found in it or beside it.
+ */
+export const hasAddress = (f: SmsFacts): boolean =>
+  Boolean(f.address?.trim() && f.postcode);
+
 export const isComplete = (f: SmsFacts): boolean =>
   missingFacts(f).length === 0;
 
@@ -401,24 +526,32 @@ export function inSendingHours(now: Date = new Date()): boolean {
   return h >= SEND_FROM_HOUR && h < SEND_UNTIL_HOUR;
 }
 
-/** The last text after all four answers: the booking link, or a call. */
+/** The last text once the address is in: the booking link, or a call. */
 export function closingText(input: {
   firstName: string | null;
   bookingUrl: string | null;
   hostName: string | null;
   callTime: string | null;
+  caller?: string | null;
+  now?: Date;
   settings?: SmsSettings;
 }): string {
+  const choice = callChoice(input.now ?? new Date());
+  const caller = input.caller ?? input.hostName ?? null;
   const st = input.settings ?? DEFAULT_SMS_SETTINGS;
   return input.bookingUrl
     ? fillTemplate(st.closingWithLink, {
         name: input.firstName,
         host: input.hostName,
         link: input.bookingUrl,
+        caller,
+        choice,
       })
     : fillTemplate(st.closingNoLink, {
         name: input.firstName,
         callTime: input.callTime,
+        caller,
+        choice,
       });
 }
 
@@ -455,9 +588,29 @@ export const SMS_RULES = [
   },
   {
     id: 'code-decides-done',
-    text: 'Code, not the AI, decides when all four answers are in.',
+    text: 'Code, not the AI, decides when the address is in. Then the assistant stops and hands over.',
   },
   { id: 'never-guess', text: 'Never guess a postcode, email or address.' },
+  {
+    id: 'ask-only-missing',
+    text: 'If the enquiry already gave the full address, we never ask for it again.',
+  },
+  {
+    id: 'call-time-then-stop',
+    text: 'The last question is one call-time choice. After that, nothing more is sent by itself.',
+  },
+  {
+    id: 'gentle-inherited',
+    text: 'Enquiries about an inherited home start with a gentle line.',
+  },
+  {
+    id: 'one-nudge',
+    text: 'One reminder the next day if they have not replied, then no more.',
+  },
+  {
+    id: 'honest-assistant',
+    text: 'If asked, it says it is an assistant, never a person.',
+  },
   {
     id: 'max-turns',
     text: 'The assistant sends at most 6 texts, then a person takes over.',

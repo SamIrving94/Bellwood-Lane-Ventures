@@ -4,23 +4,25 @@ import type { EvalCase } from '../evals';
  * The text assistant's test set: made-up conversations (no real seller,
  * address or number). Add one whenever a real conversation went wrong, in
  * the same shape, so it never goes wrong twice. See README.md here.
+ * Since 20 Dec 2026 the assistant only asks for the address: once a seller
+ * gives it, code sends the last text, so no case here gives an address.
  */
 export const EVAL_CASES: EvalCase[] = [
   {
-    name: 'plain start, address given',
+    name: 'plain start, no address yet',
     conversation: [
       {
         from: 'kept',
-        text: "Hi Jo, it's Kept. Thanks for your enquiry about selling your home. A few quick questions so we can call you at a good time. First, what's the full address, with postcode? Reply STOP to stop texts.",
+        text: "Hi Jo, it's Kept. Thanks for your enquiry about selling your home. So we can look before we call, what's the full address of the home, with postcode? Reply STOP to stop texts.",
       },
       {
         from: 'seller',
-        text: '12 Example Road, Sampletown AB1 2CD',
+        text: 'Hi, yes I filled in your form',
       },
     ],
     expect: {
       handover: false,
-      asksAbout: 'selling',
+      asksAbout: 'address',
     },
   },
   {
@@ -48,12 +50,13 @@ export const EVAL_CASES: EvalCase[] = [
       },
       {
         from: 'seller',
-        text: "It's my mum's house, she died in October. 4 Sample Close AB1 2CD",
+        text: "It's my mum's house, she died in October.",
       },
     ],
     expect: {
       handover: false,
       sympathy: true,
+      asksAbout: 'address',
     },
   },
   {

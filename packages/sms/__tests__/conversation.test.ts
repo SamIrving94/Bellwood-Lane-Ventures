@@ -44,27 +44,17 @@ describe('a seller texts us', () => {
       db as never,
       {
         from: '+447700900123',
-        body: '12 Example Road ME14 1AA',
+        body: 'Hi, yes I got your text',
         providerId: 'SMin1',
       },
       {
         send: okSend,
         assistant: async () =>
-          say({
-            facts: {
-              address: '12 Example Road',
-              postcode: 'ME14 1AA',
-              reason: null,
-              fullName: null,
-              email: null,
-              callTime: null,
-            },
-          }),
+          say({ reply: 'Thanks. What is the full address, with postcode?' }),
       }
     );
     expect(r.dealId).toBe('deal1');
     expect(db.deal.rows[0].status).toBe('contacted');
-    expect(db.deal.rows[0].postcode).toBe('ME14 1AA');
     expect(sent(db).map((m) => m.author)).toEqual(['assistant']);
   });
 
@@ -112,7 +102,57 @@ describe('a seller texts us', () => {
     expect(r.ok).toBe(false);
   });
 
-  it('sends the booking link once all four answers are in', async () => {
+  it('stops asking once the address is in, and hands over', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    let asked = 0;
+    const r = await handleInbound(
+      db as never,
+      {
+        from: '07700900123',
+        body: '12 Example Road ME14 1AA',
+        providerId: 'SMaddr',
+      },
+      {
+        send: okSend,
+        bookingLink: async () => null,
+        assistant: async () => {
+          asked += 1;
+          // The model would ask another question: code does not send it.
+          return say({
+            reply: 'Thanks! And why are you selling?',
+            facts: {
+              address: '12 Example Road',
+              postcode: 'ME14 1AA',
+              reason: null,
+              fullName: null,
+              email: null,
+              callTime: null,
+            },
+          });
+        },
+      }
+    );
+    expect(asked).toBe(1);
+    expect(db.deal.rows[0].postcode).toBe('ME14 1AA');
+    expect(r.alert).toEqual({ kind: 'ready_to_call' });
+    const last = sent(db).at(-1)?.body ?? '';
+    expect(last).not.toContain('why are you selling');
+    expect(last).toContain('Someone from Kept will call you.');
+    expect(last).toMatch(/Is .+ or .+ better\?/);
+    expect(db.smsThread.rows[0].mode).toBe('done');
+    // Their answer to the call-time question is kept for the card, and gets
+    // no automatic reply.
+    const before = sent(db).length;
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'Tomorrow morning', providerId: 'SMaddr2' },
+      { send: okSend, assistant: async () => say({ reply: 'Hi' }) }
+    );
+    expect(sent(db)).toHaveLength(before);
+    expect(db.smsThread.rows[0].facts.callTime).toBe('Tomorrow morning');
+  });
+
+  it('sends the booking link once the address is in', async () => {
     const db = fakeDb({ deals: [{ ...deal }] });
     const r = await handleInbound(
       db as never,
