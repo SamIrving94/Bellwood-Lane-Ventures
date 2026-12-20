@@ -346,6 +346,22 @@ export function withGentleLine(text: string, line: string): string {
   return m ? `${m[0]}${line} ${text.slice(m[0].length)}` : `${line} ${text}`;
 }
 
+/**
+ * Who gets automatic texts: the seller, or "someone else" (often a family
+ * member or executor). Never an estate agent or a solicitor, and nothing
+ * from an agent door, whatever role it carries (20 Dec 2026: an agent who
+ * fills the agent form must not get "sorry for your loss").
+ */
+export const TEXTED_ROLES = ['seller', 'other'] as const;
+export const AGENT_SOURCES = ['agent_portal', 'plugin_agent'] as const;
+
+export const isTextedEnquiry = (q: {
+  role?: string | null;
+  source?: string | null;
+}): boolean =>
+  (TEXTED_ROLES as readonly string[]).includes(q.role ?? '') &&
+  !(AGENT_SOURCES as readonly string[]).includes(q.source ?? '');
+
 /** The enquiry came through an inherited-home page (probate). */
 export const isInheritedEnquiry = (situation: string | null | undefined) =>
   situation === 'probate';
@@ -610,6 +626,10 @@ export const SMS_RULES = [
   {
     id: 'honest-assistant',
     text: 'If asked, it says it is an assistant, never a person.',
+  },
+  {
+    id: 'sellers-only',
+    text: 'Only sellers get automatic texts: never an estate agent or a solicitor.',
   },
   {
     id: 'max-turns',

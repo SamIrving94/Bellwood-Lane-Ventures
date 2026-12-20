@@ -229,6 +229,8 @@ describe('the first text', () => {
     id: 'q1',
     createdAt: new Date('2026-12-21T09:55:00Z'),
     contactName: 'Jo Example',
+    role: 'seller',
+    source: 'public_web',
     contactPhone: '07700 900123',
     contactEmail: 'jo@example.com',
     address: 'Address not given yet',
