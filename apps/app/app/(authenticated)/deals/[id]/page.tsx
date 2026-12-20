@@ -29,6 +29,7 @@ import { ContactPanel } from './contact-panel';
 import { DealStatusControl } from './status-control';
 import { ViewingsPanel } from './viewings-panel';
 import { WorksPanel } from './works-panel';
+import { offerFigureLabel } from '@/lib/offer-label';
 
 export const metadata: Metadata = {
   title: 'Deal Detail — Kept',
@@ -459,7 +460,9 @@ const DealDetailPage = async ({
               </p>
             </div>
             <div className="rounded-lg border bg-card p-4">
-              <p className="text-muted-foreground text-sm">Our Offer</p>
+              <p className="text-muted-foreground text-sm">
+                {offerFigureLabel(deal.status)}
+              </p>
               <p className="font-bold text-xl">
                 {deal.ourOfferPence ? formatGBP(deal.ourOfferPence) : '—'}
               </p>
@@ -496,6 +499,7 @@ const DealDetailPage = async ({
           }}
           estimatedMarketValuePence={deal.estimatedMarketValuePence}
           ourOfferPence={deal.ourOfferPence}
+          dealStatus={deal.status}
         />
 
         {/* Calendly booking status */}
@@ -679,7 +683,7 @@ const DealDetailPage = async ({
                 },
                 {
                   key: 'ourOfferPence',
-                  label: 'Our Offer',
+                  label: offerFigureLabel(deal.status),
                   type: 'number',
                   format: 'gbp',
                   currentValue: deal.ourOfferPence,
