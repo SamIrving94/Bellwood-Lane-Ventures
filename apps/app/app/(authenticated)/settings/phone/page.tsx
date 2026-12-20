@@ -1,7 +1,14 @@
-import { listDevices, publicVapidKey } from '@repo/push';
+import {
+  ALERT_CHOICES,
+  deviceCount,
+  getOffKinds,
+  listDevices,
+  publicVapidKey,
+} from '@repo/push';
 import { requireFounder } from '@repo/auth/server';
 import type { Metadata } from 'next';
 import { Header } from '../../components/header';
+import { AlertChoices } from './alert-choices';
 import { PhoneSetup } from './phone-setup';
 
 export const metadata: Metadata = {
@@ -13,7 +20,11 @@ export const dynamic = 'force-dynamic';
 
 const PhoneSettingsPage = async () => {
   const { userId } = await requireFounder();
-  const devices = await listDevices(userId);
+  const [devices, off, total] = await Promise.all([
+    listDevices(userId),
+    getOffKinds(userId),
+    deviceCount(),
+  ]);
   const key = publicVapidKey();
 
   return (
@@ -52,6 +63,25 @@ const PhoneSettingsPage = async () => {
               : null,
           }))}
         />
+        <AlertChoices
+          choices={ALERT_CHOICES.map((c) => ({ kind: c.kind, label: c.label }))}
+          off={off}
+        />
+        <div className="rounded-xl border p-4 text-sm">
+          <p className="font-medium">Status</p>
+          <ul className="mt-2 flex flex-col gap-1 text-muted-foreground">
+            <li>
+              {key
+                ? '✅ Alerts are set up on the server'
+                : '⚠️ Server keys missing (VAPID). Alerts are off for everyone.'}
+            </li>
+            <li>
+              {total === null
+                ? '⚠️ The database needs its phone table (pnpm migrate:add-only)'
+                : `📱 ${total} device${total === 1 ? '' : 's'} get alerts (yours and Ant’s)`}
+            </li>
+          </ul>
+        </div>
         <div className="rounded-xl border p-4 text-muted-foreground text-sm">
           <p className="font-medium text-foreground">What an alert shows</p>
           <p className="mt-1">

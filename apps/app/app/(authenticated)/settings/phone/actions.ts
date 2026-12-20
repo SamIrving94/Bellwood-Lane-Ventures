@@ -7,6 +7,7 @@ import {
   pushToUser,
   removeSubscription,
   saveSubscription,
+  setOffKinds,
 } from '@repo/push';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
@@ -88,4 +89,18 @@ export async function sendTestAlert(): Promise<string> {
 export async function myDevices() {
   const { userId } = await requireFounder();
   return listDevices(userId);
+}
+
+/** Which alerts buzz this founder's devices (all on unless switched off). */
+export async function saveAlertChoices(
+  off: string[]
+): Promise<{ ok: boolean; error?: string }> {
+  const { userId } = await requireFounder();
+  try {
+    await setOffKinds(userId, off as Parameters<typeof setOffKinds>[1]);
+  } catch {
+    return { ok: false, error: 'Could not save. Try again.' };
+  }
+  revalidatePath('/settings/phone');
+  return { ok: true };
 }
