@@ -2,6 +2,7 @@ import { getCurrentAgent } from '@/app/partners/_lib/auth';
 import { AGENT_SIDE_PUBLIC } from '@/lib/public-sections';
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
+import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
 import Link from 'next/link';
 import { CopyButton } from './copy-button';
 
@@ -35,6 +36,35 @@ export default async function PortalPage() {
     orderBy: { createdAt: 'desc' },
     take: 50,
   });
+
+  // Figures only for offers a person has approved and sent (founder, 20 Dec
+  // 2026). Before that the stored numbers are the engine's internal
+  // estimate and the agent sees a dash. Same test as /track.
+  const sentUpdates =
+    quotes.length === 0
+      ? []
+      : await database.dealUpdate
+          .findMany({
+            where: {
+              quoteRequestId: { in: quotes.map((q) => q.id) },
+              kind: 'offer_sent',
+              notifiedBy: SIGNED_OFFER_NOTIFIER,
+            },
+            orderBy: { createdAt: 'asc' },
+            select: { quoteRequestId: true, metadata: true },
+          })
+          .catch(() => []);
+  // Latest sent figure per request (the person-sent figure can differ
+  // from the first estimate).
+  const sentOfferPence = new Map<string, number | null>();
+  for (const u of sentUpdates) {
+    if (!u.quoteRequestId) continue;
+    const meta = (u.metadata ?? {}) as Record<string, unknown>;
+    sentOfferPence.set(
+      u.quoteRequestId,
+      typeof meta.offerPence === 'number' ? meta.offerPence : null
+    );
+  }
 
   const metrics = {
     total: quotes.length,
@@ -132,16 +162,20 @@ export default async function PortalPage() {
               </thead>
               <tbody className="divide-y divide-stone-200">
                 {quotes.map((q) => {
-                  const avmMid = q.offer
-                    ? Math.round(
-                        (q.offer.estimatedMarketValueMinPence +
-                          q.offer.estimatedMarketValueMaxPence) /
-                          2
-                      )
+                  const sent = q.offer !== null && sentOfferPence.has(q.id);
+                  const offerPence = sent
+                    ? (sentOfferPence.get(q.id) ?? q.offer?.offerPence ?? null)
                     : null;
-                  const estEarnings = q.offer
-                    ? Math.round(q.offer.offerPence * 0.01)
-                    : null; // estimated sale commission at 1%, resale instruction not counted yet
+                  const avmMid =
+                    sent && q.offer
+                      ? Math.round(
+                          (q.offer.estimatedMarketValueMinPence +
+                            q.offer.estimatedMarketValueMaxPence) /
+                            2
+                        )
+                      : null;
+                  const estEarnings =
+                    offerPence !== null ? Math.round(offerPence * 0.01) : null; // estimated sale commission at 1%, resale instruction not counted yet
                   return (
                     <tr key={q.id} className="hover:bg-stone-50">
                       <td className="px-5 py-3">
@@ -159,7 +193,7 @@ export default async function PortalPage() {
                         {formatGBP(avmMid)}
                       </td>
                       <td className="px-5 py-3 text-right font-medium">
-                        {formatGBP(q.offer?.offerPence)}
+                        {formatGBP(offerPence)}
                       </td>
                       <td className="px-5 py-3 text-right font-medium text-leaf">
                         {formatGBP(estEarnings)}
