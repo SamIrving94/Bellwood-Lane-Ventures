@@ -1662,7 +1662,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '🏢',
-        text: '**We Are Kept Ltd, company 17577543**, on every page, email and new offer letter.',
+        text: '**We Are Kept Ltd, company 17577543**, on the legal pages and new offer letters. Where we mention the Property Redress Scheme or HMRC, the old company stays until those move.',
       },
     ],
     area: 'Website',

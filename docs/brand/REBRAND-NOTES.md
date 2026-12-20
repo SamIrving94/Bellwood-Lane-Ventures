@@ -124,4 +124,7 @@ the class-36 trademark search.
 - Not changed, waiting on the founders: the Property Redress Scheme and HMRC
   AML supervision lines. Both are held by a company, so they need moving to (or
   re-registering for) We Are Kept Ltd before the site can say the new company
-  has them.
+  has them. Until then `regulatedEntity` in `@repo/brand` (the old company)
+  is printed wherever a company name sits beside either claim: investor pack
+  page and email, partner brief, Keyhole and partner emails, seller deal-update
+  emails. The regulatory page (`/legal/fca-disclosure`) is left as it was.

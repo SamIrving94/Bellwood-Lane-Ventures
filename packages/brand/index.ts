@@ -135,3 +135,16 @@ function resolve(phase: BrandPhase): ActiveBrand {
 
 /** The resolved, active brand. Import this everywhere a name/domain is shown. */
 export const brand: ActiveBrand = resolve(BRAND_PHASE);
+
+/**
+ * The company that holds the Property Redress Scheme membership and the
+ * HMRC anti-money-laundering registration: BELLWOODS LANE VENTURES LTD
+ * (16454416), not We Are Kept Ltd (founders to move them; 20 Dec 2026).
+ * Wherever a company name sits next to either claim, print THIS one, so no
+ * page or email says We Are Kept Ltd holds them. When both have moved,
+ * point this at KEPT and delete the note in docs/brand/REBRAND-NOTES.md.
+ */
+export const regulatedEntity = {
+  legalName: 'Bellwoods Lane Ventures Ltd',
+  companyNumber: '16454416',
+} as const;
