@@ -42,6 +42,28 @@ type Props = {
   tries: number;
   /** The founders' WhatsApp wording from Settings → Messages, if set. */
   whatsappTemplate: string | null;
+  /** The seller has a UK mobile: show 💬 Text, which opens the chat. */
+  canText?: boolean;
+  /** The newest text either way, for a one-line reminder under the buttons. */
+  lastText?: { at: string; fromSeller: boolean; body: string } | null;
+  /** When the seller booked a call, if they have. */
+  callBookedAt?: string | null;
+};
+
+const ago = (iso: string): string => {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (mins < 1) {
+    return 'just now';
+  }
+  if (mins < 60) {
+    return `${mins} min ago`;
+  }
+  const hours = Math.round(mins / 60);
+  if (hours < 24) {
+    return `${hours} h ago`;
+  }
+  const days = Math.round(hours / 24);
+  return `${days} ${days === 1 ? 'day' : 'days'} ago`;
 };
 
 const toLocalInput = (iso: string | null): string => {
@@ -133,6 +155,20 @@ export function ContactPanel(props: Props) {
         )}
       </div>
 
+      {props.callBookedAt && (
+        <p className="mt-3 font-medium text-emerald-800 text-sm dark:text-emerald-300">
+          📅 Call booked for{' '}
+          {new Date(props.callBookedAt).toLocaleString('en-GB', {
+            timeZone: 'Europe/London',
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </p>
+      )}
+
       {/* One tap to reach them */}
       <div className="mt-4 flex flex-wrap gap-2">
         {props.sellerPhone && (
@@ -141,6 +177,14 @@ export function ContactPanel(props: Props) {
             className={`${btn} bg-foreground text-background hover:opacity-90`}
           >
             📞 Call
+          </a>
+        )}
+        {props.canText && (
+          <a
+            href="#texts"
+            className={`${btn} bg-sky-600 text-white hover:bg-sky-700`}
+          >
+            📱 Text
           </a>
         )}
         {wa && (
@@ -164,6 +208,22 @@ export function ContactPanel(props: Props) {
           </a>
         )}
       </div>
+      {props.lastText && (
+        <a
+          href="#texts"
+          className="mt-3 block rounded-lg bg-muted/50 px-3 py-2 text-sm hover:bg-muted"
+        >
+          <span className="font-medium">
+            {props.lastText.fromSeller ? '📩 They texted' : '📤 We texted'}{' '}
+            {ago(props.lastText.at)}:
+          </span>{' '}
+          <span className="text-muted-foreground">
+            {props.lastText.body.length > 90
+              ? `${props.lastText.body.slice(0, 90)}…`
+              : props.lastText.body}
+          </span>
+        </a>
+      )}
       {wa && (
         <p className="mt-2 text-muted-foreground text-xs">
           WhatsApp opens on your phone with a short draft. Change it if you

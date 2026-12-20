@@ -5,6 +5,68 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-20-card-text-button': {
+    area: 'Pipeline',
+    who: 'Sam and Ant, on the phone',
+    value:
+      'Texting a seller took a long scroll past money panels. Now it is **one tap** from the top of the card, in a chat screen you already know, so **replies go out faster**.',
+    steps: [
+      {
+        title: 'Tap **Text** on the card',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/example',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Jo Example' },
+          { kind: 'button', label: '📞 Call' },
+          { kind: 'button', label: '📱 Text', target: true },
+          { kind: 'button', label: '💬 WhatsApp' },
+          {
+            kind: 'text',
+            text: '📩 They texted 5 min ago: Yes, it’s 12 Example Road…',
+          },
+        ],
+        result: 'The chat opens full screen, newest message at the bottom.',
+      },
+      {
+        title: 'Write and **Send**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/example#texts',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Jo Example' },
+          { kind: 'text', text: '🤖 The assistant is answering' },
+          {
+            kind: 'input',
+            label: 'Write a text…',
+            value: 'Thanks Jo, Ant will call you at 4pm.',
+            target: true,
+          },
+          { kind: 'button', label: 'Send' },
+        ],
+        result:
+          'It sends from the Kept number. The assistant pauses while you talk. Tap ← Back to return to the card.',
+      },
+      {
+        title: 'Money parts **fold away** early on',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/example',
+        action: 'look',
+        screen: [
+          {
+            kind: 'card',
+            title: '💷 Offer, money and investors',
+            text: 'For later. Tap to open',
+            target: true,
+          },
+        ],
+        result: 'On New and Talking cards. From Viewing on, they show in full.',
+      },
+    ],
+  },
   '2026-12-20-ask-kept-charts': {
     area: 'Pipeline',
     who: 'Sam and Ant, on your phones',
@@ -13,7 +75,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
     steps: [
       {
         title: 'Ask for **leads by week**',
-        surface: 'phone',
+        surface: 'dashboard',
         path: '/ask',
         action: 'type',
         screen: [
@@ -31,7 +93,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       },
       {
         title: 'See **where leads drop out**',
-        surface: 'phone',
+        surface: 'dashboard',
         path: '/ask',
         action: 'look',
         screen: [
@@ -49,7 +111,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       },
       {
         title: 'Ask **who should I call today?**',
-        surface: 'phone',
+        surface: 'dashboard',
         path: '/ask',
         action: 'click',
         screen: [
