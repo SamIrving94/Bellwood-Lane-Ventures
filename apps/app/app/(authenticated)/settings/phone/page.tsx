@@ -1,3 +1,4 @@
+import { requireFounder } from '@repo/auth/server';
 import {
   ALERT_CHOICES,
   deviceCount,
@@ -5,7 +6,6 @@ import {
   listDevices,
   publicVapidKey,
 } from '@repo/push';
-import { requireFounder } from '@repo/auth/server';
 import type { Metadata } from 'next';
 import { Header } from '../../components/header';
 import { AlertChoices } from './alert-choices';

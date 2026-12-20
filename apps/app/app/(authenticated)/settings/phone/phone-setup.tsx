@@ -112,20 +112,14 @@ export function PhoneSetup({
         );
         return;
       }
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidKey),
-        }));
-      const saved = await savePushDevice(sub.toJSON());
+      const saved = await subscribeAndSave(reg, false);
       if (!saved.ok) {
         setMessage(saved.error);
         return;
       }
       setSubscribed(true);
       setMessage('Alerts are on. Sending a test now…');
-      setMessage(await sendTestAlert());
+      await testWithRepair(reg);
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -153,10 +147,73 @@ export function PhoneSetup({
     }
   };
 
+  /**
+   * This phone's push address, saved on the server. `fresh` throws the old
+   * one away first. An address made with an older key (or one the push
+   * service has dropped) is also replaced: reusing it is why a test can
+   * fail with the device still listed.
+   */
+  const subscribeAndSave = async (
+    reg: ServiceWorkerRegistration,
+    fresh: boolean
+  ) => {
+    let sub = await reg.pushManager.getSubscription();
+    const wanted = urlBase64ToUint8Array(vapidKey ?? '');
+    const made = sub?.options.applicationServerKey
+      ? new Uint8Array(sub.options.applicationServerKey)
+      : null;
+    const sameKey =
+      made !== null &&
+      made.length === wanted.length &&
+      made.every((b, i) => b === wanted[i]);
+    if (sub && (fresh || !sameKey)) {
+      await forgetPushDevice({ endpoint: sub.endpoint }).catch(() => null);
+      await sub.unsubscribe().catch(() => false);
+      sub = null;
+    }
+    sub ??= await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: wanted,
+    });
+    return savePushDevice(sub.toJSON());
+  };
+
+  /** Send a test; if no device got it, make a fresh address and try once more. */
+  const testWithRepair = async (reg?: ServiceWorkerRegistration | null) => {
+    const first = await sendTestAlert();
+    if (!first.repair || !reg || Notification.permission !== 'granted') {
+      setMessage(first.text);
+      return;
+    }
+    setMessage('Fixing this phone’s alert link…');
+    const saved = await subscribeAndSave(reg, true);
+    if (!saved.ok) {
+      setMessage(saved.error);
+      return;
+    }
+    setSubscribed(true);
+    const second = await sendTestAlert();
+    setMessage(
+      second.repair
+        ? 'Still could not reach this phone. Tap Turn off here, then turn alerts on again.'
+        : second.text
+    );
+  };
+
   const test = async () => {
     setBusy(true);
-    setMessage(await sendTestAlert());
-    setBusy(false);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      await testWithRepair(reg);
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? `That did not work: ${error.message}`
+          : 'That did not work.'
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   const iosNeedsInstall = platform === 'ios' && !installed;
@@ -212,53 +269,57 @@ export function PhoneSetup({
         done={subscribed && permission === 'granted'}
         title="Turn on alerts"
       >
-        {!supported ? (
+        {supported ? (
+          tableReady ? (
+            subscribed && permission === 'granted' ? (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={test}
+                  disabled={busy}
+                  className="inline-flex items-center gap-2 rounded-full bg-leaf px-5 py-2.5 font-medium text-white disabled:opacity-60"
+                >
+                  {busy ? (
+                    <Loader2Icon className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <BellRingIcon className="h-4 w-4" />
+                  )}
+                  Send me a test
+                </button>
+                <button
+                  type="button"
+                  onClick={turnOff}
+                  disabled={busy}
+                  className="rounded-full border px-5 py-2.5 font-medium"
+                >
+                  Turn off here
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={turnOn}
+                disabled={busy || iosNeedsInstall}
+                className="inline-flex items-center gap-2 rounded-full bg-leaf px-5 py-2.5 font-medium text-white disabled:opacity-50"
+              >
+                {busy ? (
+                  <Loader2Icon className="h-4 w-4 animate-spin" />
+                ) : (
+                  <BellRingIcon className="h-4 w-4" />
+                )}
+                Turn on alerts on this{' '}
+                {platform === 'desktop' ? 'computer' : 'phone'}
+              </button>
+            )
+          ) : (
+            <p>The database needs one update first (pnpm migrate:add-only).</p>
+          )
+        ) : (
           <p>
             {iosNeedsInstall
               ? 'On iPhone, alerts work once Kept is on your home screen. Do step 1, then open Kept from the home screen.'
               : 'This browser cannot get alerts. Try Chrome, Edge, Firefox or Safari.'}
           </p>
-        ) : !tableReady ? (
-          <p>The database needs one update first (pnpm migrate:add-only).</p>
-        ) : subscribed && permission === 'granted' ? (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={test}
-              disabled={busy}
-              className="inline-flex items-center gap-2 rounded-full bg-leaf px-5 py-2.5 font-medium text-white disabled:opacity-60"
-            >
-              {busy ? (
-                <Loader2Icon className="h-4 w-4 animate-spin" />
-              ) : (
-                <BellRingIcon className="h-4 w-4" />
-              )}
-              Send me a test
-            </button>
-            <button
-              type="button"
-              onClick={turnOff}
-              disabled={busy}
-              className="rounded-full border px-5 py-2.5 font-medium"
-            >
-              Turn off here
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={turnOn}
-            disabled={busy || iosNeedsInstall}
-            className="inline-flex items-center gap-2 rounded-full bg-leaf px-5 py-2.5 font-medium text-white disabled:opacity-50"
-          >
-            {busy ? (
-              <Loader2Icon className="h-4 w-4 animate-spin" />
-            ) : (
-              <BellRingIcon className="h-4 w-4" />
-            )}
-            Turn on alerts on this{' '}
-            {platform === 'desktop' ? 'computer' : 'phone'}
-          </button>
         )}
         {iosNeedsInstall && supported && (
           <p className="mt-2 text-xs">On iPhone, do step 1 first.</p>

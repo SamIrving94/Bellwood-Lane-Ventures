@@ -9,8 +9,8 @@ import {
   saveSubscription,
   setOffKinds,
 } from '@repo/push';
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { z } from 'zod';
 
 /** Settings → Phone app. Each action checks the founder itself. */
@@ -71,19 +71,38 @@ export async function forgetPushDevice(input: {
   revalidatePath('/settings/phone');
 }
 
-export async function sendTestAlert(): Promise<string> {
+/**
+ * `repair` is true when no device got it and the push service said the
+ * address is dead or failed: the phone then throws its address away, makes
+ * a fresh one with today's key and tries once more (phone-setup.tsx).
+ */
+export async function sendTestAlert(): Promise<{
+  text: string;
+  repair: boolean;
+}> {
   const { userId } = await requireFounder();
   const result = await pushToUser(userId, TEST_ALERT);
   if (result.skipped) {
-    return result.reason === 'VAPID keys not set'
-      ? 'Alerts are not set up on the server yet (VAPID keys).'
-      : result.reason === 'no devices'
-        ? 'Turn alerts on first.'
-        : 'Could not send. Try again.';
+    return {
+      repair: result.reason === 'no devices',
+      text:
+        result.reason === 'VAPID keys not set'
+          ? 'Alerts are not set up on the server yet (VAPID keys).'
+          : result.reason === 'no devices'
+            ? 'Turn alerts on first.'
+            : 'Could not send. Try again.',
+    };
   }
-  return result.sent > 0
-    ? `Sent to ${result.sent} device${result.sent === 1 ? '' : 's'}. It should buzz in a few seconds.`
-    : 'Could not reach your devices. Turn alerts off and on again.';
+  if (result.sent > 0) {
+    return {
+      repair: false,
+      text: `Sent to ${result.sent} device${result.sent === 1 ? '' : 's'}. It should buzz in a few seconds.`,
+    };
+  }
+  return {
+    repair: true,
+    text: 'Could not reach your devices. Turn alerts off and on again.',
+  };
 }
 
 export async function myDevices() {
