@@ -26,6 +26,32 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-20-card-text-button',
+    date: '2026-12-20',
+    emoji: '📱',
+    title: 'Text a seller from the card',
+    intro: 'The seller card now has a Text button and a proper chat screen.',
+    bullets: [
+      {
+        emoji: '📱',
+        text: 'A blue **Text** button next to Call. It opens the **chat full screen**, like your phone’s messages.',
+      },
+      {
+        emoji: '📩',
+        text: 'Under the buttons: the **last text** and how long ago. Tap it to open the chat.',
+      },
+      {
+        emoji: '📅',
+        text: 'A **booked call** shows at the top of the card.',
+      },
+      {
+        emoji: '💷',
+        text: 'On **New** and **Talking** cards, the offer, money and investor parts **fold away** until you need them.',
+      },
+    ],
+    cta: { label: 'Open the pipeline', href: '/pipeline' },
+  },
+  {
     id: '2026-12-20-ask-kept-charts',
     date: '2026-12-20',
     emoji: '📊',

@@ -28,6 +28,7 @@ import {
   database,
 } from '@repo/database';
 import { sendEmail } from '@repo/email';
+import { SIGNED_OFFER_NOTIFIER } from './constants';
 import { type UpdateEmailContext, renderUpdateEmail } from './email-templates';
 
 export type {
@@ -39,7 +40,28 @@ export type {
 // Public API
 // ---------------------------------------------------------------------------
 
-export { SIGNED_OFFER_NOTIFIER } from './constants';
+export { SIGNED_OFFER_NOTIFIER };
+
+/**
+ * Has a person approved and sent the signed offer for this request? Same
+ * test the public /track page uses before it shows a figure. A failed read
+ * counts as "no": the safe answer is to leave the figure out.
+ */
+export async function hasPersonSentOffer(
+  quoteRequestId: string
+): Promise<boolean> {
+  const sent = await database.dealUpdate
+    .findFirst({
+      where: {
+        quoteRequestId,
+        kind: 'offer_sent',
+        notifiedBy: SIGNED_OFFER_NOTIFIER,
+      },
+      select: { id: true },
+    })
+    .catch(() => null);
+  return sent !== null;
+}
 
 export type RecordUpdateInput = {
   /** Either a Deal id OR a QuoteRequest id (or both — they get linked) */
@@ -113,6 +135,15 @@ export async function recordDealUpdate(
       ? `${getWebOrigin()}/track/${trackToken.token}`
       : null;
 
+    // The stored offer is the engine's internal estimate until a person
+    // approves and sends it, so look for that send before an email may
+    // carry the figure (renderUpdateEmail checks this flag too).
+    const offerSentByPerson =
+      input.kind === 'offer_accepted' && input.quoteRequestId
+        ? await hasPersonSentOffer(input.quoteRequestId)
+        : false;
+    const mayShowFigure = input.kind === 'offer_sent' || offerSentByPerson;
+
     const emailCtx: UpdateEmailContext = {
       title: input.title,
       detail: input.detail,
@@ -120,7 +151,8 @@ export async function recordDealUpdate(
       metadata: input.metadata,
       trackUrl,
       property: chain.context?.property ?? null,
-      offer: chain.context?.offer ?? null,
+      offer: mayShowFigure ? (chain.context?.offer ?? null) : null,
+      offerSentByPerson,
       booking: input.booking ?? null,
     };
 
