@@ -5,6 +5,14 @@ import {
   WHATSAPP_MESSAGE_MAX,
 } from '@/lib/pipeline-stages';
 import { getFounderSession } from '@repo/auth/server';
+import {
+  DEFAULT_SMS_SETTINGS,
+  type MessageKey,
+  SMS_SETTINGS_KEY,
+  type SmsSettings,
+  checkTemplate,
+  parseSmsSettings,
+} from '@repo/sms/rules';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
 
@@ -55,5 +63,100 @@ export async function saveWhatsappMessage(
   });
   revalidatePath('/settings/messages');
   revalidatePath('/pipeline');
+  return { ok: true };
+}
+
+const MESSAGE_LABELS: Record<MessageKey, string> = {
+  firstText: 'First text',
+  firstTextB: 'First text, version B',
+  closingWithLink: 'Booking text',
+  closingNoLink: 'Booking text (no booking page)',
+  stopConfirm: 'Reply to STOP',
+  handover: 'Hand-over text',
+};
+
+/**
+ * Seller texts: the switches, every message we send, and the A/B test.
+ * Each message is checked against the same rules as the assistant's own
+ * texts (checkTemplate) before it is saved, so a rule cannot be broken by
+ * editing a message.
+ */
+export async function saveSmsSettings(
+  input: SmsSettings
+): Promise<SaveMessageResult> {
+  const userId = (await getFounderSession())?.userId;
+  if (!userId) {
+    return { ok: false, error: 'Please sign in again.' };
+  }
+  const value: SmsSettings = {
+    autoFirstText: input.autoFirstText === true,
+    assistantOn: input.assistantOn === true,
+    firstText: input.firstText.trim() || DEFAULT_SMS_SETTINGS.firstText,
+    firstTextB: input.firstTextB?.trim() || null,
+    abTestOn: input.abTestOn === true && Boolean(input.firstTextB?.trim()),
+    closingWithLink:
+      input.closingWithLink.trim() || DEFAULT_SMS_SETTINGS.closingWithLink,
+    closingNoLink:
+      input.closingNoLink.trim() || DEFAULT_SMS_SETTINGS.closingNoLink,
+    stopConfirm: input.stopConfirm.trim() || DEFAULT_SMS_SETTINGS.stopConfirm,
+    handover: input.handover.trim() || DEFAULT_SMS_SETTINGS.handover,
+  };
+  const keys: MessageKey[] = [
+    'firstText',
+    'firstTextB',
+    'closingWithLink',
+    'closingNoLink',
+    'stopConfirm',
+    'handover',
+  ];
+  for (const k of keys) {
+    const t = value[k];
+    if (typeof t !== 'string') {
+      continue;
+    }
+    const check = checkTemplate(k, t);
+    if (!check.ok) {
+      return {
+        ok: false,
+        error: `${MESSAGE_LABELS[k]}: not saved, ${check.reason}.`,
+      };
+    }
+  }
+  await database.setting.upsert({
+    where: { key: SMS_SETTINGS_KEY },
+    create: { key: SMS_SETTINGS_KEY, value, updatedBy: userId },
+    update: { value, updatedBy: userId },
+  });
+  revalidatePath('/settings/messages');
+  return { ok: true };
+}
+
+/** End the A/B test: the winner becomes the first text, B is cleared. */
+export async function pickFirstTextWinner(
+  winner: 'A' | 'B'
+): Promise<SaveMessageResult> {
+  const userId = (await getFounderSession())?.userId;
+  if (!userId) {
+    return { ok: false, error: 'Please sign in again.' };
+  }
+  const row = await database.setting.findUnique({
+    where: { key: SMS_SETTINGS_KEY },
+  });
+  const current = parseSmsSettings(row?.value);
+  const value: SmsSettings = {
+    ...current,
+    firstText:
+      winner === 'B' && current.firstTextB
+        ? current.firstTextB
+        : current.firstText,
+    firstTextB: null,
+    abTestOn: false,
+  };
+  await database.setting.upsert({
+    where: { key: SMS_SETTINGS_KEY },
+    create: { key: SMS_SETTINGS_KEY, value, updatedBy: userId },
+    update: { value, updatedBy: userId },
+  });
+  revalidatePath('/settings/messages');
   return { ok: true };
 }

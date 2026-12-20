@@ -5,6 +5,135 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-20-seller-texts': {
+    area: 'Pipeline',
+    who: 'Sam and Ant; Sam sets up Twilio once',
+    value:
+      'Leads went cold because we answered hours later and had only an email. Now every seller with a mobile gets a **text in a minute**, the assistant gathers **address, reason, name and a call time**, and sends the booking link, so **more clicks become calls**.',
+    steps: [
+      {
+        title: 'Check texts are **set up**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Texts to sellers' },
+          {
+            kind: 'text',
+            text: '✅ Set up. Texts go from the Kept number.',
+            target: true,
+          },
+          {
+            kind: 'checkbox',
+            label: 'Send the first text by itself',
+            checked: true,
+          },
+          {
+            kind: 'checkbox',
+            label: 'The assistant replies by itself',
+            checked: true,
+          },
+        ],
+        result:
+          'Until the Twilio keys are added it says "Not set up yet" and nothing is sent. Steps are in docs/SMS.md.',
+      },
+      {
+        title: '**A/B test** the first text',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'click',
+        screen: [
+          {
+            kind: 'checkbox',
+            label: 'Run the A/B test',
+            checked: true,
+            target: true,
+          },
+          { kind: 'row', cells: ['A', 'Sent 34', 'Replied 41%'] },
+          {
+            kind: 'row',
+            cells: ['B', 'Sent 31', 'Replied 58%'],
+            badge: '🏆',
+            tone: 'green',
+          },
+          { kind: 'button', label: 'Use B', variant: 'outline' },
+        ],
+        result:
+          'Write a version B, tick the box, and half of new sellers get each. Once one clearly wins, tap Use. The assistant copies the winner’s tone.',
+      },
+      {
+        title: 'Change the **first text** if you like',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'type',
+        screen: [
+          {
+            kind: 'input',
+            label: 'First text',
+            value: 'Hi {name}, it’s Kept. Thanks for your enquiry…',
+            target: true,
+          },
+          { kind: 'button', label: 'Save', variant: 'primary' },
+        ],
+        result: '"Reply STOP to stop texts." is added if you leave it out.',
+      },
+      {
+        title: 'Read the chat on the card under **Messages**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/sample',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Messages' },
+          { kind: 'text', text: '🤖 The assistant is answering' },
+          {
+            kind: 'card',
+            title: '📱 Text · Kept assistant',
+            text: 'Thanks. Why are you thinking of selling?',
+          },
+          {
+            kind: 'card',
+            title: '📱 Text · Seller',
+            text: 'It was my dad’s house.',
+            target: true,
+          },
+        ],
+        result:
+          'Texts and emails in one chat. What they told us shows at the top: address, reason, name, call time.',
+      },
+      {
+        title: 'Reply yourself with **Send text**',
+        surface: 'dashboard',
+        nav: 'Pipeline',
+        path: '/deals/sample',
+        action: 'click',
+        screen: [
+          {
+            kind: 'input',
+            label: 'Text them',
+            placeholder: 'Write a text…',
+            value: 'Ant here, I’ll call you at 4.',
+          },
+          {
+            kind: 'button',
+            label: 'Send text',
+            variant: 'primary',
+            target: true,
+          },
+          {
+            kind: 'button',
+            label: '▶️ Let the assistant carry on',
+            variant: 'outline',
+          },
+        ],
+        result:
+          'It sends from the Kept number. The assistant pauses for this seller until you let it carry on.',
+      },
+    ],
+  },
   '2026-12-20-chase-steps': {
     area: 'Pipeline',
     who: 'Ant, every day; Sam to set the WhatsApp words',

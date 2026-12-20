@@ -26,6 +26,40 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-20-seller-texts',
+    date: '2026-12-20',
+    emoji: '📱',
+    title: 'Sellers get a text in a minute',
+    intro: 'Every new enquiry with a mobile hears from Kept straight away.',
+    bullets: [
+      {
+        emoji: '⚡',
+        text: 'A **first text within a minute** of every enquiry, 8am to 9pm.',
+      },
+      {
+        emoji: '🤖',
+        text: 'The **assistant asks four things**: address, why selling, full name, a time to call. Then it sends your **booking link**.',
+      },
+      {
+        emoji: '🚫',
+        text: '**Never a price.** Anything odd and it stops and emails you.',
+      },
+      {
+        emoji: '💬',
+        text: 'Every text and email is on the card under **Messages**. **Reply from there**, no phone needed.',
+      },
+      {
+        emoji: '🎛️',
+        text: '**Edit every text we send** in **Settings → Messages**, or switch it off.',
+      },
+      {
+        emoji: '🧪',
+        text: '**A/B test** the first text. See which gets more replies, keep the winner in one tap.',
+      },
+    ],
+    cta: { label: 'Open Settings → Messages', href: '/settings/messages' },
+  },
+  {
     id: '2026-12-20-chase-steps',
     date: '2026-12-20',
     emoji: '🎯',

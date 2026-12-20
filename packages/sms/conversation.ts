@@ -1,0 +1,701 @@
+import type { PrismaClient } from '@repo/database/generated/client';
+import {
+  ADDRESS_NOT_GIVEN,
+  moveNewCardToTalking,
+} from '@repo/database/pipeline';
+import {
+  type AssistantOutput,
+  type ConversationLine,
+  runAssistant,
+} from './assistant';
+import { phoneKey, ukMobileE164 } from './phone';
+import {
+  DEFAULT_SMS_SETTINGS,
+  MAX_ASSISTANT_TURNS,
+  SMS_SETTINGS_KEY,
+  type SmsFacts,
+  type SmsSettings,
+  checkAssistantReply,
+  closingText,
+  firstTextFor,
+  inSendingHours,
+  isComplete,
+  isStopRequest,
+  mergeFacts,
+  abWinner,
+  parseSmsSettings,
+  pickVariant,
+  variantStats,
+} from './rules';
+import { type SendResult, sendViaTwilio, smsConfig } from './twilio';
+
+/**
+ * Seller texts, end to end: the first text, a seller's reply, the
+ * assistant's answer, a founder typing from the card. Every text in or out
+ * is stored (SmsMessage) and shows on the pipeline card.
+ *
+ * Rules that hold everywhere here:
+ * - Nothing is ever sent to a number that said STOP (mode opted_out).
+ * - The assistant only speaks while mode is "assistant". A founder texting
+ *   from the card switches it to "person"; it stays quiet until resumed.
+ * - A failed send is stored as failed, never retried blindly.
+ * - Logs carry ids only, never a phone number or a message.
+ */
+
+type Db = PrismaClient;
+
+export type ThreadMode = 'assistant' | 'person' | 'done' | 'opted_out';
+
+export async function getSmsSettings(db: Db): Promise<SmsSettings> {
+  const row = await db.setting
+    .findUnique({ where: { key: SMS_SETTINGS_KEY } })
+    .catch(() => null);
+  return row ? parseSmsSettings(row.value) : DEFAULT_SMS_SETTINGS;
+}
+
+function statusCallbackUrl(): string | undefined {
+  const base = process.env.SMS_PUBLIC_BASE_URL?.replace(/\/$/, '');
+  return base ? `${base}/webhooks/sms/status` : undefined;
+}
+
+const OPEN = [
+  'new_lead',
+  'contacted',
+  'valuation',
+  'offer_made',
+  'under_offer',
+  'exchanged',
+] as const;
+
+/** Store and send one text. Never throws for a provider failure. */
+async function sendAndStore(
+  db: Db,
+  thread: { id: string; phone: string; dealId: string | null; mode: string },
+  input: {
+    body: string;
+    author: 'system' | 'assistant' | 'person';
+    userId?: string | null;
+    template?: string | null;
+  },
+  send: (to: string, body: string) => Promise<SendResult> = defaultSend
+): Promise<SendResult> {
+  if (thread.mode === 'opted_out') {
+    return { ok: false, error: 'This seller asked for no more texts.' };
+  }
+  const result = await send(thread.phone, input.body);
+  await db.smsMessage.create({
+    data: {
+      threadId: thread.id,
+      dealId: thread.dealId,
+      direction: 'outbound',
+      author: input.author,
+      userId: input.userId ?? null,
+      body: input.body,
+      template: input.template ?? null,
+      providerId: result.ok ? result.providerId : null,
+      status: result.ok ? result.status : 'failed',
+      error: result.ok ? null : result.error.slice(0, 300),
+    },
+  });
+  if (result.ok && thread.dealId) {
+    // Counts as a try in the chase steps (apps/app/lib/pipeline-stages.ts).
+    await db.dealActivity
+      .create({
+        data: {
+          dealId: thread.dealId,
+          action: 'contact',
+          detail: 'Text sent',
+          userId: input.userId ?? null,
+        },
+      })
+      .catch(() => undefined);
+  }
+  return result;
+}
+
+async function defaultSend(to: string, body: string): Promise<SendResult> {
+  const config = smsConfig();
+  if (!config) {
+    return { ok: false, error: 'Texts are not set up yet (no Twilio keys).' };
+  }
+  return sendViaTwilio(config, {
+    to,
+    body,
+    statusCallback: statusCallbackUrl(),
+  });
+}
+
+/** What we already know from the enquiry form, as assistant facts. */
+function factsFromEnquiry(q: {
+  contactName: string | null;
+  contactEmail: string | null;
+  address: string | null;
+  postcode: string | null;
+  sellerSituation: string | null;
+}): SmsFacts {
+  const hasAddress =
+    q.address && q.address !== ADDRESS_NOT_GIVEN && q.postcode?.trim();
+  return {
+    address: hasAddress ? q.address : null,
+    postcode: hasAddress ? (q.postcode?.trim() ?? null) : null,
+    reason: null,
+    fullName: q.contactName?.trim().includes(' ') ? q.contactName.trim() : null,
+    email: q.contactEmail ?? null,
+    callTime: null,
+  };
+}
+
+const FIRST_TEXT_WINDOW_MS = 24 * 3600_000;
+
+/**
+ * The first text, for every enquiry in the last 24 hours that has a UK
+ * mobile, a pipeline card still at New, and no text conversation yet.
+ * Run every minute by /cron/sms-first-text. Inside 8am to 9pm only, so an
+ * evening enquiry gets its text at 8am. Claiming the phone number (the
+ * unique thread row) before sending means two runs never text twice.
+ */
+export async function sendFirstTexts(
+  db: Db,
+  now: Date = new Date(),
+  send?: (to: string, body: string) => Promise<SendResult>
+): Promise<{
+  checked: number;
+  sent: number;
+  failed: number;
+  skipped?: string;
+}> {
+  const settings = await getSmsSettings(db);
+  if (!settings.autoFirstText) {
+    return { checked: 0, sent: 0, failed: 0, skipped: 'switched off' };
+  }
+  if (!(send || smsConfig())) {
+    return { checked: 0, sent: 0, failed: 0, skipped: 'not set up' };
+  }
+  if (!inSendingHours(now)) {
+    return { checked: 0, sent: 0, failed: 0, skipped: 'quiet hours' };
+  }
+  const quotes = await db.quoteRequest.findMany({
+    where: {
+      createdAt: { gte: new Date(now.getTime() - FIRST_TEXT_WINDOW_MS) },
+      contactPhone: { not: null },
+      dealLink: { isNot: null },
+    },
+    select: {
+      id: true,
+      contactName: true,
+      contactPhone: true,
+      contactEmail: true,
+      address: true,
+      postcode: true,
+      sellerSituation: true,
+      dealLink: {
+        select: { dealId: true, deal: { select: { status: true } } },
+      },
+    },
+    orderBy: { createdAt: 'asc' },
+    take: 25,
+  });
+  const candidates = quotes
+    .map((q) => ({ q, phone: ukMobileE164(q.contactPhone) }))
+    .filter((c) => c.phone && c.q.dealLink?.deal.status === 'new_lead');
+  if (candidates.length === 0) {
+    return { checked: quotes.length, sent: 0, failed: 0 };
+  }
+  const taken = new Set(
+    (
+      await db.smsThread.findMany({
+        where: { phone: { in: candidates.map((c) => c.phone as string) } },
+        select: { phone: true },
+      })
+    ).map((t) => t.phone)
+  );
+
+  let sent = 0;
+  let failed = 0;
+  for (const { q, phone } of candidates) {
+    if (!phone || taken.has(phone)) {
+      continue;
+    }
+    taken.add(phone);
+    let thread: {
+      id: string;
+      phone: string;
+      dealId: string | null;
+      mode: string;
+      variant: string | null;
+    };
+    try {
+      thread = await db.smsThread.create({
+        data: {
+          phone,
+          dealId: q.dealLink?.dealId ?? null,
+          quoteRequestId: q.id,
+          mode: settings.assistantOn ? 'assistant' : 'person',
+          facts: factsFromEnquiry(q),
+          variant: pickVariant(phone, settings),
+        },
+        select: {
+          id: true,
+          phone: true,
+          dealId: true,
+          mode: true,
+          variant: true,
+        },
+      });
+    } catch {
+      continue; // another run claimed this number first
+    }
+    const r = await sendAndStore(
+      db,
+      thread,
+      {
+        body: firstTextFor(
+          thread.variant === 'B' && settings.firstTextB
+            ? settings.firstTextB
+            : settings.firstText,
+          q.contactName
+        ),
+        author: 'system',
+        template: thread.variant === 'B' ? 'firstTextB' : 'firstText',
+      },
+      send
+    );
+    if (r.ok) {
+      sent += 1;
+    } else {
+      failed += 1;
+      console.warn('[sms] first text failed', {
+        quoteRequestId: q.id,
+        error: r.error,
+      });
+    }
+  }
+  return { checked: quotes.length, sent, failed };
+}
+
+/** The card a number belongs to: the thread's, else exactly ONE open card. */
+async function cardForPhone(db: Db, phone: string): Promise<string | null> {
+  const key = phoneKey(phone);
+  if (!key) {
+    return null;
+  }
+  const open = await db.deal.findMany({
+    where: { status: { in: [...OPEN] }, sellerPhone: { not: null } },
+    select: { id: true, sellerPhone: true },
+    take: 500,
+  });
+  const hits = open.filter((d) => phoneKey(d.sellerPhone) === key);
+  return hits.length === 1 ? hits[0].id : null;
+}
+
+export type InboundOutcome = {
+  threadId: string;
+  dealId: string | null;
+  /** What the founders should hear about, if anything. */
+  alert:
+    | { kind: 'replied' }
+    | { kind: 'handover'; reason: string }
+    | { kind: 'ready_to_call' }
+    | { kind: 'opted_out' }
+    | null;
+};
+
+async function loadLines(
+  db: Db,
+  threadId: string
+): Promise<ConversationLine[]> {
+  const rows = await db.smsMessage.findMany({
+    where: { threadId, status: { notIn: ['failed', 'blocked'] } },
+    orderBy: { createdAt: 'asc' },
+    select: { direction: true, body: true },
+    take: 40,
+  });
+  return rows.map((r) => ({
+    from: r.direction === 'inbound' ? 'seller' : 'kept',
+    text: r.body,
+  }));
+}
+
+/** Fill gaps on the card from what the seller texted. Never overwrites. */
+async function fillCard(
+  db: Db,
+  dealId: string,
+  facts: SmsFacts
+): Promise<void> {
+  const deal = await db.deal.findUnique({
+    where: { id: dealId },
+    select: {
+      address: true,
+      postcode: true,
+      sellerName: true,
+      sellerEmail: true,
+    },
+  });
+  if (!deal) {
+    return;
+  }
+  const data: Record<string, string> = {};
+  const noAddress = !deal.postcode.trim() || deal.address === ADDRESS_NOT_GIVEN;
+  if (noAddress && facts.postcode && facts.address) {
+    data.address = facts.address;
+    data.postcode = facts.postcode;
+  }
+  if (!deal.sellerName && facts.fullName) {
+    data.sellerName = facts.fullName;
+  }
+  if (!deal.sellerEmail && facts.email) {
+    data.sellerEmail = facts.email;
+  }
+  if (Object.keys(data).length > 0) {
+    await db.deal.update({ where: { id: dealId }, data });
+  }
+}
+
+const factsLine = (f: SmsFacts) =>
+  [
+    f.address && `Address: ${f.address}`,
+    f.reason && `Selling because: ${f.reason}`,
+    f.fullName && `Name: ${f.fullName}`,
+    f.callTime && `Call: ${f.callTime}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+/**
+ * A text from a seller. Stored first, whatever happens next. Then: STOP
+ * ends the conversation for good; a New card moves to Talking; and while
+ * the assistant is on, it answers, or steps back for a person.
+ */
+export async function handleInbound(
+  db: Db,
+  input: { from: string; body: string; providerId: string | null },
+  deps: {
+    send?: (to: string, body: string) => Promise<SendResult>;
+    assistant?: typeof runAssistant;
+    bookingLink?: (
+      refId: string,
+      name: string | null
+    ) => Promise<{ url: string; hostName: string | null } | null>;
+    now?: Date;
+  } = {}
+): Promise<InboundOutcome> {
+  const phone = ukMobileE164(input.from) ?? input.from.trim();
+  const body = input.body.slice(0, 1600);
+  let thread = await db.smsThread.findUnique({ where: { phone } });
+  if (!thread) {
+    const settings = await getSmsSettings(db);
+    thread = await db.smsThread.create({
+      data: {
+        phone,
+        dealId: await cardForPhone(db, phone),
+        mode: settings.assistantOn ? 'assistant' : 'person',
+        facts: {},
+      },
+    });
+  } else if (!thread.dealId) {
+    const dealId = await cardForPhone(db, phone);
+    if (dealId) {
+      thread = await db.smsThread.update({
+        where: { id: thread.id },
+        data: { dealId },
+      });
+    }
+  }
+
+  // Twilio retries a webhook it thinks failed: the same MessageSid twice is
+  // one text.
+  try {
+    await db.smsMessage.create({
+      data: {
+        threadId: thread.id,
+        dealId: thread.dealId,
+        direction: 'inbound',
+        author: 'seller',
+        body,
+        providerId: input.providerId,
+        status: 'received',
+      },
+    });
+  } catch {
+    return { threadId: thread.id, dealId: thread.dealId, alert: null };
+  }
+  await db.smsThread.update({
+    where: { id: thread.id },
+    data: { lastInboundAt: deps.now ?? new Date() },
+  });
+  if (thread.dealId) {
+    await moveNewCardToTalking(db, thread.dealId, 'they texted us').catch(
+      () => false
+    );
+  }
+
+  const out = (alert: InboundOutcome['alert']): InboundOutcome => ({
+    threadId: thread.id,
+    dealId: thread.dealId,
+    alert,
+  });
+
+  if (thread.mode === 'opted_out') {
+    return out(null);
+  }
+  const settings = await getSmsSettings(db);
+  if (isStopRequest(body)) {
+    await db.smsThread.update({
+      where: { id: thread.id },
+      data: { mode: 'opted_out', optedOutAt: new Date() },
+    });
+    // One last text confirming it, sent before the switch would block it.
+    await sendAndStore(
+      db,
+      { ...thread, mode: 'person' },
+      {
+        body: settings.stopConfirm,
+        author: 'system',
+        template: 'stopConfirm',
+      },
+      deps.send
+    );
+    return out({ kind: 'opted_out' });
+  }
+  if (thread.mode !== 'assistant') {
+    return out({ kind: 'replied' });
+  }
+
+  if (!settings.assistantOn) {
+    return out({ kind: 'replied' });
+  }
+  const stepBack = async (reason: string, text?: string) => {
+    await db.smsThread.update({
+      where: { id: thread.id },
+      data: { mode: 'person', handoverReason: reason.slice(0, 200) },
+    });
+    if (text) {
+      await sendAndStore(
+        db,
+        thread,
+        { body: text, author: 'assistant' },
+        deps.send
+      );
+    }
+    return out({ kind: 'handover', reason });
+  };
+  if (thread.assistantTurns >= MAX_ASSISTANT_TURNS) {
+    return stepBack('The assistant has asked enough. Over to you.');
+  }
+
+  const held = (thread.facts ?? {}) as SmsFacts;
+  const lines = await loadLines(db, thread.id);
+  let result: AssistantOutput | null = null;
+  try {
+    result = await (deps.assistant ?? runAssistant)({
+      held,
+      conversation: lines,
+      houseStyle: await winningOpening(db, settings),
+    });
+  } catch {
+    result = null;
+  }
+  if (!result) {
+    return stepBack('The assistant could not answer (model unavailable).');
+  }
+
+  const facts = mergeFacts(held, result.facts);
+  await db.smsThread.update({
+    where: { id: thread.id },
+    data: { facts, assistantTurns: { increment: 1 } },
+  });
+  if (thread.dealId && factsLine(facts) !== factsLine(held)) {
+    await fillCard(db, thread.dealId, facts).catch(() => undefined);
+    await db.dealActivity
+      .create({
+        data: {
+          dealId: thread.dealId,
+          action: 'sms_facts',
+          detail: `By text: ${factsLine(facts)}`,
+        },
+      })
+      .catch(() => undefined);
+  }
+
+  if (result.handover) {
+    const check = checkAssistantReply(result.reply);
+    return stepBack(
+      result.handoverReason ?? 'The assistant handed over.',
+      check.ok ? result.reply : settings.handover
+    );
+  }
+
+  if (isComplete(facts)) {
+    const first = facts.fullName?.split(/\s+/)[0] ?? null;
+    let link: { url: string; hostName: string | null } | null = null;
+    try {
+      link = deps.bookingLink
+        ? await deps.bookingLink(
+            thread.quoteRequestId ?? thread.id,
+            facts.fullName ?? null
+          )
+        : null;
+    } catch {
+      link = null;
+    }
+    await sendAndStore(
+      db,
+      thread,
+      {
+        body: closingText({
+          firstName: first,
+          bookingUrl: link?.url ?? null,
+          hostName: link?.hostName ?? null,
+          callTime: facts.callTime ?? null,
+          settings,
+        }),
+        author: 'system',
+        template: link?.url ? 'closingWithLink' : 'closingNoLink',
+      },
+      deps.send
+    );
+    await db.smsThread.update({
+      where: { id: thread.id },
+      data: { mode: 'done' },
+    });
+    return out({ kind: 'ready_to_call' });
+  }
+
+  const check = checkAssistantReply(result.reply);
+  if (!check.ok) {
+    // The reply broke a rule: it is not sent. A person takes it from here.
+    return stepBack(`The assistant's reply was held back: ${check.reason}.`);
+  }
+  await sendAndStore(
+    db,
+    thread,
+    { body: result.reply.trim(), author: 'assistant' },
+    deps.send
+  );
+  return out(null);
+}
+
+/** A founder's own text, typed on the card. Pauses the assistant. */
+export async function sendFromPerson(
+  db: Db,
+  input: { dealId: string; body: string; userId: string },
+  send?: (to: string, body: string) => Promise<SendResult>
+): Promise<SendResult> {
+  const text = input.body.trim();
+  if (!text) {
+    return { ok: false, error: 'Write a message first.' };
+  }
+  if (text.length > 1000) {
+    return { ok: false, error: 'Keep it under 1,000 letters.' };
+  }
+  const deal = await db.deal.findUnique({
+    where: { id: input.dealId },
+    select: { id: true, sellerPhone: true },
+  });
+  const phone = ukMobileE164(deal?.sellerPhone);
+  if (!(deal && phone)) {
+    return { ok: false, error: 'No UK mobile number on this card.' };
+  }
+  const existing = await db.smsThread.findUnique({ where: { phone } });
+  if (existing?.mode === 'opted_out') {
+    return { ok: false, error: 'This seller asked for no more texts.' };
+  }
+  const thread = existing
+    ? await db.smsThread.update({
+        where: { id: existing.id },
+        data: {
+          dealId: existing.dealId ?? deal.id,
+          mode: existing.mode === 'done' ? 'done' : 'person',
+          handoverReason:
+            existing.mode === 'assistant'
+              ? 'You took over.'
+              : existing.handoverReason,
+        },
+      })
+    : await db.smsThread.create({
+        data: { phone, dealId: deal.id, mode: 'person', facts: {} },
+      });
+  return sendAndStore(
+    db,
+    thread,
+    {
+      body: withStop(text, Boolean(existing)),
+      author: 'person',
+      userId: input.userId,
+    },
+    send
+  );
+}
+
+/** A person's FIRST text to a seller also says how to stop. */
+function withStop(text: string, hadConversation: boolean): string {
+  return hadConversation ? text : `${text} Reply STOP to stop texts.`;
+}
+
+/** Let the assistant carry on, or pause it. Never reopens a STOP. */
+export async function setAssistantMode(
+  db: Db,
+  dealId: string,
+  on: boolean
+): Promise<void> {
+  await db.smsThread.updateMany({
+    where: { dealId, mode: { in: on ? ['person'] : ['assistant'] } },
+    data: on
+      ? { mode: 'assistant', handoverReason: null }
+      : { mode: 'person', handoverReason: 'Paused by you.' },
+  });
+}
+
+/** Delivery updates from Twilio. Unknown ids are ignored. */
+export async function recordStatus(
+  db: Db,
+  input: { providerId: string; status: string; errorCode?: string | null }
+): Promise<void> {
+  await db.smsMessage.updateMany({
+    where: { providerId: input.providerId, direction: 'outbound' },
+    data: {
+      status: input.status.slice(0, 30),
+      error: input.errorCode ? `Twilio error ${input.errorCode}` : undefined,
+    },
+  });
+}
+
+/**
+ * The A/B test's winning first text, once there is a clear one (abWinner),
+ * shown to the assistant as the tone sellers answer best. Founder-written
+ * words that passed the rules, so they are safe to imitate. Null otherwise.
+ */
+export async function winningOpening(
+  db: Db,
+  settings: SmsSettings
+): Promise<string | null> {
+  if (!settings.firstTextB) {
+    return null;
+  }
+  try {
+    const stats = await loadVariantStats(db);
+    const w = abWinner(stats);
+    if (!w) {
+      return null;
+    }
+    return w === 'B' ? settings.firstTextB : settings.firstText;
+  } catch {
+    return null;
+  }
+}
+
+/** Results per first-text version, from every conversation that got one. */
+export async function loadVariantStats(db: Db) {
+  const threads = await db.smsThread.findMany({
+    where: { variant: { not: null } },
+    select: { id: true, variant: true, mode: true, lastInboundAt: true },
+    take: 5000,
+  });
+  return variantStats(
+    threads.map((t) => ({
+      variant: t.variant,
+      mode: t.mode,
+      replied: t.lastInboundAt !== null,
+    }))
+  );
+}

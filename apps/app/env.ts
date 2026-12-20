@@ -6,6 +6,7 @@ import { keys as google } from '@repo/google/keys';
 import { keys as core } from '@repo/next-config/keys';
 import { keys as observability } from '@repo/observability/keys';
 import { keys as security } from '@repo/security/keys';
+import { keys as sms } from '@repo/sms/keys';
 import { createEnv } from '@t3-oss/env-nextjs';
 import { z } from 'zod';
 
@@ -19,6 +20,7 @@ export const env = createEnv({
     google(),
     observability(),
     security(),
+    sms(),
   ],
   server: {
     PAPERCLIP_API_KEY: z.string().optional(),

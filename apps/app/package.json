@@ -28,6 +28,7 @@
     "@repo/property-data": "workspace:*",
     "@repo/quote-ops": "workspace:*",
     "@repo/scouting": "workspace:*",
+    "@repo/sms": "workspace:*",
     "@repo/security": "workspace:*",
     "@repo/seo": "workspace:*",
     "@repo/storage": "workspace:*",
