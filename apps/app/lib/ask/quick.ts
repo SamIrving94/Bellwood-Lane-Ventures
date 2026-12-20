@@ -58,5 +58,6 @@ export function quickAnswer(question: string): AskAnswer | null {
     open: { path, name, now: true },
     cardIds: [],
     proposals: [],
+    view: null,
   };
 }

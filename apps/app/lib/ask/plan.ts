@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import { allowedPath, pageName } from './pages';
+import {
+  CHARTS,
+  GROUP_BYS,
+  MEASURES,
+  VIEW_TYPES,
+  type ViewSpec,
+  specFromModel,
+} from './views';
 
 /**
  * WHAT "ASK KEPT" MAY ANSWER WITH
@@ -86,6 +94,16 @@ export const modelAnswerSchema = z.object({
     .describe(
       'Suggested changes, only when the founder asked for one. At most 3.'
     ),
+  view: z
+    .object({
+      type: z.enum(VIEW_TYPES).nullable(),
+      measure: z.enum(MEASURES).nullable(),
+      groupBy: z.enum(GROUP_BYS).nullable(),
+      splitBySource: z.boolean().nullable(),
+      chart: z.enum(CHARTS).nullable(),
+      days: z.number().nullable(),
+    })
+    .describe('A picture from the menu, or every field null for none.'),
 });
 
 export type ModelAnswer = z.infer<typeof modelAnswerSchema>;
@@ -107,6 +125,8 @@ export type AskAnswer = {
   open: { path: string; name: string; now: boolean } | null;
   cardIds: string[];
   proposals: Proposal[];
+  /** What picture to draw; code counts it. Null for words only. */
+  view: ViewSpec | null;
 };
 
 const MAX_REPLY = 700;
@@ -203,7 +223,7 @@ export function checkAnswer(
     }
   }
 
-  return { reply, open, cardIds, proposals };
+  return { reply, open, cardIds, proposals, view: specFromModel(raw.view) };
 }
 
 /**

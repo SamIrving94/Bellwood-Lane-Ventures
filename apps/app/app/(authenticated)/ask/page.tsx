@@ -77,10 +77,13 @@ const AskPage = async () => {
 
   const newest = latest.find((l) => l.kind === 'new_lead');
   const suggestions = [
-    due.length > 0 ? 'Who do I need to call today?' : 'Who should I call next?',
-    newest ? `Tell me about ${newest.name.split(',')[0]}` : 'Any new leads?',
-    noStep.length > 0 ? 'Which cards have no next step?' : "What's stuck?",
-    'Open the pipeline',
+    'Who should I call today?',
+    'Leads by week',
+    'Where do leads drop out?',
+    newest
+      ? `Tell me about ${newest.name.split(',')[0]}`
+      : 'Why are we losing deals?',
+    noStep.length > 0 ? 'Which cards have no next step?' : 'Calls this month',
   ];
 
   const data: HomeData = {

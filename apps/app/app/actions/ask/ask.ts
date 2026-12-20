@@ -14,6 +14,13 @@ import {
   buildAskPrompt,
 } from '@/lib/ask/prompt';
 import { quickAnswer } from '@/lib/ask/quick';
+import { loadStats } from '@/lib/ask/stats';
+import {
+  type AskView,
+  type ViewSpec,
+  runView,
+  specForQuestion,
+} from '@/lib/ask/views';
 import {
   CLAUDE_HAIKU,
   callClaudeForObject,
@@ -38,7 +45,30 @@ import { updateDealStatus } from '../deals/update-status';
 export type AskResult = AskAnswer & {
   /** Short names of the cards the answer shows, for the chips. */
   cards: { id: string; name: string; stageName: string; next: string | null }[];
+  /** The chart, funnel or call list, counted by code. */
+  picture: AskView | null;
 };
+
+const EMPTY: Omit<AskResult, 'reply'> = {
+  open: null,
+  cardIds: [],
+  proposals: [],
+  cards: [],
+  view: null,
+  picture: null,
+};
+
+/** Count the picture. Read-only; the reply becomes code's own summary. */
+async function draw(
+  spec: ViewSpec,
+  cards: Awaited<ReturnType<typeof loadOpenCards>>
+): Promise<AskView> {
+  const stats =
+    spec.type === 'call_list'
+      ? { deals: [], activities: [] }
+      : await loadStats();
+  return runView(spec, { ...stats, cards });
+}
 
 const historySchema = z
   .array(
@@ -51,11 +81,13 @@ const historySchema = z
 
 function withCards(
   answer: AskAnswer,
-  cards: Awaited<ReturnType<typeof loadOpenCards>>
+  cards: Awaited<ReturnType<typeof loadOpenCards>>,
+  picture: AskView | null = null
 ): AskResult {
   const byId = new Map(cards.map((c) => [c.id, c]));
   return {
     ...answer,
+    picture,
     cards: answer.cardIds.flatMap((id) => {
       const c = byId.get(id);
       return c
@@ -86,30 +118,32 @@ export async function askKept(input: {
 
   if (!question) {
     return {
+      ...EMPTY,
       reply: 'Ask me anything about your sellers or the app.',
-      open: null,
-      cardIds: [],
-      proposals: [],
-      cards: [],
     };
   }
 
   const quick = quickAnswer(question);
   if (quick) {
-    return { ...quick, cards: [] };
+    return { ...quick, cards: [], picture: null };
   }
 
   const cards = await loadOpenCards();
   const names = new Map(cards.map((c) => [c.id, c.name]));
 
+  // The common number questions need no model: instant, free, and they
+  // still work when the AI is down.
+  const known = specForQuestion(question);
+  if (known) {
+    const picture = await draw(known, cards);
+    return { ...EMPTY, view: known, picture, reply: picture.summary };
+  }
+
   if (!hasLlmProvider()) {
     return {
+      ...EMPTY,
       reply:
-        'The AI is not set up right now, so I can only open pages. Try “pipeline” or “settings”.',
-      open: null,
-      cardIds: [],
-      proposals: [],
-      cards: [],
+        'The AI is not set up right now, so I can only open pages and charts. Try “leads by week” or “who should I call”.',
     };
   }
 
@@ -126,21 +160,25 @@ export async function askKept(input: {
     schema: modelAnswerSchema,
     model: CLAUDE_HAIKU,
     feature: ASK_FEATURE,
-    maxTokens: 900,
+    maxTokens: 1000,
     temperature: 0.2,
   });
 
   if (!raw) {
     return {
+      ...EMPTY,
       reply:
         'Sorry, I could not think that through just now. Try again in a moment.',
-      open: null,
-      cardIds: [],
-      proposals: [],
-      cards: [],
     };
   }
-  return withCards(checkAnswer(raw, names), cards);
+  const answer = checkAnswer(raw, names);
+  if (!answer.view) {
+    return withCards(answer, cards);
+  }
+  // A picture's numbers are code's: the model's words are dropped for the
+  // counted summary, so no figure on screen is one the model wrote.
+  const picture = await draw(answer.view, cards);
+  return withCards({ ...answer, reply: picture.summary }, cards, picture);
 }
 
 const proposalSchema = z.discriminatedUnion('type', [

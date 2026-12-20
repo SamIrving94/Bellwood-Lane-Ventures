@@ -132,11 +132,28 @@
     transform: scaleX(1);
   }
 }
+@keyframes growUp {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 
 /* Phones: the pipeline card's small buttons get a thumb-sized target. */
 @media (max-width: 767px) {
   .kept-touch button,
-  .kept-touch a[role='button'] {
+  .kept-touch a[role="button"] {
     min-height: 2.25rem;
   }
 }

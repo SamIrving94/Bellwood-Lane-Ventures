@@ -433,7 +433,10 @@ Run a task for one workspace with a filter, e.g.
   it was shown, and suggest at most three changes (stage, next step, call
   log, note) that run only on a founder's tap through the card's own server
   actions; it has no way to contact a seller, and its prompt carries no
-  contact details or prices. See `docs/PHONE-APP.md`.
+  contact details or prices. Its charts (bar, line, table, funnel,
+  call list) are counted by code from a fixed menu (`lib/ask/views.ts`):
+  the model only picks from the menu, never writes a number on screen,
+  and a question never changes data. See `docs/PHONE-APP.md`.
 - **Never fabricate identifiers and hope downstream accepts them.** Resolve
   them, or fail loudly at the moment of input. The SW3 incident (Aug 2026):
   the area resolver guessed `"SW3 1AA"` for an unknown district, PropertyData

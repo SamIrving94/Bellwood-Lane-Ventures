@@ -1,5 +1,6 @@
 'use client';
 
+import type { Proposal } from '@/lib/ask/plan';
 import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
 import {
   ArrowUpIcon,
@@ -27,7 +28,7 @@ import {
   useTransition,
 } from 'react';
 import { type AskResult, askKept, runAskProposal } from '../../actions/ask/ask';
-import type { Proposal } from '@/lib/ask/plan';
+import { AskPicture } from './ask-pictures';
 
 export type HomeData = {
   hello: string;
@@ -180,6 +181,8 @@ export function AskHome({ data }: { data: HomeData }) {
             cardIds: [],
             proposals: [],
             cards: [],
+            view: null,
+            picture: null,
           };
         }
         setMessages((prev) => [
@@ -544,6 +547,7 @@ function AssistantBubble({ answer }: { answer: AskResult }) {
           {answer.reply}
         </p>
       </div>
+      {answer.picture && <AskPicture view={answer.picture} />}
       {answer.cards.length > 0 && (
         <ul className="ml-9 flex flex-col gap-1.5">
           {answer.cards.map((c) => (
