@@ -1801,6 +1801,10 @@ export const EXTRA: ChangelogEntry[] = [
         text: '**No more “We offered” before an offer.** The figure the valuation makes now reads “Internal estimate (not sent)” until the card reaches Offer sent. “Mark accepted” on a quote no longer emails that estimate to the seller.',
       },
       {
+        emoji: '📨',
+        text: '**Agents no longer get an automatic figure.** The agent referral form now sends a plain thank-you with no price. The only email with a figure is the signed offer a person approves.',
+      },
+      {
         emoji: '⏱️',
         text: '**Fewer “no valuation” results.** The sold-prices lookup now gets 30 seconds, not 10. It ran out of time on 10 of 10 scout leads in one week.',
       },
