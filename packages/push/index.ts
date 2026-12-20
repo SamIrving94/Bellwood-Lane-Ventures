@@ -65,6 +65,15 @@ export type SendResult =
   | { skipped: true; reason: string }
   | { skipped: false; sent: number; failed: number; removed: number };
 
+/** The push service's host, for logs: never the whole device address. */
+function safeHost(endpoint: string): string {
+  try {
+    return new URL(endpoint).host;
+  } catch {
+    return 'unknown';
+  }
+}
+
 type Target = { id: string; endpoint: string; p256dh: string; auth: string };
 
 async function sendTo(
@@ -97,14 +106,24 @@ async function sendTo(
         ok.push(t.id);
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode;
-        // 404/410: the person turned alerts off or removed the app. The
-        // address will never work again, so it is forgotten.
-        if (status === 404 || status === 410) {
+        const body = (error as { body?: string }).body;
+        // 404/410: the person turned alerts off or removed the app. 403: the
+        // address was made with another key pair (keys changed or were
+        // pasted wrong). None of these will ever work again, so the address
+        // is forgotten and the phone makes a fresh one (phone-setup.tsx).
+        if (status === 404 || status === 410 || status === 403) {
           gone.push(t.id);
+          console.error('[push] device address no longer works', {
+            status,
+            body: body?.slice(0, 300),
+            host: safeHost(t.endpoint),
+          });
         } else {
           failed += 1;
-          console.warn('[push] send failed', {
+          console.error('[push] send failed', {
             status,
+            body: body?.slice(0, 300),
+            host: safeHost(t.endpoint),
             error: error instanceof Error ? error.message : String(error),
           });
         }
