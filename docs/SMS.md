@@ -66,6 +66,23 @@ Resend sends email only; it has no text service.
   `pnpm tsx scripts/sms-assistant-eval.mts`.
 - Add a made-up case whenever a real conversation goes wrong.
 
+## Calls and the Text number page (Settings → Text number)
+
+Founders, 20 Dec 2026: calls to the text number go to Ant, who can change
+that in the app.
+
+- `/webhooks/sms/voice` answers a call with TwiML (`callTwiml`,
+  `packages/sms/calls.ts`): put through to the mobile set on the page
+  (`Setting` key `sms.calls`, UK mobiles only), showing the seller's number,
+  25 seconds, then "please text us, we reply within 24 hours". Nobody set, or
+  out of hours with "8am to 9pm only" ticked: just that message. Never the
+  Twilio demo, never a founder's voicemail. A call from a seller with a card
+  is noted on that card.
+- The page shows each key as ✅ or ❌, whether Twilio knows the number, and
+  whether its texts and calls point at the app. **Connect the number** sets
+  both webhooks through the Twilio API (`pointTwilioNumber`). It also has a
+  test text to your own phone and the last 7 days' counts.
+
 ## Cost
 
 Twilio UK, Dec 2026: about 4.4p a text sent, under 1p received, about £2 a
@@ -78,8 +95,10 @@ month for the number. [Prices](https://www.twilio.com/en-us/sms/pricing/gb).
    Kingdom → Mobile, with SMS). UK numbers need a **regulatory bundle**:
    business name, address and ID. Twilio reviews it, usually in 1 to 3
    working days.
-3. On the number, under Messaging → "A message comes in": Webhook, POST,
-   `https://bellwood-api.vercel.app/webhooks/sms/inbound`.
+3. Settings → Text number → **Connect the number** (after step 4). Or by
+   hand, on the number: "A message comes in" = POST
+   `https://bellwood-api.vercel.app/webhooks/sms/inbound`, "A call comes in"
+   = POST `https://bellwood-api.vercel.app/webhooks/sms/voice`.
 4. In Vercel, on **both** `bellwood-api` and `bellwood-app`, add:
    - `TWILIO_ACCOUNT_SID` (starts AC, on the Twilio console home)
    - `TWILIO_AUTH_TOKEN`

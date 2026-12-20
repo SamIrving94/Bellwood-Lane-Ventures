@@ -65,7 +65,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/email` | Resend wrapper with graceful fallback |
 | `@repo/push` | Web Push alerts to the founders' phones (`notifyDeal`), graceful skip without VAPID keys. See `docs/PHONE-APP.md` |
 | `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
-| `@repo/sms` | Seller texts: first text, the text assistant (feature `sms_assistant`), texts on the card. Twilio behind `twilio.ts`. Rules in `rules.ts`. See `docs/SMS.md` |
+| `@repo/sms` | Seller texts: first text, the text assistant (feature `sms_assistant`), texts on the card. Calls to the number go to the founder set in Settings → Text number (`calls.ts`, `/webhooks/sms/voice`). Twilio behind `twilio.ts`. Rules in `rules.ts`. See `docs/SMS.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
 | `@repo/whatsapp-parser` | Parse inbound WhatsApp intake messages |
 | `@repo/instant-offer`, `@repo/quote-ops`, `@repo/deal-updates`, `@repo/document-pipeline`, `@repo/knowledge-base`, `@repo/notifications` | Deal/offer/document/notification workflows |

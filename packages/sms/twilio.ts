@@ -109,3 +109,114 @@ export function verifyTwilioSignature(
   const given = Buffer.from(signature);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
+
+/** The Kept number as Twilio holds it, with where it sends texts and calls. */
+export type TwilioNumber = {
+  sid: string;
+  phoneNumber: string;
+  smsUrl: string | null;
+  voiceUrl: string | null;
+};
+
+const auth = (config: SmsConfig) =>
+  `Basic ${Buffer.from(`${config.accountSid}:${config.authToken}`).toString('base64')}`;
+
+const numbersUrl = (config: SmsConfig) =>
+  `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(config.accountSid)}/IncomingPhoneNumbers`;
+
+type RawNumber = {
+  sid?: string;
+  phone_number?: string;
+  sms_url?: string | null;
+  voice_url?: string | null;
+};
+
+const toNumber = (n: RawNumber): TwilioNumber | null =>
+  n.sid && n.phone_number
+    ? {
+        sid: n.sid,
+        phoneNumber: n.phone_number,
+        smsUrl: n.sms_url || null,
+        voiceUrl: n.voice_url || null,
+      }
+    : null;
+
+/** Look the from-number up in the Twilio account. Null: not in it. */
+export async function findTwilioNumber(
+  config: SmsConfig,
+  fetchImpl: typeof fetch = fetch
+): Promise<
+  { ok: true; number: TwilioNumber | null } | { ok: false; error: string }
+> {
+  try {
+    const res = await fetchImpl(
+      `${numbersUrl(config)}.json?PhoneNumber=${encodeURIComponent(config.from)}`,
+      {
+        headers: { Authorization: auth(config) },
+        signal: AbortSignal.timeout(15_000),
+      }
+    );
+    const json = (await res.json().catch(() => ({}))) as {
+      incoming_phone_numbers?: RawNumber[];
+      message?: string;
+    };
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `Twilio ${res.status}: ${json.message ?? 'no message'}`,
+      };
+    }
+    const first = json.incoming_phone_numbers?.[0];
+    return { ok: true, number: first ? toNumber(first) : null };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/** Point the number's texts and calls at our webhooks. */
+export async function pointTwilioNumber(
+  config: SmsConfig,
+  sid: string,
+  urls: { smsUrl: string; voiceUrl: string },
+  fetchImpl: typeof fetch = fetch
+): Promise<{ ok: true; number: TwilioNumber } | { ok: false; error: string }> {
+  const form = new URLSearchParams({
+    SmsUrl: urls.smsUrl,
+    SmsMethod: 'POST',
+    VoiceUrl: urls.voiceUrl,
+    VoiceMethod: 'POST',
+  });
+  try {
+    const res = await fetchImpl(
+      `${numbersUrl(config)}/${encodeURIComponent(sid)}.json`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: auth(config),
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+        signal: AbortSignal.timeout(15_000),
+      }
+    );
+    const json = (await res.json().catch(() => ({}))) as RawNumber & {
+      message?: string;
+    };
+    const number = res.ok ? toNumber(json) : null;
+    if (!number) {
+      return {
+        ok: false,
+        error: `Twilio ${res.status}: ${json.message ?? 'no message'}`,
+      };
+    }
+    return { ok: true, number };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}

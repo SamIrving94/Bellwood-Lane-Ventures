@@ -135,7 +135,11 @@ export function normaliseInsights(
 
   const summary = typeof r.summary === 'string' ? r.summary.slice(0, 300) : '';
 
-  if (likes.length === 0 && dislikes.length === 0 && dealbreakers.length === 0) {
+  if (
+    likes.length === 0 &&
+    dislikes.length === 0 &&
+    dealbreakers.length === 0
+  ) {
     return null;
   }
 

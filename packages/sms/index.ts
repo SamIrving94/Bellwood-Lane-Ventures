@@ -1,4 +1,14 @@
 export * from './conversation';
 export * from './phone';
 export * from './rules';
-export { smsConfigured, verifyTwilioSignature } from './twilio';
+export * from './calls';
+export {
+  type SmsConfig,
+  type TwilioNumber,
+  findTwilioNumber,
+  pointTwilioNumber,
+  sendViaTwilio,
+  smsConfig,
+  smsConfigured,
+  verifyTwilioSignature,
+} from './twilio';

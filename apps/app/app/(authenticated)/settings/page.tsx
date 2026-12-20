@@ -135,6 +135,25 @@ const SettingsPage = async () => {
             </li>
             <li>
               <Link
+                href="/settings/text-number"
+                className="flex items-center justify-between p-5 transition hover:bg-accent"
+              >
+                <div>
+                  <p className="font-medium">
+                    Text number · Who takes seller calls
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    The Kept number: is it working, who calls go to, a test
+                    text.
+                  </p>
+                </div>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/settings/messages"
                 className="flex items-center justify-between p-5 transition hover:bg-accent"
               >
