@@ -18,6 +18,7 @@ import {
   firstTextFor,
   inSendingHours,
   hasAddress,
+  isTextedEnquiry,
   mergeFacts,
 } from '../rules';
 import { fakeDb } from './fake-db';
@@ -158,6 +159,8 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
       id,
       createdAt: new Date('2026-12-21T11:00:00Z'),
       contactName: 'Jo Example',
+      role: 'seller',
+      source: 'public_web',
       contactPhone: '07700 900123',
       contactEmail: null,
       address: '',
@@ -239,6 +242,8 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
           id: 'q1',
           createdAt: new Date('2026-12-21T11:00:00Z'),
           contactName: 'Jo Example',
+          role: 'seller',
+          source: 'public_web',
           contactPhone: '07700 900123',
           contactEmail: null,
           address: '12 Example Road',
@@ -303,6 +308,8 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
           id: 'q1',
           createdAt: new Date('2026-12-21T11:00:00Z'),
           contactName: 'Jo Example',
+          role: 'seller',
+          source: 'public_web',
           contactPhone: '07700 900123',
           contactEmail: null,
           address: '',
@@ -371,6 +378,43 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
     expect(answer.body).not.toMatch(/I am Ant/);
     // A founder cannot edit the answer into a claim to be a person.
     expect(checkTemplate('botAnswer', "Yes, it's Ant here.").ok).toBe(false);
+  },
+  'sellers-only': async () => {
+    const quote = (
+      id: string,
+      phone: string,
+      role: string,
+      source: string
+    ) => ({
+      id,
+      role,
+      source,
+      createdAt: new Date('2026-12-21T11:00:00Z'),
+      contactName: 'Jo Example',
+      contactPhone: phone,
+      contactEmail: null,
+      address: '',
+      postcode: '',
+      sellerSituation: 'probate',
+      dealLink: { dealId: `deal-${id}`, deal: { status: 'new_lead' } },
+    });
+    const db = fakeDb({
+      quotes: [
+        quote('agent', '07700 900001', 'agent', 'public_web'),
+        quote('solicitor', '07700 900002', 'solicitor', 'public_web'),
+        quote('portal', '07700 900003', 'seller', 'agent_portal'),
+        quote('plugin', '07700 900004', 'other', 'plugin_agent'),
+        quote('seller', '07700 900005', 'seller', 'public_web'),
+      ],
+    });
+    await sendFirstTexts(db as never, new Date('2026-12-21T12:00:00Z'), okSend);
+    expect(db.smsThread.rows.map((t) => t.quoteRequestId)).toEqual(['seller']);
+    expect(isTextedEnquiry({ role: 'other', source: 'meta_lead_ads' })).toBe(
+      true
+    );
+    expect(isTextedEnquiry({ role: 'agent', source: 'public_web' })).toBe(
+      false
+    );
   },
   'max-turns': async () => {
     const db = fakeDb({ deals: [deal()] });

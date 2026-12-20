@@ -16,8 +16,10 @@ import {
   SMS_SETTINGS_KEY,
   type SmsFacts,
   type SmsSettings,
+  AGENT_SOURCES,
   NUDGE_AFTER_MS,
   NUDGE_UNTIL_MS,
+  TEXTED_ROLES,
   abWinner,
   callChoice,
   checkAssistantReply,
@@ -28,6 +30,7 @@ import {
   hasAddress,
   isAskingIfBot,
   isInheritedEnquiry,
+  isTextedEnquiry,
   isStopRequest,
   withStopLine,
   mergeFacts,
@@ -208,9 +211,15 @@ export async function sendFirstTexts(
       createdAt: { gte: new Date(now.getTime() - FIRST_TEXT_WINDOW_MS) },
       contactPhone: { not: null },
       dealLink: { isNot: null },
+      // Sellers only: never an estate agent, a solicitor, or an agent door
+      // (TEXTED_ROLES / AGENT_SOURCES in rules.ts).
+      role: { in: [...TEXTED_ROLES] },
+      source: { notIn: [...AGENT_SOURCES] },
     },
     select: {
       id: true,
+      role: true,
+      source: true,
       contactName: true,
       contactPhone: true,
       contactEmail: true,
@@ -226,7 +235,12 @@ export async function sendFirstTexts(
   });
   const candidates = quotes
     .map((q) => ({ q, phone: ukMobileE164(q.contactPhone) }))
-    .filter((c) => c.phone && c.q.dealLink?.deal.status === 'new_lead');
+    .filter(
+      (c) =>
+        c.phone &&
+        isTextedEnquiry(c.q) &&
+        c.q.dealLink?.deal.status === 'new_lead'
+    );
   if (candidates.length === 0) {
     return { checked: quotes.length, sent: 0, failed: 0 };
   }

@@ -29,6 +29,10 @@ Five more rules from the same day (Sam's yes to all five):
   code ("I'm Kept's text assistant, not a person. Ant will call you"),
   never the model's words. A founder cannot save an answer that drops
   the word "assistant".
+- **Sellers only.** Automatic texts go to enquiries whose role is
+  `seller` or `other` (often family or an executor), never `agent` or
+  `solicitor`, and never from an agent door (`agent_portal`,
+  `plugin_agent`), whatever role they carry (`isTextedEnquiry`).
 - `{caller}` in a text is the first name in Settings → Text number (who
   takes calls), else "Someone from Kept".
 Every text in and out shows on the seller's card under **Messages**, with
