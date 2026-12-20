@@ -8,6 +8,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
   '2026-12-20-chase-steps': {
     area: 'Pipeline',
     who: 'Ant, every day; Sam to set the WhatsApp words',
+    prs: [220],
     value:
       'Leads with no reply sat on the board for weeks. Now each gets **three tries**, the next try is booked for you, and then the card is **closed as No reply**, so the board shows only sellers worth time.',
     steps: [
