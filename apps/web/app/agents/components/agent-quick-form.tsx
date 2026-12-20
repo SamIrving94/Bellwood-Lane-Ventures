@@ -27,13 +27,6 @@ const TRIGGERS: Array<Trigger> = [
 
 type OfferResult = {
   quoteId: string;
-  estimatedMarketValueMinPence?: number;
-  estimatedMarketValueMaxPence?: number;
-  offerPence?: number;
-  offerPercentOfAvm?: number;
-  completionDays?: number;
-  lockedUntil?: string;
-  requiresReview?: boolean;
   trackUrl?: string | null;
   agentAccount?: {
     referralCode: string;
@@ -57,11 +50,6 @@ type AgentQuickFormProperties = {
   defaultAddress?: string;
   defaultPostcode?: string;
 };
-
-function formatGBP(pence?: number) {
-  if (!pence) return '—';
-  return `£${Math.round(pence / 100).toLocaleString('en-GB')}`;
-}
 
 function findTrigger(label?: string, api?: string): Trigger {
   return (
@@ -243,9 +231,7 @@ export function AgentQuickForm({
           />
         </label>
         <label className="block">
-          <span className="font-serif text-[13px] text-stone-500">
-            Email
-          </span>
+          <span className="font-serif text-[13px] text-stone-500">Email</span>
           <input
             type="email"
             value={contactEmail}
@@ -297,92 +283,43 @@ export function AgentQuickForm({
   );
 }
 
+/**
+ * What the agent sees after sending a referral: an acknowledgement and a
+ * way to share the seller's tracking page. No figure (founder, 20 Dec 2026):
+ * the engine's number is an internal estimate until a person has viewed the
+ * home and sent a written offer, so it is never shown here, never put in the
+ * share message, and the API no longer returns it for this form.
+ */
 function SuccessView({
   state,
 }: {
   state: { kind: 'success'; offer: OfferResult; vendorEmail: string };
 }) {
   const { offer, vendorEmail } = state;
-  const trackUrl =
-    offer.trackUrl ||
-    (typeof window !== 'undefined'
-      ? `${window.location.origin}/instant-offer/offer/${offer.quoteId}`
-      : '');
-
-  if (offer.requiresReview) {
-    return (
-      <div className="rounded-3xl border border-leaf/40 bg-white p-10 shadow-sm">
-        <p className="font-serif text-[13px] text-leaf">Manual review</p>
-        <h3 className="mt-3 font-semibold font-serif text-3xl text-forest">
-          This one needs a human look.
-        </h3>
-        <p className="mt-5 max-w-lg text-[15px] text-stone-700 leading-relaxed">
-          We have your details. Our senior appraiser will personally verify
-          before issuing a binding figure. We will email a written offer to{' '}
-          <strong>{vendorEmail}</strong>, no obligation.
-        </p>
-      </div>
-    );
-  }
+  // Only the /track page: it shows no figure until a person sends the offer.
+  const trackUrl = offer.trackUrl ?? '';
 
   return (
     <div className="space-y-5">
       <div className="rounded-3xl border-2 border-leaf/50 bg-white p-7 shadow-md md:p-9">
         <div className="flex items-baseline justify-between">
-          <p className="font-serif text-[13px] text-leaf">
-            Indicative offer
-          </p>
+          <p className="font-serif text-[13px] text-leaf">Referral received</p>
           <p className="font-serif text-[13px] text-stone-400">
             Ref {offer.quoteId?.slice(-8).toUpperCase()}
           </p>
         </div>
-        <p
-          className="mt-3 font-semibold font-serif text-forest tracking-[-0.025em]"
-          style={{ fontSize: 'clamp(48px, 8vw, 88px)', lineHeight: 1 }}
-        >
-          {formatGBP(offer.offerPence)}
-        </p>
-        <div className="mt-6 grid grid-cols-2 gap-6 text-sm md:grid-cols-3">
-          <div>
-            <p className="font-serif text-[13px] text-stone-400">
-              AVM range
-            </p>
-            <p className="mt-1 text-stone-700">
-              {formatGBP(offer.estimatedMarketValueMinPence)} —{' '}
-              {formatGBP(offer.estimatedMarketValueMaxPence)}
-            </p>
-          </div>
-          <div>
-            <p className="font-serif text-[13px] text-stone-400">
-              Completion
-            </p>
-            <p className="mt-1 text-stone-700">
-              {offer.completionDays ?? 21} days
-            </p>
-          </div>
-          <div>
-            <p className="font-serif text-[13px] text-stone-400">
-              Locked
-            </p>
-            <p className="mt-1 text-stone-700">A week from now</p>
-          </div>
-        </div>
-        <p className="mt-6 rounded-xl bg-soft px-5 py-4 text-[13px] text-stone-700 leading-relaxed">
-          This is the indicative figure from our AVM (HM Land Registry comps,
-          last 24 months, adjusted for HPI). We'll be in touch to arrange a
-          viewing, and we send the confirmed price in writing to{' '}
-          <strong>{vendorEmail}</strong> within two working days of the
-          viewing. The price we confirm is the price we complete at.
+        <h3 className="mt-3 font-semibold font-serif text-3xl text-forest">
+          Thank you. We have it.
+        </h3>
+        <p className="mt-5 max-w-lg text-[15px] text-stone-700 leading-relaxed">
+          A person reads every referral and will be in touch to arrange a
+          viewing. No figure until we have seen the property. Once we have, the
+          written offer goes to <strong>{vendorEmail}</strong> within two
+          working days.
         </p>
       </div>
 
-      {trackUrl && (
-        <VendorShareCard
-          trackUrl={trackUrl}
-          offerPence={offer.offerPence}
-          completionDays={offer.completionDays ?? 21}
-        />
-      )}
+      {trackUrl && <VendorShareCard trackUrl={trackUrl} />}
 
       {offer.agentAccount?.referralCode && (
         <p className="text-center text-[12px] text-stone-500">
@@ -397,47 +334,32 @@ function SuccessView({
   );
 }
 
-function VendorShareCard({
-  trackUrl,
-  offerPence,
-  completionDays,
-}: {
-  trackUrl: string;
-  offerPence?: number;
-  completionDays: number;
-}) {
-  const figure = formatGBP(offerPence);
-  const emailSubject = encodeURIComponent('A cash offer for your property');
+function VendorShareCard({ trackUrl }: { trackUrl: string }) {
+  const emailSubject = encodeURIComponent('Kept: selling your property');
   const emailBody = encodeURIComponent(
     [
       'Hi,',
       '',
-      `Following our conversation, I have a cash offer for the property:`,
+      'Following our conversation, I have passed your property to Kept, a cash buyer.',
       '',
-      `Indicative cash price: ${figure}`,
-      `Completion: as fast as ${completionDays} days, or paced to suit you.`,
-      `No fees, no chain.`,
+      'They will be in touch to arrange a viewing. After the viewing they send a written offer within two working days.',
       '',
-      `You can see the offer document and the methodology here:`,
+      'You can follow each step here:',
       trackUrl,
-      '',
-      'Have a read - happy to walk you through it on a call when you have a moment.',
       '',
       'Best,',
     ].join('\n')
   );
   const whatsAppBody = encodeURIComponent(
-    `Hi — I have a cash offer of ${figure} for the property. ${completionDays}-day completion, no fees, no chain. Full details + methodology here: ${trackUrl}`
+    `Hi, I have passed your property to Kept, a cash buyer. They will be in touch to arrange a viewing, and send a written offer within two working days of it. You can follow each step here: ${trackUrl}`
   );
 
   return (
     <div className="rounded-2xl border border-stone-200 bg-white p-6">
-      <p className="font-serif text-[13px] text-leaf">
-        Share with your vendor
-      </p>
+      <p className="font-serif text-[13px] text-leaf">Share with your vendor</p>
       <p className="mt-2 text-[14px] text-stone-600 leading-relaxed">
-        One link, no login. Your vendor sees the offer and our methodology. Most
-        agents send via WhatsApp.
+        One link, no login. Your vendor can follow each step. Most agents send
+        via WhatsApp.
       </p>
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <a

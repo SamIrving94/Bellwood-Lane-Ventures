@@ -1884,6 +1884,10 @@ export const EXTRA: ChangelogEntry[] = [
         text: '**Agents no longer get an automatic figure.** The agent referral form now sends a plain thank-you with no price. The only email with a figure is the signed offer a person approves.',
       },
       {
+        emoji: '🙈',
+        text: '**The agent form shows no figure either.** After sending a referral, an agent sees a thank-you and a link for the seller to follow each step. The share message has no price in it.',
+      },
+      {
         emoji: '⏱️',
         text: '**Fewer “no valuation” results.** The sold-prices lookup now gets 30 seconds, not 10. It ran out of time on 10 of 10 scout leads in one week.',
       },

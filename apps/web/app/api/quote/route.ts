@@ -847,6 +847,23 @@ export async function POST(request: Request) {
       quoteRequest.id,
       offer.requiresReview
     );
+    const agentAccount = autoCreatedAgent
+      ? {
+          referralCode: autoCreatedAgent.referralCode,
+          contactName: autoCreatedAgent.contactName,
+          firmName: autoCreatedAgent.firmName,
+        }
+      : null;
+    // The agent quick form gets no figure back (founder, 20 Dec 2026): the
+    // engine's number is an internal estimate until a person has viewed the
+    // home and sent a written offer. It stays on QuoteOffer for the founders.
+    if (input.submissionSource === 'agent_quick_form') {
+      return NextResponse.json({
+        quoteId: quoteRequest.id,
+        trackUrl,
+        agentAccount,
+      });
+    }
     return NextResponse.json({
       quoteId: quoteRequest.id,
       estimatedMarketValueMinPence: offer.estimatedMarketValueMinPence,
@@ -860,13 +877,7 @@ export async function POST(request: Request) {
       lockedUntil: offer.lockedUntil.toISOString(),
       requiresReview: offer.requiresReview,
       trackUrl,
-      agentAccount: autoCreatedAgent
-        ? {
-            referralCode: autoCreatedAgent.referralCode,
-            contactName: autoCreatedAgent.contactName,
-            firmName: autoCreatedAgent.firmName,
-          }
-        : null,
+      agentAccount,
     });
   } catch (err) {
     // Mark as draft so we can follow up manually
