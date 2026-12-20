@@ -1888,6 +1888,10 @@ export const EXTRA: ChangelogEntry[] = [
         text: '**The agent form shows no figure either.** After sending a referral, an agent sees a thank-you and a link for the seller to follow each step. The share message has no price in it.',
       },
       {
+        emoji: '🔒',
+        text: '**The agent portal and the offer certificate wait for a real offer.** Both show a figure only once a person has approved and sent the signed offer. Before that the portal shows a dash and the certificate says “No offer yet”.',
+      },
+      {
         emoji: '⏱️',
         text: '**Fewer “no valuation” results.** The sold-prices lookup now gets 30 seconds, not 10. It ran out of time on 10 of 10 scout leads in one week.',
       },

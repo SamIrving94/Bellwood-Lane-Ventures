@@ -7,6 +7,7 @@
 
 import { Wordmark } from '@/components/brand';
 import { database } from '@repo/database';
+import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
 import { notFound } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,35 @@ export default async function OfferCertificatePage({
     notFound();
   }
 
-  const o = quote.offer;
+  // The figure on QuoteOffer is the engine's internal estimate until a
+  // person has viewed the home and approved and sent the signed offer
+  // (founder, 20 Dec 2026). Same test as /track: an `offer_sent` update by
+  // SIGNED_OFFER_NOTIFIER. Before that this page shows no figure at all.
+  const sent = await database.dealUpdate
+    .findFirst({
+      where: {
+        quoteRequestId: quote.id,
+        kind: 'offer_sent',
+        notifiedBy: SIGNED_OFFER_NOTIFIER,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { metadata: true },
+    })
+    .catch(() => null);
+
+  if (!sent) {
+    return <NoOfferYet postcode={quote.postcode} />;
+  }
+
+  // The figure a person sent can differ from the first estimate; prefer it.
+  const sentMeta = (sent.metadata ?? {}) as Record<string, unknown>;
+  const o = {
+    ...quote.offer,
+    offerPence:
+      typeof sentMeta.offerPence === 'number'
+        ? sentMeta.offerPence
+        : quote.offer.offerPence,
+  };
   const ref = buildRef(quote.id, quote.postcode, quote.sellerSituation);
   const issuedAt = o.createdAt.toLocaleString('en-GB', {
     dateStyle: 'long',
@@ -230,6 +259,23 @@ export default async function OfferCertificatePage({
           Reference {ref} · Generated {issuedAt}
         </p>
       </footer>
+    </div>
+  );
+}
+
+/** Shown until a person has sent the offer: no figure, no estimate. */
+function NoOfferYet({ postcode }: { postcode: string }) {
+  return (
+    <div className="mx-auto max-w-2xl px-8 py-20">
+      <Wordmark className="text-xl" />
+      <h1 className="mt-10 font-semibold font-serif text-3xl text-forest leading-tight">
+        No offer yet
+      </h1>
+      <p className="mt-5 text-[15px] text-stone-700 leading-relaxed">
+        We have the request for {postcode}. We do not put a figure on a home
+        before we have seen it. A person will be in touch to arrange a viewing,
+        and the written offer follows within two working days of it.
+      </p>
     </div>
   );
 }
