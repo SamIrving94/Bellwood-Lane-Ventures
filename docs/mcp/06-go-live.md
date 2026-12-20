@@ -157,7 +157,7 @@ Unlisted, almost nobody can find it. Listing is how sellers find it. Full listin
 2. On a **paid** Claude plan, go to **claude.ai/directory/manage** and submit with the listing pack.
 
 **ChatGPT (start the same week, it takes about a month):**
-1. Verify the organisation (**Bellwoods Lane Ventures Ltd**) on the OpenAI platform.
+1. Verify the organisation (**We Are Kept Ltd**) on the OpenAI platform.
 2. Start the plugin submission. It gives you a **domain token**.
 3. kept-plugin → **Settings → Environment Variables** → add **`OPENAI_APPS_CHALLENGE`** = the token. **Redeploy.**
 4. Finish the submission. When it's approved, **press Publish**.
@@ -187,7 +187,7 @@ Unlisted, almost nobody can find it. Listing is how sellers find it. Full listin
 | Everything ChatGPT users see (plugin, tools, cards, sign-in page, links) | **Kept** | Read from `@repo/brand`, which is set to Kept |
 | The plugin web address | **Kept** if the project is named `kept-plugin` | Vercel names the address after the project |
 | Sign-in code emails (Pro) | Whatever `RESEND_FROM` is | Use a `@wearekept.co.uk` sender |
-| Privacy and legal pages, OpenAI organisation verification | **Bellwoods Lane Ventures Ltd** | Kept is a trading name; legal documents must name the registered company |
+| Privacy and legal pages, OpenAI organisation verification | **We Are Kept Ltd** | Kept is a trading name; legal documents must name the registered company |
 | GitHub repo, other Vercel projects, code | Bellwood | Internal only. Nobody outside sees it. Renaming the repo would break the Vercel links, so leave it. |
 
 ## Risks you are accepting (high risk tolerance)

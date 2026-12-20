@@ -1,6 +1,7 @@
 'use client';
 
 import { BookCallLink, readBookingLink } from '@/components/book-call-link';
+import { ContactConsent } from '@/components/contact-consent';
 import { sendLead, sendTagEvent } from '@/components/cookie-consent';
 import { leadSource } from '@/lib/lead-source';
 import { useFunnelTrack } from '@/lib/use-funnel-track';
@@ -223,8 +224,8 @@ function EnquiryReceived({ offer }: { offer: OfferResult }) {
         </p>
         <p>
           We do not put a price on a home we have not stood in. Once we have
-          viewed it, we send our offer in writing within two working days,
-          held for a week, with no obligation on you at all.
+          viewed it, we send our offer in writing within two working days, held
+          for a week, with no obligation on you at all.
         </p>
       </div>
       <BookCallLink booking={readBookingLink(offer)} place="instant_offer" />
@@ -509,9 +510,7 @@ export function ChatFlow({ defaultRole }: ChatFlowProps = {}) {
     <div className="rounded-[2px] border border-hair bg-[linear-gradient(175deg,#fdfaf2_0%,#f7f2e6_70%,#f3edde_100%)] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_1px_2px_rgba(36,28,26,0.08),0_24px_48px_-28px_rgba(36,28,26,0.4)] md:p-8">
       {/* Document header */}
       <div className="flex items-baseline justify-between gap-4">
-        <p className="font-bold font-serif text-[15px] text-brand-deep">
-          Kept
-        </p>
+        <p className="font-bold font-serif text-[15px] text-brand-deep">Kept</p>
         <p className="text-[10.5px] text-stone-400 [font-family:var(--font-courier)]">
           Offer enquiry
         </p>
@@ -567,9 +566,7 @@ export function ChatFlow({ defaultRole }: ChatFlowProps = {}) {
                     Continue
                   </button>
                 </div>
-                {errorMsg && (
-                  <p className="text-[12px] text-wax">{errorMsg}</p>
-                )}
+                {errorMsg && <p className="text-[12px] text-wax">{errorMsg}</p>}
               </form>
             )}
 
@@ -692,10 +689,7 @@ export function ChatFlow({ defaultRole }: ChatFlowProps = {}) {
                   placeholder="Phone (optional)"
                   className={INPUT}
                 />
-                <p className="text-[12px] text-stone-500">
-                  We only use these to get back to you. Your details are never
-                  sold or passed to anyone else.
-                </p>
+                <ContactConsent className="text-[12px] text-stone-500" />
                 <button type="submit" className={`${SUBMIT} w-full`}>
                   Send this to Kept →
                 </button>
@@ -718,7 +712,11 @@ export function ChatFlow({ defaultRole }: ChatFlowProps = {}) {
                 }`}
               >
                 <span className="w-7 shrink-0">
-                  {i < researchProgress ? 'OK' : i === researchProgress ? '···' : ''}
+                  {i < researchProgress
+                    ? 'OK'
+                    : i === researchProgress
+                      ? '···'
+                      : ''}
                 </span>
                 {line}
               </li>
@@ -822,8 +820,8 @@ function OfferCard({ offer }: { offer: OfferResult }) {
           Offer reserved. Welcome to Kept.
         </p>
         <p className="mt-3 text-sm text-stone-700">
-          We&rsquo;ve emailed you the signed offer. Our team will be in touch
-          to start the process.
+          We&rsquo;ve emailed you the signed offer. Our team will be in touch to
+          start the process.
         </p>
       </div>
     );
@@ -968,8 +966,8 @@ function AgentReferralCard({
       </p>
       <p className="mt-1 text-sm text-stone-700">
         Every seller you send to the link below is credited to{' '}
-        <strong>{account.firmName}</strong> automatically. Partner fee agreed
-        in writing per deal. No signup. Just bookmark and share.
+        <strong>{account.firmName}</strong> automatically. Partner fee agreed in
+        writing per deal. No signup. Just bookmark and share.
       </p>
 
       <div className="mt-4">

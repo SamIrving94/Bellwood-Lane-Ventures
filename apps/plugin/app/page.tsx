@@ -209,7 +209,7 @@ export default function Page() {
       </Section>
 
       <p style={{ marginTop: 40, fontSize: 14, color: '#4C5A50' }}>
-        {brand.name} is a trading name of Bellwoods Lane Ventures Ltd.
+        {brand.name} is a trading name of {brand.legalName}.
       </p>
     </main>
   );

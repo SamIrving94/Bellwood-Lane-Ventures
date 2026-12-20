@@ -45,19 +45,24 @@ export type BrandIdentity = {
 
 /**
  * Kept. — the target identity.
- * "Kept" is a trading name, not a registered company: the entity behind it is
- * BELLWOODS LANE VENTURES LTD (Companies House 16454416, incorporated
- * 2025-05-15, registered office 20 Wenlock Road, London N1 7GU — verified
- * against the register 2026-07-31). Legal copy and binding documents must name
- * the registered entity, so `legalName` carries it until/unless a Kept entity
- * is incorporated.
+ * "Kept" is a trading name, not a registered company. Since 20 Dec 2026
+ * (founder: "the business is now wearekept LTD") the entity behind it is
+ * WE ARE KEPT LTD (Companies House 17577543, incorporated 2026-11-12,
+ * registered office 20 Wenlock Road, London N1 7GU, SIC 68100, directors
+ * Samuel Irving and Anthony Taylor — verified against the register
+ * 2026-12-20). Legal copy and binding documents must name the registered
+ * entity, and every public page, email and offer PDF reads it from here.
+ *
+ * The earlier entity, BELLWOODS LANE VENTURES LTD (16454416), is a separate
+ * company, not renamed. Offers already signed in its name stay in its name:
+ * this constant only changes what is printed from now on.
  */
 export const KEPT: BrandIdentity = {
   name: 'Kept',
   shortName: 'Kept',
   mark: 'kept.',
-  legalName: 'Bellwoods Lane Ventures Ltd',
-  companyNumber: '16454416',
+  legalName: 'We Are Kept Ltd',
+  companyNumber: '17577543',
   domain: 'wearekept.co.uk',
   url: 'https://wearekept.co.uk',
   email: 'sam@wearekept.co.uk',

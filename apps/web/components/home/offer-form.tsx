@@ -5,6 +5,7 @@ import {
   type BookingLink,
   readBookingLink,
 } from '@/components/book-call-link';
+import { ContactConsent } from '@/components/contact-consent';
 import { sendLead } from '@/components/cookie-consent';
 import { isPhone, saveContactFirst } from '@/lib/contact-first';
 import { leadSource } from '@/lib/lead-source';
@@ -550,10 +551,9 @@ export function OfferForm() {
             </button>
           </div>
           <p className="mt-3.5 text-[13px] text-stone-600 leading-normal">
-            A real person reads it. 24-hour response, Monday to Friday. We only
-            use these to get back to you; your details are never sold or passed
-            to anyone else.
+            A real person reads it. 24-hour response, Monday to Friday.
           </p>
+          <ContactConsent className="mt-1.5 text-[12.5px] text-stone-500 leading-normal" />
         </div>
       )}
 

@@ -6,6 +6,7 @@ import {
   type BookingLink,
   readBookingLink,
 } from '@/components/book-call-link';
+import { ContactConsent } from '@/components/contact-consent';
 import { sendLead } from '@/components/cookie-consent';
 import { isPhone, saveContactFirst } from '@/lib/contact-first';
 import { leadSource } from '@/lib/lead-source';
@@ -512,6 +513,7 @@ export function SituationOfferForm({
               </>
             )}
           </p>
+          <ContactConsent className="mt-2 text-[12.5px] text-stone-500 leading-[1.55]" />
         </div>
       )}
 

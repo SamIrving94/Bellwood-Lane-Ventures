@@ -2,6 +2,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { brand } from '@repo/brand';
 
 export const metadata: Metadata = {
   title: 'Regulatory status — Kept',
@@ -22,11 +23,11 @@ const SECTIONS: Array<{
     body: (
       <>
         <p>
-          Kept is the trading name of Bellwoods Lane Ventures Ltd, a UK
-          private company registered in England &amp; Wales (Company No.
-          16454416) that buys residential property for its own account, using
-          its own capital. We are not an estate agent, not a broker, not a
-          mortgage lender, and not a member of any property portal.
+          Kept is the trading name of {brand.legalName}, a UK private company
+          registered in England &amp; Wales (Company No. {brand.companyNumber})
+          that buys residential property for its own account, using its own
+          capital. We are not an estate agent, not a broker, not a mortgage
+          lender, and not a member of any property portal.
         </p>
         <p>
           When we quote you a price, that price is an offer from us to buy — not
@@ -80,10 +81,10 @@ const SECTIONS: Array<{
           government-approved independent redress body — and voluntarily follow
           The Property Ombudsman code for seller-facing communications. We are
           HMRC-registered for AML supervision under the Money Laundering
-          Regulations 2017. These commit
-          us to, among other things: never making an offer we cannot honour,
-          never reducing the price we confirm without one of three documented
-          exceptions, and giving you clear written terms before you commit.
+          Regulations 2017. These commit us to, among other things: never making
+          an offer we cannot honour, never reducing the price we confirm without
+          one of three documented exceptions, and giving you clear written terms
+          before you commit.
         </p>
       </>
     ),
@@ -96,9 +97,9 @@ const SECTIONS: Array<{
       <>
         <p>
           Property buyers are regulated businesses under the Money Laundering
-          Regulations 2017. Kept is registered with HMRC for AML
-          supervision. Every transaction includes Customer Due Diligence on the
-          seller — identity verification, source of funds, risk assessment.
+          Regulations 2017. Kept is registered with HMRC for AML supervision.
+          Every transaction includes Customer Due Diligence on the seller —
+          identity verification, source of funds, risk assessment.
         </p>
         <p>
           When we work with an estate agent on a referral, we issue a written
@@ -116,10 +117,10 @@ const SECTIONS: Array<{
       <>
         <p>
           Our <em>confirmed</em> offers (issued in writing after a physical
-          viewing) are binding upon us for seven days from the issue
-          time-stamp. During that week, we may not withdraw without cause. We
-          do not issue indicative offers: no figure reaches you before we have
-          viewed the property.
+          viewing) are binding upon us for seven days from the issue time-stamp.
+          During that week, we may not withdraw without cause. We do not issue
+          indicative offers: no figure reaches you before we have viewed the
+          property.
         </p>
         <p>
           The offer is <em>not</em> binding upon you until you sign
@@ -176,8 +177,7 @@ const SECTIONS: Array<{
           your estate agent can too.
         </p>
         <p>
-          We will not pressure you to sign. If anyone from Kept ever
-          does, email{' '}
+          We will not pressure you to sign. If anyone from Kept ever does, email{' '}
           <a href="mailto:sam@wearekept.co.uk" className="underline">
             sam@wearekept.co.uk
           </a>{' '}
@@ -217,9 +217,9 @@ export default function FCADisclosurePage() {
           </h1>
           <p className="mt-8 max-w-2xl text-[17px] text-stone-600 leading-relaxed">
             Cash property buying is an unregulated corner of the market. That is
-            not a loophole we are exploiting — it is a fact we&rsquo;d rather you
-            understood up-front. This page sets out, in ordinary language, what it
-            means to do business with us.
+            not a loophole we are exploiting — it is a fact we&rsquo;d rather
+            you understood up-front. This page sets out, in ordinary language,
+            what it means to do business with us.
           </p>
           <p className="mt-4 font-mono text-[11px] text-stone-400">
             Last updated{' '}
@@ -234,9 +234,7 @@ export default function FCADisclosurePage() {
           <div className="mt-16 space-y-16">
             {SECTIONS.map((s) => (
               <section key={s.id} id={s.id}>
-                <p className="font-serif text-[13px] text-leaf">
-                  {s.eyebrow}
-                </p>
+                <p className="font-serif text-[13px] text-leaf">{s.eyebrow}</p>
                 <h2 className="mt-3 font-semibold font-serif text-3xl leading-[1.15] tracking-[-0.02em] md:text-4xl">
                   {s.title}
                 </h2>
@@ -257,7 +255,7 @@ export default function FCADisclosurePage() {
               <dt className="font-serif text-[13px] text-stone-500">
                 Legal name
               </dt>
-              <dd>Bellwoods Lane Ventures Ltd (trading as Kept)</dd>
+              <dd>{brand.legalName} (trading as Kept)</dd>
               <dt className="font-serif text-[13px] text-stone-500">
                 Registered in
               </dt>
@@ -265,7 +263,7 @@ export default function FCADisclosurePage() {
               <dt className="font-serif text-[13px] text-stone-500">
                 Company number
               </dt>
-              <dd>16454416</dd>
+              <dd>{brand.companyNumber}</dd>
               <dt className="font-serif text-[13px] text-stone-500">
                 Registered office
               </dt>
@@ -274,10 +272,7 @@ export default function FCADisclosurePage() {
                 Compliance contact
               </dt>
               <dd>
-                <a
-                  className="underline"
-                  href="mailto:sam@wearekept.co.uk"
-                >
+                <a className="underline" href="mailto:sam@wearekept.co.uk">
                   sam@wearekept.co.uk
                 </a>
               </dd>

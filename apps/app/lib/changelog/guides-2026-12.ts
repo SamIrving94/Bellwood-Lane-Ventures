@@ -1645,6 +1645,70 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-20-text-consent-company',
+    date: '2026-12-20',
+    emoji: '📜',
+    title: 'Small print: we text you, and the company is We Are Kept Ltd',
+    intro:
+      'Sellers are told, before they send, that we will call and text them. The site now names the new company.',
+    bullets: [
+      {
+        emoji: '💬',
+        text: '**One line under every seller form**: we call or text about this enquiry only, and STOP stops it.',
+      },
+      {
+        emoji: '🔒',
+        text: '**The privacy notice has a Calls and texts part**, and names Twilio.',
+      },
+      {
+        emoji: '🏢',
+        text: '**We Are Kept Ltd, company 17577543**, on every page, email and new offer letter.',
+      },
+    ],
+    area: 'Website',
+    who: 'Every seller who fills in a form. Sam and Ant, for the legal pages.',
+    value:
+      'Texts now send by themselves, so **sellers must be told first**. It keeps us on the right side of the UK rules.',
+    steps: [
+      {
+        title: 'Look under the **Continue** button',
+        surface: 'website',
+        path: 'wearekept.co.uk/inherited',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Where can we reach you?' },
+          {
+            kind: 'input',
+            label: 'Phone',
+            placeholder: 'Phone, so we can call you',
+          },
+          { kind: 'button', label: 'Continue', variant: 'primary' },
+          {
+            kind: 'text',
+            text: 'We’ll call or text you about this enquiry only. Reply STOP to any text and we stop.',
+            target: true,
+          },
+        ],
+        result: 'The seller sees it before their details are sent.',
+      },
+      {
+        title: 'Read **Calls and texts** in the privacy notice',
+        surface: 'website',
+        path: 'wearekept.co.uk/legal/privacy#texts',
+        action: 'look',
+        screen: [
+          { kind: 'text', text: 'Calls and texts' },
+          {
+            kind: 'heading',
+            text: 'We call and text you about your enquiry, and nothing else.',
+            target: true,
+          },
+        ],
+        result: 'The footer and legal pages now say We Are Kept Ltd.',
+      },
+    ],
+  },
+  {
     id: '2026-12-20-text-flow-five',
     date: '2026-12-20',
     emoji: '💬',

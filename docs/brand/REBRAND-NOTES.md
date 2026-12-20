@@ -111,3 +111,17 @@ the class-36 trademark search.
 - **Verification**: typecheck + copy-integrity green. Visual verification
   against the Kept. Design cards needs the app running with env + DB; do a
   preview-deploy eyeball before merge.
+
+## Company change, 20 Dec 2026
+
+- The trading company is now **WE ARE KEPT LTD**, Company No. **17577543**,
+  incorporated 12 Nov 2026, registered office 20 Wenlock Road, London N1 7GU,
+  directors Samuel Irving and Anthony Taylor (checked on Companies House,
+  20 Dec 2026). `KEPT.legalName` and `KEPT.companyNumber` in
+  `packages/brand/index.ts` carry it to every page, email and new offer PDF.
+- BELLWOODS LANE VENTURES LTD (16454416) is a separate company, not renamed.
+  Offers already issued in its name keep it (their PDFs were stored when sent).
+- Not changed, waiting on the founders: the Property Redress Scheme and HMRC
+  AML supervision lines. Both are held by a company, so they need moving to (or
+  re-registering for) We Are Kept Ltd before the site can say the new company
+  has them.
