@@ -78,7 +78,8 @@ describe('marketing report: stage', () => {
     const noCard = (quoteStatus: ReportEnquiry['status']) =>
       reportStage({ dealStatus: null, lostReason: null, quoteStatus });
     expect(noCard('draft')).toBe('new');
-    expect(noCard('quoted')).toBe('talking');
+    expect(noCard('quoted')).toBe('new');
+    expect(noCard('accepted')).toBe('talking');
     expect(noCard('declined')).toBe('lost');
   });
 });
