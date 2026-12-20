@@ -1,3 +1,4 @@
+import { notifyDeal } from '@repo/push';
 import { formatUkTime } from '@repo/calendly/booking';
 import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
@@ -275,6 +276,18 @@ const logBooking = async (
     quote.id,
     'seller booked a call'
   ).catch((error) => log.warn('call bookings: stage move failed', { error }));
+  // The phone alert, for a new booking only (a moved call is not news).
+  if (!moved) {
+    const link = await database.quoteDealLink
+      .findUnique({
+        where: { quoteRequestId: quote.id },
+        select: { dealId: true },
+      })
+      .catch(() => null);
+    if (link) {
+      await notifyDeal('call_booked', link.dealId);
+    }
+  }
   return true;
 };
 

@@ -1814,3 +1814,25 @@ model ChangelogComment {
   @@index([entryId, createdAt])
   @@index([createdAt])
 }
+
+/// A phone or computer that gets the founders' push alerts (founders,
+/// 20 Dec 2026: "live push notifications ... that Ant and I can use").
+/// One row per browser that said yes in Settings → Phone app. Its own table
+/// so a deploy before `pnpm migrate:add-only` only means no alerts yet.
+/// The endpoint is the browser's push address; it is gone (404/410) when
+/// the person turns alerts off, and the row is then deleted. See
+/// docs/PHONE-APP.md.
+model PushSubscription {
+  id        String    @id @default(cuid())
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  /// The Clerk user who turned alerts on, so "my devices" lists their own.
+  userId    String
+  /// A label from the browser, e.g. "iPhone" or "Mac, Chrome".
+  device    String?
+  createdAt DateTime  @default(now())
+  lastOkAt  DateTime?
+
+  @@index([userId])
+}

@@ -86,9 +86,9 @@ const PipelinePage = async ({
         )}
       </Header>
 
-      <div className="flex flex-1 flex-col gap-4 p-6">
+      <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
         {/* Tabs */}
-        <nav className="flex items-center gap-1 border-b">
+        <nav className="-mx-4 flex items-center gap-1 overflow-x-auto border-b px-4 [scrollbar-width:none] md:mx-0 md:px-0">
           {TABS.map((t) => {
             const isActive = t.id === tab;
             const count = counts[t.id];
@@ -96,7 +96,7 @@ const PipelinePage = async ({
               <Link
                 key={t.id}
                 href={`/pipeline?tab=${t.id}`}
-                className={`relative inline-flex items-center gap-2 px-4 py-2.5 text-sm transition ${
+                className={`relative inline-flex shrink-0 items-center gap-2 px-4 py-2.5 text-sm transition ${
                   isActive
                     ? 'font-medium text-foreground'
                     : 'text-muted-foreground hover:text-foreground'

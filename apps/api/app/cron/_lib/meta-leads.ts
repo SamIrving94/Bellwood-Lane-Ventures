@@ -21,6 +21,7 @@
  *     number the seller did not give.
  */
 
+import { notifyDeal } from '@repo/push';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { database } from '@repo/database';
 import { ADDRESS_NOT_GIVEN, ensureDealForQuote } from '@repo/database/pipeline';
@@ -630,9 +631,11 @@ async function afterMetaLeadSaved(
   createdAt: Date | null
 ): Promise<void> {
   let dealId: string | null = null;
+  let createdDealNow = false;
   try {
     const result = await ensureDealForQuote(database, quoteId);
     dealId = result.dealId;
+    createdDealNow = result.outcome === 'created';
     if (dealId) {
       await database.founderAction.update({
         where: { id: actionId },
@@ -647,6 +650,11 @@ async function afterMetaLeadSaved(
   // old leads, and those should not arrive as a burst of alerts.
   const age = Date.now() - (createdAt ?? new Date()).getTime();
   if (age > ALERT_MAX_AGE_MS) return;
+  // The phone alert (docs/PHONE-APP.md). Only for a card made just now: a
+  // lead matched onto an open card is not new. Never fatal.
+  if (dealId && createdDealNow) {
+    await notifyDeal('new_lead', dealId, { via: 'Meta form' });
+  }
   try {
     await sendNewLeadAlert({
       firstName: parsed.contactName.split(/\s+/)[0] || 'Someone',

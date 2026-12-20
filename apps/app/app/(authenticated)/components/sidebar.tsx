@@ -40,12 +40,14 @@ import {
   Settings2Icon,
   SheetIcon,
   SlidersHorizontalIcon,
+  SparklesIcon,
   TargetIcon,
   UsersIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { MobileTabBar } from './mobile-tab-bar';
 
 type GlobalSidebarProperties = {
   readonly children: ReactNode;
@@ -72,6 +74,9 @@ const keyholeUrl = `${process.env.NEXT_PUBLIC_WEB_URL || 'https://bellwood-web.v
 
 const data = {
   dealFlow: [
+    // The phone app opens here (founders, 20 Dec 2026): ask anything, then
+    // the latest leads and replies.
+    { title: 'Ask Kept', url: '/ask', icon: SparklesIcon },
     { title: 'Today', url: '/', icon: InboxIcon, hasBadge: true },
     // One pipeline (founder, 5 Dec 2026): every enquiry lands here as a
     // card. Quotes is no longer its own list; its answers open from the
@@ -305,7 +310,11 @@ export const GlobalSidebar = ({
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset>{children}</SidebarInset>
+      {/* Room at the bottom on phones for the tab bar. */}
+      <SidebarInset className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+        {children}
+      </SidebarInset>
+      <MobileTabBar pendingActionCount={pendingActionCount} />
     </>
   );
 };
