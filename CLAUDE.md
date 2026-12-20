@@ -63,6 +63,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/property-data` | HMLR, EPC, PropertyData, postcodes.io adapters (UPRNs via PropertyData `/uprns`; OS Places retired Oct 2026) |
 | `@repo/auctions` | Auction scrapers: upcoming lots (Auction House UK / Allsop / Savills / Clive Emson) and **unsold lots still available** (Auction House UK, Clive Emson: `getUnsoldLots`), plus the unsold shortlist: lot-page reader, signals and ranking (`unsold-signals.ts`, `unsold-rank.ts`) |
 | `@repo/email` | Resend wrapper with graceful fallback |
+| `@repo/push` | Web Push alerts to the founders' phones (`notifyDeal`), graceful skip without VAPID keys. See `docs/PHONE-APP.md` |
 | `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
 | `@repo/sms` | Seller texts: first text, the text assistant (feature `sms_assistant`), texts on the card. Twilio behind `twilio.ts`. Rules in `rules.ts`. See `docs/SMS.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
@@ -422,6 +423,17 @@ Run a task for one workspace with a filter, e.g.
   offers, valuations, notes or chats to it needs a founder decision. The
   page has no `tel:`/`mailto:` links on purpose: a marketer measures, Kept
   contacts. See `docs/MARKETING-ACCESS.md`.
+- **The phone app: alerts say little, Ask Kept only suggests** (founders,
+  20 Dec 2026). The dashboard installs as a home-screen app opening on
+  `/ask`; `sw.js` caches nothing. `@repo/push` (`notifyDeal`) buzzes both
+  founders' devices for a new card, an email in and a booked call; it never
+  throws and skips without VAPID keys. An alert carries only what happened,
+  the seller's first name and the outward code: never a number, email,
+  address, price or message text. Ask Kept may open a listed page or a card
+  it was shown, and suggest at most three changes (stage, next step, call
+  log, note) that run only on a founder's tap through the card's own server
+  actions; it has no way to contact a seller, and its prompt carries no
+  contact details or prices. See `docs/PHONE-APP.md`.
 - **Never fabricate identifiers and hope downstream accepts them.** Resolve
   them, or fail loudly at the moment of input. The SW3 incident (Aug 2026):
   the area resolver guessed `"SW3 1AA"` for an unknown district, PropertyData

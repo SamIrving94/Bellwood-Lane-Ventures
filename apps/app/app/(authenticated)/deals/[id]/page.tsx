@@ -256,9 +256,13 @@ const DealDetailPage = async ({
         pages={[{ title: 'Pipeline', url: '/pipeline' }]}
         page={deal.address}
       />
-      <div className="flex flex-1 flex-col gap-6 p-6">
+      {/* On a phone the seller's name, the one-tap contact buttons and the
+          next step come straight after the title (CSS order), so a founder
+          opening a card from an alert can call at once. Computers keep the
+          order as written. */}
+      <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
         {/* Header */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="-order-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between md:order-none">
           <div>
             <h1 className="flex flex-wrap items-center gap-2 font-bold text-xl">
               {deal.address}
@@ -296,7 +300,7 @@ const DealDetailPage = async ({
               </a>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <DriveFolderButton
               dealId={deal.id}
               folderUrl={driveFolderUrl}
@@ -536,28 +540,30 @@ const DealDetailPage = async ({
 
         {/* Seller: one tap to reach them, and the next step */}
         {cardSummary && (
-          <p className="rounded-lg border bg-muted/30 px-4 py-2 text-sm italic">
+          <p className="-order-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm italic md:order-none">
             ✨ {cardSummary}
             <span className="ml-2 text-muted-foreground text-xs not-italic">
               AI summary, for you only
             </span>
           </p>
         )}
-        <ContactPanel
-          dealId={deal.id}
-          status={deal.status}
-          stageEnteredAt={deal.stageEnteredAt.toISOString()}
-          sellerName={deal.sellerName}
-          sellerPhone={deal.sellerPhone}
-          sellerEmail={deal.sellerEmail}
-          postcode={deal.postcode}
-          nextStepAt={pipeline.plan?.nextStepAt?.toISOString() ?? null}
-          nextStepNote={pipeline.plan?.nextStepNote ?? null}
-          lostReason={pipeline.plan?.lostReason ?? null}
-          planReady={pipeline.ready}
-          tries={tries}
-          whatsappTemplate={whatsappTemplate}
-        />
+        <div className="-order-1 md:order-none">
+          <ContactPanel
+            dealId={deal.id}
+            status={deal.status}
+            stageEnteredAt={deal.stageEnteredAt.toISOString()}
+            sellerName={deal.sellerName}
+            sellerPhone={deal.sellerPhone}
+            sellerEmail={deal.sellerEmail}
+            postcode={deal.postcode}
+            nextStepAt={pipeline.plan?.nextStepAt?.toISOString() ?? null}
+            nextStepNote={pipeline.plan?.nextStepNote ?? null}
+            lostReason={pipeline.plan?.lostReason ?? null}
+            planReady={pipeline.ready}
+            tries={tries}
+            whatsappTemplate={whatsappTemplate}
+          />
+        </div>
 
         {/* Messages: texts and emails with the seller, one chat */}
         <MessagesPanel dealId={deal.id} chat={chat} />

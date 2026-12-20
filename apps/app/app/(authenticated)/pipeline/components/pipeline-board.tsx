@@ -368,7 +368,9 @@ export const PipelineBoard = ({
   const deals = initialDeals;
 
   return (
-    <div className="grid grid-cols-1 gap-4 overflow-x-auto md:grid-cols-3 lg:grid-cols-6">
+    // Phones: one stage per screen, swipe sideways between them (the
+    // columns snap). Computers: the grid as before.
+    <div className="kept-touch -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:snap-none md:grid-cols-3 md:gap-4 md:overflow-x-visible md:px-0 lg:grid-cols-6">
       {STAGES.map((stage, stageIndex) => {
         const stageDeals = deals
           .filter((d) => d.status === stage.key)
@@ -391,7 +393,7 @@ export const PipelineBoard = ({
         return (
           <div
             key={stage.key}
-            className={`flex min-h-[300px] flex-col rounded-lg border border-t-4 bg-card ${COLUMN_TOP[stage.key] ?? ''}`}
+            className={`flex min-h-[300px] w-[85vw] max-w-sm shrink-0 snap-center flex-col rounded-lg border border-t-4 bg-card md:w-auto md:max-w-none md:shrink ${COLUMN_TOP[stage.key] ?? ''}`}
           >
             <div className="border-b p-3">
               <div className="flex items-center justify-between">

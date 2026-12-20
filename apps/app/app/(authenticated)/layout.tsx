@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { GlobalSidebar } from './components/sidebar';
 import { ConciergeOverlay } from './components/concierge-overlay';
+import { ServiceWorker } from './components/service-worker';
 import { WhatsNewPopup } from './components/whats-new-popup';
 
 type AppLayoutProperties = {
@@ -68,6 +69,7 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
       </GlobalSidebar>
       <ConciergeOverlay />
       <WhatsNewPopup />
+      <ServiceWorker />
     </SidebarProvider>
   );
 };

@@ -15,6 +15,7 @@ import {
   SMS_SETTINGS_KEY,
   type SmsFacts,
   type SmsSettings,
+  abWinner,
   checkAssistantReply,
   closingText,
   firstTextFor,
@@ -22,7 +23,6 @@ import {
   isComplete,
   isStopRequest,
   mergeFacts,
-  abWinner,
   parseSmsSettings,
   pickVariant,
   variantStats,
@@ -291,6 +291,8 @@ async function cardForPhone(db: Db, phone: string): Promise<string | null> {
 export type InboundOutcome = {
   threadId: string;
   dealId: string | null;
+  /** True when Twilio sent the same text twice: nothing new happened. */
+  duplicate?: boolean;
   /** What the founders should hear about, if anything. */
   alert:
     | { kind: 'replied' }
@@ -417,7 +419,12 @@ export async function handleInbound(
       },
     });
   } catch {
-    return { threadId: thread.id, dealId: thread.dealId, alert: null };
+    return {
+      threadId: thread.id,
+      dealId: thread.dealId,
+      duplicate: true,
+      alert: null,
+    };
   }
   await db.smsThread.update({
     where: { id: thread.id },

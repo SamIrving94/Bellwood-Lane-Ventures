@@ -9,6 +9,7 @@ import { database } from '@repo/database';
 import { moveNewCardToTalking } from '@repo/database/pipeline';
 import { recordDealUpdate } from '@repo/deal-updates';
 import { log } from '@repo/observability/log';
+import { notifyDeal } from '@repo/push';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
@@ -194,6 +195,7 @@ export const POST = async (request: Request): Promise<Response> => {
         deal.id,
         'seller booked a call'
       ).catch((error) => log.warn('Calendly: stage move failed', { error }));
+      await notifyDeal('call_booked', deal.id);
     }
     await database.dealActivity.create({
       data: {

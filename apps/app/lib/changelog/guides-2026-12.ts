@@ -135,6 +135,87 @@ export const GUIDES: Record<string, ChangeGuide> = {
       },
     ],
   },
+  '2026-12-20-phone-app': {
+    area: 'Pipeline',
+    who: 'Sam and Ant, on your phones',
+    value:
+      'Leads go cold fast. The phone now **buzzes the moment one lands**, and **Ask Kept** gets you to the right seller in one question, without hunting through pages.',
+    steps: [
+      {
+        title: 'Put Kept on your **home screen**',
+        surface: 'phone',
+        path: '/settings/phone',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Kept on your phone' },
+          {
+            kind: 'card',
+            title: 'Put Kept on your home screen',
+            text: 'In Safari, tap Share, then Add to Home Screen.',
+            target: true,
+          },
+        ],
+        result:
+          'Kept gets its own icon and opens like an app. On iPhone this step is needed for alerts.',
+      },
+      {
+        title: 'Tap **Turn on alerts on this phone**',
+        surface: 'phone',
+        path: '/settings/phone',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Turn on alerts' },
+          {
+            kind: 'button',
+            label: 'Turn on alerts on this phone',
+            target: true,
+          },
+        ],
+        result: 'Say Allow. A test alert arrives in a few seconds.',
+      },
+      {
+        title: 'Ask **Kept anything**',
+        surface: 'phone',
+        path: '/ask',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Good morning, Sam.' },
+          {
+            kind: 'input',
+            label: 'Ask Kept anything…',
+            value: 'Who do I need to call today?',
+            target: true,
+          },
+          {
+            kind: 'card',
+            title: 'Sample Seller, AB1',
+            text: 'New · Mon 10:00 · Second try',
+          },
+        ],
+        result:
+          'It answers in plain words and shows the cards. Tap a card to open it.',
+      },
+      {
+        title: 'Tap **Do it** to make a change',
+        surface: 'phone',
+        path: '/ask',
+        action: 'click',
+        screen: [
+          {
+            kind: 'text',
+            text: 'Sample Seller didn’t answer, try again tomorrow at 10',
+          },
+          {
+            kind: 'card',
+            title: 'Log a call with Sample Seller, AB1: no answer',
+          },
+          { kind: 'button', label: 'Do it', target: true },
+        ],
+        result:
+          'Nothing changes until you tap. It never texts, emails or makes an offer: you do that from the card.',
+      },
+    ],
+  },
   '2026-12-20-chase-steps': {
     area: 'Pipeline',
     who: 'Ant, every day; Sam to set the WhatsApp words',

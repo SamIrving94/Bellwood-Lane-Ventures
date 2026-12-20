@@ -1,3 +1,4 @@
+import { notifyDeal } from '@repo/push';
 import { generateReferralCode } from '@/app/partners/_lib/auth';
 import { HOLIDAY_ACK_DETAIL, isHolidayNoticeOn } from '@/lib/holiday';
 import {
@@ -801,7 +802,13 @@ export async function POST(request: Request) {
   const savedQuoteId = quoteRequest.id;
   after(async () => {
     try {
-      await ensureDealForQuote(database, savedQuoteId);
+      const card = await ensureDealForQuote(database, savedQuoteId);
+      // A brand-new card buzzes the founders' phones (docs/PHONE-APP.md).
+      // A card made at the contact-details step already did, so a finished
+      // form is 'existing' here and does not buzz twice.
+      if (card.outcome === 'created') {
+        await notifyDeal('new_lead', card.dealId, { via: 'website form' });
+      }
       // A card made at the contact-details step has no address yet.
       if (resumedQuote) {
         await fillDealFromFinishedQuote(database, savedQuoteId);

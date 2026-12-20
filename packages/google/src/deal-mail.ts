@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { notifyDeal } from '@repo/push';
 import { database } from '@repo/database';
 import { moveNewCardToTalking } from '@repo/database/pipeline';
 import { log } from '@repo/observability/log';
@@ -220,6 +221,11 @@ const store: StorePort = {
           mail.dealId,
           'they emailed us'
         ).catch(() => undefined);
+        // The phone alert (docs/PHONE-APP.md). Only for mail on a card that
+        // is under a day old: the first sweep of a mailbox reads weeks back.
+        if (Date.now() - mail.sentAt.getTime() < 24 * 60 * 60 * 1000) {
+          await notifyDeal('seller_email', mail.dealId);
+        }
       }
       return true;
     } catch (err) {

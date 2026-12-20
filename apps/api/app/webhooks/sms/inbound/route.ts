@@ -1,6 +1,7 @@
+import { getSellerBookingLink } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { log } from '@repo/observability/log';
-import { getSellerBookingLink } from '@repo/calendly/settings';
+import { notifyDeal } from '@repo/push';
 import { handleInbound } from '@repo/sms';
 import { after } from 'next/server';
 import { sendSmsAlert } from '../../../cron/_lib/sms-alert';
@@ -40,6 +41,10 @@ export const POST = async (request: Request): Promise<Response> => {
           bookingLink: (refId, name) => getSellerBookingLink({ refId, name }),
         }
       );
+      // A phone alert for every new text on a card (never throws).
+      if (outcome.dealId && !outcome.duplicate) {
+        await notifyDeal('seller_text', outcome.dealId);
+      }
       await sendSmsAlert(outcome).catch((err) =>
         log.warn('SMS inbound: alert failed', { err: String(err) })
       );

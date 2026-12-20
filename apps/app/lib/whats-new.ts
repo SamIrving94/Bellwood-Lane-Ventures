@@ -60,6 +60,36 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     cta: { label: 'Open Settings → Messages', href: '/settings/messages' },
   },
   {
+    id: '2026-12-20-phone-app',
+    date: '2026-12-20',
+    emoji: '📱',
+    title: 'Kept is on your phone',
+    intro: 'Ask it anything. Get a buzz the moment a lead lands.',
+    bullets: [
+      {
+        emoji: '✨',
+        text: '**Ask Kept** is the new home: type or speak a question, like “Who do I call today?”',
+      },
+      {
+        emoji: '🧭',
+        text: 'It **opens the right page**, shows the cards, and sets up a change for **one tap**.',
+      },
+      {
+        emoji: '🔔',
+        text: '**Alerts** for new leads, seller emails and booked calls. Turn on in **Settings → Phone app**.',
+      },
+      {
+        emoji: '🏠',
+        text: 'Add it to your **home screen**: no app store, no cost.',
+      },
+      {
+        emoji: '👆',
+        text: 'On a phone: **swipe** through the pipeline, and a card shows **Call** first.',
+      },
+    ],
+    cta: { label: 'Set up my phone', href: '/settings/phone' },
+  },
+  {
     id: '2026-12-20-chase-steps',
     date: '2026-12-20',
     emoji: '🎯',
