@@ -8,7 +8,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
   '2026-12-20-text-number': {
     area: 'Settings & access',
     who: 'Ant takes the calls; Sam or Ant can change who',
-    prs: [223],
+    prs: [224],
     value:
       'A seller who rang the text number heard a **Twilio demo**. Now the call **reaches a person**, and if nobody answers they are asked to text, so **no caller is lost**.',
     steps: [
