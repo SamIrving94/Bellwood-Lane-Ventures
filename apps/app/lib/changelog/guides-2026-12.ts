@@ -8,6 +8,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
   '2026-12-20-card-text-button': {
     area: 'Pipeline',
     who: 'Sam and Ant, on the phone',
+    prs: [227],
     value:
       'Texting a seller took a long scroll past money panels. Now it is **one tap** from the top of the card, in a chat screen you already know, so **replies go out faster**.',
     steps: [
