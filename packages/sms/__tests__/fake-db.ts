@@ -76,7 +76,10 @@ export function fakeDb(
     smsMessage: table([], ['providerId']),
     deal: table(seed.deals ?? []),
     dealActivity: table([]),
-    setting: table(seed.settings ?? []),
+    setting: table(
+      // Not away, so the everyday texts are tested whatever today's date is.
+      seed.settings ?? [{ key: 'sms.settings', value: { holidayOn: false } }]
+    ),
     quoteRequest: table(seed.quotes ?? []),
   };
 }

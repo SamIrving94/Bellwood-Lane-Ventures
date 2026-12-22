@@ -50,6 +50,12 @@ export type SmsSettings = {
   stopConfirm: string;
   /** When the assistant steps back for a person. */
   handover: string;
+  /** While we are away, holidayText replaces the call-time question. */
+  holidayOn: boolean;
+  /** First day back, UK, as YYYY-MM-DD. The text stops that day by itself. */
+  holidayBackOn: string;
+  /** Sent once we have the address, while we are away. Needs {backOn}. */
+  holidayText: string;
 };
 
 export const SMS_SETTINGS_KEY = 'sms.settings';
@@ -91,6 +97,16 @@ export const DEFAULT_STOP_CONFIRM =
 export const DEFAULT_HANDOVER =
   'Thanks. Someone from Kept will be in touch soon.';
 
+/**
+ * Sam, 22 Dec 2026: over the break the second text thanks them and says when
+ * we are back, not "is later today better?". No "merry Christmas" in it: it
+ * also goes to people who have just lost someone. Same date as the website
+ * banner (apps/web/lib/holiday.ts).
+ */
+export const DEFAULT_HOLIDAY_BACK_ON = '2027-01-04';
+export const DEFAULT_HOLIDAY_TEXT =
+  "Thanks {name}, that's all the information we need for now. We're taking a short break over the holidays and will get back to you on {backOn}.";
+
 export const FIRST_TEXT_MAX = 400;
 export const MESSAGE_MAX = 400;
 
@@ -109,7 +125,70 @@ export const DEFAULT_SMS_SETTINGS: SmsSettings = {
   closingNoLink: DEFAULT_CLOSING_NO_LINK,
   stopConfirm: DEFAULT_STOP_CONFIRM,
   handover: DEFAULT_HANDOVER,
+  holidayOn: true,
+  holidayBackOn: DEFAULT_HOLIDAY_BACK_ON,
+  holidayText: DEFAULT_HOLIDAY_TEXT,
 };
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real calendar day as YYYY-MM-DD (30 February is not one). */
+export function isRealDay(day: unknown): day is string {
+  if (typeof day !== 'string' || !DAY.test(day)) {
+    return false;
+  }
+  const t = Date.parse(`${day}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(day);
+}
+
+/** "Monday 4 January". The weekday is worked out, never typed by hand. */
+export function dayLabel(day: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+    .format(new Date(`${day}T00:00:00Z`))
+    .replace(',', '');
+}
+
+/** Are we away? Until midnight UK time at the start of the day we are back. */
+export function isHolidayOn(
+  settings: Pick<SmsSettings, 'holidayOn' | 'holidayBackOn'>,
+  now: Date = new Date()
+): boolean {
+  if (!(settings.holidayOn && isRealDay(settings.holidayBackOn))) {
+    return false;
+  }
+  const today = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Europe/London',
+  }).format(now);
+  return today < settings.holidayBackOn;
+}
+
+/** The holiday text for one seller, as a reply to what they sent. */
+export function holidayTextFor(
+  settings: Pick<SmsSettings, 'holidayBackOn' | 'holidayText'>,
+  firstName: string | null
+): string {
+  return fillTemplate(settings.holidayText, {
+    name: firstName,
+    backOn: dayLabel(settings.holidayBackOn),
+  });
+}
+
+/**
+ * The same words as a FIRST text, for a form that already gave the address:
+ * it needs a hello, who we are, and (from firstTextFor) how to stop. The
+ * name goes in the hello, so it is left out of the rest.
+ */
+export const holidayFirstTemplate = (
+  settings: Pick<SmsSettings, 'holidayBackOn' | 'holidayText'>
+): string => `Hi {name}, it's Kept. ${holidayTextFor(settings, null)}`;
 
 const text = (v: unknown, fallback: string): string =>
   typeof v === 'string' && v.trim() ? v.trim().slice(0, MESSAGE_MAX) : fallback;
@@ -141,6 +220,11 @@ export function parseSmsSettings(value: unknown): SmsSettings {
     closingNoLink: text(v.closingNoLink, d.closingNoLink),
     stopConfirm: text(v.stopConfirm, d.stopConfirm),
     handover: text(v.handover, d.handover),
+    holidayOn: bool(v.holidayOn, d.holidayOn),
+    holidayBackOn: isRealDay(v.holidayBackOn)
+      ? v.holidayBackOn
+      : d.holidayBackOn,
+    holidayText: text(v.holidayText, d.holidayText),
   };
 }
 
@@ -154,7 +238,8 @@ export type MessageKey =
   | 'closingWithLink'
   | 'closingNoLink'
   | 'stopConfirm'
-  | 'handover';
+  | 'handover'
+  | 'holidayText';
 
 const BRACES = /\{(\w+)\}/g;
 const ALLOWED_FIELDS: Record<MessageKey, string[]> = {
@@ -168,6 +253,7 @@ const ALLOWED_FIELDS: Record<MessageKey, string[]> = {
   closingNoLink: ['name', 'callTime', 'caller', 'choice'],
   stopConfirm: [],
   handover: ['name'],
+  holidayText: ['name', 'backOn'],
 };
 
 /**
@@ -198,6 +284,9 @@ export function checkTemplate(key: MessageKey, template: string): ReplyCheck {
   if (key === 'closingWithLink' && !t.includes('{link}')) {
     return { ok: false, reason: 'it needs {link} for the booking page' };
   }
+  if (key === 'holidayText' && !t.includes('{backOn}')) {
+    return { ok: false, reason: 'it needs {backOn} for the day you are back' };
+  }
   // Check the words with the fields blanked, so {link} is not a "link".
   const words = t.replace(BRACES, '');
   const check = checkAssistantReply(words, { maxLength: MESSAGE_MAX });
@@ -214,6 +303,7 @@ export function fillTemplate(
     callTime?: string | null;
     caller?: string | null;
     choice?: string | null;
+    backOn?: string | null;
   }
 ): string {
   let out = template.replace(/\{caller\}/g, values.caller || DEFAULT_CALLER);
@@ -598,6 +688,10 @@ export const SMS_RULES = [
   {
     id: 'call-time-then-stop',
     text: 'The last question is one call-time choice. After that, nothing more is sent by itself.',
+  },
+  {
+    id: 'holiday-date',
+    text: 'While you are away, the last text says the day you are back and asks for no call time. It stops by itself that day.',
   },
   {
     id: 'gentle-inherited',

@@ -5,6 +5,49 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-22-holiday-text': {
+    area: 'Settings & access',
+    who: 'Sam and Ant, before a break',
+    value:
+      'Sellers know **when they will hear from you**, so nobody waits for a call that is not coming. It **switches itself off**, so there is nothing to remember.',
+    steps: [
+      {
+        title: 'Pick your **First day back**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: '🎄 Holiday text' },
+          { kind: 'checkbox', label: 'We are away', checked: true },
+          {
+            kind: 'input',
+            label: 'First day back',
+            value: '04/01/2027',
+            target: true,
+          },
+        ],
+        result: 'The weekday is worked out for you: Monday 4 January.',
+      },
+      {
+        title: 'Check the words, then **Save all**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Second text while you are away' },
+          {
+            kind: 'text',
+            text: 'Example: Thanks Jo, that’s all the information we need for now. We’re taking a short break over the holidays and will get back to you on Monday 4 January.',
+          },
+          { kind: 'button', label: 'Save all', target: true },
+        ],
+        result:
+          'New texts use it now. It stops by itself on your first day back.',
+      },
+    ],
+  },
   '2026-12-20-card-text-button': {
     area: 'Pipeline',
     who: 'Sam and Ant, on the phone',

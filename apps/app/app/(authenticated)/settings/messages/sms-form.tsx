@@ -7,8 +7,12 @@ import {
   type SmsSettings,
   type VariantStats,
   abWinner,
+  dayLabel,
   fillTemplate,
   firstTextFor,
+  holidayTextFor,
+  isHolidayOn,
+  isRealDay,
 } from '@repo/sms/rules';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -30,7 +34,7 @@ const SAMPLE = {
 };
 
 const MESSAGES: {
-  key: Exclude<MessageKey, 'firstText' | 'firstTextB'>;
+  key: Exclude<MessageKey, 'firstText' | 'firstTextB' | 'holidayText'>;
   label: string;
   hint: string;
 }[] = [
@@ -163,6 +167,8 @@ export function SmsForm({
     });
 
   const winner = stats ? abWinner(stats) : null;
+  const away = isHolidayOn(s);
+  const dayOk = isRealDay(s.holidayBackOn);
   const box = 'flex items-start gap-3 rounded-lg border p-4';
 
   return (
@@ -203,6 +209,52 @@ export function SmsForm({
             </span>
           </span>
         </label>
+      </div>
+
+      <div className="space-y-4 rounded-xl border p-4">
+        <h3 className="font-semibold">🎄 Holiday text</h3>
+        <p className="text-sm">
+          {away
+            ? `✅ On now. Stops by itself on ${dayLabel(s.holidayBackOn)}.`
+            : 'Off. Sellers get the normal booking text.'}
+        </p>
+        <label className={box}>
+          <input
+            type="checkbox"
+            className="mt-1 h-5 w-5"
+            checked={s.holidayOn}
+            onChange={(e) => set('holidayOn', e.target.checked)}
+          />
+          <span>
+            <span className="block font-medium">We are away</span>
+            <span className="block text-muted-foreground text-sm">
+              The second text says when you are back. It does not offer a call
+              or a booking link.
+            </span>
+          </span>
+        </label>
+        <div className="space-y-2">
+          <label htmlFor="holiday-back" className="block font-medium text-sm">
+            First day back
+          </label>
+          <input
+            id="holiday-back"
+            type="date"
+            value={s.holidayBackOn}
+            onChange={(e) => set('holidayBackOn', e.target.value)}
+            className="rounded-lg border bg-background p-3 text-base"
+          />
+        </div>
+        <Field
+          id="msg-holidayText"
+          label="Second text while you are away"
+          hint="Sent once we have the address. Must have {backOn}, the day you are back. You can use {name}."
+          value={s.holidayText}
+          onChange={(v) => set('holidayText', v)}
+          example={
+            dayOk ? holidayTextFor(s, 'Jo') : 'Pick the day you are back.'
+          }
+        />
       </div>
 
       <div className="space-y-4 rounded-xl border p-4">
