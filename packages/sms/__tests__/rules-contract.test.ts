@@ -296,6 +296,85 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
     expect(outbound(db)).toHaveLength(before);
     expect(asked).toBe(1);
   },
+  'holiday-date': async () => {
+    const run = async (now: Date) => {
+      const db = fakeDb({
+        deals: [deal()],
+        settings: [
+          {
+            key: 'sms.settings',
+            value: { holidayOn: true, holidayBackOn: '2027-01-04' },
+          },
+        ],
+      });
+      const facts = {
+        address: '12 Example Road',
+        postcode: 'ME14 1AA',
+        reason: null,
+        fullName: 'Jo Example',
+        email: null,
+        callTime: null,
+      };
+      for (const [body, providerId] of [
+        ['12 Example Road ME14 1AA', 'v1'],
+        ['Thanks', 'v2'],
+      ]) {
+        await handleInbound(
+          db as never,
+          { from: '07700900123', body, providerId },
+          {
+            now,
+            send: okSend,
+            assistant: async () => say({ facts }),
+            bookingLink: async () => ({
+              url: 'https://cal.example/book',
+              hostName: 'Ant',
+            }),
+          }
+        );
+      }
+      return db;
+    };
+    const away = await run(new Date('2027-01-03T23:59:00Z'));
+    expect(outbound(away).map((m) => m.body)).toEqual([
+      "Thanks Jo, that's all the information we need for now. We're taking a short break over the holidays and will get back to you on Monday 4 January.",
+    ]);
+    // It asked nothing, so "Thanks" is not kept as a call time.
+    expect(away.smsThread.rows[0].facts.callTime).toBeNull();
+    const back = await run(new Date('2027-01-04T00:00:00Z'));
+    expect(outbound(back)[0].body).toContain('https://cal.example/book');
+
+    // The form already gave the address: the same words as a first text,
+    // and no reminder the next day.
+    const db = fakeDb({
+      deals: [deal()],
+      settings: [],
+      quotes: [
+        {
+          id: 'q1',
+          createdAt: new Date('2026-12-22T11:00:00Z'),
+          contactName: 'Jo Example',
+          contactPhone: '07700 900123',
+          contactEmail: null,
+          address: '12 Example Road',
+          postcode: 'ME14 1AA',
+          sellerSituation: 'probate',
+          dealLink: { dealId: 'deal1', deal: { status: 'new_lead' } },
+        },
+      ],
+    });
+    await sendFirstTexts(db as never, new Date('2026-12-22T12:00:00Z'), okSend);
+    expect(outbound(db)[0].body).toBe(
+      "Hi Jo, it's Kept. We're sorry for your loss, and there's no rush. Thanks, that's all the information we need for now. We're taking a short break over the holidays and will get back to you on Monday 4 January. Reply STOP to stop texts."
+    );
+    Object.assign(db.smsThread.rows[0], {
+      lastInboundAt: null,
+      createdAt: new Date('2026-12-22T12:00:00Z'),
+    });
+    await sendNudges(db as never, new Date('2026-12-23T12:00:00Z'), okSend);
+    expect(outbound(db)).toHaveLength(1);
+    expect(checkTemplate('holidayText', 'Back soon.').ok).toBe(false);
+  },
   'gentle-inherited': async () => {
     const db = fakeDb({
       quotes: [
@@ -415,6 +494,7 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
       'closingNoLink',
       'stopConfirm',
       'handover',
+      'holidayText',
     ];
     for (const k of keys) {
       expect(checkTemplate(k, DEFAULT_SMS_SETTINGS[k] as string)).toEqual({

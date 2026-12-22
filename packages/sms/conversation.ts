@@ -24,9 +24,12 @@ import {
   closingText,
   fillTemplate,
   firstTextFor,
+  holidayFirstTemplate,
+  holidayTextFor,
   inSendingHours,
   hasAddress,
   isAskingIfBot,
+  isHolidayOn,
   isInheritedEnquiry,
   isStopRequest,
   withStopLine,
@@ -240,6 +243,7 @@ export async function sendFirstTexts(
   );
 
   const caller = await getCallerName(db);
+  const away = isHolidayOn(settings, now);
   let sent = 0;
   let failed = 0;
   for (const { q, phone } of candidates) {
@@ -290,7 +294,9 @@ export async function sendFirstTexts(
       {
         body: firstTextFor(
           haveAddress
-            ? settings.firstTextHaveAddress
+            ? away
+              ? holidayFirstTemplate(settings)
+              : settings.firstTextHaveAddress
             : thread.variant === 'B' && settings.firstTextB
               ? settings.firstTextB
               : settings.firstText,
@@ -304,8 +310,12 @@ export async function sendFirstTexts(
           }
         ),
         author: 'system',
+        // 'holiday' also keeps the next-day reminder away (sendNudges looks
+        // for a firstText…): we asked nothing, so there is nothing to chase.
         template: haveAddress
-          ? 'firstTextHaveAddress'
+          ? away
+            ? 'holiday'
+            : 'firstTextHaveAddress'
           : thread.variant === 'B'
             ? 'firstTextB'
             : 'firstText',
@@ -544,7 +554,12 @@ export async function handleInbound(
   if (thread.mode === 'done') {
     // Their answer to the one call-time question. Kept as they wrote it,
     // for the card; nothing more is sent by itself.
-    if (!held.callTime && body.trim()) {
+    // The holiday text asks no question, so a "thanks" is not a call time.
+    if (
+      !held.callTime &&
+      body.trim() &&
+      !(await hasSent(db, thread.id, 'holiday'))
+    ) {
       const facts = { ...held, callTime: body.trim().slice(0, 120) };
       await db.smsThread.update({
         where: { id: thread.id },
@@ -646,14 +661,18 @@ export async function handleInbound(
 
   if (hasAddress(facts)) {
     const first = facts.fullName?.split(/\s+/)[0] ?? null;
+    // While we are away: no call time and no booking link, just the day we
+    // are back.
+    const away = isHolidayOn(settings, deps.now);
     let link: { url: string; hostName: string | null } | null = null;
     try {
-      link = deps.bookingLink
-        ? await deps.bookingLink(
-            thread.quoteRequestId ?? thread.id,
-            facts.fullName ?? null
-          )
-        : null;
+      link =
+        deps.bookingLink && !away
+          ? await deps.bookingLink(
+              thread.quoteRequestId ?? thread.id,
+              facts.fullName ?? null
+            )
+          : null;
     } catch {
       link = null;
     }
@@ -661,17 +680,23 @@ export async function handleInbound(
       db,
       thread,
       {
-        body: closingText({
-          firstName: first,
-          bookingUrl: link?.url ?? null,
-          hostName: link?.hostName ?? null,
-          callTime: facts.callTime ?? null,
-          caller,
-          now: deps.now,
-          settings,
-        }),
+        body: away
+          ? holidayTextFor(settings, first)
+          : closingText({
+              firstName: first,
+              bookingUrl: link?.url ?? null,
+              hostName: link?.hostName ?? null,
+              callTime: facts.callTime ?? null,
+              caller,
+              now: deps.now,
+              settings,
+            }),
         author: 'system',
-        template: link?.url ? 'closingWithLink' : 'closingNoLink',
+        template: away
+          ? 'holiday'
+          : link?.url
+            ? 'closingWithLink'
+            : 'closingNoLink',
       },
       deps.send
     );

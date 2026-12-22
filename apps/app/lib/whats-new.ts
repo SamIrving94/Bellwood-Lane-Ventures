@@ -52,6 +52,28 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     cta: { label: 'Open the Inbox', href: '/inbox' },
   },
   {
+    id: '2026-12-22-holiday-text',
+    date: '2026-12-22',
+    emoji: '🎄',
+    title: 'A holiday text for sellers',
+    intro: 'While you are away, the second text says when you are back.',
+    bullets: [
+      {
+        emoji: '💬',
+        text: 'Sellers get a **thank you** and the **day you are back**, not “is later today better?”.',
+      },
+      {
+        emoji: '📅',
+        text: 'It is **on now**, with **Monday 4 January**. It **stops by itself** that day.',
+      },
+      {
+        emoji: '✏️',
+        text: 'Change the **words**, the **date**, or switch it off in **Settings → Messages**.',
+      },
+    ],
+    cta: { label: 'Open Messages', href: '/settings/messages' },
+  },
+  {
     id: '2026-12-20-card-text-button',
     date: '2026-12-20',
     emoji: '📱',
