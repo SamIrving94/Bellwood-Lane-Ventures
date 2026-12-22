@@ -29,6 +29,13 @@ Five more rules from the same day (Sam's yes to all five):
   code ("I'm Kept's text assistant, not a person. Ant will call you"),
   never the model's words. A founder cannot save an answer that drops
   the word "assistant".
+- **While we are away** (Sam, 22 Dec 2026): Settings → Messages →
+  **Holiday text** has a switch, the first day back, and the words. While
+  it is on, the second text thanks them and says the day we are back, with
+  no call-time question and no booking link. If the form already gave the
+  address, the first text says the same, and there is no next-day reminder.
+  It stops by itself at midnight UK time on the day we are back. The
+  website banner has its own date in `apps/web/lib/holiday.ts`: change both.
 - `{caller}` in a text is the first name in Settings → Text number (who
   takes calls), else "Someone from Kept".
 Every text in and out shows on the seller's card under **Messages**, with
@@ -66,7 +73,7 @@ Resend sends email only; it has no text service.
   when the address is already in), the gentle line for inherited homes,
   the next-day reminder, the answer to "is this a real person?", the
   booking text (with and without a booking page), the reply to STOP and
-  the hand-over text. A message you saved before keeps your words: blank
+  the hand-over text and the holiday text. A message you saved before keeps your words: blank
   it and save to get the new default. Each is checked against the rules above before it saves
   (`checkTemplate`), and shows a live example.
 - **A/B test of the first text.** Write a version B and tick the box: half

@@ -11,13 +11,16 @@
  *
  * Dates are UK local. `backOn` is the first working day back; the notice
  * shows until midnight UK time at the start of that day.
+ *
+ * The seller texts have their own date, set by a founder in Settings →
+ * Messages → Holiday text. Change both together.
  */
 
 /** First working day back (UK). */
-export const HOLIDAY_BACK_ON = '2027-01-05';
+export const HOLIDAY_BACK_ON = '2027-01-04';
 
-/** Shown in copy: "Monday 5 January". */
-export const HOLIDAY_BACK_LABEL = 'Monday 5 January';
+/** Shown in copy: "Monday 4 January". */
+export const HOLIDAY_BACK_LABEL = 'Monday 4 January';
 
 /** Midnight UK time on the day we are back. GMT in January, so UTC+0. */
 const HOLIDAY_ENDS_AT = Date.parse(`${HOLIDAY_BACK_ON}T00:00:00Z`);

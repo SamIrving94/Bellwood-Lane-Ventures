@@ -11,6 +11,7 @@ import {
   SMS_SETTINGS_KEY,
   type SmsSettings,
   checkTemplate,
+  isRealDay,
   parseSmsSettings,
 } from '@repo/sms/rules';
 import { database } from '@repo/database';
@@ -77,6 +78,7 @@ const MESSAGE_LABELS: Record<MessageKey, string> = {
   closingNoLink: 'Booking text (no booking page)',
   stopConfirm: 'Reply to STOP',
   handover: 'Hand-over text',
+  holidayText: 'Holiday text',
 };
 
 /**
@@ -111,7 +113,13 @@ export async function saveSmsSettings(
       input.closingNoLink.trim() || DEFAULT_SMS_SETTINGS.closingNoLink,
     stopConfirm: input.stopConfirm.trim() || DEFAULT_SMS_SETTINGS.stopConfirm,
     handover: input.handover.trim() || DEFAULT_SMS_SETTINGS.handover,
+    holidayOn: input.holidayOn === true,
+    holidayBackOn: input.holidayBackOn,
+    holidayText: input.holidayText?.trim() || DEFAULT_SMS_SETTINGS.holidayText,
   };
+  if (!isRealDay(value.holidayBackOn)) {
+    return { ok: false, error: 'Holiday text: pick the day you are back.' };
+  }
   const keys: MessageKey[] = [
     'firstText',
     'firstTextB',
@@ -123,6 +131,7 @@ export async function saveSmsSettings(
     'closingNoLink',
     'stopConfirm',
     'handover',
+    'holidayText',
   ];
   for (const k of keys) {
     const t = value[k];
