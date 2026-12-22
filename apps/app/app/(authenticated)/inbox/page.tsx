@@ -2,9 +2,9 @@ import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { isDeliveryProblem } from '@repo/email/delivery';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Header } from '../components/header';
+import { type Thread, ThreadRow } from './thread-row';
 
 export const metadata: Metadata = {
   title: 'Inbox — Kept',
@@ -15,65 +15,34 @@ export const metadata: Metadata = {
 /** How far back the list looks. Plenty for a two-founder desk; raise if it bites. */
 const RECENT_MESSAGES = 1000;
 
-const when = (d: Date) =>
-  d.toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-
-type Thread = {
-  counterparty: string;
-  latest: {
-    direction: 'inbound' | 'outbound';
-    subject: string;
-    textBody: string | null;
-    createdAt: Date;
-    dealId: string | null;
-    quoteRequestId: string | null;
-  };
-  total: number;
-  unread: number;
-  hasInbound: boolean;
-  /** An email to this person bounced, failed or was marked as spam. */
-  undelivered: boolean;
-};
-
-const ThreadRow = ({ thread: t }: { thread: Thread }) => (
-  <Link
-    className="flex items-start justify-between gap-4 rounded-lg border bg-card p-4 hover:bg-accent"
-    href={`/inbox/${encodeURIComponent(t.counterparty)}`}
-  >
-    <div className="min-w-0 space-y-1">
-      <p className={t.unread > 0 ? 'font-bold text-sm' : 'font-medium text-sm'}>
-        {t.counterparty}
-        {t.unread > 0 && (
-          <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-primary-foreground text-xs">
-            {t.unread} new
-          </span>
-        )}
-      </p>
-      <p className="truncate text-sm">
-        {t.latest.direction === 'inbound' ? 'They wrote: ' : 'We sent: '}
-        {t.latest.subject}
-      </p>
-      <p className="line-clamp-1 text-muted-foreground text-xs">
-        {(t.latest.textBody ?? '').slice(0, 160)}
-      </p>
-    </div>
-    <div className="shrink-0 text-right text-muted-foreground text-xs">
-      <p>{when(t.latest.createdAt)}</p>
-      <p>
-        {t.total} email{t.total === 1 ? '' : 's'}
-      </p>
-      {(t.latest.dealId || t.latest.quoteRequestId) && <p>Linked</p>}
-      {t.undelivered && (
-        <p className="font-medium text-destructive">Not delivered</p>
-      )}
-    </div>
-  </Link>
-);
+/**
+ * Names for the list, from the card or quote each person's emails are linked
+ * to. One query each, however long the list.
+ */
+async function loadNames(threads: Thread[]): Promise<void> {
+  const ids = (key: 'dealId' | 'quoteRequestId') =>
+    threads.map((t) => t.latest[key]).filter((id): id is string => id !== null);
+  const [deals, quotes] = await Promise.all([
+    database.deal.findMany({
+      where: { id: { in: ids('dealId') } },
+      select: { id: true, sellerName: true },
+    }),
+    database.quoteRequest.findMany({
+      where: { id: { in: ids('quoteRequestId') } },
+      select: { id: true, contactName: true },
+    }),
+  ]);
+  const names = new Map<string, string | null>([
+    ...quotes.map((q) => [q.id, q.contactName] as const),
+    ...deals.map((d) => [d.id, d.sellerName] as const),
+  ]);
+  for (const t of threads) {
+    t.name =
+      names.get(t.latest.dealId ?? '')?.trim() ||
+      names.get(t.latest.quoteRequestId ?? '')?.trim() ||
+      null;
+  }
+}
 
 const InboxPage = async () => {
   const { userId } = await auth();
@@ -89,6 +58,7 @@ const InboxPage = async () => {
       direction: true,
       subject: true,
       textBody: true,
+      sentBy: true,
       readAt: true,
       deliveryStatus: true,
       createdAt: true,
@@ -103,6 +73,7 @@ const InboxPage = async () => {
   for (const m of messages) {
     const t = threads.get(m.counterparty) ?? {
       counterparty: m.counterparty,
+      name: null,
       latest: m,
       total: 0,
       unread: 0,
@@ -123,6 +94,7 @@ const InboxPage = async () => {
   }
 
   const all = [...threads.values()];
+  await loadNames(all);
   const replied = all.filter((t) => t.hasInbound);
   const sentOnly = all.filter((t) => !t.hasInbound);
   const unreadTotal = all.reduce((n, t) => n + t.unread, 0);
@@ -130,7 +102,7 @@ const InboxPage = async () => {
   return (
     <>
       <Header page="Inbox" pages={[]} />
-      <div className="flex flex-1 flex-col gap-6 p-6">
+      <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <div>
           <h1 className="font-bold text-xl">Inbox</h1>
           <p className="text-muted-foreground text-sm">

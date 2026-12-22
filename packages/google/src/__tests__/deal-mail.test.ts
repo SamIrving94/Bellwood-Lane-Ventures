@@ -25,9 +25,9 @@ import {
   type DealLookups,
   type MailForMatch,
   directionOf,
+  mailboxRefusal,
   outsideParties,
   pickOne,
-  mailboxRefusal,
   resolveDeal,
 } from '../deal-mail-match';
 import {
@@ -276,6 +276,14 @@ describe('cutting off the quoted history', () => {
         'Yes.\n\nOn Fri, 20 Nov 2026 at 09:30, Sam Irving <sam@wearekept.co.uk>\nwrote:\n> Would Tuesday suit?'
       )
     ).toBe('Yes.');
+  });
+
+  test('Yahoo style: the "wrote:" line is indented and nothing is marked', () => {
+    expect(
+      stripQuotedHistory(
+        ' any news please\n    On Thursday, 3 December 2026 at 11:28:12 GMT+0, hello@wearekept.co.uk <hello@wearekept.co.uk> wrote:  \n \n kept.\n \n Quote received'
+      )
+    ).toBe('any news please');
   });
 
   test('Outlook style', () => {

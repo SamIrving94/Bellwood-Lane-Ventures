@@ -5,6 +5,69 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-22-inbox-chat': {
+    area: 'Email & calendar',
+    who: 'Sam and Ant, on the phone',
+    value:
+      'Two lines from a seller used to sit between long copies of our own email. Now you **read it in seconds**, so a seller waiting for an answer is **harder to miss**.',
+    steps: [
+      {
+        title: 'Look for **They wrote last**',
+        surface: 'dashboard',
+        nav: 'Inbox',
+        path: '/inbox',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Inbox' },
+          {
+            kind: 'row',
+            cells: ['Jo Example', 'They wrote: Any news please?'],
+            badge: 'They wrote last',
+            tone: 'amber',
+            target: true,
+          },
+        ],
+        result: 'Each row shows the name and the last thing said.',
+      },
+      {
+        title: 'Read **just the new words**',
+        surface: 'dashboard',
+        nav: 'Inbox',
+        path: '/inbox/jo@example.com',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Jo Example' },
+          { kind: 'card', title: 'They wrote', text: 'Any news please?' },
+          {
+            kind: 'button',
+            label: 'Show the whole email',
+            variant: 'outline',
+            target: true,
+          },
+        ],
+        result:
+          'The older email they replied to opens underneath. Our own set emails fold the same way.',
+      },
+      {
+        title: 'Reply from the **bottom of the screen**',
+        surface: 'dashboard',
+        nav: 'Inbox',
+        path: '/inbox/jo@example.com',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Jo Example' },
+          {
+            kind: 'input',
+            label: 'Write your reply…',
+            value: 'Hi Jo, thanks for your note.',
+            target: true,
+          },
+          { kind: 'button', label: 'Send' },
+        ],
+        result: 'It goes as an email, exactly as you type it.',
+      },
+    ],
+  },
   '2026-12-22-holiday-text': {
     area: 'Settings & access',
     who: 'Sam and Ant, before a break',

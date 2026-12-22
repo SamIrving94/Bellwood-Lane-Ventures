@@ -26,6 +26,32 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-22-inbox-chat',
+    date: '2026-12-22',
+    emoji: '📬',
+    title: 'The Inbox reads like a chat',
+    intro: 'You see what they said, not our own email over and over.',
+    bullets: [
+      {
+        emoji: '✂️',
+        text: 'Replies show **only the new words**. The old email under them is one tap away.',
+      },
+      {
+        emoji: '👤',
+        text: 'The seller’s **name and home** are at the top, not just an email address.',
+      },
+      {
+        emoji: '✍️',
+        text: 'The **reply box stays at the bottom** of the screen. No more scrolling to find it.',
+      },
+      {
+        emoji: '🟠',
+        text: 'An amber **They wrote last** note shows who may still need an answer.',
+      },
+    ],
+    cta: { label: 'Open the Inbox', href: '/inbox' },
+  },
+  {
     id: '2026-12-22-holiday-text',
     date: '2026-12-22',
     emoji: '🎄',

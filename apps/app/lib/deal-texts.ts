@@ -1,6 +1,7 @@
 import { database } from '@repo/database';
 import { smsConfigured, ukMobileE164 } from '@repo/sms';
 import type { EmailCardData } from './deal-emails';
+import { tidyBody } from './inbox-thread';
 
 /**
  * One conversation per seller on the card: every text in and out, with the
@@ -37,6 +38,10 @@ export type DealChat = {
   facts: Record<string, string | null> | null;
   configured: boolean;
 };
+
+/** A long email is cut in the chat, and says so. The full one is on the card. */
+const shorten = (body: string) =>
+  body.length > 400 ? `${body.slice(0, 400).trimEnd()}…` : body;
 
 export async function loadDealChat(input: {
   dealId: string;
@@ -78,7 +83,7 @@ export async function loadDealChat(input: {
           at: e.sentAt,
           direction: e.direction === 'inbound' ? 'inbound' : 'outbound',
           subject: e.subject,
-          body: (e.replyText ?? e.bodyText).slice(0, 400),
+          body: shorten(tidyBody(e.replyText ?? e.bodyText)),
         })
       ),
     ].sort((a, b) => a.at.localeCompare(b.at));
