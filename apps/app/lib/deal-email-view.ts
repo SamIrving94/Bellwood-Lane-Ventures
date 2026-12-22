@@ -5,6 +5,8 @@
  * `importDealMail` in @repo/google.
  */
 
+import { stripQuotedHistory } from '@repo/google/src/gmail-message';
+
 export type EmailAttachment = {
   filename: string;
   contentType: string;
@@ -99,31 +101,36 @@ export function toEmailCards(rows: EmailRow[]): EmailCardData[] {
     }
   }
 
-  return rows.map((r) => ({
-    id: r.id,
-    dealId: r.dealId,
-    gmailThreadId: r.gmailThreadId,
-    mailbox: r.mailbox,
-    threadKey: r.threadKey,
-    direction: r.direction,
-    fromEmail: r.fromEmail,
-    fromName: r.fromName,
-    toEmails: r.toEmails,
-    ccEmails: r.ccEmails,
-    subject: r.subject,
-    replyText: r.replyText ? trimBody(r.replyText) : null,
-    bodyText: trimBody(r.bodyText),
-    sentAt: r.sentAt.toISOString(),
-    matchedBy: r.matchedBy,
-    summary: r.summary,
-    party: r.party,
-    nextStep: r.nextStep,
-    waitingOnUs:
-      r.direction !== 'outbound' &&
-      r.needsReply === true &&
-      r.sentAt.getTime() > (lastOutbound.get(r.threadKey) ?? 0),
-    attachments: readAttachments(r.attachments),
-  }));
+  return rows.map((r) => {
+    // Rows logged before a mail client's quote style was known have no
+    // replyText, so look again on the way out.
+    const newPart = r.replyText ?? stripQuotedHistory(r.bodyText);
+    return {
+      id: r.id,
+      dealId: r.dealId,
+      gmailThreadId: r.gmailThreadId,
+      mailbox: r.mailbox,
+      threadKey: r.threadKey,
+      direction: r.direction,
+      fromEmail: r.fromEmail,
+      fromName: r.fromName,
+      toEmails: r.toEmails,
+      ccEmails: r.ccEmails,
+      subject: r.subject,
+      replyText: newPart ? trimBody(newPart) : null,
+      bodyText: trimBody(r.bodyText),
+      sentAt: r.sentAt.toISOString(),
+      matchedBy: r.matchedBy,
+      summary: r.summary,
+      party: r.party,
+      nextStep: r.nextStep,
+      waitingOnUs:
+        r.direction !== 'outbound' &&
+        r.needsReply === true &&
+        r.sentAt.getTime() > (lastOutbound.get(r.threadKey) ?? 0),
+      attachments: readAttachments(r.attachments),
+    };
+  });
 }
 
 // ───────────────────────────────────────────────────────────────────────────

@@ -189,12 +189,14 @@ export const listAttachments = (
 // Where the quoted history starts, for the common mail clients. Gmail and
 // Apple Mail ("On … wrote:", sometimes wrapped onto a second line), Outlook
 // ("-----Original Message-----", or a From:/Sent: block), and a run of
-// lines that all start with ">".
+// lines that all start with ">". Yahoo indents its "On … wrote:" line with
+// spaces and does not mark the quoted lines at all, so every marker allows
+// a leading indent (a real seller's reply, 21 Dec 2026, was missed by that).
 const QUOTE_MARKERS = [
-  /^On .{6,200}\bwrote:\s*$/m,
-  /^On .{6,200}\n.{0,200}\bwrote:\s*$/m,
-  /^-{2,}\s*Original Message\s*-{2,}\s*$/im,
-  /^From: .+\n(?:Sent|Date): .+$/m,
+  /^[^\S\n]*On .{6,200}\bwrote:\s*$/m,
+  /^[^\S\n]*On .{6,200}\n.{0,200}\bwrote:\s*$/m,
+  /^[^\S\n]*-{2,}\s*Original Message\s*-{2,}\s*$/im,
+  /^[^\S\n]*From: .+\n[^\S\n]*(?:Sent|Date): .+$/m,
   /^>.*(?:\n>.*)+\s*$/m,
 ];
 

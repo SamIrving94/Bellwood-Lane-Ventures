@@ -1,26 +1,59 @@
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { bareAddress } from '@repo/email/addresses';
-import { deliveryLabel, isDeliveryProblem } from '@repo/email/delivery';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Header } from '../../components/header';
+import {
+  Conversation,
+  type ConversationPerson,
+  PersonBar,
+  PersonDetails,
+} from './conversation';
 import { ReplyForm } from './reply-form';
 
 export const metadata: Metadata = {
   title: 'Conversation — Kept',
 };
 
-const when = (d: Date) =>
-  d.toLocaleString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+/** Who this is, from the card or quote their emails are linked to. */
+async function loadPerson(
+  address: string,
+  links: { dealId: string | null; quoteRequestId: string | null }
+): Promise<ConversationPerson> {
+  const quote = links.quoteRequestId
+    ? await database.quoteRequest.findUnique({
+        where: { id: links.quoteRequestId },
+        select: {
+          contactName: true,
+          address: true,
+          postcode: true,
+          dealLink: { select: { dealId: true } },
+        },
+      })
+    : null;
+  // An email logged before the card existed knows only its quote.
+  const dealId = links.dealId ?? quote?.dealLink?.dealId ?? null;
+  const deal = dealId
+    ? await database.deal.findUnique({
+        where: { id: dealId },
+        select: { sellerName: true, address: true, postcode: true },
+      })
+    : null;
+  const home = deal ?? quote;
+  return {
+    address,
+    name: deal?.sellerName?.trim() || quote?.contactName.trim() || null,
+    property: home ? propertyLine(home.address, home.postcode) : null,
+    dealId: deal ? dealId : null,
+    quoteRequestId: quote ? links.quoteRequestId : null,
+  };
+}
+
+const propertyLine = (address: string, postcode: string) =>
+  address.toUpperCase().includes(postcode.toUpperCase())
+    ? address
+    : `${address}, ${postcode}`;
 
 const ThreadPage = async ({
   params,
@@ -53,90 +86,28 @@ const ThreadPage = async ({
   });
 
   const newestFirst = [...messages].reverse();
-  const dealId = newestFirst.find((m) => m.dealId)?.dealId ?? null;
-  const quoteRequestId =
-    newestFirst.find((m) => m.quoteRequestId)?.quoteRequestId ?? null;
+  const person = await loadPerson(address, {
+    dealId: newestFirst.find((m) => m.dealId)?.dealId ?? null,
+    quoteRequestId:
+      newestFirst.find((m) => m.quoteRequestId)?.quoteRequestId ?? null,
+  });
 
   return (
     <>
-      <Header page={address} pages={[{ title: 'Inbox', url: '/inbox' }]} />
-      <div className="flex flex-1 flex-col gap-6 p-6">
-        <div className="space-y-1">
-          <h1 className="font-bold text-xl">{address}</h1>
-          <p className="text-muted-foreground text-sm">
-            {messages.length} email{messages.length === 1 ? '' : 's'}.
-            {dealId && (
-              <>
-                {' '}
-                <Link className="underline" href={`/deals/${dealId}`}>
-                  Open the deal
-                </Link>
-                .
-              </>
-            )}
-            {quoteRequestId && (
-              <>
-                {' '}
-                <Link className="underline" href={`/quotes/${quoteRequestId}`}>
-                  Open the quote
-                </Link>
-                .
-              </>
-            )}
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          {messages.map((m) => {
-            const inbound = m.direction === 'inbound';
-            return (
-              <div
-                className={
-                  inbound
-                    ? 'mr-8 rounded-lg border border-primary/40 bg-card p-4'
-                    : 'ml-8 rounded-lg border bg-muted/40 p-4'
-                }
-                key={m.id}
-              >
-                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-medium text-sm">
-                    {inbound ? 'They wrote' : 'We sent'}: {m.subject}
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    {when(m.createdAt)}
-                  </p>
-                </div>
-                {/* Text only. Inbound HTML is untrusted and is never rendered. */}
-                <p className="whitespace-pre-wrap break-words text-sm">
-                  {m.textBody ||
-                    '(Sent as a designed template with no plain-text copy, so the wording is not shown here.)'}
-                </p>
-                {!inbound && m.deliveryStatus && (
-                  <p
-                    className={
-                      isDeliveryProblem(m.deliveryStatus)
-                        ? 'mt-2 font-medium text-destructive text-xs'
-                        : 'mt-2 text-muted-foreground text-xs'
-                    }
-                  >
-                    {deliveryLabel(m.deliveryStatus)}
-                    {m.deliveryDetail ? `. ${m.deliveryDetail}` : ''}
-                  </p>
-                )}
-                {m.attachmentCount > 0 && (
-                  <p className="mt-2 text-muted-foreground text-xs">
-                    {m.attachmentCount} attachment
-                    {m.attachmentCount === 1 ? '' : 's'}. Open the email in
-                    Gmail to see {m.attachmentCount === 1 ? 'it' : 'them'}.
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <ReplyForm address={address} />
+      <Header
+        page={person.name ?? address}
+        pages={[{ title: 'Inbox', url: '/inbox' }]}
+      />
+      <PersonBar person={person} />
+      <div className="flex flex-col gap-4 p-4 md:p-6">
+        <PersonDetails person={person} />
+        <Conversation messages={messages} />
       </div>
+      <ReplyForm
+        address={address}
+        messageCount={messages.length}
+        name={person.name}
+      />
     </>
   );
 };
