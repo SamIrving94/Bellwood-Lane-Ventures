@@ -102,7 +102,12 @@ export function WhoseIsThis({
             onClick: () =>
               save(
                 () => notASeller(threadId, false),
-                () => toast('Put back as it was.')
+                () => {
+                  // Home is open by now, and it does not redraw itself for a
+                  // change that belongs to this page.
+                  router.refresh();
+                  toast('Put back as it was.');
+                }
               ),
           },
         });
