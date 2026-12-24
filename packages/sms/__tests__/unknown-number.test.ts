@@ -29,12 +29,19 @@ const card = (over: Record<string, unknown> = {}) => ({
 
 type Fake = ReturnType<typeof fakeDb>;
 
+/**
+ * The assistant has nothing to say, so a person takes it. Always passed in:
+ * the machine that builds the live site has a real AI key, and a test must
+ * never use it.
+ */
+const quiet = async () => null;
+
 let sms = 0;
 const texts = (db: Fake, body: string, now?: Date) =>
   handleInbound(
     db as never,
     { from: STRANGER, body, providerId: `SM-in-${++sms}` },
-    { send: okSend, now }
+    { send: okSend, assistant: quiet, now }
   );
 
 const actions = (db: Fake) => db.dealActivity.rows.map((a) => a.action);
