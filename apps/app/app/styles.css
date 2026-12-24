@@ -150,6 +150,13 @@
   }
 }
 
+/* Phones: messages like "Saved. Undo" sit above the tab bar, not on it. */
+@media (max-width: 767px) {
+  [data-sonner-toaster] {
+    --mobile-offset-bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+  }
+}
+
 /* Phones: the pipeline card's small buttons get a thumb-sized target. */
 @media (max-width: 767px) {
   .kept-touch button,

@@ -24,6 +24,9 @@
  * outward code, the same as an alert.
  */
 
+import { type NeedKind, type WroteBy, needsYouLine } from '../needs-you';
+import { howLong, ukClock } from '../uk-time';
+
 export const MEASURES = [
   'new_leads',
   'calls',
@@ -526,111 +529,87 @@ export function buildDropoff(
 
 // ---------------------------------------------------------------- calls
 
-export type CallCard = {
-  id: string;
+/** One seller from the "who needs you" list (lib/needs-you.ts), named. */
+export type CallNeed = {
+  dealId: string;
   name: string;
-  stage: string;
   stageName: string;
-  createdAt: Date;
-  nextStepAt: Date | null;
-  nextStepNote: string | null;
+  kind: NeedKind;
+  at: Date | null;
+  by: WroteBy | null;
+  tries: number;
+  note: string | null;
+};
+
+export type CallNeeds = {
+  items: CallNeed[];
+  /** Texts from numbers on no card: in the count, but with no card to show. */
+  unknown: number;
+  /** False when part of the list could not be read. */
+  complete: boolean;
 };
 
 const MAX_CALLS = 8;
 
-function ago(ms: number): string {
-  const h = Math.round(ms / 3_600_000);
-  if (h < 1) {
-    return 'just now';
+const TONES: Record<NeedKind, CallListView['items'][number]['tone']> = {
+  wrote: 'red',
+  new: 'amber',
+  today: 'amber',
+  late: 'red',
+  letgo: 'green',
+};
+
+function whyNow(n: CallNeed, now: Date): string {
+  const note = n.note ? `: ${n.note.slice(0, 50)}` : '';
+  const at = n.at ?? now;
+  switch (n.kind) {
+    case 'wrote':
+      return `${n.by === 'call' ? 'Rang' : 'Wrote to'} us ${howLong(at, now)} ago`;
+    case 'new':
+      return `New lead, came in ${howLong(at, now)} ago`;
+    case 'today':
+      return `Booked for ${ukClock(at)}${note}`;
+    case 'late':
+      return n.at ? `${howLong(at, now)} late${note}` : 'Nothing is booked';
+    default:
+      return `${n.tries} tries, no reply`;
   }
-  if (h < 48) {
-    return `${h} hour${h === 1 ? '' : 's'} ago`;
-  }
-  return `${Math.round(h / 24)} days ago`;
 }
 
-const ukTime = (d: Date) =>
-  d.toLocaleTimeString('en-GB', {
-    timeZone: 'Europe/London',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-
 /**
- * Who to ring today, in this order:
- * 1. next steps already overdue (oldest first),
- * 2. next steps due later today,
- * 3. new leads nobody has a next step for (the 24-hour promise; oldest
- *    first, so the one nearest breaking it is at the top),
- * 4. other open cards with no next step.
+ * Who to ring today: the same sellers as Home, in the same order, so the
+ * chat, the list and the red badge can never disagree.
  */
 export function buildCallList(
-  cards: CallCard[],
+  { items, unknown, complete }: CallNeeds,
   now: Date = new Date()
 ): CallListView {
-  const today = ukDate(now);
-  type Item = CallListView['items'][number] & { order: number; t: number };
-  const items: Item[] = [];
-  for (const c of cards) {
-    const base = { dealId: c.id, name: c.name, stageName: c.stageName };
-    const note = c.nextStepNote ? `: ${c.nextStepNote.slice(0, 50)}` : '';
-    if (c.nextStepAt && c.nextStepAt < now) {
-      items.push({
-        ...base,
-        why: `Overdue since ${ukDate(c.nextStepAt) === today ? ukTime(c.nextStepAt) : ago(now.getTime() - c.nextStepAt.getTime())}${note}`,
-        tone: 'red',
-        order: 1,
-        t: c.nextStepAt.getTime(),
-      });
-    } else if (c.nextStepAt && ukDate(c.nextStepAt) === today) {
-      items.push({
-        ...base,
-        why: `Due at ${ukTime(c.nextStepAt)}${note}`,
-        tone: 'amber',
-        order: 2,
-        t: c.nextStepAt.getTime(),
-      });
-    } else if (!c.nextStepAt && c.stage === 'new_lead') {
-      const age = now.getTime() - c.createdAt.getTime();
-      items.push({
-        ...base,
-        why: `New lead, came in ${ago(age)}`,
-        tone: age > DAY ? 'red' : 'amber',
-        order: 3,
-        t: c.createdAt.getTime(),
-      });
-    } else if (!c.nextStepAt) {
-      items.push({
-        ...base,
-        why: 'No next step booked',
-        tone: 'green',
-        order: 4,
-        t: c.createdAt.getTime(),
-      });
-    }
+  const count = items.length + unknown;
+  const bits: string[] = [];
+  if (count > 0) {
+    bits.push(`${needsYouLine(count)}. Start at the top.`);
+  } else if (complete) {
+    bits.push('Nobody needs you right now.');
   }
-  items.sort((a, b) => a.order - b.order || a.t - b.t);
-  const top = items.slice(0, MAX_CALLS);
-  const overdue = items.filter((i) => i.order === 1).length;
-  const fresh = items.filter((i) => i.order === 3).length;
-  let summary: string;
-  if (items.length === 0) {
-    summary = 'Nobody to call right now. Every card has a next step booked.';
-  } else {
-    const bits = [`${items.length} to call`];
-    if (overdue) {
-      bits.push(`${overdue} overdue`);
-    }
-    if (fresh) {
-      bits.push(`${fresh} new lead${fresh === 1 ? '' : 's'}`);
-    }
-    summary = `${bits.join(', ')}. Start at the top.`;
+  if (unknown > 0) {
+    bits.push(
+      `${unknown} of them ${unknown === 1 ? 'is' : 'are'} from a number we do not know: see Home.`
+    );
+  }
+  if (!complete) {
+    bits.push('Some of the list did not load, so someone may be missing.');
   }
   return {
     kind: 'call_list',
-    items: top.map(({ order: _o, t: _t, ...rest }) => rest),
-    more: items.length - top.length,
-    summary,
+    items: items.slice(0, MAX_CALLS).map((n) => ({
+      dealId: n.dealId,
+      name: n.name,
+      stageName: n.stageName,
+      why: whyNow(n, now),
+      tone: TONES[n.kind],
+    })),
+    more: Math.max(0, items.length - MAX_CALLS),
+    summary: bits.join(' '),
   };
 }
 
@@ -728,11 +707,11 @@ export function specFromModel(raw: {
 /** The one entry point: a spec plus the rows read for it, to a picture. */
 export function runView(
   spec: ViewSpec,
-  data: { deals: StatDeal[]; activities: StatActivity[]; cards: CallCard[] },
+  data: { deals: StatDeal[]; activities: StatActivity[]; needs: CallNeeds },
   now: Date = new Date()
 ): AskView {
   if (spec.type === 'call_list') {
-    return buildCallList(data.cards, now);
+    return buildCallList(data.needs, now);
   }
   if (spec.type === 'funnel') {
     const from = now.getTime() - spec.days * DAY;

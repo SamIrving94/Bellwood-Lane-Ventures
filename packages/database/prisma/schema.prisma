@@ -1834,7 +1834,8 @@ model SmsThread {
   quoteRequestId String?
   /// assistant (the assistant replies) | person (a founder took over; the
   /// assistant is quiet) | done (all four answers in, booking link sent)
-  /// | opted_out (they said STOP: nothing more is ever sent).
+  /// | opted_out (they said STOP: nothing more is ever sent) | ignored (a
+  /// founder said this number is not a seller: hidden until it texts again).
   mode           String    @default("assistant")
   /// What the assistant has gathered: address, postcode, reason, fullName,
   /// email, callTime. Seller's own words, never guessed.

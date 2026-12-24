@@ -1,6 +1,6 @@
 # Seller texts (SMS)
 
-_Last verified: 2026-12-20_
+_Last verified: 2026-12-24_
 
 Founders' decision, 20 Dec 2026 (Sam: "yes to texts sending without us").
 Every enquiry with a UK mobile gets a **first text within a minute**. A
@@ -38,8 +38,9 @@ Five more rules from the same day (Sam's yes to all five):
   website banner has its own date in `apps/web/lib/holiday.ts`: change both.
 - `{caller}` in a text is the first name in Settings → Text number (who
   takes calls), else "Someone from Kept".
-Every text in and out shows on the seller's card under **Messages**, with
-their emails, and founders can reply from there.
+Every text in and out shows in **one thread with that seller**, beside their
+emails and calls (`/inbox/seller/<dealId>`). The end of it is on their card
+under **Messages**. Founders reply from the thread.
 
 Code: `packages/sms` (`@repo/sms`). Provider: Twilio, behind
 `packages/sms/twilio.ts`, so another provider can replace it there alone.
@@ -53,18 +54,35 @@ Resend sends email only; it has no text service.
   conversation goes to a person and the founders get an email.
 - **STOP means stop.** STOP, unsubscribe and "don't text me" end it for
   good (mode `opted_out`). One confirmation, then nothing, ever, from the
-  assistant or the card.
+  assistant or a person. A bare STOP puts nobody on the "who needs you"
+  list. One with more in it ("End of January suits me") still ends the texts
+  and stays on the list, so a person reads it (`saidOnlyStop`).
 - **Every first text says it is Kept and how to stop.**
 - **First text 8am to 9pm UK time.** A late enquiry gets it at 8am.
   Replies to a seller who texted us go at once.
 - **The assistant steps back** when the seller is upset, asks for a
   person, goes off script, or after 6 texts. A founder texting from the
-  card pauses it too. "Let the assistant carry on" on the card resumes it.
+  thread pauses it too. "Let the assistant answer" on the card resumes it.
 - **Code, not the model, decides when we have everything**, and code
   writes the booking-link text.
 - Facts the seller texts fill gaps on the card (address only when the card
   has none). Never overwrites.
 - Each text we send counts as a try in the chase steps.
+
+## A text from a number on no card
+
+A seller's other phone, their partner, a wrong number. Until 24 Dec 2026
+these showed on no page.
+
+- It shows on Home and in the Inbox as **Unknown number**, and buzzes the
+  phones ("From a number we do not know").
+- Its page (`/inbox/number/<threadId>`) asks **Whose number is this?** A
+  person picks: a seller we know, a new seller, or not a seller
+  (`packages/sms/unknown-number.ts`). Nothing matches or guesses.
+- "A seller we know" puts those texts on that card and never overwrites the
+  number already there. "A new seller" makes a card.
+- "Not a seller" hides it (mode `ignored`), and deletes nothing. If they
+  text again it is back in view, and a STOP still stands.
 
 ## The control panel (Settings → Messages)
 
@@ -139,6 +157,6 @@ month for the number. [Prices](https://www.twilio.com/en-us/sms/pricing/gb).
    `SmsMessage`; deletes nothing).
 6. Redeploy both. Settings → Messages should say "Set up".
 7. Test: send an enquiry from the site with your own mobile, reply, check
-   the card's Messages.
+   the thread in the Inbox.
 
 Until step 4, nothing is sent and the card says texts are not set up.

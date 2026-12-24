@@ -438,7 +438,7 @@ export function AreasForm({ initial, leadStats }: Props) {
             kind: found > 0 ? 'success' : 'info',
             message:
               found > 0
-                ? `✓ Scout complete — ${found} leads (${strong} STRONG, ${high} scored ≥70). View them on Today →`
+                ? `✓ Scout complete — ${found} leads (${strong} STRONG, ${high} scored ≥70). View them on Home →`
                 : `Scout complete. No new leads this run.`,
           },
           8000
@@ -659,7 +659,7 @@ export function AreasForm({ initial, leadStats }: Props) {
               timeZoneName: 'short',
             }
           )}{' '}
-          (UK time). High-scoring leads land on the Today page.
+          (UK time). High-scoring leads land on Home.
         </p>
       </div>
     </div>

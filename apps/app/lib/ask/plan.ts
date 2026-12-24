@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { readUkTime } from '../uk-time';
 import { allowedPath, pageName } from './pages';
 import {
   CHARTS,
@@ -190,6 +191,7 @@ export function checkAnswer(
         label: `Move ${name} to ${STAGE_LABEL[a.stage]}`,
       });
     } else if (a.type === 'next_step' && a.at) {
+      // A model "at" has no zone. The prompt asks for UK time.
       const at = readUkTime(a.at);
       // A next step in the past, or over a year out, is a misread date.
       if (
@@ -224,26 +226,4 @@ export function checkAnswer(
   }
 
   return { reply, open, cardIds, proposals, view: specFromModel(raw.view) };
-}
-
-/**
- * A model "at" like 2026-12-22T10:00:00 has no zone. The prompt asks for UK
- * time, so read it as UK time (GMT or BST), not as the server's UTC.
- */
-export function readUkTime(local: string): Date | null {
-  if (/[zZ]|[+-]\d\d:?\d\d$/.test(local)) {
-    const d = new Date(local);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-  const asUtc = new Date(`${local}Z`);
-  if (Number.isNaN(asUtc.getTime())) {
-    return null;
-  }
-  // London's offset at that moment, in minutes (0 or 60).
-  const london = new Date(
-    asUtc.toLocaleString('en-US', { timeZone: 'Europe/London' })
-  );
-  const utc = new Date(asUtc.toLocaleString('en-US', { timeZone: 'UTC' }));
-  const offset = london.getTime() - utc.getTime();
-  return new Date(asUtc.getTime() - offset);
 }

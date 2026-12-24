@@ -1,6 +1,6 @@
 # Booking calls with sellers
 
-_Last verified against the code: 2026-12-01_
+_Last verified against the code: 2026-12-24_
 
 Sellers pick a time for a call themselves, in the founder's calendar.
 No emails back and forth to find a slot.
@@ -46,6 +46,7 @@ parts in `packages/google/src/call-bookings.ts`).
   on the seller's timeline with `metadata.booking` and `googleEventId`,
   plus a FounderAction. A cancelled event we logged becomes "Call
   cancelled". No email from us: Google already sent the invite.
+- **The call becomes the next step on their card** (see below).
 - Each FounderAction's `dedupKey` is `gcal:<event id>:<start>`, so a
   re-read never logs twice.
 
@@ -60,6 +61,20 @@ the booking page.
 Any booking page works (Google appointment schedule, Calendly, Cal.com). Only
 Calendly reports bookings back, and only Calendly gets the seller's name
 and email filled in.
+
+## On the card: the call is the next step
+
+Since 24 Dec 2026, both routes (Google and Calendly) put the call on the
+seller's pipeline card (`packages/database/booked-call.ts`):
+
+- A New card moves to Talking, and the call's time becomes its next step
+  ("Call: they booked it"). So the seller is off the list on Home until the
+  day of the call, and on it that day. Before this, somebody who had just
+  picked a time still showed "No next step".
+- **An earlier date a person booked stays.** A later one is kept in words
+  ("Then: Viewing, Fri 8 Jan").
+- They move the call: the step moves with it. They cancel: the step goes,
+  and the seller is back on the list under "They got in touch".
 
 ## Where the link shows
 

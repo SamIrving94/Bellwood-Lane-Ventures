@@ -1,30 +1,16 @@
 'use client';
 
-import {
-  closeAsNoReply,
-  logContact,
-  parkCard,
-  removeFromPipeline,
-} from '@/app/actions/deals/plan';
-import { updateDealStatus } from '@/app/actions/deals/update-status';
-import {
-  CHASE_LIMIT,
-  type CardFlag,
-  type LOST_REASONS,
-  NOT_NOW_CHOICES,
-  STAGES,
-  cardFlag,
-  whatsappLink,
-} from '@/lib/pipeline-stages';
+import { CHASE_LIMIT, type CardFlag, STAGES } from '@/lib/pipeline-stages';
+import { type SellerPerson, dialable } from '@/lib/seller-people';
 import type { Deal } from '@repo/database/generated/client';
-import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useSellerSheet } from '../../components/seller/seller-sheet';
+import { useSellerTap } from '../../components/seller/use-seller-tap';
+import { useStageMove } from '../../components/seller/use-stage-move';
 
 /**
- * The one pipeline: every seller, from first enquiry to exchange. Each card
- * shows one flag (speed-to-lead timer, overdue, no next step), so the eye
- * goes to what needs doing. Colour always comes with words (dyslexia and
- * colour-blind safe).
+ * The one pipeline: every seller, from first enquiry to exchange. A card
+ * carries a flag only when that seller is on Home's list, so the two never
+ * disagree. Colour always comes with words (dyslexia and colour-blind safe).
  */
 
 export type BoardCard = Deal & {
@@ -35,27 +21,13 @@ export type BoardCard = Deal & {
   /** The model's one-line read of the card (display-only), if any. */
   summary?: string | null;
   /** Chase steps: tries so far on a New card (0 elsewhere). */
-  tries?: number;
+  tries: number;
+  /** Why they need a person now, or null when they do not. */
+  flag: CardFlag | null;
+  person: SellerPerson;
 };
 
-/** The reasons offered when taking a card off the board, most likely first. */
-const REMOVE_REASONS: readonly (typeof LOST_REASONS)[number][] = [
-  'Spam or test',
-  'Duplicate',
-  'Not suitable',
-  'Not our area',
-  'No reply',
-  'Changed mind',
-  'Sold elsewhere',
-  'Went with an agent',
-  'Wants more money',
-];
-
-type PipelineBoardProps = {
-  initialDeals: BoardCard[];
-  /** The founders' WhatsApp wording from Settings → Messages, if set. */
-  whatsappTemplate?: string | null;
-};
+type PipelineBoardProps = { initialDeals: BoardCard[] };
 
 const COLUMN_TOP: Record<string, string> = {
   new_lead: 'border-t-slate-500',
@@ -83,72 +55,25 @@ function formatGBP(pence: number): string {
   }).format(pence / 100);
 }
 
-export function flagFor(deal: BoardCard): CardFlag | null {
-  return cardFlag({
-    status: deal.status,
-    stageEnteredAt: deal.stageEnteredAt,
-    nextStepAt: deal.nextStepAt,
-  });
-}
+const CARD_BUTTON =
+  'rounded border bg-background px-2 py-0.5 font-medium text-[11px] hover:bg-accent';
+
+const MOVE_BUTTON =
+  'whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] hover:bg-accent';
 
 function DealCard({
   deal,
   stageIndex,
-  whatsappTemplate,
-}: {
-  deal: BoardCard;
-  stageIndex: number;
-  whatsappTemplate?: string | null;
-}) {
-  const [isPending, startTransition] = useTransition();
-  const router = useRouter();
-  const flag = flagFor(deal);
-  const [askingWhy, setAskingWhy] = useState(false);
-  const [calling, setCalling] = useState(false);
-  const wa = whatsappLink({
-    phone: deal.sellerPhone,
-    sellerName: deal.sellerName,
-    postcode: deal.postcode,
-    template: whatsappTemplate,
-  });
-  const tries = deal.status === 'new_lead' ? (deal.tries ?? 0) : 0;
-
-  const run = (fn: () => Promise<void>) => {
-    startTransition(async () => {
-      await fn();
-      router.refresh();
-    });
-  };
-
-  const park = (months: number) => {
-    startTransition(async () => {
-      await parkCard(deal.id, months);
-      setAskingWhy(false);
-      router.refresh();
-    });
-  };
-
-  const remove = (reason: string) => {
-    startTransition(async () => {
-      await removeFromPipeline(deal.id, reason);
-      setAskingWhy(false);
-      router.refresh();
-    });
-  };
-
-  const canMoveForward = stageIndex < STAGES.length - 1;
-  const canMoveBack = stageIndex > 0;
-
-  const moveTo = (direction: 'forward' | 'back') => {
-    const newIndex = direction === 'forward' ? stageIndex + 1 : stageIndex - 1;
-    const newStatus = STAGES[newIndex].key;
-    startTransition(async () => {
-      await updateDealStatus(deal.id, newStatus);
-      router.refresh();
-    });
-  };
-
-  const hasAddress = deal.postcode.trim() !== '';
+}: { deal: BoardCard; stageIndex: number }) {
+  const { flag, person, tries } = deal;
+  const ask = useSellerSheet();
+  const { isPending: saving, tap } = useSellerTap(deal.id);
+  const { isPending: moving, move } = useStageMove(person);
+  const isPending = saving || moving;
+  const number = dialable(person.phone);
+  const before = STAGES[stageIndex - 1];
+  const after = STAGES[stageIndex + 1];
+  const price = deal.ourOfferPence || deal.askingPricePence;
 
   return (
     <div
@@ -162,7 +87,7 @@ function DealCard({
           {deal.sellerName || deal.address}
         </p>
         <p className="mt-0.5 text-muted-foreground text-xs">
-          {hasAddress ? deal.postcode : 'No address yet'}
+          {deal.postcode.trim() === '' ? 'No address yet' : deal.postcode}
         </p>
         {deal.sourceLabel && (
           <p className="mt-0.5 text-muted-foreground text-xs">
@@ -193,8 +118,8 @@ function DealCard({
             <button
               type="button"
               disabled={isPending}
-              onClick={() => run(() => closeAsNoReply(deal.id))}
-              className="rounded border bg-background px-1.5 py-0.5 font-medium text-[11px] hover:bg-accent"
+              onClick={() => tap({ kind: 'close', reason: 'No reply' })}
+              className={CARD_BUTTON}
             >
               Close: no reply
             </button>
@@ -205,7 +130,8 @@ function DealCard({
       {deal.nextStepNote && deal.nextStepAt && (
         <p className="mt-1 text-muted-foreground text-xs">
           Next:{' '}
-          {new Date(deal.nextStepAt).toLocaleDateString('en-GB', {
+          {deal.nextStepAt.toLocaleDateString('en-GB', {
+            timeZone: 'Europe/London',
             weekday: 'short',
             day: 'numeric',
             month: 'short',
@@ -218,153 +144,87 @@ function DealCard({
         <span className="rounded bg-muted px-1 py-0.5 text-[10px] capitalize">
           {deal.sellerType.replace('_', ' ')}
         </span>
-        {(deal.ourOfferPence || deal.askingPricePence) && (
+        {price && (
           <span className="text-[11px] text-muted-foreground">
-            {formatGBP(deal.ourOfferPence || deal.askingPricePence || 0)}
+            {formatGBP(price)}
           </span>
         )}
       </div>
 
-      {(deal.sellerPhone || wa) && (
-        <div className="mt-2 flex flex-wrap items-center gap-1">
-          {deal.sellerPhone && (
-            <a
-              href={`tel:${deal.sellerPhone.replace(/\s+/g, '')}`}
-              onClick={() => setCalling(true)}
-              className="rounded border bg-background px-2 py-0.5 font-medium text-[11px] hover:bg-accent"
-            >
-              📞 Call
-            </a>
-          )}
-          {wa && (
-            <a
-              href={wa}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => run(() => logContact(deal.id, 'whatsapp'))}
-              className="rounded border bg-background px-2 py-0.5 font-medium text-[11px] hover:bg-accent"
-            >
-              💬 WhatsApp
-            </a>
-          )}
-        </div>
-      )}
-
-      {calling && (
-        <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
-          <span className="text-muted-foreground">Called?</span>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => {
-              setCalling(false);
-              run(() => logContact(deal.id, 'call_answered'));
-            }}
-            className="rounded border bg-background px-1.5 py-0.5 hover:bg-accent"
+      {/* The same buttons as Home: ring them, message them, say it is done. */}
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        {number && (
+          <a
+            href={`tel:${number}`}
+            role="button"
+            onClick={() => ask({ seller: person, called: true })}
+            className={`${CARD_BUTTON} inline-flex items-center`}
           >
-            Spoke to them
-          </button>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => {
-              setCalling(false);
-              run(() => logContact(deal.id, 'call_no_answer'));
-            }}
-            className="rounded border bg-background px-1.5 py-0.5 hover:bg-accent"
+            📞 Call
+          </a>
+        )}
+        {person.whatsapp && (
+          <a
+            href={person.whatsapp}
+            role="button"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => tap({ kind: 'whatsapp' })}
+            className={`${CARD_BUTTON} inline-flex items-center`}
           >
-            No answer
-          </button>
-        </div>
-      )}
-
-      {askingWhy && (
-        <div className="mt-2 rounded border bg-muted/40 p-2">
-          <p className="font-medium text-[11px]">⏸ Not now? Check in:</p>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {NOT_NOW_CHOICES.map((c) => (
-              <button
-                key={c.months}
-                type="button"
-                disabled={isPending}
-                onClick={() => park(c.months)}
-                className="rounded border bg-background px-1.5 py-0.5 text-[11px] hover:bg-accent"
-              >
-                in {c.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 font-medium text-[11px]">Or remove: why?</p>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {REMOVE_REASONS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                disabled={isPending}
-                onClick={() => remove(r)}
-                className="rounded border bg-background px-1.5 py-0.5 text-[11px] hover:bg-accent"
-              >
-                {r}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => setAskingWhy(false)}
-              className="px-1.5 py-0.5 text-[11px] text-muted-foreground underline"
-            >
-              Cancel
-            </button>
-          </div>
-          <p className="mt-1 text-[10px] text-muted-foreground">
-            Not now: it comes back on Today on that date. Removed: it moves to
-            Lost &amp; done. Nothing is deleted.
-          </p>
-        </div>
-      )}
-
-      <div className="mt-2 flex items-center justify-between gap-1 border-t pt-2">
-        <button
-          type="button"
-          disabled={!canMoveBack || isPending}
-          onClick={() => moveTo('back')}
-          className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent disabled:invisible"
-          title={canMoveBack ? `Move to ${STAGES[stageIndex - 1].label}` : ''}
-        >
-          &larr; Back
-        </button>
+            💬 WhatsApp
+          </a>
+        )}
         <button
           type="button"
           disabled={isPending}
-          onClick={() => setAskingWhy((v) => !v)}
-          className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-red-700"
+          onClick={() => ask({ seller: person })}
+          className={CARD_BUTTON}
+        >
+          ✓ Done
+        </button>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t pt-2">
+        {before && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => move(before.key)}
+            className={`${MOVE_BUTTON} text-muted-foreground`}
+            title={`Move to ${before.label}`}
+          >
+            &larr; Back
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => ask({ seller: person, step: 'why' })}
+          className={`${MOVE_BUTTON} text-muted-foreground hover:text-red-700`}
           title="Take this card off the board"
         >
           ✕ Remove
         </button>
-        <button
-          type="button"
-          disabled={!canMoveForward || isPending}
-          onClick={() => moveTo('forward')}
-          className="rounded px-1.5 py-0.5 font-medium text-[11px] text-primary hover:bg-accent disabled:invisible"
-          title={
-            canMoveForward ? `Move to ${STAGES[stageIndex + 1].label}` : ''
-          }
-        >
-          {canMoveForward ? `${STAGES[stageIndex + 1].label} →` : ''}
-        </button>
+        {after && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => move(after.key)}
+            className={`${MOVE_BUTTON} font-medium text-primary`}
+            title={`Move to ${after.label}`}
+          >
+            {after.label} &rarr;
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-export const PipelineBoard = ({
-  initialDeals,
-  whatsappTemplate,
-}: PipelineBoardProps) => {
-  // Render straight from the server prop — router.refresh() after a stage
-  // move re-serialises it, so holding a useState copy would show stale
-  // columns forever.
+export const PipelineBoard = ({ initialDeals }: PipelineBoardProps) => {
+  // Render straight from the server prop: a tap or a stage move refreshes
+  // it, so holding a useState copy would show stale columns forever.
   const deals = initialDeals;
 
   return (
@@ -375,8 +235,8 @@ export const PipelineBoard = ({
         const stageDeals = deals
           .filter((d) => d.status === stage.key)
           .sort((a, b) => {
-            const fa = FLAG_RANK[flagFor(a)?.tone ?? ''] ?? 3;
-            const fb = FLAG_RANK[flagFor(b)?.tone ?? ''] ?? 3;
+            const fa = FLAG_RANK[a.flag?.tone ?? ''] ?? 3;
+            const fb = FLAG_RANK[b.flag?.tone ?? ''] ?? 3;
             if (fa !== fb) {
               return fa - fb;
             }
@@ -409,12 +269,7 @@ export const PipelineBoard = ({
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-2">
               {stageDeals.map((deal) => (
-                <DealCard
-                  key={deal.id}
-                  deal={deal}
-                  stageIndex={stageIndex}
-                  whatsappTemplate={whatsappTemplate}
-                />
+                <DealCard key={deal.id} deal={deal} stageIndex={stageIndex} />
               ))}
               {stageDeals.length === 0 && (
                 <p className="py-4 text-center text-muted-foreground text-xs">

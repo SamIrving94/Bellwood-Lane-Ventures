@@ -1,21 +1,29 @@
 import { database } from '@repo/database';
+import { SELLER_MESSAGE, SELLER_RANG } from '@repo/database/pipeline';
 import { ukMobileE164 } from '@repo/sms';
-import type { DoNowItem } from './do-now';
 import { previewLine } from './inbox-thread';
+import { type NeedCard, type WroteBy, saidOnlyStop } from './needs-you';
 
 /**
- * The last thing that happened with a seller, as one plain line for their
- * "Do now" card (founder, 24 Dec 2026: "on the card we want to say the
- * latest update with them"). Read from the texts, both email logs and the
- * card's own log. Built by code from real rows, never by a model.
+ * What last happened with a seller, as one plain line for their card
+ * (founder, 24 Dec 2026: "on the card we want to say the latest update with
+ * them"). Read from the texts, both email logs and the card's own log. Built
+ * by code from real rows, never by a model.
  */
 
 export type LatestUpdate = {
   text: string;
   /** Null when nothing has happened yet. */
   at: Date | null;
-  /** They wrote and nobody has answered. */
-  needsReply: boolean;
+};
+
+/** The last thing THEY sent or did: what a waiting seller's card shows. */
+export type TheirWords = {
+  by: WroteBy;
+  text: string;
+  at: Date;
+  /** An automatic message went back since. A person still has to answer. */
+  autoReplied: boolean;
 };
 
 export type UpdateEvent = { at: Date } & (
@@ -24,119 +32,207 @@ export type UpdateEvent = { at: Date } & (
       direction: string;
       body: string | null;
       failed: boolean;
+      /** Sent by the app, not typed by one of us. */
+      auto: boolean;
+      /** Who wrote it, when it was not the seller: their solicitor, say. */
+      from: string | null;
     }
   | { kind: 'log'; action: string; detail: string | null }
 );
 
 /** Log lines that say something happened with the seller. The rest (stage
  * moves, valuations, legal steps) is about us, not them. */
-export const LOG_ACTIONS = [
+const LOG_ACTIONS = [
   'contact',
   'note',
   'call_booked',
   'call_cancelled',
   'enquiry_linked',
+  SELLER_MESSAGE,
 ];
 
-const quote = (body: string | null) => {
+const LAST_BIT = /[\s,;:]+\S*$/;
+
+/** Their words, cut between two words when there are too many. */
+const quote = (body: string | null, max: number) => {
   const line = previewLine(body);
-  return line.length > 90 ? `${line.slice(0, 90).trimEnd()}…` : line;
+  return line.length > max
+    ? `${line.slice(0, max + 1).replace(LAST_BIT, '')}…`
+    : line;
 };
 
-function describe(e: UpdateEvent): Omit<LatestUpdate, 'at'> {
+/** STOP waits for no answer, so it never stands in for a message that does. */
+const isStop = (e: UpdateEvent): boolean =>
+  e.kind === 'text' &&
+  e.direction === 'inbound' &&
+  e.body !== null &&
+  saidOnlyStop(e.body);
+
+/** What they did, when the event is theirs. Null when it is ours. */
+function fromThem(e: UpdateEvent): Omit<TheirWords, 'autoReplied'> | null {
   if (e.kind === 'log') {
-    const detail = (e.detail ?? '').trim();
-    const text =
-      {
-        // The stored detail carries a raw timestamp, so say it plainly.
-        call_booked: 'They booked a call.',
-        call_cancelled: 'They cancelled their call.',
-        enquiry_linked: 'They sent another enquiry.',
-        note: `Note: ${quote(detail)}`,
-      }[e.action] ?? `${detail}.`;
-    return { text, needsReply: false };
+    const detail = e.detail ?? '';
+    if (e.action === SELLER_MESSAGE) {
+      return { by: 'form', text: `“${quote(detail, 140)}”`, at: e.at };
+    }
+    if (e.action === 'enquiry_linked') {
+      return { by: 'form', text: 'They sent another enquiry.', at: e.at };
+    }
+    if (e.action === 'call_booked') {
+      return { by: 'form', text: 'They booked a call.', at: e.at };
+    }
+    if (e.action === 'call_cancelled') {
+      return { by: 'form', text: 'They cancelled their call.', at: e.at };
+    }
+    return e.action === 'contact' && detail.startsWith(SELLER_RANG)
+      ? { by: 'call', text: 'They rang the Kept number.', at: e.at }
+      : null;
   }
-  const verb = e.kind === 'text' ? 'texted' : 'emailed';
-  if (e.direction === 'inbound') {
-    const words = quote(e.body);
-    return {
-      text: words ? `They ${verb}: “${words}”` : `They ${verb}.`,
-      needsReply: true,
-    };
+  if (e.direction !== 'inbound' || isStop(e)) {
+    return null;
   }
+  const words = quote(e.body, 140);
+  const said = words ? `“${words}”` : `They sent ${aMessage(e.kind)}.`;
   return {
-    text: e.failed
-      ? `Our ${e.kind} did not arrive.`
-      : `We ${verb}. No reply yet.`,
-    needsReply: false,
+    by: e.kind,
+    text: words && e.from ? `${e.from}: ${said}` : said,
+    at: e.at,
   };
 }
 
-/** The newest event in words. */
-export function latestUpdate(events: UpdateEvent[]): LatestUpdate {
-  let newest: UpdateEvent | null = null;
-  for (const e of events) {
-    // sendText logs "Text sent" beside the text itself: the text says more.
-    if (e.kind === 'log' && e.detail === 'Text sent') {
-      continue;
+const aMessage = (kind: 'text' | 'email') =>
+  kind === 'text' ? 'a text' : 'an email';
+
+function describe(e: UpdateEvent): string {
+  if (e.kind === 'log') {
+    const detail = (e.detail ?? '').trim();
+    if (e.action === 'contact' && !detail.startsWith(SELLER_RANG)) {
+      return `${detail}.`;
     }
-    if (!newest || e.at > newest.at) {
-      newest = e;
+    if (e.action === 'note') {
+      return `Note: ${quote(detail, 90)}`;
     }
+    return fromThem(e)?.text ?? `${detail}.`;
   }
-  return newest
-    ? { ...describe(newest), at: newest.at }
-    : { text: 'No contact yet.', at: null, needsReply: false };
+  if (isStop(e)) {
+    return 'They said STOP to texts.';
+  }
+  const verb = e.kind === 'text' ? 'texted' : 'emailed';
+  if (e.direction === 'inbound') {
+    const words = quote(e.body, 90);
+    const who = e.from ?? 'They';
+    return words ? `${who} ${verb}: “${words}”` : `${who} ${verb}.`;
+  }
+  return e.failed
+    ? `Our ${e.kind} did not arrive.`
+    : `We ${verb}. No reply yet.`;
 }
 
-type Seller = {
-  id: string;
-  sellerPhone: string | null;
-  sellerEmail: string | null;
-};
-
-export type DoNowEntry = DoNowItem & { update: LatestUpdate | null };
-
-/** Sellers waiting for an answer first; otherwise the order is unchanged. */
-export function repliesFirst(entries: DoNowEntry[]): DoNowEntry[] {
-  return [...entries].sort(
-    (a, b) =>
-      Number(b.update?.needsReply ?? false) -
-      Number(a.update?.needsReply ?? false)
+const newestOf = (events: UpdateEvent[]): UpdateEvent | null =>
+  events.reduce<UpdateEvent | null>(
+    (newest, e) => (!newest || e.at > newest.at ? e : newest),
+    null
   );
+
+/** The newest event in words. */
+export function latestUpdate(events: UpdateEvent[]): LatestUpdate {
+  const newest = newestOf(
+    // "Text sent" is logged beside the text itself, and the text says more.
+    events.filter(
+      (e) =>
+        !(
+          e.kind === 'log' &&
+          (e.detail === 'Text sent' || e.detail === 'Email sent')
+        )
+    )
+  );
+  return newest
+    ? { text: describe(newest), at: newest.at }
+    : { text: 'No contact yet.', at: null };
+}
+
+/** The newest thing from them, whatever we have sent since. */
+export function theirLastWords(events: UpdateEvent[]): TheirWords | null {
+  const newest = newestOf(events.filter((e) => fromThem(e) !== null));
+  const theirs = newest && fromThem(newest);
+  if (!theirs) {
+    return null;
+  }
+  const autoReplied = events.some(
+    (e) => e.kind !== 'log' && e.auto && !e.failed && e.at > theirs.at
+  );
+  return { ...theirs, autoReplied };
+}
+
+const TIMES = ['', 'once', 'twice', 'three times'];
+const TRIED: [string, string[]][] = [
+  ['rang', ['Called, no answer']],
+  ['texted', ['Text sent']],
+  ['used WhatsApp', ['Opened WhatsApp']],
+  ['emailed', ['Email sent', 'Opened email']],
+];
+
+/** "Rang twice, texted once. No reply." for a seller we could not reach. */
+export function triedLine(events: UpdateEvent[], since: Date): string | null {
+  const parts: string[] = [];
+  for (const [verb, details] of TRIED) {
+    const n = events.filter(
+      (e) =>
+        e.kind === 'log' &&
+        e.at >= since &&
+        e.detail !== null &&
+        details.includes(e.detail)
+    ).length;
+    if (n > 0) {
+      parts.push(`${verb} ${TIMES[n] ?? `${n} times`}`);
+    }
+  }
+  const line = parts.join(', ');
+  return line
+    ? `${line.charAt(0).toUpperCase()}${line.slice(1)}. No reply.`
+    : null;
+}
+
+type Seller = Pick<NeedCard, 'id' | 'sellerPhone' | 'sellerEmail'>;
+
+const NO_EMAILS_FROM = /^(no-?reply|mailer-daemon|postmaster)@/i;
+
+/** A name for someone who is not the seller. Null when it is the seller. */
+export function otherSender(
+  row: { fromEmail: string; fromName: string | null },
+  sellerEmail: string | null
+): string | null {
+  const from = row.fromEmail.trim().toLowerCase();
+  if (!from || from === sellerEmail?.trim().toLowerCase()) {
+    return null;
+  }
+  if (NO_EMAILS_FROM.test(from)) {
+    return 'An automatic email';
+  }
+  return row.fromName?.trim() || from;
 }
 
 /**
- * Adds the latest update to each "Do now" seller. A source that cannot be
- * read is logged and leaves the line off: "No contact yet" must never be
+ * The newest event each way, per source, for these sellers. `complete` is
+ * false when a source could not be read: "No contact yet" must never be
  * said because a read failed.
  */
-export async function withLatestUpdates(
-  items: DoNowItem[]
-): Promise<DoNowEntry[]> {
-  const ids = items.map((i) => i.card.id);
+export async function loadUpdates(
+  sellers: Seller[]
+): Promise<{ events: Map<string, UpdateEvent[]>; complete: boolean }> {
+  const events = new Map<string, UpdateEvent[]>();
+  const ids = sellers.map((s) => s.id);
   if (ids.length === 0) {
-    return [];
+    return { events, complete: true };
   }
   const inIds = { in: ids };
-  const events = new Map<string, UpdateEvent[]>();
   const add = (dealId: string | null, e: UpdateEvent) => {
     if (dealId) {
       events.set(dealId, [...(events.get(dealId) ?? []), e]);
     }
   };
-
   // A conversation is not always joined to its card, so match on the
-  // seller's own number and email too, as the card's chat does.
-  const sellers: Seller[] | null = await database.deal
-    .findMany({
-      where: { id: inIds },
-      select: { id: true, sellerPhone: true, sellerEmail: true },
-    })
-    .catch(() => null);
-  if (!sellers) {
-    return items.map((i) => ({ ...i, update: null }));
-  }
+  // seller's own number and email too, as their thread does.
   const group = (key: (s: Seller) => string | null) => {
     const out = new Map<string, string[]>();
     for (const s of sellers) {
@@ -149,6 +245,7 @@ export async function withLatestUpdates(
   };
   const byPhone = group((s) => ukMobileE164(s.sellerPhone));
   const byEmail = group((s) => s.sellerEmail?.trim().toLowerCase() || null);
+  const emailOf = new Map(sellers.map((s) => [s.id, s.sellerEmail]));
 
   const texts = async () => {
     const threads = await database.smsThread.findMany({
@@ -167,16 +264,19 @@ export async function withLatestUpdates(
       ])
     );
     const rows = await database.smsMessage.findMany({
-      // Blocked texts were held by a rule and never went out.
+      // Blocked texts were held by a rule and never went out. The automatic
+      // "no more texts" after a STOP would hide the STOP itself.
       where: {
         threadId: { in: [...dealsOf.keys()] },
         status: { not: 'blocked' },
+        OR: [{ template: null }, { template: { not: 'stopConfirm' } }],
       },
       orderBy: { createdAt: 'desc' },
-      distinct: ['threadId'],
+      distinct: ['threadId', 'direction'],
       select: {
         threadId: true,
         direction: true,
+        author: true,
         body: true,
         status: true,
         createdAt: true,
@@ -189,6 +289,8 @@ export async function withLatestUpdates(
           direction: r.direction,
           body: r.body,
           failed: ['failed', 'undelivered'].includes(r.status),
+          auto: r.direction === 'outbound' && r.author !== 'person',
+          from: null,
           at: r.createdAt,
         });
       }
@@ -198,10 +300,12 @@ export async function withLatestUpdates(
     const rows = await database.dealEmail.findMany({
       where: { dealId: inIds, removedAt: null },
       orderBy: { sentAt: 'desc' },
-      distinct: ['dealId'],
+      distinct: ['dealId', 'direction'],
       select: {
         dealId: true,
         direction: true,
+        fromEmail: true,
+        fromName: true,
         replyText: true,
         bodyText: true,
         sentAt: true,
@@ -213,6 +317,11 @@ export async function withLatestUpdates(
         direction: r.direction,
         body: r.replyText ?? r.bodyText,
         failed: false,
+        auto: false,
+        from:
+          r.direction === 'inbound'
+            ? otherSender(r, emailOf.get(r.dealId ?? '') ?? null)
+            : null,
         at: r.sentAt,
       });
     }
@@ -223,12 +332,13 @@ export async function withLatestUpdates(
         OR: [{ dealId: inIds }, { counterparty: { in: [...byEmail.keys()] } }],
       },
       orderBy: { createdAt: 'desc' },
-      distinct: ['dealId', 'counterparty'],
+      distinct: ['dealId', 'counterparty', 'direction'],
       select: {
         dealId: true,
         counterparty: true,
         direction: true,
         textBody: true,
+        sentBy: true,
         deliveryStatus: true,
         createdAt: true,
       },
@@ -245,6 +355,14 @@ export async function withLatestUpdates(
           body: r.textBody,
           failed:
             r.deliveryStatus === 'bounced' || r.deliveryStatus === 'failed',
+          auto: r.direction === 'outbound' && r.sentBy === null,
+          from:
+            r.direction === 'inbound'
+              ? otherSender(
+                  { fromEmail: r.counterparty, fromName: null },
+                  emailOf.get(dealId) ?? null
+                )
+              : null,
           at: r.createdAt,
         });
       }
@@ -267,17 +385,9 @@ export async function withLatestUpdates(
   };
 
   const reads = await Promise.allSettled([texts(), gmail(), inbox(), log()]);
-  let complete = true;
-  for (const r of reads) {
-    if (r.status === 'rejected') {
-      complete = false;
-      console.warn('[latest-update] a source could not be read', r.reason);
-    }
+  const failed = reads.filter((r) => r.status === 'rejected');
+  for (const f of failed) {
+    console.warn('[latest-update] a source could not be read', f);
   }
-  return repliesFirst(
-    items.map((i) => {
-      const own = events.get(i.card.id) ?? [];
-      return { ...i, update: complete ? latestUpdate(own) : null };
-    })
-  );
+  return { events, complete: failed.length === 0 };
 }

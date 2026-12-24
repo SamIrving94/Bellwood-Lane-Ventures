@@ -1,80 +1,48 @@
 'use client';
 
+import { type AskResult, askKept, runAskProposal } from '@/app/actions/ask/ask';
 import type { Proposal } from '@/lib/ask/plan';
 import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
 import {
+  ArrowLeftIcon,
   ArrowUpIcon,
   BellRingIcon,
-  CalendarCheckIcon,
   CheckIcon,
   ChevronRightIcon,
-  ListTodoIcon,
   Loader2Icon,
-  MailIcon,
-  MessageSquareIcon,
   MicIcon,
   SparklesIcon,
-  UserPlusIcon,
-  XIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   type FormEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
   useState,
   useTransition,
 } from 'react';
-import { type AskResult, askKept, runAskProposal } from '../../actions/ask/ask';
 import { AskPicture } from './ask-pictures';
+import { useFreshList } from './use-fresh-list';
 
-export type HomeData = {
-  hello: string;
-  summary: string;
-  suggestions: string[];
-  due: {
-    dealId: string;
-    name: string;
-    note: string | null;
-    when: string;
-    overdue: boolean;
-  }[];
-  dueMore: number;
-  latest: {
-    id: string;
-    kind: 'new_lead' | 'seller_email' | 'call_booked' | 'seller_text';
-    title: string;
-    dealId: string;
-    name: string;
-    ago: string;
-  }[];
-  actions: {
-    count: number;
-    top: { id: string; title: string; priority: string }[];
-  };
-};
+/**
+ * Home: the Ask box on top (founders, 20 Dec 2026: "ask it anything should
+ * be what I land on first"), and under it the page it is given, which is the
+ * list of sellers who need someone (page.tsx).
+ *
+ * A chat takes over the screen and has its own address, `/?chat=1`. So Back
+ * on the phone, or the Home button, always returns to the list, and coming
+ * back from a card the chat opened returns to the chat.
+ */
 
 type Message =
   | { id: string; role: 'founder'; text: string }
   | { id: string; role: 'assistant'; answer: AskResult };
 
 const STORE = 'kept.ask.v1';
-
-const KIND_ICON = {
-  new_lead: UserPlusIcon,
-  seller_email: MailIcon,
-  call_booked: CalendarCheckIcon,
-  seller_text: MessageSquareIcon,
-} as const;
-
-const KIND_TONE = {
-  new_lead: 'bg-emerald-100 text-emerald-800',
-  seller_email: 'bg-sky-100 text-sky-800',
-  call_booked: 'bg-amber-100 text-amber-800',
-  seller_text: 'bg-violet-100 text-violet-800',
-} as const;
+const CHAT_PATH = '/?chat=1';
 
 type SpeechRec = {
   lang: string;
@@ -107,8 +75,19 @@ function speechRecognition(): (new () => SpeechRec) | null {
 let counter = 0;
 const nextId = () => `m${Date.now()}${counter++}`;
 
-export function AskHome({ data }: { data: HomeData }) {
+export function HomeShell({
+  heading,
+  suggestions,
+  children,
+}: {
+  /** The greeting and the number. */
+  heading: ReactNode;
+  /** Questions to tap, shown once the box is tapped. */
+  suggestions: string[];
+  children: ReactNode;
+}) {
   const router = useRouter();
+  const inChat = useSearchParams().get('chat') === '1';
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [thinking, startThinking] = useTransition();
@@ -116,9 +95,12 @@ export function AskHome({ data }: { data: HomeData }) {
   const [canListen, setCanListen] = useState(false);
   const [alertsOn, setAlertsOn] = useState<boolean | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const recRef = useRef<SpeechRec | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const chatting = inChat && (messages.length > 0 || thinking);
+  useFreshList(!chatting);
 
   // Keep the chat when a founder taps into a card and comes back.
   useEffect(() => {
@@ -145,6 +127,9 @@ export function AskHome({ data }: { data: HomeData }) {
   }, []);
 
   useEffect(() => {
+    if (messages.length === 0) {
+      return;
+    }
     try {
       sessionStorage.setItem(STORE, JSON.stringify(messages.slice(-20)));
     } catch {
@@ -159,16 +144,20 @@ export function AskHome({ data }: { data: HomeData }) {
       if (!q || thinking) {
         return;
       }
-      const history = messages.map((m) =>
+      // A question asked from the list starts a new chat.
+      const earlier = inChat ? messages : [];
+      const history = earlier.map((m) =>
         m.role === 'founder'
           ? { role: 'founder' as const, text: m.text }
           : { role: 'assistant' as const, text: m.answer.reply }
       );
-      setMessages((prev) => [
-        ...prev,
-        { id: nextId(), role: 'founder', text: q },
-      ]);
+      setMessages([...earlier, { id: nextId(), role: 'founder', text: q }]);
+      if (!inChat) {
+        window.history.pushState(null, '', CHAT_PATH);
+        window.scrollTo(0, 0);
+      }
       setText('');
+      setAsking(false);
       inputRef.current?.blur();
       startThinking(async () => {
         let answer: AskResult;
@@ -198,7 +187,7 @@ export function AskHome({ data }: { data: HomeData }) {
         }
       });
     },
-    [messages, thinking, router]
+    [inChat, messages, thinking, router]
   );
 
   const onSubmit = (e: FormEvent) => {
@@ -247,51 +236,47 @@ export function AskHome({ data }: { data: HomeData }) {
     rec.start();
   };
 
-  const clear = () => {
-    setMessages([]);
+  const toList = () => {
     setOpening(null);
+    router.push('/');
   };
-
-  const chatting = messages.length > 0 || thinking;
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-2xl flex-col md:min-h-dvh">
-      {/* Slim top bar: menu, wordmark, alerts */}
-      <div className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-1">
-        <SidebarTrigger className="-ml-1" />
-        <span className="font-semibold text-base tracking-tight">
-          kept<span className="text-wax">.</span>
-        </span>
+      {/* Slim top bar: wordmark and alerts, or the way back from a chat */}
+      <div className="flex min-h-12 items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+        <SidebarTrigger className="-ml-1 hidden md:flex" />
         {chatting ? (
           <button
             type="button"
-            onClick={clear}
-            className="flex h-9 items-center gap-1 rounded-full px-3 text-muted-foreground text-sm hover:bg-accent"
+            onClick={toList}
+            className="-ml-2 flex min-h-11 items-center gap-1.5 rounded-full px-2 font-medium text-base hover:bg-accent"
           >
-            <XIcon className="h-4 w-4" />
-            Clear
+            <ArrowLeftIcon className="h-5 w-5" />
+            Back to your list
           </button>
         ) : (
-          <Link
-            href="/settings/phone"
-            aria-label="Phone alerts"
-            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-accent"
-          >
-            <BellRingIcon
-              className={`h-5 w-5 ${alertsOn ? 'text-leaf' : 'text-muted-foreground'}`}
-            />
-          </Link>
+          <>
+            <span className="font-semibold text-lg tracking-tight">
+              kept<span className="text-wax">.</span>
+            </span>
+            <Link
+              href="/settings/phone"
+              aria-label="Phone alerts"
+              className="-mr-2 ml-auto flex h-11 w-11 items-center justify-center rounded-full hover:bg-accent"
+            >
+              <BellRingIcon
+                className={`h-5 w-5 ${alertsOn ? 'text-primary' : 'text-muted-foreground'}`}
+              />
+            </Link>
+          </>
         )}
       </div>
 
       <div className="flex flex-1 flex-col gap-6 px-4 pb-6">
-        {/* Greeting */}
         {!chatting && (
-          <div className="pt-6 motion-safe:animate-[fadeUp_.4s_ease-out]">
-            <h1 className="font-[family-name:var(--font-fraunces)] text-3xl text-forest leading-tight">
-              {data.hello}
-            </h1>
-            <p className="mt-1 text-body">{data.summary}</p>
+          <div className="pt-1" data-tour="home-count">
+            {heading}
           </div>
         )}
 
@@ -301,7 +286,7 @@ export function AskHome({ data }: { data: HomeData }) {
             {messages.map((m) =>
               m.role === 'founder' ? (
                 <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-forest px-4 py-2.5 text-[15px] text-white">
+                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-forest px-4 py-2.5 text-base text-white dark:bg-accent">
                     {m.text}
                   </p>
                 </div>
@@ -311,17 +296,17 @@ export function AskHome({ data }: { data: HomeData }) {
             )}
             {thinking && (
               <div className="flex items-center gap-2 text-muted-foreground">
-                <SparklesIcon className="h-4 w-4 text-leaf" />
+                <SparklesIcon className="h-4 w-4 text-primary" />
                 <span className="flex gap-1">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-leaf/60 [animation-delay:-0.3s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-leaf/60 [animation-delay:-0.15s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-leaf/60" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60 [animation-delay:-0.3s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60 [animation-delay:-0.15s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60" />
                 </span>
               </div>
             )}
             {opening && (
-              <div className="overflow-hidden rounded-full bg-soft">
-                <div className="h-1 w-full origin-left animate-[grow_.65s_ease-out_forwards] bg-leaf" />
+              <div className="overflow-hidden rounded-full bg-secondary">
+                <div className="h-1 w-full origin-left animate-[grow_.65s_ease-out_forwards] bg-primary" />
               </div>
             )}
             <div ref={endRef} className="scroll-mb-44" />
@@ -331,13 +316,18 @@ export function AskHome({ data }: { data: HomeData }) {
         {/* The ask box */}
         <form
           onSubmit={onSubmit}
+          data-tour="home-ask"
           className={`sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 md:bottom-4 ${chatting ? 'mt-auto' : ''}`}
         >
-          <div className="flex items-end gap-2 rounded-3xl border border-hair bg-white p-2 pl-4 shadow-[0_8px_30px_rgba(31,51,43,0.10)] focus-within:border-leaf dark:bg-card">
-            <SparklesIcon className="mb-3 h-5 w-5 shrink-0 text-leaf" />
+          <div
+            className={`flex items-end gap-2 rounded-3xl border bg-card p-2 pl-4 focus-within:border-primary ${chatting ? 'shadow-[0_8px_30px_rgba(31,51,43,0.10)]' : ''}`}
+          >
+            <SparklesIcon className="mb-3 h-5 w-5 shrink-0 text-primary" />
             <textarea
               ref={inputRef}
               value={text}
+              onFocus={() => setAsking(true)}
+              onBlur={() => setAsking(false)}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -359,7 +349,7 @@ export function AskHome({ data }: { data: HomeData }) {
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${
                   listening
                     ? 'animate-pulse bg-wax text-white'
-                    : 'bg-soft text-forest hover:bg-hair'
+                    : 'bg-secondary text-foreground hover:bg-accent'
                 }`}
               >
                 <MicIcon className="h-5 w-5" />
@@ -369,7 +359,7 @@ export function AskHome({ data }: { data: HomeData }) {
                 type="submit"
                 disabled={!text.trim() || thinking}
                 aria-label="Ask"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-leaf text-white transition hover:bg-leaf-dark disabled:opacity-40"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"
               >
                 {thinking ? (
                   <Loader2Icon className="h-5 w-5 animate-spin" />
@@ -381,158 +371,46 @@ export function AskHome({ data }: { data: HomeData }) {
           </div>
         </form>
 
-        {/* Suggestions */}
-        {!chatting && (
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-            {data.suggestions.map((s) => (
+        {/* Things to ask, once the box is tapped: out of the way till then */}
+        {!chatting && asking && !text.trim() && (
+          <div className="-mt-3 flex flex-wrap gap-2">
+            {suggestions.map((q) => (
               <button
-                key={s}
+                key={q}
                 type="button"
-                onClick={() => ask(s)}
-                className="shrink-0 rounded-full border border-hair bg-white/70 px-4 py-2 text-forest text-sm transition hover:border-leaf hover:bg-accent active:scale-[0.97] dark:bg-card"
+                // Keeps the box in focus, or these vanish before the tap lands.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => ask(q)}
+                className="min-h-11 rounded-full border bg-card px-4 py-2 text-left text-sm transition hover:border-primary hover:bg-accent active:scale-[0.97]"
               >
-                {s}
+                {q}
               </button>
             ))}
           </div>
         )}
 
+        {!chatting && children}
+
         {/* Alerts hint, only when this device is not getting them */}
         {!chatting && alertsOn === false && (
           <Link
             href="/settings/phone"
-            className="flex items-center gap-3 rounded-2xl bg-forest p-4 text-white"
+            className="flex items-center gap-3 rounded-2xl border bg-secondary px-4 py-3"
           >
-            <BellRingIcon className="h-6 w-6 shrink-0" />
+            <BellRingIcon className="h-5 w-5 shrink-0" />
             <span className="flex-1">
               <span className="block font-medium">
                 Get alerts on this phone
               </span>
-              <span className="block text-sm text-white/80">
+              <span className="block text-muted-foreground text-sm">
                 New leads and seller replies, the moment they land.
               </span>
             </span>
-            <ChevronRightIcon className="h-5 w-5" />
-          </Link>
-        )}
-
-        {/* Today's to-dos */}
-        {!chatting && data.due.length > 0 && (
-          <section>
-            <SectionTitle>To do today</SectionTitle>
-            <ul className="overflow-hidden rounded-2xl border border-hair bg-white dark:bg-card">
-              {data.due.map((d) => (
-                <li
-                  key={d.dealId}
-                  className="border-hair border-b last:border-b-0"
-                >
-                  <Link
-                    href={`/deals/${d.dealId}`}
-                    className="flex items-center gap-3 px-4 py-3 active:bg-accent"
-                  >
-                    <span
-                      className={`w-14 shrink-0 font-medium text-sm tabular-nums ${d.overdue ? 'text-destructive' : 'text-forest'}`}
-                    >
-                      {d.overdue ? 'Late' : d.when}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-forest">
-                        {d.name}
-                      </span>
-                      {d.note && (
-                        <span className="block truncate text-body text-sm">
-                          {d.note}
-                        </span>
-                      )}
-                    </span>
-                    <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {data.dueMore > 0 && (
-              <Link href="/pipeline" className="mt-2 block text-leaf text-sm">
-                And {data.dueMore} more on the pipeline
-              </Link>
-            )}
-          </section>
-        )}
-
-        {/* Latest */}
-        {!chatting && (
-          <section>
-            <SectionTitle>Latest</SectionTitle>
-            {data.latest.length === 0 ? (
-              <p className="rounded-2xl border border-hair border-dashed p-4 text-body text-sm">
-                Nothing new this week. New leads, emails and booked calls show
-                up here.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {data.latest.map((l) => {
-                  const Icon = KIND_ICON[l.kind];
-                  return (
-                    <li key={l.id}>
-                      <Link
-                        href={`/deals/${l.dealId}`}
-                        className="flex items-center gap-3 rounded-2xl border border-hair bg-white px-3 py-3 transition active:scale-[0.99] dark:bg-card"
-                      >
-                        <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${KIND_TONE[l.kind]}`}
-                        >
-                          <Icon className="h-5 w-5" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-medium text-forest">
-                            {l.title}
-                          </span>
-                          <span className="block truncate text-body text-sm">
-                            {l.name}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-muted-foreground text-xs">
-                          {l.ago}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        )}
-
-        {/* Founder to-dos from Today */}
-        {!chatting && data.actions.count > 0 && (
-          <Link
-            href="/"
-            className="flex items-center gap-3 rounded-2xl border border-hair bg-soft px-4 py-3"
-          >
-            <ListTodoIcon className="h-5 w-5 shrink-0 text-forest" />
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium text-forest">
-                {data.actions.count} decision
-                {data.actions.count === 1 ? '' : 's'} waiting on Today
-              </span>
-              {data.actions.top[0] && (
-                <span className="block truncate text-body text-sm">
-                  {data.actions.top[0].title}
-                </span>
-              )}
-            </span>
-            <ChevronRightIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <ChevronRightIcon className="h-5 w-5 text-muted-foreground" />
           </Link>
         )}
       </div>
     </div>
-  );
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="mb-2 font-semibold text-muted-foreground text-xs uppercase tracking-[0.14em]">
-      {children}
-    </h2>
   );
 }
 
@@ -543,7 +421,7 @@ function AssistantBubble({ answer }: { answer: AskResult }) {
         <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-forest font-semibold text-white text-xs">
           k<span className="text-wax">.</span>
         </span>
-        <p className="max-w-[88%] rounded-2xl rounded-tl-md bg-white px-4 py-2.5 text-[15px] text-forest leading-relaxed shadow-sm dark:bg-card">
+        <p className="max-w-[88%] rounded-2xl rounded-tl-md border bg-card px-4 py-2.5 text-base text-foreground leading-relaxed">
           {answer.reply}
         </p>
       </div>
@@ -554,13 +432,13 @@ function AssistantBubble({ answer }: { answer: AskResult }) {
             <li key={c.id}>
               <Link
                 href={`/deals/${c.id}`}
-                className="flex items-center gap-3 rounded-xl border border-hair bg-white px-3 py-2.5 active:bg-accent dark:bg-card"
+                className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 active:bg-accent"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-forest">
+                  <span className="block truncate font-medium text-foreground">
                     {c.name}
                   </span>
-                  <span className="block truncate text-body text-xs">
+                  <span className="block truncate text-muted-foreground text-sm">
                     {c.stageName}
                     {c.next ? ` · ${c.next}` : ' · no next step'}
                   </span>
@@ -574,7 +452,7 @@ function AssistantBubble({ answer }: { answer: AskResult }) {
       {answer.open && !answer.open.now && (
         <Link
           href={answer.open.path}
-          className="ml-9 inline-flex w-fit items-center gap-1 rounded-full bg-accent px-4 py-2 font-medium text-forest text-sm"
+          className="ml-9 inline-flex w-fit items-center gap-1 rounded-full bg-accent px-4 py-2 font-medium text-accent-foreground text-base"
         >
           Open {answer.open.name}
           <ChevronRightIcon className="h-4 w-4" />
@@ -623,23 +501,23 @@ function ProposalButton({ proposal }: { proposal: Proposal }) {
 
   if (state === 'done') {
     return (
-      <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-emerald-800 text-sm motion-safe:animate-[fadeUp_.25s_ease-out]">
+      <div className="flex items-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-accent-foreground text-base motion-safe:animate-[fadeUp_.25s_ease-out]">
         <CheckIcon className="h-4 w-4" />
         {note}
       </div>
     );
   }
   return (
-    <div className="rounded-xl border border-leaf/40 bg-white p-3 dark:bg-card">
-      <p className="text-forest text-sm">{proposal.label}</p>
+    <div className="rounded-xl border border-primary/40 bg-card p-3">
+      <p className="text-base">{proposal.label}</p>
       {state === 'error' && (
-        <p className="mt-1 text-destructive text-xs">{note}</p>
+        <p className="mt-1 text-destructive text-sm">{note}</p>
       )}
       <button
         type="button"
         onClick={run}
         disabled={state === 'busy'}
-        className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-leaf px-4 py-2 font-medium text-sm text-white hover:bg-leaf-dark disabled:opacity-60"
+        className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-5 font-medium text-base text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
       >
         {state === 'busy' ? (
           <Loader2Icon className="h-4 w-4 animate-spin" />

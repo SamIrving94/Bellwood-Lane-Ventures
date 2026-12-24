@@ -1,16 +1,17 @@
 'use client';
 
-import { Button } from '@repo/design-system/components/ui/button';
-import { EraserIcon } from 'lucide-react';
+import { bulkResolveActions } from '@/app/actions/founder-actions/resolve';
 import { useTransition } from 'react';
-import { clearAllActionsExceptBlog } from '@/app/actions/founder-actions/resolve';
+import { toast } from 'sonner';
 
 /**
- * Clears the Today queue in one go, keeping blog reviews. Asks first,
- * because it can sweep dozens of items. `count` is how many will go.
+ * Clears the "when you have time" items in one go, keeping blog reviews.
+ * Asks first, because it can sweep dozens of items. It is given the exact
+ * ones on the page, so nothing goes that nobody has seen.
  */
-export function ClearActionsButton({ count }: { readonly count: number }) {
+export function ClearActionsButton({ ids }: { readonly ids: string[] }) {
   const [pending, startTransition] = useTransition();
+  const count = ids.length;
 
   if (count === 0) {
     return null;
@@ -18,20 +19,28 @@ export function ClearActionsButton({ count }: { readonly count: number }) {
 
   const onClick = () => {
     const ok = window.confirm(
-      `Clear ${count} notification${count === 1 ? '' : 's'}?\n\nBlog reviews stay. Everything else is dismissed.`
+      `Clear ${count} item${count === 1 ? '' : 's'}?\n\nBlog reviews stay. Everything else in "When you have time" goes. Sellers are not touched.`
     );
     if (!ok) {
       return;
     }
     startTransition(async () => {
-      await clearAllActionsExceptBlog();
+      try {
+        await bulkResolveActions(ids, 'dismissed');
+      } catch {
+        toast.error('That did not work. Try again.');
+      }
     });
   };
 
   return (
-    <Button variant="outline" size="sm" onClick={onClick} disabled={pending}>
-      <EraserIcon className="h-4 w-4" />
-      {pending ? 'Clearing…' : 'Clear all (keep blogs)'}
-    </Button>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={pending}
+      className="min-h-9 rounded-lg px-2 text-muted-foreground text-sm underline-offset-4 hover:underline disabled:opacity-50"
+    >
+      {pending ? 'Clearing…' : 'Clear all'}
+    </button>
   );
 }

@@ -1,8 +1,8 @@
-import { notifyDeal } from '@repo/push';
 import { formatUkTime } from '@repo/calendly/booking';
 import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
-import { moveQuoteCardToTalking } from '@repo/database/pipeline';
+import { bookCallOnCard, cancelCallOnCard } from '@repo/database/booked-call';
+import { cardOfQuote } from '@repo/database/pipeline';
 import { recordDealUpdate } from '@repo/deal-updates';
 import {
   type BookingEventRead,
@@ -15,6 +15,7 @@ import {
   setLink,
 } from '@repo/google';
 import { log } from '@repo/observability/log';
+import { notifyDeal } from '@repo/push';
 
 /**
  * Log sellers' call bookings from Ant's Google calendar (google-sync cron).
@@ -24,7 +25,7 @@ import { log } from '@repo/observability/log';
  * last run and acts only on:
  *   - an event with a guest whose email is exactly ONE enquiry's email:
  *     "Call booked" (or "Call moved") on that seller's timeline and quote,
- *     plus a FounderAction;
+ *     the call as the next step on their card, plus a FounderAction;
  *   - an event we already logged that is now cancelled: "Call cancelled".
  * Every other event is ignored and nothing about it is stored.
  *
@@ -270,23 +271,18 @@ const logBooking = async (
     skipNotify: true,
     notifiedBy: 'google-calendar',
   });
-  // A booked call means we are talking: a New card moves on by itself.
-  await moveQuoteCardToTalking(
-    database,
-    quote.id,
-    'seller booked a call'
-  ).catch((error) => log.warn('call bookings: stage move failed', { error }));
-  // The phone alert, for a new booking only (a moved call is not news).
-  if (!moved) {
-    const link = await database.quoteDealLink
-      .findUnique({
-        where: { quoteRequestId: quote.id },
-        select: { dealId: true },
-      })
-      .catch(() => null);
-    if (link) {
-      await notifyDeal('call_booked', link.dealId);
+  // Their card: the call is its next step, and a New card moves to Talking.
+  try {
+    const dealId = await cardOfQuote(database, quote.id);
+    if (dealId) {
+      await bookCallOnCard(database, dealId, { at: read.start, moved });
+      // The phone alert, for a new booking only (a moved call is not news).
+      if (!moved) {
+        await notifyDeal('call_booked', dealId);
+      }
     }
+  } catch (error) {
+    log.warn('call bookings: card not updated', { quoteId: quote.id, error });
   }
   return true;
 };
@@ -333,5 +329,13 @@ const logCancellation = async (eventId: string): Promise<boolean> => {
     skipNotify: true,
     notifiedBy: 'google-calendar',
   });
+  try {
+    const dealId = await cardOfQuote(database, quote.id);
+    if (dealId) {
+      await cancelCallOnCard(database, dealId);
+    }
+  } catch (error) {
+    log.warn('call bookings: card not updated', { quoteId: quote.id, error });
+  }
   return true;
 };

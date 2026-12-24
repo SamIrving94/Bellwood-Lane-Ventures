@@ -224,6 +224,41 @@ describe('a seller texts us', () => {
   });
 });
 
+describe('a founder answering in the thread', () => {
+  it('replies to the number they wrote from, not the one on the card', async () => {
+    // They texted from a second phone, filed on their card by a person.
+    const db = fakeDb({ deals: [{ ...deal }] });
+    await handleInbound(
+      db as never,
+      { from: '07700900456', body: 'It is my other phone', providerId: 'SMx' },
+      { send: okSend, assistant: async () => say({}) }
+    );
+    const thread = db.smsThread.rows[0];
+    const to: string[] = [];
+    const r = await sendFromPerson(
+      db as never,
+      { threadId: thread.id, body: 'Got it, thanks.', userId: 'u' },
+      (phone) => {
+        to.push(phone);
+        return okSend();
+      }
+    );
+    expect(r.ok).toBe(true);
+    expect(to).toEqual(['+447700900456']);
+    expect(thread.mode).toBe('person');
+  });
+
+  it('says so when the conversation is gone', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    const r = await sendFromPerson(
+      db as never,
+      { threadId: 'nope', body: 'Hi', userId: 'u' },
+      okSend
+    );
+    expect(r).toEqual({ ok: false, error: 'That conversation is gone.' });
+  });
+});
+
 describe('the first text', () => {
   const quote = (over: Record<string, unknown> = {}) => ({
     id: 'q1',

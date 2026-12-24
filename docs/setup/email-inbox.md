@@ -1,9 +1,13 @@
 # Email inbox — setup guide
 
-_Written 2026-11-22. Not yet run end to end in production: steps 2 to 5 below are still to do._
+_Written 2026-11-22, last checked against the code 2026-12-24. Steps 2 to 5
+below had not been run end to end in production when this was written._
 
-The dashboard **Inbox** (`/inbox`) shows every email the app sent and every
-reply, one conversation per person, and lets a founder reply from the app.
+The dashboard **Inbox** (`/inbox`) is one row per person. A **seller's** row
+opens one thread with everything in it (founder, 24 Dec 2026): texts, emails
+the app sent, emails read from Gmail, and calls (`/inbox/seller/<dealId>`).
+Everyone else we email (agents, solicitors, investors) opens on their address
+(`/inbox/<address>`), with the emails below. A founder can reply from both.
 
 ## How mail flows
 
@@ -22,6 +26,10 @@ App  ──send──▶  Resend  ──▶  seller
 
 - **Google stays the mailbox of record.** If the webhook is down, the reply is
   still in Gmail. Nothing is lost.
+- **A seller's reply buzzes the phones at once**, moves a New card to Talking
+  and puts them on Home's list. The Gmail read (every half hour) brings the
+  same email in again: the thread shows it once and the phones stay quiet,
+  because both copies carry the same Message-ID.
 - **Outbound logging needs no setup.** It works as soon as the table exists.
 - **Inbound needs steps 2 to 5.**
 
@@ -86,16 +94,17 @@ then choose "forward a copy and keep Gmail's copy in the inbox".
 1. Submit a test quote with a personal email address. The welcome email
    appears in `/inbox` under "Sent, no reply yet".
 2. Reply to it from that personal address.
-3. Within a minute: the reply is in Gmail, the conversation moves to
-   "Conversations" in `/inbox` with a "new" badge, and a card appears in Today.
-4. Reply from `/inbox`. It arrives inside the same email thread.
+3. Within a minute: the reply is in Gmail, the phones buzz, and the seller is
+   under "Waiting for you" in `/inbox` and "They got in touch" on Home.
+4. Open them and reply. It arrives inside the same email thread, and they
+   drop off both lists.
 
 ## Delivery status
 
 Resend tells us what happened to each email we sent. The status sits on the
-email in `/inbox`:
+email in the thread:
 
-| Status | Meaning | Card in Today? |
+| Status | Meaning | To-do on Home? |
 |:---|:---|:---|
 | Sent / Delivered | It left, or it arrived | No |
 | Delayed | The receiving server is slow; Resend keeps trying | No |
@@ -116,8 +125,8 @@ email in `/inbox`:
 - **Own notifications are ignored inbound.** Mail from the `RESEND_FROM`
   address is dropped by the webhook, so forwarded app notifications do not
   show up as "replies".
-- **Unknown senders do not raise a card.** They land in `/inbox` only. A card
-  in Today needs a sender we have emailed, or the contact on a deal or quote.
+- **Unknown senders do not raise a to-do.** They land in `/inbox` only. A
+  to-do needs a sender we have emailed, or the contact on a deal or quote.
 - **Sign-in emails are logged without their body** (partner magic links,
   plugin one-time codes): `sensitive: true` on the `sendEmail` call.
 - **Inbound HTML is never rendered.** The Inbox shows text only.
@@ -127,7 +136,10 @@ email in `/inbox`:
 ## Known limits
 
 - **Attachments** are counted, not stored. Open the email in Gmail.
-- **Mail the founder writes from Gmail directly** is not in the log. Only
-  app sends and inbound mail are.
-- **One conversation per address.** Two properties with the same contact
-  share a thread.
+- **Mail the founder writes from Gmail directly** is not in this log
+  (`EmailMessage`). For a seller it still shows in their thread, from the
+  Gmail email log (`DealEmail`, `docs/GOOGLE-WORKSPACE.md`), up to half an
+  hour later.
+- **An agent with two homes shares one conversation.** A seller's thread is
+  per card.
+- **WhatsApp cannot be read.** The thread shows only that it was opened.

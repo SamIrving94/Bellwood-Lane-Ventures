@@ -1,8 +1,9 @@
 import type { DealStatus } from '@repo/database/generated/client';
+import { ukAt, ukDay } from './uk-time';
 
 /**
  * One pipeline (founder, 5 Dec 2026): the plain names and rules the board,
- * the card and Today share. The database keeps its old status values; only
+ * the card and Home share. The database keeps its old status values; only
  * what a person reads changes. Plain, short words on purpose: the founder
  * is dyslexic, and every stage reads at a glance.
  */
@@ -36,6 +37,27 @@ export function stageLabel(status: DealStatus): string {
     status
   );
 }
+
+/**
+ * What to ask when a card is moved by hand and nothing is booked on it. A
+ * move used to leave "No next step", so the seller stayed on the list
+ * (founder, 24 Dec 2026). New is not here: a new seller has no date yet.
+ */
+export const STAGE_ASKS: Partial<
+  Record<DealStatus, { title: string; note: string }>
+> = {
+  contacted: { title: 'When do you talk next?', note: 'Call' },
+  valuation: { title: 'When is the viewing?', note: 'Viewing' },
+  offer_made: {
+    title: 'When do you ask about the offer?',
+    note: 'Offer: ask how they feel',
+  },
+  under_offer: {
+    title: 'When do you check on the legal work?',
+    note: 'Check on the legal work',
+  },
+  exchanged: { title: 'When is completion?', note: 'Completion day' },
+};
 
 /** One tap when a card is lost. Spam and duplicates stay out of the numbers. */
 export const LOST_REASONS = [
@@ -215,6 +237,7 @@ const TRY_DETAILS = new Set([
   'Opened WhatsApp',
   'Opened email',
   'Text sent',
+  'Email sent',
 ]);
 
 export function isChaseTry(a: { action: string; detail: string | null }) {
@@ -222,9 +245,6 @@ export function isChaseTry(a: { action: string; detail: string | null }) {
     a.action === 'contact' && a.detail !== null && TRY_DETAILS.has(a.detail)
   );
 }
-
-const londonDay = (d: Date) =>
-  d.toLocaleDateString('en-GB', { timeZone: 'Europe/London' });
 
 /** How many tries a card has had since it entered its stage. */
 export function chaseTries(
@@ -234,30 +254,29 @@ export function chaseTries(
   const days = new Set<string>();
   for (const a of activities) {
     if (new Date(a.createdAt) >= new Date(since) && isChaseTry(a)) {
-      days.add(londonDay(new Date(a.createdAt)));
+      days.add(ukDay(new Date(a.createdAt)));
     }
   }
   return days.size;
 }
 
+/** The step a card gets after the last try: a person decides, not the app. */
+export const CHASE_DONE_NOTE = 'No reply after 3 tries: close it?';
+
 /**
- * What comes after a try: the next try with its date, or, after the third,
- * a prompt to close the card. 10am London-ish (server time), like the
- * card's own "Tomorrow 10am" button.
+ * What comes after a try: the next try with its date (10am UK time), or,
+ * after the third, a prompt to close the card.
  */
 export function nextChaseStep(
   tries: number,
   now: Date = new Date()
 ): { at: Date; note: string } {
   if (tries >= CHASE_LIMIT) {
-    return { at: now, note: 'No reply after 3 tries: close it?' };
+    return { at: now, note: CHASE_DONE_NOTE };
   }
   const gap = CHASE_GAP_DAYS[Math.max(0, tries - 1)] ?? 1;
-  const at = new Date(now);
-  at.setDate(at.getDate() + gap);
-  at.setHours(10, 0, 0, 0);
   const label = tries + 1 === 2 ? '2nd try' : '3rd try';
-  return { at, note: label };
+  return { at: ukAt(now, gap, 10), note: label };
 }
 
 /**
@@ -308,7 +327,7 @@ export function cardSourceLabel(input: {
 /**
  * "Not now" sellers (Nurture): not ready yet (probate not granted, moving
  * next year). The card leaves the board with a check-in date and comes back
- * on Today and "Do now" on that date. Stored as status Withdrawn with this
+ * on Home on that date. Stored as status Withdrawn with this
  * reason in DealPlan, and the check-in as its next step, so it needs no
  * schema change; "Lost & done" leaves these out.
  */

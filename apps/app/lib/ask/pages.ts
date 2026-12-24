@@ -10,18 +10,26 @@
 export type AppPage = { path: string; name: string; what: string };
 
 export const APP_PAGES: AppPage[] = [
-  { path: '/ask', name: 'Ask Kept', what: 'This home screen' },
   {
     path: '/',
-    name: 'Today',
-    what: 'To-dos, check-ins due, alerts that need a decision',
+    name: 'Home',
+    what: 'The sellers who need a person now, then things to review when there is time',
+  },
+  {
+    path: '/catch-up',
+    name: 'Catch up',
+    what: 'Sellers who went quiet, one at a time: book a date, or close them',
   },
   {
     path: '/pipeline',
     name: 'Pipeline',
     what: 'Every seller card by stage: New, Talking, Viewing, Offer sent, Agreed, Exchanged',
   },
-  { path: '/inbox', name: 'Inbox', what: 'Replies and messages to deal with' },
+  {
+    path: '/inbox',
+    name: 'Inbox',
+    what: 'Every conversation: texts, emails and calls, one thread per seller',
+  },
   {
     path: '/leads',
     name: 'Scout',

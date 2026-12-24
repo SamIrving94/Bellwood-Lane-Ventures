@@ -6,6 +6,38 @@ the scout, the AVM, or any PropertyData call.
 
 ---
 
+## 2026-12-24 — The tap was saved, and the screen did not move
+
+**What broke.** Found on a finished build, just before one list and one
+thread went live. Tap a seller in the Inbox and their thread did not open.
+Send a message and it did not show for 6 to 20 seconds, with the box greyed
+out. 13 of 16 taps. The save itself always worked. In `pnpm dev` it never
+happened, so every browser check had passed there.
+
+**Root causes.**
+
+- The React inside Next 15.5 drops a wake-up that arrives while it is
+  drawing (facebook/react#35821, fixed in #36134, in Next from 16.3). The
+  screen then waits until something else on it changes. It can happen on any
+  page behind a `loading.tsx`, and that is every dashboard page.
+- One Undo had a second cause. A server action called from a page that does
+  not own it (a toast that outlives its page) is saved, but Next sends back
+  no new screen.
+
+**Rules.**
+
+- Check taps on a finished build (`next build`, then `next start`), not only
+  in dev.
+- The first fix is React's own line, put in when the app is built
+  (`apps/app/react-missed-update.cjs`). It stops the build if React's code
+  moves, so a Next bump cannot lose it quietly. Delete it on Next 16.3 or
+  later.
+- An Undo that can be tapped from another page ends with `router.refresh()`,
+  or uses an action the shared layout already owns (`recordOutcome`,
+  `undoLastOutcome`).
+
+---
+
 ## 2026-11-28 — The journey stand-in pages 404'd for a month
 
 **What broke.** The four `/journey/<name>` stand-in pages (offer letter,

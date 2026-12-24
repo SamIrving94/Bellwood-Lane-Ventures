@@ -40,9 +40,8 @@ const TOURS: TourEntry[] = [
   },
   {
     id: 'today',
-    title: 'Today',
-    description:
-      'How the action queue, SLAs, overnight leads and shortlist fit together.',
+    title: 'Home',
+    description: 'Your list of sellers, and how each one comes off it.',
     icon: InboxIcon,
   },
   {

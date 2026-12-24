@@ -1,10 +1,8 @@
 import { database } from '@repo/database';
-import { cache } from 'react';
-import { type DoNowItem, doNowItems } from './do-now';
 import { CARD_SUMMARY_ACTION, NOT_NOW } from './pipeline-stages';
 
 /**
- * Pipeline reads shared by the Pipeline page and Today. Each one returns an
+ * Pipeline reads shared by the Pipeline page and Home. Each one returns an
  * empty result instead of throwing, so a missing table or a slow query never
  * takes the board down with it.
  */
@@ -80,12 +78,6 @@ export async function loadNotNow(): Promise<NotNowCard[]> {
     );
 }
 
-/** Parked sellers whose check-in date has come. */
-export async function loadCheckInsDue(now = new Date()): Promise<NotNowCard[]> {
-  const all = await loadNotNow();
-  return all.filter((c) => c.nextStepAt && c.nextStepAt <= now);
-}
-
 /** Ids of parked cards, so "Lost & done" can leave them out. */
 export async function notNowIds(): Promise<string[]> {
   const plans = await database.dealPlan
@@ -93,35 +85,3 @@ export async function notNowIds(): Promise<string[]> {
     .catch(() => []);
   return plans.map((p) => p.dealId);
 }
-
-/**
- * Everyone in "Do now", across every open card. Cached per request: the
- * layout (red badge) and Today (list and heading) both ask for it.
- */
-export const loadDoNow = cache(async (): Promise<DoNowItem[]> => {
-  const [cards, checkIns] = await Promise.all([
-    database.deal.findMany({
-      where: { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
-      select: {
-        id: true,
-        status: true,
-        stageEnteredAt: true,
-        sellerName: true,
-        address: true,
-        postcode: true,
-      },
-    }),
-    loadCheckInsDue(),
-  ]);
-  const plans = await database.dealPlan
-    .findMany({
-      where: { dealId: { in: cards.map((d) => d.id) } },
-      select: { dealId: true, nextStepAt: true },
-    })
-    .catch(() => []);
-  const nextByDeal = new Map(plans.map((p) => [p.dealId, p.nextStepAt]));
-  return doNowItems(
-    cards.map((d) => ({ ...d, nextStepAt: nextByDeal.get(d.id) ?? null })),
-    checkIns
-  );
-});

@@ -1,6 +1,5 @@
 import './styles.css';
 import { DesignSystemProvider } from '@repo/design-system';
-import { Toaster } from '@repo/design-system/components/ui/sonner';
 import { fonts } from '@repo/design-system/lib/fonts';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -30,8 +29,9 @@ type RootLayoutProperties = {
 const RootLayout = ({ children }: RootLayoutProperties) => (
   <html lang="en" className={fonts} suppressHydrationWarning>
     <body>
+      {/* The provider brings the toasts. A second Toaster here showed every
+          message twice, and left a copy behind after Undo. */}
       <DesignSystemProvider>{children}</DesignSystemProvider>
-      <Toaster />
     </body>
   </html>
 );

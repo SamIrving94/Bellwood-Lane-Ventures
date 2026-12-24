@@ -5,6 +5,11 @@ import {
   retryAfterSeconds,
 } from '@/lib/rate-limit';
 import { database } from '@repo/database';
+import {
+  SELLER_MESSAGE,
+  cardOfQuote,
+  moveNewCardToTalking,
+} from '@repo/database/pipeline';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -14,7 +19,8 @@ import { z } from 'zod';
  * Public endpoint — no auth, gated by the unguessable trackToken.
  * The vendor (or agent) leaves a message from the TrackToken page.
  * We create a Liaison-assigned FounderAction so Liaison picks it up
- * via the event-poller cron's vendor-reply triage.
+ * via the event-poller cron's vendor-reply triage, and put their words in the
+ * seller's thread on their card, beside their texts and emails.
  *
  * We never auto-respond. Liaison drafts, the board approves, then it sends.
  */
@@ -125,6 +131,28 @@ export const POST = async (
       },
     },
   });
+
+  // Their words on their card, so they show in the one thread with this
+  // seller and put them on the "who needs you" list. The message above is
+  // saved already: a failure here must not tell them it was not sent.
+  try {
+    const dealId =
+      trackToken.dealId ??
+      (trackToken.quoteRequestId
+        ? await cardOfQuote(database, trackToken.quoteRequestId)
+        : null);
+    if (dealId) {
+      await database.dealActivity.create({
+        data: { dealId, action: SELLER_MESSAGE, detail: input.message.trim() },
+      });
+      await moveNewCardToTalking(database, dealId, 'they sent us a message');
+    }
+  } catch (err) {
+    console.error('[track/reply] not put on the card', {
+      actionId: action.id,
+      err,
+    });
+  }
 
   // Append a quiet note to the timeline so the board can see vendor activity.
   // Visibility = 'internal' — we don't show "vendor said X" publicly until

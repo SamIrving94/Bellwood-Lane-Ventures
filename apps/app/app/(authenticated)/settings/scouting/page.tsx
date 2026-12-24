@@ -51,8 +51,8 @@ export default async function ScoutingSettingsPage() {
             Tell the platform which UK areas to look for distressed property
             leads in. When you press Run scout now, we pull probate, repos, BMV,
             auction and stale-listing data from PropertyData for each area,
-            score the results, and surface high-scoring leads on Today. It
-            never runs by itself, so you control the PropertyData spend.
+            score the results, and surface high-scoring leads on Home. It never
+            runs by itself, so you control the PropertyData spend.
           </p>
         </div>
 

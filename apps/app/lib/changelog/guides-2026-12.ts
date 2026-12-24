@@ -5,6 +5,169 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-24-one-list-one-thread': {
+    area: 'Pipeline',
+    who: 'Ant, every day; Sam when Ant is out',
+    value:
+      'The list used to stay long however many calls you made, and a seller’s texts and emails were on different pages. Now each one is **one job**, and when the list is empty **you are done**. Nobody who wrote to us gets missed.',
+    steps: [
+      {
+        title: 'Start at the top of **Home**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: '6 sellers need you' },
+          {
+            kind: 'input',
+            label: 'Ask Kept',
+            placeholder: 'Ask Kept anything…',
+          },
+          { kind: 'heading', text: 'They got in touch' },
+          {
+            kind: 'card',
+            title: 'Jo Example, AB1',
+            text: '“Can you ring me today?”',
+          },
+          { kind: 'button', label: 'Reply', target: true },
+          { kind: 'button', label: 'Call', variant: 'outline' },
+          { kind: 'button', label: 'Done', variant: 'outline' },
+        ],
+        result:
+          'People who got in touch come first, then new ones, then today’s calls. The red badge is the same 6.',
+      },
+      {
+        title: 'Tap **Call**, then say **how it went**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'How did it go with Jo?' },
+          {
+            kind: 'card',
+            title: 'No answer',
+            text: 'The next try books itself',
+          },
+          {
+            kind: 'card',
+            title: 'Spoke to them',
+            text: 'Pick when you talk next',
+            target: true,
+          },
+          { kind: 'card', title: 'Not now', text: 'We ask them again later' },
+          { kind: 'card', title: 'Not for us', text: 'Close this seller' },
+        ],
+        result: 'The question waits for you while you are on the phone.',
+      },
+      {
+        title: 'Pick **when you talk next**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'When do you talk next?' },
+          { kind: 'text', text: 'Jo is off your list until then.' },
+          { kind: 'button', label: 'Tomorrow', target: true },
+          { kind: 'button', label: 'In a week', variant: 'outline' },
+          { kind: 'button', label: 'Pick a day', variant: 'outline' },
+        ],
+        result:
+          'The list goes down by one. Wrong tap? Press **Undo** at the bottom.',
+      },
+      {
+        title: 'Answer in **one thread**',
+        surface: 'dashboard',
+        nav: 'Inbox',
+        path: '/inbox/seller/example',
+        action: 'type',
+        screen: [
+          { kind: 'heading', text: 'Jo Example' },
+          { kind: 'text', text: 'Next: They are waiting for an answer' },
+          {
+            kind: 'card',
+            title: 'Email · Ant · 4:02pm',
+            text: 'Thanks Jo. Friday at 10 works for us.',
+          },
+          {
+            kind: 'card',
+            title: 'Text · Jo · 5:15pm',
+            text: 'Can you ring me today?',
+          },
+          { kind: 'tabs', items: ['Text', 'Email', 'WhatsApp'], active: 0 },
+          {
+            kind: 'input',
+            label: 'Write to Jo',
+            value: 'Yes, Ant will ring you at 6.',
+            target: true,
+          },
+        ],
+        result:
+          'Texts, emails and calls in the order they happened. Tap the name at the top to open the card.',
+      },
+      {
+        title: 'Clear the **quiet ones**, one at a time',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/catch-up',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Catch up' },
+          { kind: 'text', text: '1 of 19' },
+          {
+            kind: 'card',
+            title: 'Rosa Sample, CD2',
+            text: 'Rang twice, texted once. No reply.',
+          },
+          { kind: 'heading', text: 'What happens next?' },
+          {
+            kind: 'card',
+            title: 'Book a date',
+            text: 'Off your list until then',
+          },
+          {
+            kind: 'card',
+            title: 'Not now',
+            text: 'We ask them again in a few months',
+          },
+          {
+            kind: 'card',
+            title: 'Close',
+            text: 'Say why. Nothing is deleted',
+            target: true,
+          },
+        ],
+        result:
+          'The next one slides in. Good to do **together on the first day back**.',
+      },
+      {
+        title: 'A strange number? Say **whose it is**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/inbox/number/example',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: '07700 900000' },
+          {
+            kind: 'card',
+            title: 'Text · 9:12am',
+            text: 'It’s Jo, this is my new phone',
+          },
+          { kind: 'heading', text: 'Whose number is this?' },
+          { kind: 'button', label: 'A seller we know', target: true },
+          { kind: 'button', label: 'A new seller', variant: 'outline' },
+          {
+            kind: 'button',
+            label: 'Not a seller. Hide it',
+            variant: 'outline',
+          },
+        ],
+        result: 'The texts go on that seller’s card. Kept never guesses.',
+      },
+    ],
+  },
   '2026-12-24-calmer-today': {
     area: 'Pipeline',
     who: 'Sam and Ant, every morning',
@@ -12,37 +175,32 @@ export const GUIDES: Record<string, ChangeGuide> = {
       'The red number used to count every open item, so it was **big and hard to trust**. Now it means one thing: **sellers waiting for you**. You see who to call first, without a long scroll.',
     steps: [
       {
-        title: 'Chase the sellers under **Do now**',
+        title: 'Read the **latest update** on each card',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Good morning.' },
-          {
-            kind: 'text',
-            text: '6 sellers to chase. 12 other items to review.',
-          },
-          { kind: 'heading', text: 'Do now (6)' },
+          { kind: 'heading', text: '6 sellers need you' },
+          { kind: 'heading', text: 'They got in touch' },
           {
             kind: 'card',
             title: 'Jo Example',
-            text: 'They texted: “Can you call after 5?”',
+            text: '“Can you call after 5?”',
           },
-          { kind: 'badge', label: 'Reply to them', tone: 'red' },
-          { kind: 'button', label: 'See all 6 in Pipeline →', target: true },
+          { kind: 'button', label: 'Reply', target: true },
         ],
         result:
-          'Each card says the last thing that happened. Today shows the first four, and the red number is the same 6.',
+          'Each card says the last thing that happened. The red number is the same 6.',
       },
       {
         title: 'Open **one group** at a time',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'To review' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: ['Messages, calls and offers', '3'],
@@ -64,18 +222,17 @@ export const GUIDES: Record<string, ChangeGuide> = {
       'Two lines from a seller used to sit between long copies of our own email. Now you **read it in seconds**, so a seller waiting for an answer is **harder to miss**.',
     steps: [
       {
-        title: 'Look for **They wrote last**',
+        title: 'Look under **Waiting for you**',
         surface: 'dashboard',
         nav: 'Inbox',
         path: '/inbox',
         action: 'click',
         screen: [
           { kind: 'heading', text: 'Inbox' },
+          { kind: 'heading', text: 'Waiting for you' },
           {
             kind: 'row',
-            cells: ['Jo Example', 'They wrote: Any news please?'],
-            badge: 'They wrote last',
-            tone: 'amber',
+            cells: ['Jo Example', '“Any news please?”'],
             target: true,
           },
         ],
@@ -89,7 +246,11 @@ export const GUIDES: Record<string, ChangeGuide> = {
         action: 'click',
         screen: [
           { kind: 'heading', text: 'Jo Example' },
-          { kind: 'card', title: 'They wrote', text: 'Any news please?' },
+          {
+            kind: 'card',
+            title: 'Email · Jo · 9:12am',
+            text: 'Any news please?',
+          },
           {
             kind: 'button',
             label: 'Show the whole email',
@@ -110,13 +271,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'heading', text: 'Jo Example' },
           {
             kind: 'input',
-            label: 'Write your reply…',
+            label: 'Write to Jo',
             value: 'Hi Jo, thanks for your note.',
             target: true,
           },
           { kind: 'button', label: 'Send' },
         ],
-        result: 'It goes as an email, exactly as you type it.',
+        result: 'It goes exactly as you type it.',
       },
     ],
   },
@@ -171,20 +332,22 @@ export const GUIDES: Record<string, ChangeGuide> = {
       'Texting a seller took a long scroll past money panels. Now it is **one tap** from the top of the card, in a chat screen you already know, so **replies go out faster**.',
     steps: [
       {
-        title: 'Tap **Text** on the card',
+        title: 'Tap **Messages** on the card',
         surface: 'dashboard',
         nav: 'Pipeline',
         path: '/deals/example',
         action: 'click',
         screen: [
           { kind: 'heading', text: 'Jo Example' },
-          { kind: 'button', label: '📞 Call' },
-          { kind: 'button', label: '📱 Text', target: true },
-          { kind: 'button', label: '💬 WhatsApp' },
+          { kind: 'button', label: 'Call' },
           {
-            kind: 'text',
-            text: '📩 They texted 5 min ago: Yes, it’s 12 Example Road…',
+            kind: 'button',
+            label: 'Messages',
+            variant: 'outline',
+            target: true,
           },
+          { kind: 'button', label: 'WhatsApp', variant: 'outline' },
+          { kind: 'button', label: 'Done', variant: 'outline' },
         ],
         result: 'The chat opens full screen, newest message at the bottom.',
       },
@@ -192,21 +355,24 @@ export const GUIDES: Record<string, ChangeGuide> = {
         title: 'Write and **Send**',
         surface: 'dashboard',
         nav: 'Pipeline',
-        path: '/deals/example#texts',
+        path: '/inbox/seller/example',
         action: 'type',
         screen: [
           { kind: 'heading', text: 'Jo Example' },
-          { kind: 'text', text: '🤖 The assistant is answering' },
+          {
+            kind: 'text',
+            text: 'Kept is answering their texts by itself. It stops when you write.',
+          },
           {
             kind: 'input',
-            label: 'Write a text…',
+            label: 'Write to Jo',
             value: 'Thanks Jo, Ant will call you at 4pm.',
             target: true,
           },
           { kind: 'button', label: 'Send' },
         ],
         result:
-          'It sends from the Kept number. The assistant pauses while you talk. Tap ← Back to return to the card.',
+          'It sends from the Kept number. The assistant pauses while you talk. Tap the name to open the card.',
       },
       {
         title: 'Money parts **fold away** early on',
@@ -235,7 +401,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Ask for **leads by week**',
         surface: 'dashboard',
-        path: '/ask',
+        path: '/',
         action: 'type',
         screen: [
           { kind: 'heading', text: 'Good afternoon, Sam.' },
@@ -253,7 +419,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'See **where leads drop out**',
         surface: 'dashboard',
-        path: '/ask',
+        path: '/',
         action: 'look',
         screen: [
           { kind: 'text', text: 'Where do leads drop out?' },
@@ -271,14 +437,14 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Ask **who should I call today?**',
         surface: 'dashboard',
-        path: '/ask',
+        path: '/',
         action: 'click',
         screen: [
           { kind: 'heading', text: "Today's call list" },
           {
             kind: 'card',
             title: '1 · Sample Seller, AB1',
-            text: 'Overdue since 10:00',
+            text: 'Wrote to us 2 hours ago',
             target: true,
           },
           {
@@ -288,7 +454,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
         ],
         result:
-          'Overdue first, then due today, then new leads. Tap a name to open the card and press Call.',
+          'The same sellers as your list on Home, in the same order. Tap a name to open the card and press Call.',
       },
     ],
   },
@@ -519,7 +685,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Ask **Kept anything**',
         surface: 'phone',
-        path: '/ask',
+        path: '/',
         action: 'type',
         screen: [
           { kind: 'heading', text: 'Good morning, Sam.' },
@@ -541,7 +707,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Tap **Do it** to make a change',
         surface: 'phone',
-        path: '/ask',
+        path: '/',
         action: 'click',
         screen: [
           {
@@ -779,18 +945,18 @@ export const GUIDES: Record<string, ChangeGuide> = {
         path: '/pipeline',
         action: 'click',
         screen: [
-          { kind: 'text', text: '⏸ Not now? Check in:' },
-          { kind: 'button', label: '1 month', variant: 'outline' },
+          { kind: 'heading', text: 'When do we ask again?' },
+          { kind: 'button', label: 'In 1 month', variant: 'outline' },
           {
             kind: 'button',
-            label: '3 months',
+            label: 'In 3 months',
             variant: 'outline',
             target: true,
           },
-          { kind: 'button', label: '6 months', variant: 'outline' },
+          { kind: 'button', label: 'In 6 months', variant: 'outline' },
         ],
         result:
-          'The card moves to the **Not now** tab and comes back on Today with **Check in now** on that date.',
+          'The card moves to the **Not now** tab and comes back on **Home** on that date.',
       },
       {
         title: 'Open the **Numbers** tab',
@@ -1382,13 +1548,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
           'The row leaves the list. **Undo** brings it back. A lot that sells drops off by itself.',
       },
       {
-        title: 'Watch for the card on **Today**',
+        title: 'Watch for the card on **Home**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'card',
             title: '2 unsold auction lots in your areas',
@@ -1495,14 +1661,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [200, 201],
     steps: [
       {
-        title: 'Open **Pipeline** and start with **Do now**',
+        title: 'Open **Home** and start at the top',
         surface: 'dashboard',
-        nav: 'Pipeline',
-        path: '/pipeline',
+        nav: 'Home',
+        path: '/',
         action: 'click',
         screen: [
-          { kind: 'tabs', items: ['Pipeline', 'Lost & done'], active: 0 },
-          { kind: 'heading', text: 'Do now (2)' },
+          { kind: 'heading', text: '2 sellers need you' },
           {
             kind: 'card',
             title: 'Call now · 12m waiting',
@@ -1516,7 +1681,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
         ],
         result:
-          'The sellers who need a person today, most urgent first. **Do now** also shows on **Today**.',
+          'The sellers who need a person now, most urgent first. Everyone else is on **Pipeline**.',
       },
       {
         title: 'Read the card: **From** and the timer',
@@ -1581,7 +1746,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'button', label: 'Save', variant: 'primary' },
         ],
         result:
-          'No next step, or an overdue one, turns the card **red** and puts it in **Do now**.',
+          'No next step, or an overdue one, turns the card **red** and puts it on **Home**.',
       },
       {
         title: '**Remove** spam, tests and duplicates',
@@ -1656,13 +1821,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
           'The check now reads the **listing’s own description**. Before, it only saw the address.',
       },
       {
-        title: 'Read the **Weekly review** on Today',
+        title: 'Read the **Weekly review** on Home',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'card',
             title: 'Weekly review',
@@ -2199,11 +2364,11 @@ export const EXTRA: ChangelogEntry[] = [
       {
         title: 'A stopped job raises a **card**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'card',
             title: 'Cron "auction-unsold" has gone silent',

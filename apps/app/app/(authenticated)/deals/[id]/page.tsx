@@ -1,9 +1,18 @@
 import { loadDealEmails } from '@/lib/deal-emails';
-import { loadDealChat } from '@/lib/deal-texts';
 import { getEmailLogState } from '@/lib/email-log-db';
-import { getWhatsappTemplate } from '@/lib/message-settings';
+import { isClosed, needFlag, nextLine } from '@/lib/needs-you';
+import { loadNeedsYou } from '@/lib/needs-you-queries';
+import { offerFigureLabel } from '@/lib/offer-label';
 import { loadCardSummaries } from '@/lib/pipeline-queries';
-import { CARD_SUMMARY_ACTION, chaseTries } from '@/lib/pipeline-stages';
+import {
+  CARD_SUMMARY_ACTION,
+  type CardFlag,
+  cardFlag,
+  chaseTries,
+} from '@/lib/pipeline-stages';
+import { UNDONE_ACTION } from '@/lib/seller-outcome';
+import { type SellerThread, loadSellerThread } from '@/lib/seller-thread';
+import { ukWhen } from '@/lib/uk-time';
 import { auth } from '@repo/auth/server';
 import { getBookingLink } from '@repo/calendly';
 import { getBookingSettings } from '@repo/calendly/settings';
@@ -29,7 +38,6 @@ import { SourcingFeePanel } from './sourcing-fee-panel';
 import { DealStatusControl } from './status-control';
 import { ViewingsPanel } from './viewings-panel';
 import { WorksPanel } from './works-panel';
-import { offerFigureLabel } from '@/lib/offer-label';
 
 export const metadata: Metadata = {
   title: 'Deal Detail — Kept',
@@ -60,6 +68,22 @@ function MoneyFold({
       <div className="mt-4 flex flex-col gap-6">{children}</div>
     </details>
   );
+}
+
+/** The same flag the board shows, from the same list. */
+function flagFor(
+  { card }: SellerThread,
+  /** False when the list did not load: then go by the card alone. */
+  complete: boolean,
+  need: Parameters<typeof needFlag>[0] | null,
+  now: Date
+): CardFlag | null {
+  if (need) {
+    return needFlag(need, now);
+  }
+  return complete || isClosed(card) || card.parked
+    ? null
+    : cardFlag({ ...card, now });
 }
 
 function formatGBP(pence: number): string {
@@ -96,8 +120,9 @@ const DealDetailPage = async ({
       where: { id },
       include: {
         activities: {
-          // The model's card read has its own line at the top, not the timeline.
-          where: { action: { not: CARD_SUMMARY_ACTION } },
+          // The model's card read has its own line at the top, and a tap
+          // somebody took back is not news.
+          where: { action: { notIn: [CARD_SUMMARY_ACTION, UNDONE_ACTION] } },
           orderBy: { createdAt: 'desc' },
           take: 20,
         },
@@ -188,9 +213,12 @@ const DealDetailPage = async ({
 
   const latestAvm = deal.avmResults[0];
 
-  // Chase steps (tries on a New seller) and the founders' WhatsApp wording.
-  const [whatsappTemplate, chaseActivities, chat] = await Promise.all([
-    getWhatsappTemplate(),
+  const now = new Date();
+  const needs = await loadNeedsYou();
+  const need = needs.items.find((n) => n.card.id === deal.id) ?? null;
+  // The thread, and the tries so far on a New seller.
+  const [thread, chaseActivities] = await Promise.all([
+    loadSellerThread(deal.id, { waiting: need?.kind === 'wrote', now }),
     deal.status === 'new_lead'
       ? database.dealActivity.findMany({
           where: {
@@ -201,20 +229,15 @@ const DealDetailPage = async ({
           select: { action: true, detail: true, createdAt: true },
         })
       : Promise.resolve([]),
-    loadDealChat({ dealId: deal.id, sellerPhone: deal.sellerPhone, emails }),
   ]);
+  if (!thread) {
+    notFound();
+  }
   const tries = chaseTries(chaseActivities, deal.stageEnteredAt);
-  const lastTextItem = chat?.items.filter((m) => m.kind === 'text').at(-1);
-  const lastText = lastTextItem
-    ? {
-        at: lastTextItem.at,
-        fromSeller: lastTextItem.direction === 'inbound',
-        body: lastTextItem.body,
-      }
-    : null;
   // New and Talking: nothing is agreed yet, so the money and investor
   // panels fold away under one line instead of filling the phone screen.
   const early = deal.status === 'new_lead' || deal.status === 'contacted';
+  const sellerFirst = early ? '' : 'md:order-none';
 
   // Market signals recorded by runAVM — the listing's own body language.
   // Older AvmResult rows predate the field; treat absence as "not recorded".
@@ -295,13 +318,15 @@ const DealDetailPage = async ({
         pages={[{ title: 'Pipeline', url: '/pipeline' }]}
         page={deal.address}
       />
-      {/* On a phone the seller's name, the one-tap contact buttons and the
-          next step come straight after the title (CSS order), so a founder
-          opening a card from an alert can call at once. Computers keep the
-          order as written. */}
+      {/* The seller's name, the one-tap contact buttons and the next step
+          come straight after the title (CSS order), so a founder opening a
+          card from an alert can call at once. Once there is an offer, a
+          computer keeps the order as written, money first. */}
       <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
         {/* Header */}
-        <div className="-order-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between md:order-none">
+        <div
+          className={`-order-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${sellerFirst}`}
+        >
           <div>
             <h1 className="flex flex-wrap items-center gap-2 font-bold text-xl">
               {deal.address}
@@ -345,7 +370,7 @@ const DealDetailPage = async ({
               folderUrl={driveFolderUrl}
               connected={google.connected}
             />
-            <DealStatusControl dealId={deal.id} status={deal.status} />
+            <DealStatusControl seller={thread.person} status={deal.status} />
             <span className="rounded-full bg-muted px-3 py-1 text-xs capitalize">
               {deal.sellerType.replace('_', ' ')}
             </span>
@@ -558,16 +583,7 @@ const DealDetailPage = async ({
               <span className="font-medium text-emerald-700 dark:text-emerald-400">
                 Call booked
               </span>{' '}
-              for{' '}
-              <strong>
-                {new Date(deal.calendlyEventAt).toLocaleString('en-GB', {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </strong>
+              for <strong>{ukWhen(deal.calendlyEventAt, now)}</strong>
             </p>
           ) : (
             <div className="space-y-2">
@@ -590,43 +606,30 @@ const DealDetailPage = async ({
 
         {/* Seller: one tap to reach them, and the next step */}
         {cardSummary && (
-          <p className="-order-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm italic md:order-none">
+          <p
+            className={`-order-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm italic ${sellerFirst}`}
+          >
             ✨ {cardSummary}
             <span className="ml-2 text-muted-foreground text-xs not-italic">
               AI summary, for you only
             </span>
           </p>
         )}
-        <div className="-order-1 md:order-none">
+        <div className={`-order-1 ${sellerFirst}`}>
           <ContactPanel
-            dealId={deal.id}
+            seller={thread.person}
             status={deal.status}
-            stageEnteredAt={deal.stageEnteredAt.toISOString()}
-            sellerName={deal.sellerName}
-            sellerPhone={deal.sellerPhone}
-            sellerEmail={deal.sellerEmail}
-            postcode={deal.postcode}
-            nextStepAt={pipeline.plan?.nextStepAt?.toISOString() ?? null}
-            nextStepNote={pipeline.plan?.nextStepNote ?? null}
+            flag={flagFor(thread, needs.complete, need, now)}
+            next={nextLine(thread.card, need, now)}
             lostReason={pipeline.plan?.lostReason ?? null}
-            planReady={pipeline.ready}
             tries={tries}
-            whatsappTemplate={whatsappTemplate}
-            canText={Boolean(chat?.phone)}
-            lastText={lastText}
-            callBookedAt={deal.calendlyEventAt?.toISOString() ?? null}
           />
         </div>
 
-        {/* Messages: texts and emails with the seller, one chat. On a phone
-            it comes straight after the seller (same CSS order, later in the
-            page), not under the money panels. */}
-        <div className="-order-1 md:order-none">
-          <MessagesPanel
-            dealId={deal.id}
-            chat={chat}
-            sellerName={deal.sellerName}
-          />
+        {/* Messages: the end of the one thread with this seller, straight
+            after them (same CSS order, later in the page). */}
+        <div className={`-order-1 ${sellerFirst}`}>
+          <MessagesPanel thread={thread} now={now} />
         </div>
 
         {/* Enquiry: what they told us, from the form (was the Quotes page) */}

@@ -6,7 +6,8 @@ import {
   verifyWebhookSignature,
 } from '@repo/calendly';
 import { database } from '@repo/database';
-import { moveNewCardToTalking } from '@repo/database/pipeline';
+import { bookCallOnCard, cancelCallOnCard } from '@repo/database/booked-call';
+import { cardOfQuote } from '@repo/database/pipeline';
 import { recordDealUpdate } from '@repo/deal-updates';
 import { log } from '@repo/observability/log';
 import { notifyDeal } from '@repo/push';
@@ -30,7 +31,8 @@ import { NextResponse } from 'next/server';
  *      - QuoteRequest: a `note` on the seller's own timeline (track page),
  *        marked `metadata.booking`, so the "Book a call" button there goes
  *        away. skipNotify: Calendly already emailed them a confirmation.
- *      - Deal: set `calendlyEventAt` (on created) and log DealActivity.
+ *      - The card (the Deal, or the one the enquiry is on): the call
+ *        becomes its next step (bookCallOnCard in @repo/database).
  */
 export const POST = async (request: Request): Promise<Response> => {
   const raw = await request.text();
@@ -183,31 +185,19 @@ export const POST = async (request: Request): Promise<Response> => {
     );
   }
 
-  if (deal) {
-    if (created) {
-      await database.deal.update({
-        where: { id: deal.id },
-        data: { calendlyEventAt: startTime ?? undefined },
-      });
-      // A booked call means we are talking: a New card moves on by itself.
-      await moveNewCardToTalking(
-        database,
-        deal.id,
-        'seller booked a call'
-      ).catch((error) => log.warn('Calendly: stage move failed', { error }));
-      await notifyDeal('call_booked', deal.id);
+  // Their card: a booked call is its next step, and a New card moves to
+  // Talking. Not fatal: this delivery is claimed, so a retry would stop above.
+  try {
+    const cardId =
+      deal?.id ?? (quote ? await cardOfQuote(database, quote.id) : null);
+    if (cardId && created) {
+      await bookCallOnCard(database, cardId, { at: startTime });
+      await notifyDeal('call_booked', cardId);
+    } else if (cardId) {
+      await cancelCallOnCard(database, cardId);
     }
-    await database.dealActivity.create({
-      data: {
-        dealId: deal.id,
-        action: created ? 'call_booked' : 'call_cancelled',
-        detail: created
-          ? startTime
-            ? `${inviteeName} booked initial call for ${startTime.toISOString()}`
-            : `${inviteeName} booked initial call`
-          : `${inviteeName} cancelled the initial call`,
-      },
-    });
+  } catch (error) {
+    log.warn('Calendly: card not updated', { leadId, error });
   }
 
   log.info(`Calendly: ${event.event} processed`, { leadId, source, startTime });

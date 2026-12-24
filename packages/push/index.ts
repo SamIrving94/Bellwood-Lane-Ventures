@@ -37,6 +37,7 @@ export {
   deviceLabel,
   readOffKinds,
   TEST_ALERT,
+  unknownTextAlert,
 } from './message';
 
 type Keys = { publicKey: string; privateKey: string; subject: string };

@@ -1,6 +1,6 @@
 # Phone app, push alerts and Ask Kept
 
-_Last verified against the code: 2026-12-20_
+_Last verified against the code: 2026-12-24_
 
 Founders, 20 Dec 2026: "live push notifications and a mobile friendly
 app/site without overhead that Ant and I can use", and "ask it anything
@@ -11,19 +11,58 @@ notification/action showing as well".
 
 - **The dashboard installs as a home-screen app** (a PWA). No app store,
   no second codebase, no monthly cost. `apps/app/app/manifest.ts` opens
-  it on `/ask`. `apps/app/public/sw.js` handles push alerts only and
-  **caches nothing** (every page is live data behind sign-in).
-- **Ask Kept** (`/ask`) is the first screen: a question box (type, or the
-  mic where the browser has speech), then today's next steps, the latest
-  events, and Today's waiting decisions.
+  it on Home (`/`). `apps/app/public/sw.js` handles push alerts only and
+  **caches nothing** (every page is live data behind sign-in). The
+  manifest's `id` is still `/ask`, where the app used to open: changing it
+  would make phones that have the app see a different one.
+- **Home** is the first screen: the **Ask Kept** box (type, or the mic where
+  the browser has speech), then the sellers who need a person now. See
+  "Home" below. `/ask` redirects here.
 - **Push alerts** (`@repo/push`) for: a new card (website form, Meta
-  form), an email in on a card (under a day old), a booked call (Calendly
-  and Ant's Google booking page). Texts: once the texting work (PR 221)
-  is merged, call `notifyDeal('seller_text', dealId)` in
-  `apps/api/app/webhooks/sms/inbound/route.ts` after a new inbound text.
-- **Phones**: a bottom tab bar (Ask, Today, Pipeline, Scout, Menu), the
+  form), a text in, an email in on a card (under a day old), a booked call
+  (Calendly and Ant's Google booking page). A text or an email opens the
+  thread with that seller; the rest open the card.
+- **Phones**: a bottom tab bar (Home, Pipeline, Inbox, Scout, Menu), the
   pipeline swipes one stage per screen, and a seller card shows the
-  contact buttons straight after the title.
+  contact buttons straight after the title. A conversation has no tab bar:
+  it has a Back button and the box to type in.
+
+## Home: one list that empties
+
+Sam, 24 Dec 2026: "how can we help with the management of everything and so
+it's not overwhelming for Ant". Ask and Today are one page now.
+
+- **Who is on it** is one rule, `apps/app/lib/needs-you.ts`, in this order.
+  A seller shows once, for the first reason that fits:
+
+  | Group | Why they are there |
+  |:---|:---|
+  | They got in touch | They wrote or rang, and no person has dealt with it |
+  | New | A new lead nobody has spoken to |
+  | Booked for today | A call or step is booked for today |
+  | Catch up | Their date has passed, or there is none |
+  | Three tries, no reply | Close, or try once more |
+
+- **One number.** The red badge, the heading, the list, the Pipeline's flags
+  and "Waiting for you" in the Inbox all come from
+  `needs-you-queries.ts`.
+- **Each tap books what happens next** (`lib/seller-outcome.ts`), then the
+  seller drops off the list until that day. Every tap has Undo.
+
+  | Tap | What the card gets |
+  |:---|:---|
+  | No answer, or a WhatsApp, text or email on a New card | The next try, one a day, three in all |
+  | Spoke to them | Talking, and the date you pick (or a follow-up in 2 working days) |
+  | WhatsApp, text or email on any other card | "Did they reply?" in 2 working days |
+  | No reply needed | Their booked date stays, or a check in a week |
+  | Not now | Off the board, back in 1, 3 or 6 months |
+  | Close | A reason. Nothing is deleted |
+
+- **More than three quiet sellers** (Catch up, Three tries) fold into one
+  row that opens `/catch-up`: one seller at a time, with Skip.
+- **When you have time** holds everything else in closed rows. It is not in
+  the number.
+- Opening WhatsApp counts as a message sent: the app cannot see WhatsApp.
 
 ## Rules
 
@@ -39,8 +78,12 @@ notification/action showing as well".
   in `apps/app/lib/ask/pages.ts` (or a card it was shown), show cards, and
   suggest up to three changes: move a stage, book a next step, log a call,
   add a note. Each is a button; the tap runs the card's own server action
-  (`requireFounder`). There is no action that contacts a seller: texts,
-  emails and offers stay on the card, with their own rules.
+  (`requireFounder`). There is no action that contacts a seller: texts and
+  emails are typed in the thread and offers stay on the card, with their own
+  rules.
+- **One alert for one email.** A seller's reply reaches the app at once
+  through `/webhooks/resend/inbound`, and again when Gmail is read. Both
+  know the Message-ID, and whichever is second does not buzz.
 - **The model never sees contact details or prices.** It gets card names,
   addresses, stages, next steps and the card's one-line read; phone numbers
   and emails are scrubbed from every line (`lib/ask/prompt.ts`, tested).

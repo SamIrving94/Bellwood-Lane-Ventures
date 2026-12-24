@@ -1,0 +1,158 @@
+'use client';
+
+import type { NeedKind, WroteBy } from '@/lib/needs-you';
+import { type SellerPerson, dialable, threadPath } from '@/lib/seller-people';
+import { ukAt } from '@/lib/uk-time';
+import {
+  CheckIcon,
+  type LucideIcon,
+  MessageCircleIcon,
+  MessageSquareIcon,
+  PhoneIcon,
+  XIcon,
+} from 'lucide-react';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { buttonStyle } from './button-style';
+import { useSellerSheet } from './seller-sheet';
+import { useSellerTap } from './use-seller-tap';
+
+/**
+ * The buttons on a seller's card. The first one is the thing to do; the last
+ * says it is done. Words on every button, never an icon alone.
+ */
+
+function Label({
+  icon: Icon,
+  children,
+}: { icon?: LucideIcon; children: ReactNode }) {
+  return (
+    <>
+      {Icon && <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" />}
+      {children}
+    </>
+  );
+}
+
+/** Rings them, and asks how it went when you come back to the app. */
+export function CallButton({
+  seller,
+  main = false,
+}: { seller: SellerPerson; main?: boolean }) {
+  const ask = useSellerSheet();
+  const number = dialable(seller.phone);
+  if (!number) {
+    return null;
+  }
+  return (
+    <a
+      href={`tel:${number}`}
+      onClick={() => ask({ seller, called: true })}
+      className={buttonStyle(main)}
+    >
+      <Label icon={PhoneIcon}>Call</Label>
+    </a>
+  );
+}
+
+/** Opens WhatsApp with the founders' draft. They press Send there. */
+export function WhatsAppButton({ seller }: { seller: SellerPerson }) {
+  const { tap } = useSellerTap(seller.dealId);
+  if (!seller.whatsapp) {
+    return null;
+  }
+  return (
+    <a
+      href={seller.whatsapp}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => tap({ kind: 'whatsapp' })}
+      className={buttonStyle(false)}
+    >
+      <Label icon={MessageCircleIcon}>WhatsApp</Label>
+    </a>
+  );
+}
+
+/** Everything said so far, and the box to answer in. */
+export function MessageLink({
+  seller,
+  main = false,
+  label = seller.waiting ? 'Reply' : 'Open',
+}: { seller: SellerPerson; main?: boolean; label?: string }) {
+  return (
+    <Link href={threadPath(seller.dealId)} className={buttonStyle(main)}>
+      <Label icon={MessageSquareIcon}>{label}</Label>
+    </Link>
+  );
+}
+
+export function DoneButton({ seller }: { seller: SellerPerson }) {
+  const ask = useSellerSheet();
+  return (
+    <button
+      type="button"
+      onClick={() => ask({ seller })}
+      className={buttonStyle(false)}
+    >
+      <Label icon={CheckIcon}>Done</Label>
+    </button>
+  );
+}
+
+function LetGoButtons({ seller }: { seller: SellerPerson }) {
+  const { isPending, tap } = useSellerTap(seller.dealId);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => tap({ kind: 'close', reason: 'No reply' })}
+        className={buttonStyle(true)}
+      >
+        <Label icon={XIcon}>Close</Label>
+      </button>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() =>
+          tap({
+            kind: 'book',
+            at: ukAt(new Date(), 1, 10).toISOString(),
+            note: 'One more try',
+          })
+        }
+        className={buttonStyle(false)}
+      >
+        One more try
+      </button>
+    </>
+  );
+}
+
+export function SellerButtons({
+  seller,
+  kind,
+  by,
+}: { seller: SellerPerson; kind: NeedKind; by: WroteBy | null }) {
+  if (kind === 'letgo') {
+    return (
+      <div className="flex gap-2">
+        <LetGoButtons seller={seller} />
+      </div>
+    );
+  }
+  const canRing = dialable(seller.phone) !== null;
+  // Somebody who rang wants a call back, not a message.
+  const write = !canRing || (kind === 'wrote' && by !== 'call');
+  const whatsapp = kind === 'new' && seller.whatsapp !== null;
+  return (
+    <div className="flex gap-2">
+      {write && <MessageLink seller={seller} main />}
+      <CallButton seller={seller} main={!write} />
+      {whatsapp && <WhatsAppButton seller={seller} />}
+      {!(write || whatsapp) && <MessageLink seller={seller} label="Open" />}
+      <DoneButton seller={seller} />
+    </div>
+  );
+}

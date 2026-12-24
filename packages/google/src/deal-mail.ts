@@ -123,6 +123,27 @@ const toCandidate = (deal: {
 const DEAL_SELECT = { id: true, postcode: true, status: true } as const;
 const unfiledKey = (threadKey: string) => `deal_email_unfiled:${threadKey}`;
 
+/**
+ * The same email reached the app the moment it landed, through the Inbox
+ * webhook (/webhooks/resend/inbound), and phones buzzed then.
+ */
+const alreadyBuzzed = async (messageId: string | null): Promise<boolean> => {
+  if (!messageId) {
+    return false;
+  }
+  const copies = await database.emailMessage
+    .count({
+      where: {
+        direction: 'inbound',
+        dealId: { not: null },
+        // Stored there as it was sent, in angle brackets.
+        messageId: { in: [`<${messageId}>`, messageId] },
+      },
+    })
+    .catch(() => 0);
+  return copies > 0;
+};
+
 const store: StorePort = {
   async knownGmailIds(ids) {
     const rows = await database.dealEmail.findMany({
@@ -223,7 +244,8 @@ const store: StorePort = {
         ).catch(() => undefined);
         // The phone alert (docs/PHONE-APP.md). Only for mail on a card that
         // is under a day old: the first sweep of a mailbox reads weeks back.
-        if (Date.now() - mail.sentAt.getTime() < 24 * 60 * 60 * 1000) {
+        const fresh = Date.now() - mail.sentAt.getTime() < 24 * 60 * 60 * 1000;
+        if (fresh && !(await alreadyBuzzed(mail.messageId))) {
           await notifyDeal('seller_email', mail.dealId);
         }
       }

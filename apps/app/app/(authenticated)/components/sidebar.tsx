@@ -26,10 +26,11 @@ import {
   GavelIcon,
   HammerIcon,
   HistoryIcon,
-  InboxIcon,
+  HomeIcon,
   KanbanIcon,
   KeyRoundIcon,
   LineChartIcon,
+  type LucideIcon,
   MailIcon,
   MailOpenIcon,
   MapIcon,
@@ -40,18 +41,17 @@ import {
   Settings2Icon,
   SheetIcon,
   SlidersHorizontalIcon,
-  SparklesIcon,
   TargetIcon,
   UsersIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { MobileTabBar } from './mobile-tab-bar';
+import { MobileTabBar, hasTabBar } from './mobile-tab-bar';
 
 type GlobalSidebarProperties = {
   readonly children: ReactNode;
-  readonly doNowCount?: number;
+  readonly needsCount?: number;
 };
 
 /**
@@ -60,7 +60,7 @@ type GlobalSidebarProperties = {
  * Close (Book).
  *
  * Off-nav by design (reachable via direct URL / in-page links):
- *   - /actions (Today already shows actions)
+ *   - /actions (Home already shows them, under "When you have time")
  *   - /contacts, /intake → merged into Outreach (People / Inbox tabs)
  *   - /partners (agent-referral channel — shelved, not an active bet)
  *   - /auctions stays: it feeds the buying pipeline
@@ -74,10 +74,9 @@ const keyholeUrl = `${process.env.NEXT_PUBLIC_WEB_URL || 'https://bellwood-web.v
 
 const data = {
   dealFlow: [
-    // The phone app opens here (founders, 20 Dec 2026): ask anything, then
-    // the latest leads and replies.
-    { title: 'Ask Kept', url: '/ask', icon: SparklesIcon },
-    { title: 'Today', url: '/', icon: InboxIcon, hasBadge: true },
+    // Ask Kept and Today in one screen (founder, 24 Dec 2026): the Ask box,
+    // then the sellers who need a person now. The badge is that number.
+    { title: 'Home', url: '/', icon: HomeIcon, hasBadge: true },
     // One pipeline (founder, 5 Dec 2026): every enquiry lands here as a
     // card. Quotes is no longer its own list; its answers open from the
     // card, and the log with the source report sits under Comms.
@@ -132,7 +131,7 @@ const data = {
 type NavItem = {
   title: string;
   url: string;
-  icon: typeof InboxIcon;
+  icon: LucideIcon;
   hasBadge?: boolean;
   /** Absolute URL on another site — rendered as a plain new-tab anchor. */
   external?: boolean;
@@ -141,7 +140,7 @@ type NavItem = {
 // Stable slug per nav item for the in-app tour to anchor on. Selectors
 // live in apps/app/app/(authenticated)/guide/tours.ts — keep these in sync.
 const TOUR_SLUGS: Record<string, string> = {
-  '/': 'today',
+  '/': 'home',
   '/quotes': 'quotes',
   '/leads': 'leads',
   '/appraisals': 'appraisals',
@@ -165,12 +164,12 @@ function NavSection({
   label,
   items,
   pathname,
-  doNowCount,
+  needsCount,
 }: {
   label: string;
   items: NavItem[];
   pathname: string;
-  doNowCount: number;
+  needsCount: number;
 }) {
   return (
     <SidebarGroup>
@@ -205,9 +204,9 @@ function NavSection({
                 <Link href={item.url}>
                   <item.icon />
                   <span>{item.title}</span>
-                  {item.hasBadge && doNowCount > 0 && (
+                  {item.hasBadge && needsCount > 0 && (
                     <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 font-medium text-white text-xs">
-                      {doNowCount > 99 ? '99+' : doNowCount}
+                      {needsCount > 99 ? '99+' : needsCount}
                     </span>
                   )}
                 </Link>
@@ -222,10 +221,11 @@ function NavSection({
 
 export const GlobalSidebar = ({
   children,
-  doNowCount = 0,
+  needsCount = 0,
 }: GlobalSidebarProperties) => {
   const sidebar = useSidebar();
   const pathname = usePathname();
+  const tabBar = hasTabBar(pathname);
 
   return (
     <>
@@ -249,19 +249,19 @@ export const GlobalSidebar = ({
             label="Deal flow"
             items={data.dealFlow}
             pathname={pathname}
-            doNowCount={doNowCount}
+            needsCount={needsCount}
           />
           <NavSection
             label="Money"
             items={data.money}
             pathname={pathname}
-            doNowCount={doNowCount}
+            needsCount={needsCount}
           />
           <NavSection
             label="Comms"
             items={data.comms}
             pathname={pathname}
-            doNowCount={doNowCount}
+            needsCount={needsCount}
           />
           <SidebarGroup className="mt-auto">
             <SidebarGroupContent>
@@ -310,11 +310,15 @@ export const GlobalSidebar = ({
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      {/* Room at the bottom on phones for the tab bar. */}
-      <SidebarInset className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+      {/* Room at the bottom on phones for the tab bar, where there is one. */}
+      <SidebarInset
+        className={
+          tabBar ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''
+        }
+      >
         {children}
       </SidebarInset>
-      <MobileTabBar doNowCount={doNowCount} />
+      {tabBar && <MobileTabBar needsCount={needsCount} />}
     </>
   );
 };

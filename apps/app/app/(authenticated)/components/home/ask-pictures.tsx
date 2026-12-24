@@ -6,6 +6,7 @@ import type {
   ChartView,
   DropoffView,
 } from '@/lib/ask/views';
+import { threadPath } from '@/lib/seller-people';
 import { ChevronRightIcon, PhoneIcon } from 'lucide-react';
 import Link from 'next/link';
 
@@ -21,7 +22,7 @@ const COLOURS = ['#1f332b', '#2e7d5b', '#8fbfa5', '#cfc5ab'];
 
 export function AskPicture({ view }: { view: AskView }) {
   return (
-    <div className="ml-9 rounded-2xl border border-hair bg-white p-4 shadow-sm motion-safe:animate-[fadeUp_.35s_ease-out] dark:bg-card">
+    <div className="ml-9 rounded-2xl border bg-card p-4 motion-safe:animate-[fadeUp_.35s_ease-out]">
       {view.kind === 'chart' && <Chart view={view} />}
       {view.kind === 'dropoff' && <Funnel view={view} />}
       {view.kind === 'call_list' && <CallList view={view} />}
@@ -30,7 +31,7 @@ export function AskPicture({ view }: { view: AskView }) {
 }
 
 function Title({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 font-semibold text-forest">{children}</p>;
+  return <p className="mb-3 font-semibold text-foreground">{children}</p>;
 }
 
 function Legend({ series }: { series: string[] }) {
@@ -40,7 +41,10 @@ function Legend({ series }: { series: string[] }) {
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
       {series.map((s, i) => (
-        <li key={s} className="flex items-center gap-1.5 text-body text-xs">
+        <li
+          key={s}
+          className="flex items-center gap-1.5 text-muted-foreground text-xs"
+        >
           <span
             className="h-2.5 w-2.5 rounded-sm"
             style={{ background: COLOURS[i % COLOURS.length] }}
@@ -82,7 +86,7 @@ function Bars({ view }: { view: ChartView }) {
             key={r.label}
             className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
           >
-            <span className="mb-1 font-semibold text-[11px] text-forest tabular-nums">
+            <span className="mb-1 font-semibold text-[11px] text-foreground tabular-nums">
               {r.total > 0 ? r.total : ''}
             </span>
             <div
@@ -108,11 +112,11 @@ function Bars({ view }: { view: ChartView }) {
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex gap-1.5 border-hair border-t pt-1.5">
+      <div className="mt-1.5 flex gap-1.5 border-border border-t pt-1.5">
         {view.rows.map((r, i) => (
           <span
             key={r.label}
-            className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-body"
+            className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-muted-foreground"
           >
             {i % showEvery === (view.rows.length - 1) % showEvery
               ? r.label
@@ -168,14 +172,14 @@ function Line({ view }: { view: ChartView }) {
               x={pts.at(-1)?.[0]}
               y={(pts.at(-1)?.[1] ?? 0) - 8}
               textAnchor="end"
-              className="fill-forest font-semibold text-[11px]"
+              className="fill-foreground font-semibold text-[11px]"
             >
               {last?.total}
             </text>
           </>
         )}
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-body">
+      <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
         <span>{view.rows[0]?.label}</span>
         <span>{last?.label}</span>
       </div>
@@ -198,8 +202,8 @@ function Table({ view }: { view: ChartView }) {
             }}
           />
           <span className="relative flex items-center justify-between gap-3 px-3 py-2 text-sm">
-            <span className="truncate text-forest">{r.label}</span>
-            <span className="font-semibold text-forest tabular-nums">
+            <span className="truncate text-foreground">{r.label}</span>
+            <span className="font-semibold text-foreground tabular-nums">
               {r.total}
             </span>
           </span>
@@ -226,7 +230,7 @@ function Funnel({ view }: { view: DropoffView }) {
           return (
             <li key={s.label}>
               <div className="flex items-center gap-3">
-                <span className="w-20 shrink-0 text-body text-xs">
+                <span className="w-20 shrink-0 text-muted-foreground text-xs">
                   {s.label}
                 </span>
                 <span className="relative h-8 flex-1">
@@ -255,13 +259,15 @@ function Funnel({ view }: { view: DropoffView }) {
         })}
       </ul>
       {view.lostReasons.length > 0 && (
-        <div className="mt-3 border-hair border-t pt-3">
-          <p className="mb-1.5 text-body text-xs">Why we lost them</p>
+        <div className="mt-3 border-border border-t pt-3">
+          <p className="mb-1.5 text-muted-foreground text-xs">
+            Why we lost them
+          </p>
           <ul className="flex flex-wrap gap-1.5">
             {view.lostReasons.map((r) => (
               <li
                 key={r.reason}
-                className="rounded-full bg-accent px-2.5 py-1 text-forest text-xs"
+                className="rounded-full bg-accent px-2.5 py-1 text-foreground text-xs"
               >
                 {r.reason} · {r.count}
               </li>
@@ -276,10 +282,10 @@ function Funnel({ view }: { view: DropoffView }) {
 const TONE: Record<CallListView['items'][number]['tone'], string> = {
   red: 'bg-destructive',
   amber: 'bg-amber-500',
-  green: 'bg-leaf',
+  green: 'bg-primary',
 };
 
-/** Who to ring, in order. A tap opens the card, where the Call button is. */
+/** Who to ring, in order. A tap opens their messages and the Call button. */
 function CallList({ view }: { view: CallListView }) {
   return (
     <>
@@ -288,7 +294,7 @@ function CallList({ view }: { view: CallListView }) {
         Today's call list
       </Title>
       {view.items.length === 0 ? (
-        <p className="text-body text-sm">All clear. 🎉</p>
+        <p className="text-muted-foreground text-sm">All clear. 🎉</p>
       ) : (
         <ol className="flex flex-col gap-1.5">
           {view.items.map((c, i) => (
@@ -298,10 +304,10 @@ function CallList({ view }: { view: CallListView }) {
               style={{ animationDelay: `${i * 45}ms` }}
             >
               <Link
-                href={`/deals/${c.dealId}`}
-                className="flex items-center gap-3 rounded-xl border border-hair px-3 py-2.5 active:bg-accent"
+                href={threadPath(c.dealId)}
+                className="flex items-center gap-3 rounded-xl border border-border px-3 py-2.5 active:bg-accent"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-forest text-xs">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-foreground text-xs">
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -309,14 +315,14 @@ function CallList({ view }: { view: CallListView }) {
                     <span
                       className={`h-2 w-2 shrink-0 rounded-full ${TONE[c.tone]}`}
                     />
-                    <span className="truncate font-medium text-forest">
+                    <span className="truncate font-medium text-foreground">
                       {c.name}
                     </span>
                     <span className="shrink-0 text-muted-foreground text-xs">
                       {c.stageName}
                     </span>
                   </span>
-                  <span className="block truncate text-body text-xs">
+                  <span className="block truncate text-muted-foreground text-xs">
                     {c.why}
                   </span>
                 </span>
@@ -327,8 +333,11 @@ function CallList({ view }: { view: CallListView }) {
         </ol>
       )}
       {view.more > 0 && (
-        <Link href="/pipeline" className="mt-2 inline-block text-leaf text-sm">
-          And {view.more} more on the pipeline
+        <Link
+          href="/"
+          className="mt-2 inline-flex min-h-11 items-center font-medium text-base text-primary"
+        >
+          See {view.more} more on your list
         </Link>
       )}
     </>

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { env } from '@/env';
 import { config, withAnalyzer } from '@repo/next-config';
 import { withLogging } from '@repo/observability/next-config';
@@ -16,6 +17,29 @@ nextConfig.experimental = {
     ...nextConfig.experimental?.serverActions,
     bodySizeLimit: '10mb',
   },
+};
+
+// Ask Kept is the box at the top of Home now. Phones that installed the app
+// before 24 Dec 2026 still open on /ask, and an iPhone keeps doing so until
+// the app is added again. Sent on here, before a page is loaded for nothing.
+nextConfig.redirects = async () => [
+  { source: '/ask', destination: '/', permanent: false },
+];
+
+// React's own fix for taps that look dead, until Next is 16.3 or later. See
+// react-missed-update.cjs.
+const REACT_IN_THE_BROWSER =
+  /[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.production\.js$/;
+const { webpack } = nextConfig;
+nextConfig.webpack = (webpackConfig, context) => {
+  const built = webpack ? webpack(webpackConfig, context) : webpackConfig;
+  if (!context.isServer) {
+    built.module.rules.push({
+      test: REACT_IN_THE_BROWSER,
+      use: [path.join(context.dir, 'react-missed-update.cjs')],
+    });
+  }
+  return built;
 };
 
 // Aggressively exclude dev-only and unused deps to stay under Vercel's
