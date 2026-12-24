@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type CallNeed,
+  type CallNeeds,
   type StatActivity,
   type StatDeal,
   buildCallList,
@@ -245,7 +247,7 @@ describe('where leads drop out', () => {
       {
         deals: [deal(), deal({ createdAt: daysAgo(120) })],
         activities: [],
-        cards: [],
+        needs: { items: [], unknown: 0, complete: true },
       },
       now
     );
@@ -254,52 +256,69 @@ describe('where leads drop out', () => {
 });
 
 describe("today's call list", () => {
-  const card = (over: Record<string, unknown>) => ({
-    id: `c${n++}`,
+  // The order and who is on it are Home's (needs-you.test.ts). This only
+  // puts it into words, so it can never disagree with the red badge.
+  const need = (over: Partial<CallNeed> = {}): CallNeed => ({
+    dealId: `c${n++}`,
     name: 'Someone, SE9',
-    stage: 'contacted',
     stageName: 'Talking',
-    createdAt: daysAgo(5),
-    nextStepAt: null as Date | null,
-    nextStepNote: null as string | null,
+    kind: 'late',
+    at: null,
+    by: null,
+    tries: 0,
+    note: null,
     ...over,
   });
-  it('puts overdue first, then due today, then new leads, then no next step', () => {
-    const later = card({
-      name: 'Later',
-      nextStepAt: new Date('2026-12-22T10:00:00Z'),
-    });
-    const none = card({ name: 'None' });
-    const fresh = card({
-      name: 'Fresh',
-      stage: 'new_lead',
-      stageName: 'New',
-      createdAt: new Date('2026-12-20T12:00:00Z'),
-    });
-    const due = card({
-      name: 'Due',
-      nextStepAt: new Date('2026-12-20T17:00:00Z'),
-      nextStepNote: 'call back',
-    });
-    const overdue = card({
-      name: 'Overdue',
-      nextStepAt: new Date('2026-12-19T10:00:00Z'),
-    });
-    const v = buildCallList([later, none, fresh, due, overdue], now);
-    expect(v.items.map((i) => i.name)).toEqual([
-      'Overdue',
-      'Due',
-      'Fresh',
-      'None',
+  const list = (items: CallNeed[], over: Partial<CallNeeds> = {}) =>
+    buildCallList({ items, unknown: 0, complete: true, ...over }, now);
+
+  it('keeps the order it is given and says why each one is on it', () => {
+    const v = list([
+      need({ kind: 'wrote', by: 'text', at: new Date('2026-12-20T13:00:00Z') }),
+      need({ kind: 'wrote', by: 'call', at: new Date('2026-12-20T14:00:00Z') }),
+      need({ kind: 'new', at: new Date('2026-12-20T12:00:00Z') }),
+      need({
+        kind: 'today',
+        at: new Date('2026-12-20T17:00:00Z'),
+        note: 'call back',
+      }),
+      need({ kind: 'late', at: new Date('2026-12-18T10:00:00Z') }),
+      need({ kind: 'late' }),
+      need({ kind: 'letgo', tries: 3 }),
     ]);
-    expect(v.items[1].why).toBe('Due at 17:00: call back');
-    expect(v.items[2].why).toBe('New lead, came in 3 hours ago');
-    expect(v.summary).toBe(
-      '4 to call, 1 overdue, 1 new lead. Start at the top.'
-    );
+    expect(v.items.map((i) => i.why)).toEqual([
+      'Wrote to us 2 hours ago',
+      'Rang us 1 hour ago',
+      'New lead, came in 3 hours ago',
+      'Booked for 5:00pm: call back',
+      '2 days late',
+      'Nothing is booked',
+      '3 tries, no reply',
+    ]);
+    expect(v.summary).toBe('7 sellers need you. Start at the top.');
   });
+
+  it('counts texts from numbers we do not know, as Home does', () => {
+    const v = list([need()], { unknown: 1 });
+    expect(v.summary).toContain('2 sellers need you.');
+    expect(v.summary).toContain('1 of them is from a number we do not know');
+  });
+
+  it('never says all clear when part of the list did not load', () => {
+    expect(list([]).summary).toBe('Nobody needs you right now.');
+    const v = list([], { complete: false });
+    expect(v.summary).not.toContain('Nobody');
+    expect(v.summary).toContain('did not load');
+  });
+
+  it('shows eight and says how many more', () => {
+    const v = list(Array.from({ length: 11 }, () => need()));
+    expect(v.items).toHaveLength(8);
+    expect(v.more).toBe(3);
+  });
+
   it('never carries a phone number or email', () => {
-    const v = buildCallList([card({ name: 'Ann, SE9' })], now);
+    const v = list([need({ name: 'Ann, SE9' })]);
     expect(Object.keys(v.items[0]).sort()).toEqual(
       ['dealId', 'name', 'stageName', 'tone', 'why'].sort()
     );

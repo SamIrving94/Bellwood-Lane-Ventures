@@ -55,7 +55,16 @@ import { type SendResult, sendViaTwilio, smsConfig } from './twilio';
 
 type Db = PrismaClient;
 
-export type ThreadMode = 'assistant' | 'person' | 'done' | 'opted_out';
+/**
+ * `ignored`: a person said this number is not a seller (unknown-number.ts).
+ * Hidden, not deleted, and back in view the moment it texts again.
+ */
+export type ThreadMode =
+  | 'assistant'
+  | 'person'
+  | 'done'
+  | 'opted_out'
+  | 'ignored';
 
 export async function getSmsSettings(db: Db): Promise<SmsSettings> {
   const row = await db.setting
@@ -99,6 +108,11 @@ const OPEN = [
   'exchanged',
 ] as const;
 
+const SAID_STOP: SendResult = {
+  ok: false,
+  error: 'This seller asked for no more texts.',
+};
+
 /** Store and send one text. Never throws for a provider failure. */
 async function sendAndStore(
   db: Db,
@@ -112,7 +126,7 @@ async function sendAndStore(
   send: (to: string, body: string) => Promise<SendResult> = defaultSend
 ): Promise<SendResult> {
   if (thread.mode === 'opted_out') {
-    return { ok: false, error: 'This seller asked for no more texts.' };
+    return SAID_STOP;
   }
   const result = await send(thread.phone, input.body);
   await db.smsMessage.create({
@@ -381,7 +395,7 @@ async function loadLines(
 }
 
 /** Fill gaps on the card from what the seller texted. Never overwrites. */
-async function fillCard(
+export async function fillCard(
   db: Db,
   dealId: string,
   facts: SmsFacts
@@ -488,9 +502,14 @@ export async function handleInbound(
       alert: null,
     };
   }
-  await db.smsThread.update({
+  let { mode } = thread;
+  if (mode === 'ignored') {
+    // Hidden, and texting again: a person should see it. STOP still stands.
+    mode = thread.optedOutAt ? 'opted_out' : 'person';
+  }
+  thread = await db.smsThread.update({
     where: { id: thread.id },
-    data: { lastInboundAt: deps.now ?? new Date() },
+    data: { lastInboundAt: deps.now ?? new Date(), mode },
   });
   if (thread.dealId) {
     await moveNewCardToTalking(db, thread.dealId, 'they texted us').catch(
@@ -838,10 +857,29 @@ export async function sendNudges(
   return { sent, failed };
 }
 
-/** A founder's own text, typed on the card. Pauses the assistant. */
+/** The mobile on a card, for the first text to it. */
+async function mobileOnCard(
+  db: Db,
+  dealId: string | undefined
+): Promise<string | null> {
+  if (!dealId) {
+    return null;
+  }
+  const deal = await db.deal.findUnique({
+    where: { id: dealId },
+    select: { sellerPhone: true },
+  });
+  return ukMobileE164(deal?.sellerPhone);
+}
+
+/**
+ * A founder's own text. Pauses the assistant. It goes to the mobile on the
+ * card, or into the conversation given: they may have texted from a second
+ * number, or from one that is on no card yet.
+ */
 export async function sendFromPerson(
   db: Db,
-  input: { dealId: string; body: string; userId: string },
+  input: { body: string; userId: string; dealId?: string; threadId?: string },
   send?: (to: string, body: string) => Promise<SendResult>
 ): Promise<SendResult> {
   const text = input.body.trim();
@@ -851,23 +889,27 @@ export async function sendFromPerson(
   if (text.length > 1000) {
     return { ok: false, error: 'Keep it under 1,000 letters.' };
   }
-  const deal = await db.deal.findUnique({
-    where: { id: input.dealId },
-    select: { id: true, sellerPhone: true },
-  });
-  const phone = ukMobileE164(deal?.sellerPhone);
-  if (!(deal && phone)) {
+  const { threadId } = input;
+  const phone = threadId ? null : await mobileOnCard(db, input.dealId);
+  if (!(threadId || phone)) {
     return { ok: false, error: 'No UK mobile number on this card.' };
   }
-  const existing = await db.smsThread.findUnique({ where: { phone } });
-  if (existing?.mode === 'opted_out') {
-    return { ok: false, error: 'This seller asked for no more texts.' };
+  const existing = await db.smsThread.findUnique({
+    where: threadId ? { id: threadId } : { phone: phone as string },
+  });
+  if (threadId && !existing) {
+    return { ok: false, error: 'That conversation is gone.' };
+  }
+  // The date as well as the mode: hiding a number changes the mode, and STOP
+  // is for good.
+  if (existing?.mode === 'opted_out' || existing?.optedOutAt) {
+    return SAID_STOP;
   }
   const thread = existing
     ? await db.smsThread.update({
         where: { id: existing.id },
         data: {
-          dealId: existing.dealId ?? deal.id,
+          dealId: existing.dealId ?? input.dealId ?? null,
           mode: existing.mode === 'done' ? 'done' : 'person',
           handoverReason:
             existing.mode === 'assistant'
@@ -876,7 +918,12 @@ export async function sendFromPerson(
         },
       })
     : await db.smsThread.create({
-        data: { phone, dealId: deal.id, mode: 'person', facts: {} },
+        data: {
+          phone: phone as string,
+          dealId: input.dealId ?? null,
+          mode: 'person',
+          facts: {},
+        },
       });
   return sendAndStore(
     db,

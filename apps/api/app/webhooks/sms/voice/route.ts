@@ -1,4 +1,5 @@
 import { database } from '@repo/database';
+import { SELLER_RANG } from '@repo/database/pipeline';
 import { log } from '@repo/observability/log';
 import {
   CALL_SETTINGS_KEY,
@@ -52,8 +53,8 @@ export const POST = async (request: Request): Promise<Response> => {
             dealId: thread.dealId,
             action: 'contact',
             detail: settings.forwardTo
-              ? `Seller rang the text number, put through to ${settings.forwardName ?? 'a founder'}`
-              : 'Seller rang the text number (no one set to take calls)',
+              ? `${SELLER_RANG} the text number, put through to ${settings.forwardName ?? 'a founder'}`
+              : `${SELLER_RANG} the text number (no one set to take calls)`,
           },
         });
       }

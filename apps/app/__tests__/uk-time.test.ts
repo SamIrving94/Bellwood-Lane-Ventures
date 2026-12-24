@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { nextStepChoices } from '../lib/next-step-choices';
+import {
+  howLong,
+  ukAt,
+  ukFuture,
+  ukGreeting,
+  ukInputValue,
+  ukMonthsAt,
+  ukPast,
+  ukWorkingAt,
+} from '../lib/uk-time';
+
+const iso = (d: Date) => d.toISOString();
+
+describe('UK clock times', () => {
+  it('books 10am by the UK clock in winter and in summer', () => {
+    expect(iso(ukAt(new Date('2027-01-04T09:00:00Z'), 1, 10))).toBe(
+      '2027-01-05T10:00:00.000Z'
+    );
+    expect(iso(ukAt(new Date('2027-07-01T09:00:00Z'), 1, 10))).toBe(
+      '2027-07-02T09:00:00.000Z'
+    );
+  });
+
+  it('counts days by the UK calendar, not the server one', () => {
+    // 11:30pm in UTC is already tomorrow in the UK in summer.
+    expect(iso(ukAt(new Date('2027-07-01T23:30:00Z'), 0, 10))).toBe(
+      '2027-07-02T09:00:00.000Z'
+    );
+  });
+
+  it('skips the weekend for working days', () => {
+    const friday = new Date('2027-01-08T15:00:00Z');
+    expect(iso(ukWorkingAt(friday, 2, 10))).toBe('2027-01-12T10:00:00.000Z');
+  });
+
+  it('adds months without spilling into the next one', () => {
+    expect(iso(ukMonthsAt(new Date('2027-01-31T09:00:00Z'), 1, 10))).toBe(
+      '2027-02-28T10:00:00.000Z'
+    );
+    expect(iso(ukMonthsAt(new Date('2026-12-24T09:00:00Z'), 3, 10))).toBe(
+      '2027-03-24T10:00:00.000Z'
+    );
+  });
+
+  it('says when, in the fewest words', () => {
+    const now = new Date('2027-01-06T12:00:00Z');
+    expect(ukFuture(new Date('2027-01-06T14:00:00Z'), now)).toBe(
+      'today, 2:00pm'
+    );
+    expect(ukFuture(new Date('2027-01-07T10:00:00Z'), now)).toBe(
+      'tomorrow, 10:00am'
+    );
+    expect(ukFuture(new Date('2027-01-14T10:00:00Z'), now)).toBe(
+      'Thu 14 Jan, 10:00am'
+    );
+    expect(ukPast(new Date('2027-01-06T09:12:00Z'), now)).toBe('9:12am');
+    expect(ukPast(new Date('2027-01-05T23:00:00Z'), now)).toBe('Yesterday');
+    expect(ukPast(new Date('2027-01-03T09:00:00Z'), now)).toBe('Sunday');
+    // Last month is last month, whatever the year. Last year is not.
+    expect(ukPast(new Date('2026-12-20T09:00:00Z'), now)).toBe('20 Dec');
+    expect(ukPast(new Date('2026-01-20T09:00:00Z'), now)).toBe('20 Jan 2026');
+    expect(howLong(new Date('2027-01-06T11:35:00Z'), now)).toBe('25 min');
+    expect(howLong(new Date('2027-01-03T09:00:00Z'), now)).toBe('3 days');
+    expect(ukInputValue(new Date('2027-07-02T09:00:00Z'))).toBe(
+      '2027-07-02T10:00'
+    );
+  });
+
+  it('greets by the UK clock', () => {
+    expect(ukGreeting(new Date('2027-07-01T11:30:00Z'))).toBe('Good afternoon');
+    expect(ukGreeting(new Date('2027-01-04T08:00:00Z'))).toBe('Good morning');
+  });
+});
+
+describe('the "when do you talk next" buttons', () => {
+  it('offers a named weekday that is not today or tomorrow', () => {
+    const labels = (at: string) =>
+      nextStepChoices(new Date(at)).map((c) => `${c.label}: ${c.when}`);
+    expect(labels('2027-01-04T09:00:00Z')).toEqual([
+      'Later today: 4:00pm',
+      'Tomorrow: 10:00am',
+      'Wednesday: 6 Jan, 10:00am',
+      'In a week: Mon 11 Jan, 10:00am',
+      'In a month: Wed 3 Feb, 10:00am',
+    ]);
+    // Friday afternoon: today is over, the next working day is Monday, and a
+    // month on would be a Sunday.
+    expect(labels('2027-01-08T15:30:00Z')).toEqual([
+      'Tomorrow: 10:00am',
+      'Monday: 11 Jan, 10:00am',
+      'In a week: Fri 15 Jan, 10:00am',
+      'In a month: Mon 8 Feb, 10:00am',
+    ]);
+  });
+
+  it('never offers a time that has passed', () => {
+    for (let hour = 0; hour < 24; hour++) {
+      const now = new Date(Date.UTC(2027, 0, 4, hour, 59));
+      for (const c of nextStepChoices(now)) {
+        expect(c.at.getTime()).toBeGreaterThan(now.getTime());
+      }
+    }
+  });
+});

@@ -1,6 +1,7 @@
 # Google Workspace connection
 
-_Last verified against the code: 2026-11-27_
+_Last verified against the code: 2026-11-27 (the email log and call
+bookings: 2026-12-24)_
 
 One main connection from the platform to the **Kept Google Workspace
 account**, plus any **other Kept mailboxes** you want in the email log.
@@ -15,7 +16,7 @@ Code lives in `packages/google`. Connect them at **Settings → Google**.
 | **Drive folders** | Deal reaches `valuation` (or the button on the deal page) | `Kept deals / <address>` with Photos, Legal, Offer, Comps. Never shared automatically. |
 | **Gmail labels** | `google-sync` cron, every 30 min | Inbox mail from a deal's seller, solicitor or a known agent gets `Kept/Seller`, `Kept/Solicitor`, `Kept/Agent`. Exact address match only. Solicitor mail is starred. |
 | **Deal email log** | `google-sync` cron, every 30 min | Deal mail from every connected Kept mailbox is copied onto its deal's page, with a two-line summary. Stored emails get the `Kept/Logged` label. See below. |
-| **Call bookings** | `google-sync` cron, every 30 min | Reads Ant's calendar (Settings → Booking) for bookings by an enquiry's seller, exact email only, and logs them on the quote, the track page and in Actions. Other events are ignored. See `docs/BOOKING.md`. |
+| **Call bookings** | `google-sync` cron, every 30 min | Reads Ant's calendar (Settings → Booking) for bookings by an enquiry's seller, exact email only, logs them on the quote, the track page and in Actions, and makes the call the next step on their card. Other events are ignored. See `docs/BOOKING.md`. |
 | **Morning brief** | `google-daily` cron, 06:40 UTC | One email from the Kept mailbox to itself. |
 | **Partner sheet** | `google-daily` cron, or the button in Settings | Anonymised pipeline Sheet. Private until the founder shares it. |
 
@@ -43,8 +44,10 @@ Code lives in `packages/google`. Connect them at **Settings → Google**.
 _Added 2026-11-23. Not yet used against a live Google account._
 
 Kept reads the Kept mailboxes and puts each deal's emails on its page
-(**Emails** panel, and **Email log** in the menu for everything). There is
-no address to CC and no mail provider in between.
+(**Emails** panel, and **Email log** in the menu for everything), and in the
+one thread with that seller, beside their texts and calls
+(`/inbox/seller/<dealId>`, since 24 Dec 2026). There is no address to CC and
+no mail provider in between.
 
 **More than one mailbox** (added 2026-11-27). The main account is read
 first, then each extra Kept mailbox, each from its own place

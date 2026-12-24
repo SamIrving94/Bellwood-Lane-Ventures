@@ -1,9 +1,10 @@
 import type { ActionPriority, ActionType, AgentName } from '@repo/database';
 
 /**
- * Sorts the open to-do items on Today into a few plain groups, so the page
- * is a short list of headings, not one long scroll (founder, 24 Dec 2026).
- * Display only: it never changes, hides or closes an item.
+ * Sorts the open to-do items on Home ("When you have time") into a few plain
+ * groups, so the page is a short list of headings, not one long scroll
+ * (founder, 24 Dec 2026). Display only: it never changes, hides or closes
+ * an item.
  */
 
 export type TodayAction = {
@@ -15,8 +16,8 @@ export type TodayAction = {
 };
 
 /**
- * Left off Today. "Stuck in a stage" warnings are about sellers who are
- * already in "Do now", or who have a next step booked and so are not stuck.
+ * Left off Home. "Stuck in a stage" warnings are about sellers who are
+ * already on the list, or who have a next step booked and so are not stuck.
  * Showing them again made one seller two jobs (founder, 24 Dec 2026). They
  * stay in the Action Centre.
  */
@@ -108,20 +109,4 @@ export function groupTodayActions<T extends TodayAction>(actions: T[]) {
       urgent: items.filter((a) => a.priority === 'critical').length,
     };
   }).filter((g) => g.items.length > 0);
-}
-
-/** The line under "Good morning." */
-export function todaySummary(sellers: number, items: number): string {
-  if (sellers === 0 && items === 0) {
-    return "You're clear. Nothing waiting on you.";
-  }
-  const parts: string[] = [];
-  if (sellers > 0) {
-    parts.push(`${sellers} seller${sellers === 1 ? '' : 's'} to chase.`);
-  }
-  if (items > 0) {
-    const other = sellers > 0 ? 'other ' : '';
-    parts.push(`${items} ${other}item${items === 1 ? '' : 's'} to review.`);
-  }
-  return parts.join(' ');
 }

@@ -160,13 +160,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [137],
     steps: [
       {
-        title: 'A red card appears on **Today**',
+        title: 'A red card appears on **Home**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: ['PropertyData is failing: check PROPERTYDATA_API_KEY'],
@@ -521,13 +521,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
           'A check asks first: **Yes, send**. Each investor gets their own link. Interest closes in **two weeks**.',
       },
       {
-        title: 'Interest lands on **Today**',
+        title: 'Interest lands on **Home**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: ['Investor interest: Example Investor on AB1 2CD'],

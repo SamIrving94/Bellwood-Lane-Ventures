@@ -15,7 +15,7 @@ import {
  * components/sidebar.tsx, so a renamed menu item fails here, not on screen.
  */
 export const SIDEBAR_TITLES = [
-  'Today',
+  'Home',
   'Pipeline',
   'Inbox',
   'Scout',

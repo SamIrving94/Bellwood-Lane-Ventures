@@ -65,7 +65,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/email` | Resend wrapper with graceful fallback |
 | `@repo/push` | Web Push alerts to the founders' phones (`notifyDeal`), graceful skip without VAPID keys. See `docs/PHONE-APP.md` |
 | `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
-| `@repo/sms` | Seller texts: first text, the text assistant (feature `sms_assistant`), texts on the card. Calls to the number go to the founder set in Settings → Text number (`calls.ts`, `/webhooks/sms/voice`). Twilio behind `twilio.ts`. Rules in `rules.ts`. See `docs/SMS.md` |
+| `@repo/sms` | Seller texts: first text, the text assistant (feature `sms_assistant`), a person's own texts, and texts from numbers on no card (`unknown-number.ts`). Calls to the number go to the founder set in Settings → Text number (`calls.ts`, `/webhooks/sms/voice`). Twilio behind `twilio.ts`. Rules in `rules.ts`. See `docs/SMS.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
 | `@repo/whatsapp-parser` | Parse inbound WhatsApp intake messages |
 | `@repo/instant-offer`, `@repo/quote-ops`, `@repo/deal-updates`, `@repo/document-pipeline`, `@repo/knowledge-base`, `@repo/notifications` | Deal/offer/document/notification workflows |
@@ -111,7 +111,7 @@ This is the most important custom surface. Two families of route handlers:
 drafts one evergreen guide a week into `GuidePost`, published by hand from
 /marketing/guides), `meta-leads-sync` (half-hourly; the safety net behind
 `/webhooks/meta-leads`, which saves Meta instant-form leads to Quotes as
-drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also logs sellers' call bookings from Ant's Google calendar, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
+drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also puts sellers' call bookings from Ant's Google calendar on their cards, see `docs/BOOKING.md`), `pipeline-sync` (half-hourly;
 gives any enquiry from the last 14 days that has no pipeline card its card,
 then refreshes the one-line AI read on changed cards, `pipeline_card_summary`)
 `sms-first-text` (every minute; the first text to new enquiries, 8am to 9pm, see `docs/SMS.md`),
@@ -391,7 +391,8 @@ Run a task for one workspace with a filter, e.g.
   WhatsApp button opens the founder's own WhatsApp with a draft (`wa.me`):
   nothing is sent automatically. Plain stage names: `apps/app/lib/pipeline-stages.ts`.
   A card moves itself ONLY out of New, to Talking, when the seller books a
-  call or emails us (`moveNewCardToTalking`); every other move is a person's.
+  call, texts, emails or writes on their tracking page
+  (`moveNewCardToTalking`); every other move is a person's.
   Chase steps (founders, 20 Dec 2026): a New card gets three tries (a call
   with no answer, a WhatsApp, an email or a text, one a day; `chaseTries`),
   the next try books itself, and after the third a person can close it as
@@ -401,14 +402,41 @@ Run a task for one workspace with a filter, e.g.
   with the check-in as its next step (no schema change); Lost & done leaves
   those out. The card's AI read is a `DealActivity` (`ai_summary`),
   display-only, never shown to a seller, no prices or contact details.
-- **Today counts each seller once** (founder, 24 Dec 2026: badge 47, heading
-  20, list 19). `loadDoNow` (`apps/app/lib/pipeline-queries.ts`) is the one
-  source for the red badge, the heading and "Do now". Everything else on
-  Today is a closed group (`today-groups.ts`); `sla_breach` items stay off
-  Today because those sellers are already in "Do now" or have a step booked.
-  Each card's latest-update line (`latest-update.ts`) is built by code from
-  real texts, emails and logs; a failed read shows no line, never "No
-  contact yet".
+- **Home is one list, and it empties** (founder, 24 Dec 2026: "so it's not
+  overwhelming for Ant"; the badge had said 47, the heading 20, the list
+  19). `/` is the Ask box, then the sellers who need a person now. Who that
+  is has ONE rule (`apps/app/lib/needs-you.ts`: they got in touch, new,
+  booked for today, catch up, three tries) and one read
+  (`needs-you-queries.ts`). The red badge, the heading, the list, the
+  Pipeline's flags, "Waiting for you" in the Inbox and Ask Kept all use it:
+  never count sellers a second way. Everyone else has a later date and stays
+  off the list until then. If a read fails the page says so, never "all
+  done" or "No contact yet". Other jobs sit in closed groups
+  (`today-groups.ts`), outside the number. A to-do that repeats a seller
+  with a card is left out, and is ticked off when that seller is dealt with
+  (`seller-todos.ts`).
+- **Every tap on a seller ends with a date, or a close** (24 Dec 2026).
+  "Spoke to them" used to leave "No next step", so the list never went down.
+  Call, Reply, WhatsApp, Done and Close all go through
+  `apps/app/lib/seller-outcome.ts` (`decide` is the rule, tested), never
+  straight to `DealPlan`. Undo is refused when the card has changed since,
+  and it renames the log rows `undone`, it does not delete them. Other counts
+  read the log's words ("Called, no answer", "Opened WhatsApp"), so do not
+  reword them. A call the seller books becomes the card's next step
+  (`@repo/database/booked-call`). `/catch-up` shows the quiet sellers one at
+  a time; a person decides each one. Nothing closes by itself.
+- **One thread per seller** (founder, 24 Dec 2026: "Why shouldn't it just
+  show in the whole thread?"). `/inbox/seller/<dealId>` holds their texts,
+  the emails sent from the app, the Gmail emails, calls and messages from
+  their tracking page (`apps/app/lib/seller-thread.ts`); an email kept in
+  both logs shows once (Message-ID). WhatsApp cannot be read: the thread
+  only says it was opened. What goes out from its box is typed and sent by a
+  person (`app/actions/inbox/send.ts`). The words on a seller's row are
+  built by code from real rows (`latest-update.ts`), never by a model. A text from a
+  number on no card shows as "Unknown number", and a PERSON says whose it is
+  (`packages/sms/unknown-number.ts`): never match one by guesswork. A
+  seller's email buzzes the phones the moment it lands (the Resend webhook);
+  the Gmail read stays quiet about one that already has.
 - **The dashboard has two roles, and the second is one page** (founder,
   13 Dec 2026: the freelancer running the Google and Meta ads needed in).
   `founder` is everything (`requireFounder`, env allowlist). `marketer` is
@@ -432,12 +460,14 @@ Run a task for one workspace with a filter, e.g.
   page has no `tel:`/`mailto:` links on purpose: a marketer measures, Kept
   contacts. See `docs/MARKETING-ACCESS.md`.
 - **The phone app: alerts say little, Ask Kept only suggests** (founders,
-  20 Dec 2026). The dashboard installs as a home-screen app opening on
-  `/ask`; `sw.js` caches nothing. `@repo/push` (`notifyDeal`) buzzes both
-  founders' devices for a new card, an email in and a booked call; it never
-  throws and skips without VAPID keys. An alert carries only what happened,
-  the seller's first name and the outward code: never a number, email,
-  address, price or message text. Ask Kept may open a listed page or a card
+  20 Dec 2026). The dashboard installs as a home-screen app opening on Home
+  (`/`; `/ask` redirects there, and the manifest keeps `id: '/ask'` so
+  phones that have the app do not see a new one); `sw.js` caches nothing.
+  `@repo/push` (`notifyDeal`) buzzes both founders' devices for a new card, a
+  text or email in, and a booked call; it never throws and skips without
+  VAPID keys. An alert carries only what happened, the seller's first name
+  and the outward code: never a number, email, address, price or message
+  text. Ask Kept may open a listed page or a card
   it was shown, and suggest at most three changes (stage, next step, call
   log, note) that run only on a founder's tap through the card's own server
   actions; it has no way to contact a seller, and its prompt carries no

@@ -13,7 +13,11 @@ const db = vi.hoisted(() => ({
     update: vi.fn(),
   },
   founderAction: { create: vi.fn() },
+  dealEmail: { count: vi.fn() },
+  deal: { updateMany: vi.fn() },
+  dealActivity: { create: vi.fn() },
 }));
+const push = vi.hoisted(() => ({ notifyDeal: vi.fn() }));
 const log = vi.hoisted(() => ({
   findEmailLinks: vi.fn(),
   recordEmail: vi.fn(),
@@ -28,6 +32,7 @@ vi.mock('@/env', () => ({
 }));
 vi.mock('@repo/database', () => ({ database: db }));
 vi.mock('@repo/email/log', () => log);
+vi.mock('@repo/push', () => push);
 
 import { POST } from '../app/webhooks/resend/inbound/route';
 
@@ -66,6 +71,8 @@ beforeEach(() => {
   db.emailMessage.findUnique.mockResolvedValue(null);
   db.emailMessage.count.mockResolvedValue(0);
   db.founderAction.create.mockResolvedValue({ id: 'fa_1' });
+  db.dealEmail.count.mockResolvedValue(0);
+  db.deal.updateMany.mockResolvedValue({ count: 0 });
   log.findEmailLinks.mockResolvedValue({ dealId: null, quoteRequestId: null });
   log.recordEmail.mockResolvedValue({ id: 'row_1' });
   vi.stubGlobal(
@@ -106,6 +113,7 @@ describe('POST /webhooks/resend/inbound', () => {
   it('raises no card for a sender we have never dealt with', async () => {
     await POST(signed(received()));
     expect(db.founderAction.create).not.toHaveBeenCalled();
+    expect(push.notifyDeal).not.toHaveBeenCalled();
   });
 
   it('raises one card, with a dedup key, when we have emailed the sender', async () => {
@@ -122,6 +130,46 @@ describe('POST /webhooks/resend/inbound', () => {
     const res = await POST(signed(received()));
     expect(await res.json()).toMatchObject({ duplicate: true });
     expect(log.recordEmail).not.toHaveBeenCalled();
+    expect(push.notifyDeal).not.toHaveBeenCalled();
+  });
+
+  describe('from a seller on a card', () => {
+    beforeEach(() => {
+      log.findEmailLinks.mockResolvedValue({
+        dealId: 'deal_1',
+        quoteRequestId: null,
+      });
+    });
+
+    it('buzzes at once, moves New to Talking and links to their thread', async () => {
+      db.deal.updateMany.mockResolvedValue({ count: 1 });
+      await POST(signed(received()));
+      expect(push.notifyDeal).toHaveBeenCalledWith('seller_email', 'deal_1');
+      expect(db.deal.updateMany.mock.calls[0][0]).toMatchObject({
+        where: { id: 'deal_1', status: 'new_lead' },
+        data: { status: 'contacted' },
+      });
+      const { data } = db.founderAction.create.mock.calls[0][0];
+      expect(data.metadata.link).toBe('/inbox/seller/deal_1');
+    });
+
+    it('does not buzz again when Gmail was read first', async () => {
+      db.dealEmail.count.mockResolvedValue(1);
+      await POST(signed(received()));
+      // Gmail stores the id without its angle brackets.
+      expect(db.dealEmail.count).toHaveBeenCalledWith({
+        where: { messageId: 'abc@mail.example.com' },
+      });
+      expect(push.notifyDeal).not.toHaveBeenCalled();
+    });
+
+    it('still keeps the email when the card cannot be moved', async () => {
+      db.deal.updateMany.mockRejectedValue(new Error('database is busy'));
+      const res = await POST(signed(received()));
+      expect(res.status).toBe(200);
+      expect(log.recordEmail).toHaveBeenCalledTimes(1);
+      expect(push.notifyDeal).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('drops our own forwarded notifications', async () => {

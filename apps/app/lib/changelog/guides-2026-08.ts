@@ -243,7 +243,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           {
             kind: 'badge',
             label:
-              '✓ Scout complete — 12 leads (3 STRONG, 2 scored ≥70). View them on Today →',
+              '✓ Scout complete — 12 leads (3 STRONG, 2 scored ≥70). View them on Home →',
             tone: 'green',
           },
         ],
@@ -251,13 +251,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
           'If a run runs long, it keeps every lead and only skips extra detail.',
       },
       {
-        title: 'Review the new leads from **Today**',
+        title: 'Review the new leads from **Home**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: ['12 new leads to review', 'review leads'],
@@ -278,13 +278,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [88],
     steps: [
       {
-        title: 'Open the **lender-pressure** card on Today',
+        title: 'Open the **lender-pressure** card on Home',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: [
@@ -373,11 +373,11 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read the **Sunday** card if confidence slips',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: [
@@ -724,13 +724,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
         result: 'Only prime and block leads show.',
       },
       {
-        title: 'Open the **prime/block** card on Today',
+        title: 'Open the **prime/block** card on Home',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: [
@@ -829,7 +829,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
         ],
         result:
-          'A high-priority card lands on **Today**: "Viewing report in". Their eyes, your judgement on the offer.',
+          'A high-priority card lands on **Home**: "Viewing report in". Their eyes, your judgement on the offer.',
       },
       {
         title: 'Tick the **Legal Progress** steps',
@@ -964,7 +964,7 @@ export const EXTRA: ChangelogEntry[] = [
       {
         title: 'Nothing to do: pages load as normal',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
@@ -972,7 +972,7 @@ export const EXTRA: ChangelogEntry[] = [
           { kind: 'text', text: '3 decisions waiting on you.' },
         ],
         result:
-          'If Today ever shows an error on every page at once, tell Sam: it is usually a deploy, not your data.',
+          'If Home ever shows an error on every page at once, tell Sam: it is usually a deploy, not your data.',
       },
     ],
   },
@@ -1235,7 +1235,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '✅',
-        text: 'Closes the old "review leads" card on Today too.',
+        text: 'Closes the old "review leads" card on Home too.',
       },
     ],
     cta: { label: 'Open Scout', href: '/leads' },

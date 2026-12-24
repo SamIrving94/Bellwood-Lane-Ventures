@@ -161,7 +161,7 @@ export function WhatsNewPopup() {
         </div>
 
         <div className="mt-3 flex items-start gap-3">
-          <span className="text-4xl leading-none" aria-hidden>
+          <span className="shrink-0 text-4xl leading-none" aria-hidden>
             {entry.emoji}
           </span>
           <div>

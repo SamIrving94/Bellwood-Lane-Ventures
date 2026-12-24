@@ -1,23 +1,28 @@
+import { needFlag, needsYouLine } from '@/lib/needs-you';
+import { loadNeedsYou } from '@/lib/needs-you-queries';
 import {
   loadCardSummaries,
-  loadCheckInsDue,
   loadNotNow,
   notNowIds,
 } from '@/lib/pipeline-queries';
-import { getWhatsappTemplate } from '@/lib/message-settings';
-import { cardSourceLabel, chaseTries, stageLabel } from '@/lib/pipeline-stages';
+import {
+  cardFlag,
+  cardSourceLabel,
+  chaseTries,
+  stageLabel,
+} from '@/lib/pipeline-stages';
+import { loadPeople } from '@/lib/seller-cards';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
+import { firstName } from '@repo/push/message';
+import { ChevronRightIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Header } from '../components/header';
 import { AddDealDialog } from './components/add-deal-dialog';
 import { BringBackButton } from './components/bring-back-button';
-import { doNowItems } from '@/lib/do-now';
-import { withLatestUpdates } from '@/lib/latest-update';
-import { DoNow } from './components/do-now';
 import { PipelineNumbers } from './components/numbers';
 import { type BoardCard, PipelineBoard } from './components/pipeline-board';
 
@@ -193,10 +198,17 @@ async function DealsTabContent() {
     }
   }
   const newCards = deals.filter((d) => d.status === 'new_lead');
-  const [summaries, checkIns, whatsappTemplate, contacts] = await Promise.all([
+  const needs = await loadNeedsYou();
+  const needOf = new Map(needs.items.map((n) => [n.card.id, n]));
+  const planned = deals.map((d) => ({
+    ...d,
+    parked: false,
+    nextStepAt: byDeal.get(d.id)?.nextStepAt ?? null,
+    nextStepNote: byDeal.get(d.id)?.nextStepNote ?? null,
+  }));
+  const [summaries, { people }, contacts] = await Promise.all([
     loadCardSummaries(deals.map((d) => d.id)),
-    loadCheckInsDue(),
-    getWhatsappTemplate(),
+    loadPeople(planned, (id) => needOf.get(id)?.kind === 'wrote'),
     // Chase steps: the tries on each New card.
     database.dealActivity
       .findMany({
@@ -208,33 +220,59 @@ async function DealsTabContent() {
       })
       .catch(() => []),
   ]);
-  const triesFor = (d: (typeof deals)[number]) =>
-    d.status === 'new_lead'
-      ? chaseTries(
-          contacts.filter((a) => a.dealId === d.id),
-          d.stageEnteredAt
-        )
-      : 0;
-  const cards: BoardCard[] = deals.map((d) => {
+  const flagOf = (d: (typeof planned)[number]) => {
+    const need = needOf.get(d.id);
+    if (need) {
+      return needFlag(need);
+    }
+    // The list did not load in full: fall back to the dates on the card.
+    return needs.complete ? null : cardFlag(d);
+  };
+  const cards: BoardCard[] = planned.flatMap((d) => {
+    const person = people.get(d.id);
+    if (!person) {
+      return [];
+    }
     const q = firstEnquiry.get(d.id)?.quoteRequest;
-    return {
-      summary: summaries.get(d.id) ?? null,
-      ...d,
-      tries: triesFor(d),
-      nextStepAt: byDeal.get(d.id)?.nextStepAt ?? null,
-      nextStepNote: byDeal.get(d.id)?.nextStepNote ?? null,
-      sourceLabel: cardSourceLabel({
-        dealSource: d.source,
-        formSource: q?.source,
-        channelLabel: leadChannelLabel(q?.visitSource?.channel),
-      }),
-    };
+    return [
+      {
+        ...d,
+        person,
+        flag: flagOf(d),
+        summary: summaries.get(d.id) ?? null,
+        tries:
+          d.status === 'new_lead'
+            ? chaseTries(
+                contacts.filter((a) => a.dealId === d.id),
+                d.stageEnteredAt
+              )
+            : 0,
+        sourceLabel: cardSourceLabel({
+          dealSource: d.source,
+          formSource: q?.source,
+          channelLabel: leadChannelLabel(q?.visitSource?.channel),
+        }),
+      },
+    ];
   });
-  const doNow = await withLatestUpdates(doNowItems(cards, checkIns));
   return (
     <>
-      <DoNow items={doNow} onBoard />
-      <PipelineBoard initialDeals={cards} whatsappTemplate={whatsappTemplate} />
+      {needs.count > 0 && (
+        <Link
+          href="/"
+          className="flex min-h-12 items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-base transition hover:bg-accent"
+        >
+          <span className="flex-1">
+            <span className="font-semibold">{needsYouLine(needs.count)}.</span>{' '}
+            Open your list
+          </span>
+          <ChevronRightIcon
+            aria-hidden
+            className="h-5 w-5 shrink-0 text-muted-foreground"
+          />
+        </Link>
+      )}
+      <PipelineBoard initialDeals={cards} />
     </>
   );
 }
@@ -247,8 +285,8 @@ async function NotNowTabContent() {
       <div className="rounded-2xl border border-dashed p-12 text-center">
         <p className="font-serif text-2xl">Nobody parked.</p>
         <p className="mt-2 text-muted-foreground text-sm">
-          Seller not ready yet? On their card tap ✕ Remove, then "Not now". They
-          come back on Today on the date you pick.
+          Seller not ready yet? On their card tap Done, then "Not now". They
+          come back on Home on the date you pick.
         </p>
       </div>
     );
@@ -293,7 +331,15 @@ async function NotNowTabContent() {
                   )}
                 </td>
                 <td className="px-5 py-3 text-right">
-                  <BringBackButton dealId={c.id} />
+                  <BringBackButton
+                    seller={{
+                      dealId: c.id,
+                      first: firstName(c.sellerName),
+                      phone: null,
+                      keep: null,
+                      waiting: false,
+                    }}
+                  />
                 </td>
               </tr>
             );

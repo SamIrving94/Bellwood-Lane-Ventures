@@ -50,7 +50,7 @@ const TIMING = {
 
 /** Sidebar items shown in the mock window; the step's own item is added. */
 const MINI_NAV = [
-  'Today',
+  'Home',
   'Pipeline',
   'Scout',
   'Auctions',

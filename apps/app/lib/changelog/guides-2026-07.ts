@@ -15,13 +15,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Look at the **sidebar**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
           { kind: 'heading', text: 'kept.' },
-          { kind: 'text', text: 'Today · Pipeline · Inbox · Scout' },
-          { kind: 'heading', text: 'Today' },
+          { kind: 'text', text: 'Home · Pipeline · Inbox · Scout' },
+          { kind: 'heading', text: 'Home' },
         ],
         result:
           'A deep forest rail with the **kept.** wordmark. Collapsed, it shows **k.**',
@@ -29,7 +29,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Switch on **Dark** mode',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
@@ -153,11 +153,11 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read how many leads are **NEW**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: ['30 leads — 4 NEW'],
@@ -616,7 +616,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '📌',
-        text: 'Today shows **Shortlist — awaiting a decision**.',
+        text: 'Home shows **Your shortlist**, and how many are waiting.',
       },
       {
         emoji: '🔗',
@@ -666,21 +666,17 @@ export const EXTRA: ChangelogEntry[] = [
         result: 'It shows **✓ Shortlisted** and moves to the Shortlist filter.',
       },
       {
-        title: 'Find it on **Today**',
+        title: 'Find it on **Home**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Shortlist — awaiting a decision' },
-          {
-            kind: 'row',
-            cells: ['14 Sample Street', 'Probate'],
-            badge: 'STRONG',
-            tone: 'green',
-          },
+          { kind: 'heading', text: 'When you have time' },
+          { kind: 'row', cells: ['Your shortlist', '3'] },
         ],
-        result: 'It stays here until one of you decides.',
+        result:
+          'Tap it to open the list. A home stays on it until one of you decides.',
       },
       {
         title: 'Press **Move to pipeline →** when it is worth pursuing',

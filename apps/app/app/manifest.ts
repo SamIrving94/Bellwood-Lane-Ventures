@@ -3,16 +3,18 @@ import type { MetadataRoute } from 'next';
 /**
  * The dashboard as a home-screen app (founders, 20 Dec 2026). Served at
  * /manifest.webmanifest, which the middleware skips, so it loads before
- * sign-in as the browser needs. It opens on /ask: "Ask Kept" is the first
- * thing a founder sees. See docs/PHONE-APP.md.
+ * sign-in as the browser needs. It opens on Home: the Ask box, then who
+ * needs you. See docs/PHONE-APP.md.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    // The app's identity, not a page. Changing it would make phones that
+    // already have the app see a different one.
     id: '/ask',
     name: 'Kept',
     short_name: 'Kept',
     description: 'Kept: leads, sellers and the pipeline, on your phone.',
-    start_url: '/ask?source=app',
+    start_url: '/?source=app',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
@@ -29,8 +31,8 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     shortcuts: [
+      { name: 'Inbox', url: '/inbox' },
       { name: 'Pipeline', url: '/pipeline' },
-      { name: 'Today', url: '/' },
     ],
   };
 }

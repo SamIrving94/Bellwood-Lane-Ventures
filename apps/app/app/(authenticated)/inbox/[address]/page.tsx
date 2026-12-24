@@ -1,61 +1,30 @@
+import { sendToAddress } from '@/app/actions/inbox/send';
+import { readAppEmails, sellerWithEmail } from '@/lib/seller-thread';
+import { appEmail, threadDays } from '@/lib/seller-thread-items';
+import { loadStaffNames } from '@/lib/staff-names';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { bareAddress } from '@repo/email/addresses';
+import { firstName } from '@repo/push/message';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Header } from '../../components/header';
-import {
-  Conversation,
-  type ConversationPerson,
-  PersonBar,
-  PersonDetails,
-} from './conversation';
-import { ReplyForm } from './reply-form';
+import { Composer } from '../../components/thread/composer';
+import { ThreadFrame } from '../../components/thread/thread-frame';
 
 export const metadata: Metadata = {
-  title: 'Conversation — Kept',
+  title: 'Emails — Kept',
 };
 
-/** Who this is, from the card or quote their emails are linked to. */
-async function loadPerson(
-  address: string,
-  links: { dealId: string | null; quoteRequestId: string | null }
-): Promise<ConversationPerson> {
-  const quote = links.quoteRequestId
-    ? await database.quoteRequest.findUnique({
-        where: { id: links.quoteRequestId },
-        select: {
-          contactName: true,
-          address: true,
-          postcode: true,
-          dealLink: { select: { dealId: true } },
-        },
-      })
-    : null;
-  // An email logged before the card existed knows only its quote.
-  const dealId = links.dealId ?? quote?.dealLink?.dealId ?? null;
-  const deal = dealId
-    ? await database.deal.findUnique({
-        where: { id: dealId },
-        select: { sellerName: true, address: true, postcode: true },
-      })
-    : null;
-  const home = deal ?? quote;
-  return {
-    address,
-    name: deal?.sellerName?.trim() || quote?.contactName.trim() || null,
-    property: home ? propertyLine(home.address, home.postcode) : null,
-    dealId: deal ? dealId : null,
-    quoteRequestId: quote ? links.quoteRequestId : null,
-  };
-}
+export const dynamic = 'force-dynamic';
 
-const propertyLine = (address: string, postcode: string) =>
-  address.toUpperCase().includes(postcode.toUpperCase())
-    ? address
-    : `${address}, ${postcode}`;
-
-const ThreadPage = async ({
+/**
+ * Emails with somebody who is not a seller on a card: an agent, a solicitor,
+ * an investor. A seller's address goes to their one thread instead, where
+ * their texts and calls are too.
+ */
+const AddressThreadPage = async ({
   params,
 }: {
   params: Promise<{ address: string }>;
@@ -64,52 +33,75 @@ const ThreadPage = async ({
   if (!userId) {
     redirect('/sign-in');
   }
-
   const { address: raw } = await params;
   const address = bareAddress(decodeURIComponent(raw));
   if (!address) {
     notFound();
   }
-
-  const messages = await database.emailMessage.findMany({
-    where: { counterparty: address },
-    orderBy: { createdAt: 'asc' },
-  });
-  if (messages.length === 0) {
+  const seller = await sellerWithEmail(address);
+  if (seller) {
+    redirect(`/inbox/seller/${seller}`);
+  }
+  const now = new Date();
+  const [emails, quote] = await Promise.all([
+    readAppEmails(address),
+    database.quoteRequest.findFirst({
+      where: { contactEmail: { equals: address, mode: 'insensitive' } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, contactName: true, firmName: true },
+    }),
+  ]);
+  if (emails.length === 0) {
     notFound();
   }
-
   // Opening the conversation is reading it.
-  await database.emailMessage.updateMany({
-    where: { counterparty: address, direction: 'inbound', readAt: null },
-    data: { readAt: new Date() },
-  });
+  await database.emailMessage
+    .updateMany({
+      where: { counterparty: address, direction: 'inbound', readAt: null },
+      data: { readAt: now },
+    })
+    .catch(() => undefined);
 
-  const newestFirst = [...messages].reverse();
-  const person = await loadPerson(address, {
-    dealId: newestFirst.find((m) => m.dealId)?.dealId ?? null,
-    quoteRequestId:
-      newestFirst.find((m) => m.quoteRequestId)?.quoteRequestId ?? null,
-  });
+  const name = quote?.contactName.trim() || address;
+  const names = {
+    seller: firstName(quote?.contactName) ?? name,
+    sellerEmail: address,
+    staff: await loadStaffNames(emails.map((e) => e.sentBy)),
+  };
+  const items = emails.map((e) => appEmail(e, names));
 
   return (
     <>
-      <Header
-        page={person.name ?? address}
-        pages={[{ title: 'Inbox', url: '/inbox' }]}
-      />
-      <PersonBar person={person} />
-      <div className="flex flex-col gap-4 p-4 md:p-6">
-        <PersonDetails person={person} />
-        <Conversation messages={messages} />
+      <div className="hidden md:block">
+        <Header pages={[{ title: 'Inbox', url: '/inbox' }]} page={name} />
       </div>
-      <ReplyForm
-        address={address}
-        messageCount={messages.length}
-        name={person.name}
-      />
+      <ThreadFrame
+        name={name}
+        under={quote?.firmName ?? (name === address ? null : address)}
+        intro={
+          quote && (
+            <Link
+              href={`/quotes/${quote.id}`}
+              className="self-center text-[15px] text-primary underline underline-offset-4"
+            >
+              Open their enquiry
+            </Link>
+          )
+        }
+        days={threadDays(items, now)}
+      >
+        <Composer
+          key={address}
+          name={firstName(quote?.contactName) ?? 'them'}
+          ways={['email']}
+          start="email"
+          count={items.length}
+          send={sendToAddress.bind(null, address)}
+          emailTo={address}
+        />
+      </ThreadFrame>
     </>
   );
 };
 
-export default ThreadPage;
+export default AddressThreadPage;

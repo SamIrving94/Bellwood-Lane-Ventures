@@ -354,6 +354,18 @@ export async function ensureDealForQuote(
 }
 
 /**
+ * What a SELLER does, in their card's log (DealActivity). Named here because
+ * the api and the website write them and the dashboard looks for them: a
+ * typo would hide somebody who is waiting for an answer.
+ */
+
+/** An action: a message typed on their own tracking page. */
+export const SELLER_MESSAGE = 'seller_message';
+
+/** How the `contact` line for a call to the Kept number starts. */
+export const SELLER_RANG = 'Seller rang';
+
+/**
  * Self-moving early stage (founder, 5 Dec 2026): a card at New moves to
  * Talking when the seller does something that only a person in a
  * conversation does: books a call, or emails us on a deal thread. It only
@@ -378,17 +390,16 @@ export async function moveNewCardToTalking(
   return true;
 }
 
-/** The same, for an enquiry: finds its card through QuoteDealLink. */
-export async function moveQuoteCardToTalking(
-  db: Pick<PrismaClient, 'deal' | 'dealActivity' | 'quoteDealLink'>,
-  quoteRequestId: string,
-  why: string
-): Promise<boolean> {
+/** The card an enquiry is on, if it has one yet. */
+export async function cardOfQuote(
+  db: Pick<PrismaClient, 'quoteDealLink'>,
+  quoteRequestId: string
+): Promise<string | null> {
   const link = await db.quoteDealLink.findUnique({
     where: { quoteRequestId },
     select: { dealId: true },
   });
-  return link ? moveNewCardToTalking(db, link.dealId, why) : false;
+  return link?.dealId ?? null;
 }
 
 /**

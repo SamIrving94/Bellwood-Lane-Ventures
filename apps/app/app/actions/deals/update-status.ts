@@ -1,5 +1,6 @@
 'use server';
 
+import { nothingBooked } from '@/lib/seller-outcome';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { DealStatus } from '@repo/database/generated/client';
@@ -15,12 +16,22 @@ const DRIVE_FOLDER_STAGES = new Set<DealStatus>([
   'exchanged',
 ]);
 
-export async function updateDealStatus(dealId: string, newStatus: DealStatus) {
+/**
+ * Moves a card. Says whether the card has nothing booked, so the screen can
+ * ask for a date (STAGE_ASKS) rather than leave the seller on the list.
+ */
+export async function updateDealStatus(
+  dealId: string,
+  newStatus: DealStatus
+): Promise<{ nothingBooked: boolean }> {
   const { userId } = await requireFounder();
 
   const deal = await database.deal.findUnique({
     where: { id: dealId },
-    select: { status: true },
+    select: {
+      status: true,
+      plan: { select: { nextStepAt: true, nextStepNote: true } },
+    },
   });
 
   if (!deal) throw new Error('Deal not found');
@@ -66,7 +77,6 @@ export async function updateDealStatus(dealId: string, newStatus: DealStatus) {
     },
   });
 
-  revalidatePath('/pipeline');
-  revalidatePath(`/deals/${dealId}`);
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
+  return { nothingBooked: nothingBooked(deal.plan) };
 }

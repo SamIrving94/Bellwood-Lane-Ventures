@@ -7,7 +7,8 @@
  * carries the least that still tells a founder what to do: what happened,
  * the seller's FIRST name and the postcode's first half. Never a phone
  * number, an email address, a full address, a price or the text of a
- * message. Tapping it opens the card, where the rest is, behind sign-in.
+ * message. Tapping it opens the card, or the conversation when there is one
+ * to answer, behind sign-in.
  */
 
 export type AlertKind =
@@ -111,6 +112,8 @@ export function alertFor(
   opts: { via?: string } = {}
 ): PushAlert {
   const url = `/deals/${deal.id}`;
+  /** Every text and email with them, and the box to answer in. */
+  const thread = `/inbox/seller/${deal.id}`;
   const person = who(deal);
   switch (kind) {
     case 'new_lead':
@@ -126,7 +129,7 @@ export function alertFor(
         kind,
         title: 'New email',
         body: `About ${person}`,
-        url,
+        url: thread,
         tag: `email-${deal.id}`,
       };
     case 'seller_text':
@@ -134,7 +137,7 @@ export function alertFor(
         kind,
         title: 'New text',
         body: `${person} sent a text`,
-        url,
+        url: thread,
         tag: `text-${deal.id}`,
       };
     case 'call_booked':
@@ -151,6 +154,15 @@ export function alertFor(
     }
   }
 }
+
+/** A text from a number that is on no card. It opens "Whose is this?". */
+export const unknownTextAlert = (threadId: string): PushAlert => ({
+  kind: 'seller_text',
+  title: 'New text',
+  body: 'From a number we do not know',
+  url: `/inbox/number/${threadId}`,
+  tag: `text-${threadId}`,
+});
 
 export const TEST_ALERT: PushAlert = {
   kind: 'test',

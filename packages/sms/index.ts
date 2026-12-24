@@ -2,6 +2,7 @@ export * from './conversation';
 export * from './phone';
 export * from './rules';
 export * from './calls';
+export * from './unknown-number';
 export {
   type SmsConfig,
   type TwilioNumber,

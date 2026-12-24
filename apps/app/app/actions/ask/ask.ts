@@ -17,10 +17,13 @@ import { quickAnswer } from '@/lib/ask/quick';
 import { loadStats } from '@/lib/ask/stats';
 import {
   type AskView,
+  type CallNeeds,
   type ViewSpec,
   runView,
   specForQuestion,
 } from '@/lib/ask/views';
+import { cardStage } from '@/lib/needs-you';
+import { loadNeedsYou } from '@/lib/needs-you-queries';
 import {
   CLAUDE_HAIKU,
   callClaudeForObject,
@@ -30,7 +33,8 @@ import { currentUser, requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { logContact, saveNextStep } from '../deals/plan';
+import { recordOutcome } from '../deals/outcome';
+import { saveNextStep } from '../deals/plan';
 import { updateDealStatus } from '../deals/update-status';
 
 /**
@@ -58,16 +62,32 @@ const EMPTY: Omit<AskResult, 'reply'> = {
   picture: null,
 };
 
+const NOBODY: CallNeeds = { items: [], unknown: 0, complete: true };
+
+/** The sellers on Home's list, as the call list shows them. */
+async function callNeeds(): Promise<CallNeeds> {
+  const needs = await loadNeedsYou();
+  return {
+    items: needs.items.map(({ card, kind, at, by, tries }) => ({
+      dealId: card.id,
+      name: cardName(card),
+      stageName: cardStage(card),
+      kind,
+      at,
+      by,
+      tries,
+      note: card.nextStepNote,
+    })),
+    unknown: needs.unknown.length,
+    complete: needs.complete,
+  };
+}
+
 /** Count the picture. Read-only; the reply becomes code's own summary. */
-async function draw(
-  spec: ViewSpec,
-  cards: Awaited<ReturnType<typeof loadOpenCards>>
-): Promise<AskView> {
-  const stats =
-    spec.type === 'call_list'
-      ? { deals: [], activities: [] }
-      : await loadStats();
-  return runView(spec, { ...stats, cards });
+async function draw(spec: ViewSpec): Promise<AskView> {
+  return spec.type === 'call_list'
+    ? runView(spec, { deals: [], activities: [], needs: await callNeeds() })
+    : runView(spec, { ...(await loadStats()), needs: NOBODY });
 }
 
 const historySchema = z
@@ -135,7 +155,7 @@ export async function askKept(input: {
   // still work when the AI is down.
   const known = specForQuestion(question);
   if (known) {
-    const picture = await draw(known, cards);
+    const picture = await draw(known);
     return { ...EMPTY, view: known, picture, reply: picture.summary };
   }
 
@@ -177,7 +197,7 @@ export async function askKept(input: {
   }
   // A picture's numbers are code's: the model's words are dropped for the
   // counted summary, so no figure on screen is one the model wrote.
-  const picture = await draw(answer.view, cards);
+  const picture = await draw(answer.view);
   return withCards({ ...answer, reply: picture.summary }, cards, picture);
 }
 
@@ -234,12 +254,13 @@ export async function runAskProposal(
       case 'next_step':
         await saveNextStep(p.dealId, { at: p.at, note: p.note });
         return { ok: true, done: `Next step booked for ${name}` };
-      case 'log_call':
-        await logContact(
+      case 'log_call': {
+        const r = await recordOutcome(
           p.dealId,
-          p.answered ? 'call_answered' : 'call_no_answer'
+          p.answered ? { kind: 'spoke', at: null } : { kind: 'no_answer' }
         );
-        return { ok: true, done: `Call logged for ${name}` };
+        return r.ok ? { ok: true, done: `Call logged. ${r.said}` } : r;
+      }
       case 'add_note':
         await database.dealActivity.create({
           data: { dealId: p.dealId, action: 'note', detail: p.note, userId },

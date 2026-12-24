@@ -180,13 +180,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [167],
     steps: [
       {
-        title: 'Spot the **New Meta lead** card on **Today**',
+        title: 'Spot the **New Meta lead** card on **Home**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'card',
             title: 'New Meta lead: Sample Seller',
@@ -514,7 +514,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
         ],
         result:
-          'Inside, the email says **Bounced**, and a card appears on **Today** so you can find another way to reach them.',
+          'Inside, the email says **Bounced**, and a card appears on **Home** so you can find another way to reach them.',
       },
     ],
   },
@@ -550,7 +550,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
         ],
         result:
-          'The whole guide opens as readers will see it. A blog card on **Today** opens the same page.',
+          'The whole guide opens as readers will see it. A blog card on **Home** opens the same page.',
       },
       {
         title: 'Use **Find in text** on Counsel’s notes',
@@ -617,22 +617,22 @@ export const GUIDES: Record<string, ChangeGuide> = {
   },
   '2026-11-22-clear-all-keep-blogs': {
     area: 'Pipeline',
-    who: 'Sam and Ant, on Today',
+    who: 'Sam and Ant, on Home',
     value:
       'Clears a pile of stale cards in **one click** instead of dozens. Blog reviews stay, and nothing is deleted, so no real work is lost.',
     prs: [154],
     steps: [
       {
-        title: 'Press **Clear all (keep blogs)** on **Today**',
+        title: 'Press **Clear all** on **Home**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'button',
-            label: 'Clear all (keep blogs)',
+            label: 'Clear all',
             variant: 'outline',
             target: true,
           },
@@ -643,14 +643,14 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Say **OK**',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'click',
         screen: [
           {
             kind: 'card',
-            title: 'Clear 12 notifications?',
-            text: 'Blog reviews stay. Everything else is dismissed.',
+            title: 'Clear 12 items?',
+            text: 'Blog reviews stay. Sellers are not touched.',
           },
           { kind: 'button', label: 'Cancel', variant: 'outline' },
           { kind: 'button', label: 'OK', variant: 'primary', target: true },
@@ -660,7 +660,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Only blog reviews are left',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [

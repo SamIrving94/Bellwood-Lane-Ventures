@@ -1,8 +1,10 @@
 import { env } from '@/env';
 import { database } from '@repo/database';
+import { moveNewCardToTalking } from '@repo/database/pipeline';
 import { bareAddress, htmlToText } from '@repo/email/addresses';
 import { statusForEvent } from '@repo/email/delivery';
 import { findEmailLinks, recordEmail } from '@repo/email/log';
+import { notifyDeal } from '@repo/push';
 import { NextResponse } from 'next/server';
 import { Webhook } from 'svix';
 import { z } from 'zod';
@@ -26,7 +28,8 @@ import { recordDeliveryEvent } from '../_lib/delivery';
  *   2. A Gmail forwarding rule copies each message to our Resend receiving
  *      address. Resend POSTs the metadata here.
  *   3. The webhook carries no body, so we fetch it from Resend, store one
- *      EmailMessage row, and raise a FounderAction if we know the sender.
+ *      EmailMessage row, buzz the founders' phones if it is a seller, and
+ *      raise a FounderAction if we know the sender.
  *
  * Auth: Svix signature over the RAW body (RESEND_INBOUND_WEBHOOK_SECRET).
  * Re-serialising the JSON would break the signature, so we read text.
@@ -69,6 +72,31 @@ type FetchedBody = {
   /** Set when the body could not be fetched; shown in place of the body. */
   problem: string | null;
 };
+
+/**
+ * A seller's email, the moment it lands: their card moves out of New and the
+ * founders' phones buzz. Before this both waited for the next read of Gmail,
+ * up to half an hour later (founder, 24 Dec 2026).
+ *
+ * The Gmail importer does the same for mail that never comes this way. They
+ * share the Message-ID, and whichever is second stays quiet.
+ */
+async function tellFounders(
+  dealId: string,
+  messageId: string | null
+): Promise<void> {
+  await moveNewCardToTalking(database, dealId, 'they emailed us').catch(
+    () => false
+  );
+  const already = messageId
+    ? await database.dealEmail
+        .count({ where: { messageId: messageId.replace(/[<>\s]/g, '') } })
+        .catch(() => 0)
+    : 0;
+  if (already === 0) {
+    await notifyDeal('seller_email', dealId);
+  }
+}
 
 /**
  * The webhook is metadata only; the content lives behind
@@ -233,6 +261,9 @@ export const POST = async (request: Request): Promise<Response> => {
     attachmentCount: event.attachments?.length ?? 0,
     links,
   });
+  if (links.dealId) {
+    await tellFounders(links.dealId, event.message_id ?? null);
+  }
 
   // Only people we already deal with raise a card: someone we have emailed,
   // or the contact on a deal or quote. Everything else still lands in
@@ -240,7 +271,9 @@ export const POST = async (request: Request): Promise<Response> => {
   const known =
     priorOutbound > 0 || links.dealId !== null || links.quoteRequestId !== null;
   if (known) {
-    const link = `/inbox/${encodeURIComponent(sender)}`;
+    const link = links.dealId
+      ? `/inbox/seller/${links.dealId}`
+      : `/inbox/${encodeURIComponent(sender)}`;
     await database.founderAction
       .create({
         data: {

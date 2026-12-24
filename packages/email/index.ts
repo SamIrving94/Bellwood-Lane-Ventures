@@ -6,7 +6,7 @@ import {
   isOwnAddress,
 } from './addresses';
 import { keys } from './keys';
-import { recordEmail } from './log';
+import { type EmailLinks, recordEmail } from './log';
 
 const env = keys();
 
@@ -35,6 +35,11 @@ export type SendEmailInput = {
   sensitive?: boolean;
   /** Clerk userId when a founder wrote this by hand (replies from /inbox). */
   sentBy?: string;
+  /**
+   * The card it was sent from, when there is one. Without it the log finds
+   * the card by address, and an agent's address is on no card.
+   */
+  links?: Partial<EmailLinks>;
 };
 
 export type SendEmailResult =
@@ -56,17 +61,23 @@ export type SendEmailResult =
  *   dashboard /inbox can show the conversation. The log write is best-effort:
  *   a logging failure never fails, or double-sends, an email.
  */
-export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
+export async function sendEmail(
+  input: SendEmailInput
+): Promise<SendEmailResult> {
   if (!resend) {
     const msg = 'email skipped - no RESEND_TOKEN';
-    console.warn(`[@repo/email] ${msg} (to=${input.to}, subject="${input.subject}")`);
+    console.warn(
+      `[@repo/email] ${msg} (to=${input.to}, subject="${input.subject}")`
+    );
     return { skipped: true, reason: msg };
   }
 
   const from = input.from ?? env.RESEND_FROM;
   if (!from) {
     const msg = 'email skipped - no RESEND_FROM configured';
-    console.warn(`[@repo/email] ${msg} (to=${input.to}, subject="${input.subject}")`);
+    console.warn(
+      `[@repo/email] ${msg} (to=${input.to}, subject="${input.subject}")`
+    );
     return { skipped: true, reason: msg };
   }
 
@@ -112,6 +123,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       providerId: data.id,
       inReplyTo: input.headers?.['In-Reply-To'] ?? null,
       sentBy: input.sentBy ?? null,
+      links: input.links,
     }).catch((err) => {
       console.warn('[@repo/email] sent, but not logged to EmailMessage', {
         id: data.id,

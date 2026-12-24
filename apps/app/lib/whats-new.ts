@@ -26,6 +26,41 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-24-one-list-one-thread',
+    date: '2026-12-24',
+    emoji: '🏠',
+    title: 'One list. One thread.',
+    intro:
+      'Home shows who needs you. Deal with someone and they leave the list.',
+    bullets: [
+      {
+        emoji: '🔢',
+        text: '**Ask Kept** and **Today** are now one screen, called **Home**. The big number, the red badge and the list always match.',
+      },
+      {
+        emoji: '👍',
+        text: 'Tap **Call**, then say **how it went**. The next step **books itself**, and they are off your list until then.',
+      },
+      {
+        emoji: '💬',
+        text: 'Every **text, email and call** with a seller is in **one thread**. Write back from there too.',
+      },
+      {
+        emoji: '🧹',
+        text: 'Sellers gone quiet? Go through them **one at a time**. Book a date, or let them go.',
+      },
+      {
+        emoji: '❓',
+        text: 'A text from a **number we do not know** shows on Home too. You say **whose it is**.',
+      },
+      {
+        emoji: '↩️',
+        text: 'Tapped the wrong thing? Press **Undo**.',
+      },
+    ],
+    cta: { label: 'Open Home', href: '/' },
+  },
+  {
     id: '2026-12-24-calmer-today',
     date: '2026-12-24',
     emoji: '🧘',
@@ -49,7 +84,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'No more repeats. “Stuck” warnings are gone from Today, because those sellers are **already on the list**.',
       },
     ],
-    cta: { label: 'Open Today', href: '/' },
+    cta: { label: 'Open Home', href: '/' },
   },
   {
     id: '2026-12-22-inbox-chat',
@@ -72,7 +107,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '🟠',
-        text: 'An amber **They wrote last** note shows who may still need an answer.',
+        text: '**Waiting for you**, at the top, shows who still needs an answer.',
       },
     ],
     cta: { label: 'Open the Inbox', href: '/inbox' },
@@ -108,11 +143,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     bullets: [
       {
         emoji: '📱',
-        text: 'A blue **Text** button next to Call. It opens the **chat full screen**, like your phone’s messages.',
+        text: 'A **Messages** button next to Call. It opens the **chat full screen**, like your phone’s messages.',
       },
       {
         emoji: '📩',
-        text: 'Under the buttons: the **last text** and how long ago. Tap it to open the chat.',
+        text: 'The **last few messages** are on the card too.',
       },
       {
         emoji: '📅',
@@ -149,7 +184,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'Every number is **counted from the pipeline**, never guessed by the AI. Questions **never change anything**.',
       },
     ],
-    cta: { label: 'Open Ask Kept', href: '/ask' },
+    cta: { label: 'Open Ask Kept', href: '/' },
   },
   {
     id: '2026-12-20-text-number',
@@ -321,7 +356,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '⏸️',
-        text: '**Not now.** Tap ✕ Remove, then pick 1, 3 or 6 months. They come back on Today on that date.',
+        text: '**Not now.** Tap ✕ Remove, then pick 1, 3 or 6 months. They come back on Home on that date.',
       },
       {
         emoji: '🔁',
@@ -595,7 +630,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '📅',
-        text: 'Give every seller a **next step and a date**. No next step, or overdue? The card goes **red** and shows up in **Do now**.',
+        text: 'Give every seller a **next step and a date**. No next step, or overdue? The card goes **red** and shows up on **Home**.',
       },
       {
         emoji: '📳',
@@ -863,7 +898,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '🔔',
-        text: '**A card in Today** when a seller we know writes back (once inbound mail is connected).',
+        text: '**A card on Home** when a seller we know writes back (once inbound mail is connected).',
       },
       {
         emoji: '🚧',
@@ -909,7 +944,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     bullets: [
       {
         emoji: '🧹',
-        text: '**Clear all (keep blogs)** sits next to "Needs your decision" on **Today**.',
+        text: '**Clear all** sits next to "When you have time" on **Home**.',
       },
       {
         emoji: '📝',
@@ -920,7 +955,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'Nothing is **deleted**. It asks before it clears.',
       },
     ],
-    cta: { label: 'Go to Today', href: '/' },
+    cta: { label: 'Go to Home', href: '/' },
   },
   {
     id: '2026-11-15-evidence-second-check',

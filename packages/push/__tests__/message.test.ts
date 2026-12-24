@@ -5,6 +5,7 @@ import {
   firstName,
   outwardCode,
   readOffKinds,
+  unknownTextAlert,
 } from '../message';
 
 describe('firstName', () => {
@@ -46,8 +47,16 @@ describe('alertFor', () => {
       const text = `${a.title} ${a.body}`;
       expect(text).not.toContain('Smith');
       expect(text).not.toContain('1AB');
-      expect(a.url).toBe('/deals/d1');
     }
+  });
+
+  it('opens a message where it can be answered, and the rest on the card', () => {
+    const url = (kind: Parameters<typeof alertFor>[0]) =>
+      alertFor(kind, deal).url;
+    expect(url('seller_text')).toBe('/inbox/seller/d1');
+    expect(url('seller_email')).toBe('/inbox/seller/d1');
+    expect(url('new_lead')).toBe('/deals/d1');
+    expect(url('call_booked')).toBe('/deals/d1');
   });
 
   it('says where a new lead came from', () => {
@@ -68,6 +77,16 @@ describe('alertFor', () => {
   it('gives each card and kind its own tag, so repeats replace each other', () => {
     expect(alertFor('seller_email', deal).tag).toBe('email-d1');
     expect(alertFor('new_lead', deal).tag).toBe('lead-d1');
+  });
+});
+
+describe('unknownTextAlert', () => {
+  it('opens "Whose is this?" and does not put the number on a lock screen', () => {
+    const a = unknownTextAlert('t1');
+    expect(a.url).toBe('/inbox/number/t1');
+    expect(`${a.title} ${a.body}`).not.toMatch(/\d/);
+    // One alert per number: ten texts are not ten alerts.
+    expect(a.tag).toBe('text-t1');
   });
 });
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { allowedPath } from '../lib/ask/pages';
-import { type ModelAnswer, checkAnswer, readUkTime } from '../lib/ask/plan';
+import { type ModelAnswer, checkAnswer } from '../lib/ask/plan';
 import { buildAskPrompt, scrub } from '../lib/ask/prompt';
 import { quickAnswer } from '../lib/ask/quick';
+import { readUkTime } from '../lib/uk-time';
 
 const ID = 'cmabc12345xyz';
 const cards = new Map([[ID, 'Margaret, SE9']]);

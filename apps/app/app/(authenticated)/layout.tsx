@@ -1,14 +1,15 @@
 import { env } from '@/env';
 import { getDashboardRole } from '@/lib/dashboard-role';
-import { loadDoNow } from '@/lib/pipeline-queries';
+import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { auth, currentUser, isFounder } from '@repo/auth/server';
 import { SidebarProvider } from '@repo/design-system/components/ui/sidebar';
 import { secure } from '@repo/security';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { GlobalSidebar } from './components/sidebar';
 import { ConciergeOverlay } from './components/concierge-overlay';
+import { SellerSheetProvider } from './components/seller/seller-sheet';
 import { ServiceWorker } from './components/service-worker';
+import { GlobalSidebar } from './components/sidebar';
 import { WhatsNewPopup } from './components/whats-new-popup';
 
 type AppLayoutProperties = {
@@ -58,22 +59,16 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
     );
   }
 
-  // The red badge is the "Do now" number: sellers who need a person today.
-  // It used to count every open to-do item, so it never matched the page
-  // (founder, 24 Dec 2026). A failed count hides the badge, not the app.
-  const doNowCount = await loadDoNow().then(
-    (items) => items.length,
-    (err) => {
-      console.error('[layout] Do now count failed', err);
-      return 0;
-    }
-  );
+  // The red badge: sellers who need a person now, the same number and the
+  // same list as Home (founder, 24 Dec 2026). A failed read shows no badge.
+  const { count } = await loadNeedsYou();
 
   return (
     <SidebarProvider>
-      <GlobalSidebar doNowCount={doNowCount}>
-        {children}
-      </GlobalSidebar>
+      {/* Round every page: "How did it go?" must outlive a list refresh. */}
+      <SellerSheetProvider>
+        <GlobalSidebar needsCount={count}>{children}</GlobalSidebar>
+      </SellerSheetProvider>
       <ConciergeOverlay />
       <WhatsNewPopup />
       <ServiceWorker />

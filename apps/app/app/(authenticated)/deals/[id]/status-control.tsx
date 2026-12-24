@@ -1,77 +1,68 @@
 'use client';
 
-import { updateDealStatus } from '@/app/actions/deals/update-status';
-import { STAGES } from '@/lib/pipeline-stages';
+import { STAGES, stageLabel } from '@/lib/pipeline-stages';
 import type { DealStatus } from '@repo/database/generated/client';
-import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import {
+  type SheetSeller,
+  useSellerSheet,
+} from '../../components/seller/seller-sheet';
+import { useStageMove } from '../../components/seller/use-stage-move';
 
 /**
- * Move a deal to ANY stage — including the terminal ones (completed /
- * rejected / withdrawn) that the kanban's ±1 buttons can't reach.
- * Terminal moves ask for confirmation; they drop the deal into Archive.
+ * Move a card to ANY stage, including the ends the board cannot reach.
+ * Moving asks for the date that stage needs; closing asks why.
  */
 
-// Plain stage names, shared with the board (apps/app/lib/pipeline-stages.ts).
-const ACTIVE_STAGES: { value: DealStatus; label: string }[] = STAGES.map(
-  (s) => ({ value: s.key, label: s.label })
-);
+const CLOSE = 'close';
 
-const TERMINAL_STAGES: { value: DealStatus; label: string }[] = [
-  { value: 'completed', label: '✓ Completed' },
-  { value: 'rejected', label: '✕ Lost' },
-  { value: 'withdrawn', label: 'Withdrawn' },
-];
-
-const TERMINAL_VALUES = new Set(TERMINAL_STAGES.map((s) => s.value));
+const LOST: DealStatus[] = ['rejected', 'withdrawn'];
 
 export function DealStatusControl({
-  dealId,
+  seller,
   status,
 }: {
-  dealId: string;
+  seller: SheetSeller;
   status: DealStatus;
 }) {
-  const [isPending, startTransition] = useTransition();
-  const router = useRouter();
+  const { isPending, move } = useStageMove(seller);
+  const ask = useSellerSheet();
 
-  const handleChange = (next: DealStatus) => {
-    if (next === status) return;
+  const handleChange = (next: string) => {
+    if (next === CLOSE) {
+      ask({ seller, step: 'why' });
+      return;
+    }
     if (
-      TERMINAL_VALUES.has(next) &&
-      !window.confirm(
-        `Move this deal to "${next}"? It will leave the pipeline and go to the Archive.`
-      )
+      next === 'completed' &&
+      !window.confirm('Is this sale completed? It will leave the pipeline.')
     ) {
       return;
     }
-    startTransition(async () => {
-      await updateDealStatus(dealId, next);
-      router.refresh();
-    });
+    move(next as DealStatus);
   };
 
   return (
     <select
       value={status}
       disabled={isPending}
-      onChange={(e) => handleChange(e.target.value as DealStatus)}
-      className="rounded-full border bg-background px-3 py-1 text-xs capitalize disabled:opacity-50"
-      aria-label="Deal stage"
+      onChange={(e) => handleChange(e.target.value)}
+      className="min-h-9 rounded-full border bg-background px-3 text-sm disabled:opacity-50"
+      aria-label="Stage"
     >
       <optgroup label="Pipeline">
-        {ACTIVE_STAGES.map((s) => (
-          <option key={s.value} value={s.value}>
+        {STAGES.map((s) => (
+          <option key={s.key} value={s.key}>
             {s.label}
           </option>
         ))}
       </optgroup>
-      <optgroup label="Close out">
-        {TERMINAL_STAGES.map((s) => (
-          <option key={s.value} value={s.value}>
-            {s.label}
-          </option>
-        ))}
+      <optgroup label="Finish">
+        <option value="completed">✓ Completed</option>
+        {LOST.includes(status) ? (
+          <option value={status}>{stageLabel(status)}</option>
+        ) : (
+          <option value={CLOSE}>✕ Close it, and say why</option>
+        )}
       </optgroup>
     </select>
   );

@@ -35,11 +35,11 @@ export const TOURS: Record<TourId, TourStep[]> = {
   // ─────────────────────────────────────────────────────────────────────
   onboarding: [
     {
-      element: '[data-tour="sidebar-today"]',
+      element: '[data-tour="sidebar-home"]',
       popover: {
-        title: 'Today',
+        title: 'Home',
         description:
-          'Your daily start. Shows decisions waiting on you and the best new leads. Open this first each day.',
+          'Your daily start. It shows the sellers who need you now. The red number is how many. When it is gone, you are done.',
         side: 'right',
         align: 'start',
       },
@@ -157,55 +157,45 @@ export const TOURS: Record<TourId, TourStep[]> = {
   ],
 
   // ─────────────────────────────────────────────────────────────────────
-  // Today — what the action queue and headline stats mean.
+  // Home — the one list, and how a seller comes off it.
   // ─────────────────────────────────────────────────────────────────────
   today: [
     {
-      element: '[data-tour="action-list"]',
+      element: '[data-tour="home-count"]',
       popover: {
-        title: 'To review',
+        title: 'One number',
         description:
-          'Everything else waiting on you, in groups. Tap a group to open it. Agent quotes sit at the top because they have a deadline.',
+          'How many sellers need you now. The red badge in the menu is the same number. It goes down as you deal with them.',
+        side: 'bottom',
+        align: 'start',
+      },
+    },
+    {
+      element: '[data-tour="home-ask"]',
+      popover: {
+        title: 'Ask anything',
+        description:
+          'Type or say a question, like "Who should I call today?". It can open a page, or set up a change for you to tap.',
+        side: 'bottom',
+        align: 'start',
+      },
+    },
+    {
+      element: '[data-tour="home-list"]',
+      popover: {
+        title: 'Your list',
+        description:
+          'Start at the top. Tap Call or Reply, then say how it went. The next step books itself and they leave the list.',
         side: 'top',
         align: 'start',
       },
     },
     {
-      element: '[data-tour="stat-pending"]',
+      element: '[data-tour="home-later"]',
       popover: {
-        title: 'Quote submissions',
+        title: 'When you have time',
         description:
-          'How many agent quick-form quotes landed in the last twenty-four hours. Each one starts a four-hour signed offer clock.',
-        side: 'bottom',
-        align: 'center',
-      },
-    },
-    {
-      element: '[data-tour="stat-overdue"]',
-      popover: {
-        title: 'New leads',
-        description:
-          'Scouted opportunities added in the last twenty-four hours. The strong ones are deep-appraised automatically at 08:30.',
-        side: 'bottom',
-        align: 'center',
-      },
-    },
-    {
-      element: '[data-tour="stat-revenue"]',
-      popover: {
-        title: 'Outreach replies',
-        description:
-          'Replies to outbound campaigns in the last day. Open the Outreach inbox to read and respond to each one.',
-        side: 'bottom',
-        align: 'center',
-      },
-    },
-    {
-      element: '[data-tour="shortlist-section"]',
-      popover: {
-        title: 'Shortlist',
-        description:
-          'Leads either of you shortlisted, waiting on a decision. This section only appears when the shortlist has something in it.',
+          'Everything that is not a seller waiting: leads to check, marketing to approve, the numbers. It is not in the number at the top.',
         side: 'top',
         align: 'start',
       },
@@ -242,7 +232,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       popover: {
         title: 'Your shortlist is saved',
         description:
-          'The Shortlist filter shows every lead either of you shortlisted. The best ones also appear on the Today page each morning.',
+          'The Shortlist filter shows every lead either of you shortlisted. How many are on it also shows on Home, under When you have time.',
         side: 'bottom',
         align: 'start',
       },
@@ -380,33 +370,30 @@ export const TOURS: Record<TourId, TourStep[]> = {
  * Display metadata for the /guide tour-index cards. Kept here so the data
  * file owns both the steps and the marketing copy for them.
  */
-export const TOUR_META: Record<
-  TourId,
-  { title: string; description: string }
-> = {
-  onboarding: {
-    title: 'Onboarding',
-    description: 'A guided walk through every section in the sidebar.',
-  },
-  today: {
-    title: 'Today',
-    description:
-      'How the action queue, SLAs, overnight leads and shortlist fit together.',
-  },
-  leads: {
-    title: 'Leads',
-    description:
-      'Daily triage with Shortlist, Watch and Pass — and how it differs from scorer stars.',
-  },
-  appraisals: {
-    title: 'Appraisals',
-    description: 'The nine sections of a deep appraisal, explained.',
-  },
-  marketing: {
-    title: 'Marketing',
-    description: 'How the draft queue, anonymisation gate and calendar work.',
-  },
-};
+export const TOUR_META: Record<TourId, { title: string; description: string }> =
+  {
+    onboarding: {
+      title: 'Onboarding',
+      description: 'A guided walk through every section in the sidebar.',
+    },
+    today: {
+      title: 'Home',
+      description: 'Your list of sellers, and how each one comes off it.',
+    },
+    leads: {
+      title: 'Leads',
+      description:
+        'Daily triage with Shortlist, Watch and Pass — and how it differs from scorer stars.',
+    },
+    appraisals: {
+      title: 'Appraisals',
+      description: 'The nine sections of a deep appraisal, explained.',
+    },
+    marketing: {
+      title: 'Marketing',
+      description: 'How the draft queue, anonymisation gate and calendar work.',
+    },
+  };
 
 /**
  * Map a pathname to the tour that fits it. Used by the topbar button so

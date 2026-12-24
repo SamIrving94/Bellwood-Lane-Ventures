@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { type DoNowCard, doNowItems } from '../lib/do-now';
 import {
   type TodayAction,
   groupTodayActions,
   todayGroup,
-  todaySummary,
 } from '../lib/today-groups';
 
 const action = (over: Partial<TodayAction>): TodayAction => ({
@@ -54,41 +52,5 @@ describe('groupTodayActions', () => {
       ['app', 1, 0],
     ]);
     expect(groups[0]?.items[0]?.priority).toBe('critical');
-  });
-});
-
-describe('todaySummary', () => {
-  it('says both numbers plainly', () => {
-    expect(todaySummary(19, 47)).toBe(
-      '19 sellers to chase. 47 other items to review.'
-    );
-    expect(todaySummary(1, 0)).toBe('1 seller to chase.');
-    expect(todaySummary(0, 1)).toBe('1 item to review.');
-    expect(todaySummary(0, 0)).toMatch(/clear/);
-  });
-});
-
-describe('doNowItems', () => {
-  const card = (over: Partial<DoNowCard>): DoNowCard => ({
-    id: 'x',
-    status: 'contacted',
-    stageEnteredAt: new Date(Date.now() - 48 * 3_600_000),
-    nextStepAt: null,
-    sellerName: null,
-    address: '1 Example Road',
-    postcode: '',
-    ...over,
-  });
-
-  it('leaves out booked cards, puts new first and check-ins last', () => {
-    const items = doNowItems(
-      [
-        card({ id: 'no-step' }),
-        card({ id: 'booked', nextStepAt: new Date(Date.now() + 3_600_000) }),
-        card({ id: 'new', status: 'new_lead' }),
-      ],
-      [card({ id: 'parked', status: 'withdrawn' })]
-    );
-    expect(items.map((i) => i.card.id)).toEqual(['new', 'no-step', 'parked']);
   });
 });

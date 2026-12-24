@@ -18,7 +18,7 @@ self.addEventListener('push', (event) => {
   let alert = {
     title: 'Kept',
     body: 'Something new on the pipeline',
-    url: '/ask',
+    url: '/',
     tag: 'kept',
   };
   try {
@@ -42,7 +42,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const path = (event.notification.data && event.notification.data.url) || '/ask';
+  const path = (event.notification.data && event.notification.data.url) || '/';
   // Only ever open a page of this app.
   const target = new URL(path, self.location.origin);
   if (target.origin !== self.location.origin) {

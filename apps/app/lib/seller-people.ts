@@ -1,0 +1,71 @@
+import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
+import type { NeedCard, NeedKind, WroteBy } from './needs-you';
+
+/**
+ * One seller in the shape the cards, the buttons and the "How did it go?"
+ * sheet share. No reads here, so it is safe in the browser; seller-cards.ts
+ * fills it in.
+ */
+
+/** What to call a card: their name, or the address when there is no name. */
+export const cardName = (
+  card: Pick<NeedCard, 'sellerName' | 'address'>
+): string =>
+  card.sellerName?.trim() ||
+  (card.address === ADDRESS_NOT_GIVEN ? 'Name not known' : card.address);
+
+export type SellerPerson = {
+  dealId: string;
+  /** The heading (cardName). */
+  name: string;
+  /** Their first name, for "How did it go with Fiona?". */
+  first: string | null;
+  /** "CR2". */
+  place: string | null;
+  phone: string | null;
+  email: string | null;
+  /** wa.me with the founders' own draft. Null without a usable number. */
+  whatsapp: string | null;
+  /** A later day already in the diary, offered first in the sheet. */
+  keep: { at: string; label: string } | null;
+  /** They wrote and nobody has answered: "No reply needed" is offered. */
+  waiting: boolean;
+};
+
+export type SellerCardData = SellerPerson & {
+  kind: NeedKind;
+  /** Top right: "9:12am", "2:00pm", "3 days late". */
+  when: string;
+  /** True when `when` is bad news and should look like it. */
+  late: boolean;
+  line: string;
+  /** A second, quieter line. */
+  small: string | null;
+  /** How they got in touch, for the icon. */
+  by: WroteBy | null;
+};
+
+/** Everything said with one seller, and the box to answer in. */
+export const threadPath = (dealId: string) => `/inbox/seller/${dealId}`;
+
+const TEL_JUNK = /[^\d+]/g;
+
+/** What a tel: link dials. Null when it is not a phone number at all. */
+export function dialable(phone: string | null): string | null {
+  const digits = phone?.replace(TEL_JUNK, '') ?? '';
+  return digits.length >= 6 ? digits : null;
+}
+
+const UK_NUMBER = /^(?:\+44|0)(\d{4})(\d{6})$/;
+
+/** "+447700900123" as people read it out: "07700 900123". */
+export const readablePhone = (phone: string): string =>
+  phone.replace(UK_NUMBER, '0$1 $2');
+
+/** Someone who texted from a number that is on no card. */
+export type UnknownCardData = {
+  threadId: string;
+  phone: string;
+  when: string;
+  line: string;
+};

@@ -432,11 +432,11 @@ export const EXTRA: ChangelogEntry[] = [
       {
         title: 'Notice a **gone silent** card when a job stops',
         surface: 'dashboard',
-        nav: 'Today',
+        nav: 'Home',
         path: '/',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Needs your decision' },
+          { kind: 'heading', text: 'When you have time' },
           {
             kind: 'row',
             cells: ['Cron "example-job" has gone silent'],
