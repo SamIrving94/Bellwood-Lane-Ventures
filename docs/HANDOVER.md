@@ -199,11 +199,11 @@ These are calls only the founders can make:
 | Service | Cost/month |
 |---|---|
 | Vercel Pro | ~£20 |
-| Neon Postgres | Free tier currently |
-| Resend | Free tier currently |
+| Neon Postgres | **Not the free tier.** That stops everything at 100 compute hours a month, and did on 24 Dec 2026. The Launch plan charges for use: about $15 to $20 by estimate |
+| Resend | Free tier currently: 100 emails a day, sent and received together, then it sends nothing until midnight UTC |
 | PropertyData | £48 (5k plan) |
 | Clerk auth | Free tier currently |
-| **Total** | **~£68/month** |
+| **Total** | **~£68/month, plus Neon** |
 
 Negligible until we have volume.
 

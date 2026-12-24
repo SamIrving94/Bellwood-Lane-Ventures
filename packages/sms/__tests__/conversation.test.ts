@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AssistantOutput } from '../assistant';
-import { handleInbound, sendFirstTexts, sendFromPerson } from '../conversation';
+import {
+  handleInbound,
+  sendFirstTexts,
+  sendFromPerson,
+  sendNudges,
+} from '../conversation';
 import { fakeDb } from './fake-db';
 
 const deal = {
@@ -198,6 +203,19 @@ describe('a seller texts us', () => {
     expect(sent(db)).toHaveLength(1);
   });
 
+  it('a text the database will not take is an error, not a repeat', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    db.smsMessage.create = () =>
+      Promise.reject(new Error('the database is down'));
+    await expect(
+      handleInbound(
+        db as never,
+        { from: '07700900123', body: 'Please call me', providerId: 'SMlost' },
+        { send: okSend }
+      )
+    ).rejects.toThrow('the database is down');
+  });
+
   it('a founder texting from the card pauses the assistant', async () => {
     const db = fakeDb({ deals: [{ ...deal }] });
     await handleInbound(
@@ -315,5 +333,63 @@ describe('the first text', () => {
     expect((await sendFirstTexts(db as never, at10am, okSend)).skipped).toBe(
       'switched off'
     );
+  });
+});
+
+describe('the next-day reminder, after our database was down', () => {
+  const dueForOne = () => {
+    const db = fakeDb({ deals: [deal] });
+    db.smsThread.rows.push({
+      id: 't1',
+      phone: '+447700900123',
+      dealId: 'deal1',
+      mode: 'done',
+      lastInboundAt: null,
+      createdAt: new Date('2026-12-24T18:00:00Z'),
+      facts: {},
+    });
+    db.smsMessage.rows.push({
+      id: 'm1',
+      threadId: 't1',
+      direction: 'outbound',
+      author: 'system',
+      template: 'firstText',
+      status: 'sent',
+    });
+    return db;
+  };
+  const nextDay = new Date('2026-12-25T17:00:00Z');
+  const reminders = (db: ReturnType<typeof fakeDb>) =>
+    sent(db).filter((m) => m.template === 'nudge');
+
+  it('never goes to someone who replied and we have no copy: it may be STOP', async () => {
+    const db = dueForOne();
+    const whoTexted = async () => new Set(['+447700900123']);
+    await sendNudges(db as never, nextDay, okSend, whoTexted);
+
+    expect(reminders(db)).toEqual([]);
+    expect(db.smsThread.rows[0].mode).toBe('person');
+    expect(db.smsThread.rows[0].handoverReason).toContain('They texted');
+  });
+
+  it('waits while Twilio cannot say, then goes', async () => {
+    const db = dueForOne();
+    await sendNudges(db as never, nextDay, okSend, async () => null);
+    expect(reminders(db)).toEqual([]);
+
+    await sendNudges(db as never, nextDay, okSend, async () => new Set());
+    expect(reminders(db)).toHaveLength(1);
+  });
+
+  it('does not ask Twilio when no reminder is due', async () => {
+    let asked = 0;
+    const whoTexted = async () => {
+      asked += 1;
+      return new Set<string>();
+    };
+    const db = dueForOne();
+    await sendNudges(db as never, nextDay, okSend, whoTexted);
+    await sendNudges(db as never, nextDay, okSend, whoTexted);
+    expect(asked).toBe(1);
   });
 });

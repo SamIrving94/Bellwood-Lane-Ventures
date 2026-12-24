@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { database } from '@repo/database';
+import { withinTime } from '@repo/database/within-time';
 
 /**
  * Durable, cross-instance rate limiting for the public endpoints.
@@ -54,11 +55,15 @@ export function clientIp(request: Request): string | null {
   return request.headers.get('x-real-ip')?.trim() || null;
 }
 
+/** Longer than the database takes to wake up, shorter than a seller's patience. */
+const COUNTER_LIMIT_MS = 3000;
+
 /**
  * Count one request against `subject` and report whether it is allowed.
  *
- * Fails OPEN: if the counter write throws (database blip), the request is let
- * through rather than taking the whole funnel down with the limiter.
+ * Fails OPEN: if the counter write throws (database blip) or hangs, the
+ * request is let through rather than taking the whole funnel down with the
+ * limiter.
  */
 export async function checkRateLimit(
   rule: RateLimitRule,
@@ -69,24 +74,27 @@ export async function checkRateLimit(
   const resetAt = new Date(windowStart.getTime() + rule.windowMs);
 
   try {
-    const row = await database.rateLimitCounter.upsert({
-      where: {
-        bucket_subject_windowStart: {
+    const row = await withinTime(
+      database.rateLimitCounter.upsert({
+        where: {
+          bucket_subject_windowStart: {
+            bucket: rule.bucket,
+            subject,
+            windowStart,
+          },
+        },
+        create: {
           bucket: rule.bucket,
           subject,
           windowStart,
+          count: 1,
+          expiresAt: resetAt,
         },
-      },
-      create: {
-        bucket: rule.bucket,
-        subject,
-        windowStart,
-        count: 1,
-        expiresAt: resetAt,
-      },
-      update: { count: { increment: 1 } },
-      select: { count: true },
-    });
+        update: { count: { increment: 1 } },
+        select: { count: true },
+      }),
+      COUNTER_LIMIT_MS
+    );
 
     return {
       ok: row.count <= rule.limit,

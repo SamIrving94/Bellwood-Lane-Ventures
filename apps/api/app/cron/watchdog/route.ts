@@ -1,6 +1,7 @@
 import { env } from '@/env';
 import { database } from '@repo/database';
 import { NextResponse } from 'next/server';
+import { findDatabaseFault, sendDatabaseDown } from '../_lib/database-down';
 import {
   CRON_MAX_STALENESS_HOURS,
   type CronName,
@@ -19,10 +20,22 @@ import {
 //     only ever see alerts that are CURRENTLY true.
 //   - Legacy day-bucketed cards (`cron-watchdog:<name>:<date>`) are swept by
 //     the same recovery pass, clearing the historical pile-up.
+//
+// The database itself is checked first. Without it there are no heartbeats to
+// read and no card to raise, so that fault is emailed (_lib/database-down.ts).
 export const POST = async (request: Request) => {
   const authHeader = request.headers.get('authorization');
   if (authHeader !== `Bearer ${env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const fault = await findDatabaseFault();
+  if (fault) {
+    const emailed = await sendDatabaseDown(fault);
+    return NextResponse.json(
+      { error: 'The database does not answer', fault, emailed },
+      { status: 503 }
+    );
   }
 
   const now = Date.now();

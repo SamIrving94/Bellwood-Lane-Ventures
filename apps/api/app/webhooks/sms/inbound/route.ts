@@ -1,10 +1,11 @@
 import { getSellerBookingLink } from '@repo/calendly/settings';
 import { database } from '@repo/database';
+import { withinTime } from '@repo/database/within-time';
 import { log } from '@repo/observability/log';
 import { notifyDeal, pushToFounders, unknownTextAlert } from '@repo/push';
 import { handleInbound } from '@repo/sms';
 import { after } from 'next/server';
-import { sendSmsAlert } from '../../../cron/_lib/sms-alert';
+import { sendSmsAlert, sendSmsRescue } from '../../../cron/_lib/sms-alert';
 import { emptyTwiml, readTwilioPost } from '../_lib';
 
 /**
@@ -18,6 +19,8 @@ import { emptyTwiml, readTwilioPost } from '../_lib';
  */
 
 export const maxDuration = 60;
+/** Leaves time, inside the 60 seconds, to email a text we could not handle. */
+const HANDLE_WITHIN_MS = 40_000;
 
 export const POST = async (request: Request): Promise<Response> => {
   const params = await readTwilioPost(request, '/webhooks/sms/inbound');
@@ -34,12 +37,15 @@ export const POST = async (request: Request): Promise<Response> => {
 
   after(async () => {
     try {
-      const outcome = await handleInbound(
-        database,
-        { from, body, providerId },
-        {
-          bookingLink: (refId, name) => getSellerBookingLink({ refId, name }),
-        }
+      const outcome = await withinTime(
+        handleInbound(
+          database,
+          { from, body, providerId },
+          {
+            bookingLink: (refId, name) => getSellerBookingLink({ refId, name }),
+          }
+        ),
+        HANDLE_WITHIN_MS
       );
       // A phone alert for every new text (never throws). One from a number on
       // no card may well be a seller's other phone, so it buzzes too.
@@ -57,6 +63,11 @@ export const POST = async (request: Request): Promise<Response> => {
         providerId,
         err: String(err),
       });
+      if (!(await sendSmsRescue({ from, body }))) {
+        log.error('SMS inbound: LOST, not saved and not emailed', {
+          providerId,
+        });
+      }
     }
   });
   return emptyTwiml();

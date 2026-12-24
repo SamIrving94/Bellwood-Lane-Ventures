@@ -1968,6 +1968,87 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-24-leads-when-the-app-is-down',
+    date: '2026-12-24',
+    emoji: '🛟',
+    title: 'If the app goes down, sellers still reach you',
+    intro:
+      'On 24 December the database ran out and the website form stopped working. If that happens again, the enquiry is emailed to you both.',
+    bullets: [
+      {
+        emoji: '📝',
+        text: '**Website forms**: if the app cannot save one, you both get an email with everything they typed. They see the normal thank-you.',
+      },
+      {
+        emoji: '💬',
+        text: '**Texts**: the same, word for word. If they said STOP, no reminder goes to them.',
+      },
+      {
+        emoji: '🚨',
+        text: '**An email when the app is down**, with the steps to fix it. The check runs every hour.',
+      },
+    ],
+    area: 'Behind the scenes',
+    prs: [239],
+    who: 'Sam and Ant. You only see it when something breaks.',
+    value:
+      'A form that fails is a **lost lead**. One person pressed send four times that evening, and we kept nothing.',
+    steps: [
+      {
+        title: 'Look for **Website enquiry, not saved** in your email',
+        surface: 'gmail',
+        path: 'Inbox',
+        action: 'look',
+        screen: [
+          {
+            kind: 'heading',
+            text: 'Website enquiry, not saved: Jane in AB12',
+            target: true,
+          },
+          { kind: 'text', text: 'Name: Jane Example' },
+          { kind: 'text', text: 'Phone: 07700 900123' },
+          { kind: 'text', text: 'Address: 12 Example Road, AB12 3CD' },
+        ],
+        result: 'Call them yourself. They expect to hear from you.',
+      },
+      {
+        title: 'Once the app is back, fill in the **website form** for them',
+        surface: 'website',
+        path: 'wearekept.co.uk/sell',
+        action: 'type',
+        screen: [
+          {
+            kind: 'input',
+            label: 'Your name',
+            value: 'Jane Example',
+            target: true,
+          },
+          { kind: 'input', label: 'Phone', placeholder: 'Phone' },
+          { kind: 'button', label: 'Continue', variant: 'primary' },
+        ],
+        result:
+          'They land in the **Pipeline**, and get the usual email and text.',
+      },
+      {
+        title: 'Look for **The Kept app is down**',
+        surface: 'gmail',
+        path: 'Inbox',
+        action: 'look',
+        screen: [
+          {
+            kind: 'heading',
+            text: 'The Kept app is down: it cannot reach its database',
+            target: true,
+          },
+          { kind: 'text', text: 'To fix it:' },
+          { kind: 'text', text: 'Until it is fixed:' },
+        ],
+        result:
+          'It says what to press. It comes again every six hours until the app is back.',
+      },
+    ],
+  },
+  {
     id: '2026-12-20-text-consent-company',
     date: '2026-12-20',
     emoji: '📜',

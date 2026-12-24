@@ -26,7 +26,8 @@ const TRIGGERS: Array<Trigger> = [
 ];
 
 type OfferResult = {
-  quoteId: string;
+  /** Null when the enquiry reached us by email (lib/enquiry-rescue.ts). */
+  quoteId: string | null;
   trackUrl?: string | null;
   agentAccount?: {
     referralCode: string;
@@ -304,9 +305,11 @@ function SuccessView({
       <div className="rounded-3xl border-2 border-leaf/50 bg-white p-7 shadow-md md:p-9">
         <div className="flex items-baseline justify-between">
           <p className="font-serif text-[13px] text-leaf">Referral received</p>
-          <p className="font-serif text-[13px] text-stone-400">
-            Ref {offer.quoteId?.slice(-8).toUpperCase()}
-          </p>
+          {offer.quoteId && (
+            <p className="font-serif text-[13px] text-stone-400">
+              Ref {offer.quoteId.slice(-8).toUpperCase()}
+            </p>
+          )}
         </div>
         <h3 className="mt-3 font-semibold font-serif text-3xl text-forest">
           Thank you. We have it.

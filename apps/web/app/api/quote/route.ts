@@ -1,5 +1,6 @@
 import { notifyDeal } from '@repo/push';
 import { generateReferralCode } from '@/app/partners/_lib/auth';
+import { SAVE_LIMIT_MS, rescueEnquiry } from '@/lib/enquiry-rescue';
 import { HOLIDAY_ACK_DETAIL, isHolidayNoticeOn } from '@/lib/holiday';
 import {
   LIMITS,
@@ -19,6 +20,7 @@ import {
   ensureDealForQuote,
   fillDealFromFinishedQuote,
 } from '@repo/database/pipeline';
+import { withinTime } from '@repo/database/within-time';
 import { recordDealUpdate } from '@repo/deal-updates';
 import {
   getSellerBookingLink,
@@ -660,7 +662,10 @@ export async function POST(request: Request) {
           : 'public_web';
 
     const started = input.startedQuoteId
-      ? await findStartedQuote(input.startedQuoteId, input.contactEmail)
+      ? await withinTime(
+          findStartedQuote(input.startedQuoteId, input.contactEmail),
+          SAVE_LIMIT_MS
+        )
       : null;
     resumedQuote = started !== null;
 
@@ -685,12 +690,15 @@ export async function POST(request: Request) {
       notes,
       status: 'processing' as const,
     };
-    quoteRequest = started
-      ? await database.quoteRequest.update({
-          where: { id: started.id },
-          data: fields,
-        })
-      : await database.quoteRequest.create({ data: fields });
+    quoteRequest = await withinTime(
+      started
+        ? database.quoteRequest.update({
+            where: { id: started.id },
+            data: fields,
+          })
+        : database.quoteRequest.create({ data: fields }),
+      SAVE_LIMIT_MS
+    );
 
     // Which advert, search or site brought them. Best-effort, and in its own
     // table on purpose (QuoteRequestSource in schema.prisma): the enquiry is
@@ -781,6 +789,16 @@ export async function POST(request: Request) {
     }
   } catch (err) {
     console.error('[quote] DB create failed', err);
+    // Not saved, but not lost: the founders get the whole enquiry by email.
+    // Only once that email is accepted may the form say thank you.
+    if (await rescueEnquiry(input, 'finished')) {
+      return NextResponse.json({
+        quoteId: null,
+        trackUrl: null,
+        booking: null,
+        agentAccount: null,
+      });
+    }
     return NextResponse.json(
       { error: 'Could not save your request. Please try again.' },
       { status: 500 }

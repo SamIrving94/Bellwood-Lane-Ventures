@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { NO_ANSWER_MESSAGE, callTwiml, parseCallSettings } from '../calls';
-import { findTwilioNumber, pointTwilioNumber } from '../twilio';
+import {
+  findTwilioNumber,
+  numbersThatTextedUs,
+  pointTwilioNumber,
+} from '../twilio';
 
 const ant = parseCallSettings({
   forwardTo: '07700 900123',
@@ -109,6 +113,25 @@ describe('Twilio number helpers', () => {
     expect(sent).toContain('VoiceUrl=https%3A%2F%2Fa%2Fwebhooks%2Fsms%2Fvoice');
     expect(sent).toContain('SmsMethod=POST');
   });
+  it('lists who has texted us, and says so when it cannot', async () => {
+    const config = { accountSid: 'AC1', authToken: 't', from: '+447700900000' };
+    let asked = '';
+    const who = await numbersThatTextedUs(
+      config,
+      new Date('2026-12-24T18:44:00Z'),
+      (async (url: string) => {
+        asked = decodeURIComponent(url);
+        return Response.json({ messages: [{ from: '+447700900123' }] });
+      }) as typeof fetch
+    );
+    expect(who).toEqual(new Set(['+447700900123']));
+    expect(asked).toContain('To=+447700900000&DateSent>=2026-12-24');
+
+    const refused = (async () =>
+      Response.json({ message: 'no' }, { status: 500 })) as typeof fetch;
+    expect(await numbersThatTextedUs(config, new Date(), refused)).toBeNull();
+  });
+
   it('reports a Twilio refusal plainly', async () => {
     const fake = (async () =>
       new Response(JSON.stringify({ message: 'Authenticate' }), {

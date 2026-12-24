@@ -6,6 +6,54 @@ the scout, the AVM, or any PropertyData call.
 
 ---
 
+## 2026-12-24 — The free database ran out, and an enquiry was lost
+
+**What broke.** At 18:44 UTC Neon began refusing every query: `53000`,
+"Your account or project has exceeded the quota". We were on its Free plan,
+which stops the database once the month's allowance is used, until the next
+billing month or an upgrade. The dashboard, the website forms, the tracking
+pages and every cron stopped together. No data was deleted.
+
+At 19:57 someone who came from a Google search filled in the whole seller
+form and pressed send four times. They saw "That didn't go through" and
+left. Their name, phone and email reached our server each time, and we kept
+none of it. We found out at about 21:30, while checking something else.
+
+**Root causes.**
+
+- Nothing was watching the allowance. Likeliest cause, worked out from the
+  schedule and not proven: jobs every half hour keep the database awake for
+  about half of every hour, and the every-minute text job (20 Dec) keeps it
+  awake from 8am to 9pm. Together that is more than the 100 compute hours
+  the Free plan gives.
+- When a save failed, the form gave up. There was no second place to put it.
+- The watchdog ran every hour and could not say so. Its cards live in the
+  same database.
+- Each refusal ended with Neon closing the line. The driver reports that as
+  an `error` event, nobody was listening, and Node stops the whole process
+  for that. So one failed visit took down everything else that server was
+  doing (exit status 129).
+- A text that could not be stored was filed as "Twilio sent it twice". The
+  code caught every error and meant only one, the unique clash (`P2002`).
+
+**Rules.**
+
+- A form or webhook that takes a person's details must have a second way
+  out. Ours is an email to both founders: `rescueEnquiry`
+  (`apps/web/lib/enquiry-rescue.ts`) and `sendSmsRescue`. The form says
+  thank you only once that email is accepted.
+- An alarm must not need the thing it watches. The watchdog checks the
+  database first and emails (`apps/api/app/cron/_lib/database-down.ts`).
+  `emailFounders` never touches the database: keep it that way.
+- Catch the error you mean, never any error.
+- A free plan is a switch-off date. For each service the site cannot run
+  without, `docs/HANDOVER.md` (where the money is being spent) gives the
+  limit and what stops when we reach it.
+- A database `Pool` in a server always gets `surviveHangUps`
+  (`packages/database/survive-hang-up.ts`).
+
+---
+
 ## 2026-12-24 — The tap was saved, and the screen did not move
 
 **What broke.** Found on a finished build, just before one list and one

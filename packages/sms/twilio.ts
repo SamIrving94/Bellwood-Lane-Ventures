@@ -110,6 +110,39 @@ export function verifyTwilioSignature(
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
+/**
+ * Every number that has texted us since the day of `since`, by Twilio's own
+ * record. Ours can have a hole in it (a text that came in while the database
+ * was down); theirs does not. Null when Twilio cannot say.
+ */
+export async function numbersThatTextedUs(
+  config: SmsConfig,
+  since: Date,
+  fetchImpl: typeof fetch = fetch
+): Promise<Set<string> | null> {
+  const query = new URLSearchParams({
+    To: config.from,
+    'DateSent>': since.toISOString().slice(0, 10),
+    PageSize: '1000',
+  });
+  try {
+    const res = await fetchImpl(
+      `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(config.accountSid)}/Messages.json?${query}`,
+      {
+        headers: { Authorization: auth(config) },
+        signal: AbortSignal.timeout(15_000),
+      }
+    );
+    const json = (await res.json()) as { messages?: { from?: string }[] };
+    if (!(res.ok && json.messages)) {
+      return null;
+    }
+    return new Set(json.messages.map((m) => m.from ?? ''));
+  } catch {
+    return null;
+  }
+}
+
 /** The Kept number as Twilio holds it, with where it sends texts and calls. */
 export type TwilioNumber = {
   sid: string;

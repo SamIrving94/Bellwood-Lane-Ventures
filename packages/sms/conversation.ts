@@ -38,7 +38,12 @@ import {
   pickVariant,
   variantStats,
 } from './rules';
-import { type SendResult, sendViaTwilio, smsConfig } from './twilio';
+import {
+  type SendResult,
+  numbersThatTextedUs,
+  sendViaTwilio,
+  smsConfig,
+} from './twilio';
 
 /**
  * Seller texts, end to end: the first text, a seller's reply, the
@@ -157,6 +162,12 @@ async function sendAndStore(
       .catch(() => undefined);
   }
   return result;
+}
+
+async function defaultWhoTexted(since: Date): Promise<Set<string> | null> {
+  const config = smsConfig();
+  // Without Twilio nothing is sent, so only a test comes here without it.
+  return config ? await numbersThatTextedUs(config, since) : new Set();
 }
 
 async function defaultSend(to: string, body: string): Promise<SendResult> {
@@ -481,7 +492,8 @@ export async function handleInbound(
   }
 
   // Twilio retries a webhook it thinks failed: the same MessageSid twice is
-  // one text.
+  // one text. Any other failure is a text we did not keep, and must not pass
+  // for a repeat: the caller emails it to the founders.
   try {
     await db.smsMessage.create({
       data: {
@@ -494,7 +506,10 @@ export async function handleInbound(
         status: 'received',
       },
     });
-  } catch {
+  } catch (err) {
+    if ((err as { code?: string } | null)?.code !== 'P2002') {
+      throw err;
+    }
     return {
       threadId: thread.id,
       dealId: thread.dealId,
@@ -746,11 +761,15 @@ export async function handleInbound(
  * chase tries are a person's). Only while their card is still New, the
  * texts are automatic, nobody has texted them from the card, and inside
  * 8am to 9pm. Claimed by a fixed id before sending, so it goes once.
+ *
+ * "Never answered" is checked with Twilio too. A text that came in while our
+ * database was down is not in our record, and it may have said STOP.
  */
 export async function sendNudges(
   db: Db,
   now: Date = new Date(),
-  send?: (to: string, body: string) => Promise<SendResult>
+  send?: (to: string, body: string) => Promise<SendResult>,
+  whoTexted: (since: Date) => Promise<Set<string> | null> = defaultWhoTexted
 ): Promise<{ sent: number; failed: number; skipped?: string }> {
   if (!(send || smsConfig())) {
     return { sent: 0, failed: 0, skipped: 'not set up' };
@@ -788,6 +807,8 @@ export async function sendNudges(
   const caller = await getCallerName(db);
   let sent = 0;
   let failed = 0;
+  /** Asked once a run, and only when a reminder is about to go. */
+  let texted: Promise<Set<string> | null> | undefined;
   for (const t of threads) {
     const deal = await db.deal.findUnique({
       where: { id: t.dealId as string },
@@ -805,6 +826,23 @@ export async function sendNudges(
       continue;
     }
     if (!msgs.some((m) => m.template?.startsWith('firstText'))) {
+      continue;
+    }
+    texted ??= whoTexted(new Date(now.getTime() - NUDGE_UNTIL_MS));
+    const theyTexted = await texted;
+    if (!theyTexted) {
+      // Twilio cannot say. Nothing is claimed, so the next run asks again.
+      return { sent, failed, skipped: 'Twilio did not answer' };
+    }
+    if (theyTexted.has(t.phone)) {
+      await db.smsThread.update({
+        where: { id: t.id },
+        data: {
+          mode: 'person',
+          handoverReason:
+            'They texted while the app was down. Look for it in your email.',
+        },
+      });
       continue;
     }
     const first = deal.sellerName?.trim().split(/\s+/)[0] ?? null;
