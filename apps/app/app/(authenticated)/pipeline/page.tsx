@@ -15,6 +15,7 @@ import { redirect } from 'next/navigation';
 import { Header } from '../components/header';
 import { AddDealDialog } from './components/add-deal-dialog';
 import { BringBackButton } from './components/bring-back-button';
+import { doNowItems } from '@/lib/do-now';
 import { DoNow } from './components/do-now';
 import { PipelineNumbers } from './components/numbers';
 import { type BoardCard, PipelineBoard } from './components/pipeline-board';
@@ -230,7 +231,7 @@ async function DealsTabContent() {
   });
   return (
     <>
-      <DoNow cards={cards} checkIns={checkIns} />
+      <DoNow items={doNowItems(cards, checkIns)} onBoard />
       <PipelineBoard initialDeals={cards} whatsappTemplate={whatsappTemplate} />
     </>
   );

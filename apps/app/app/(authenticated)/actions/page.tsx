@@ -48,7 +48,6 @@ const ActionsPage = async () => {
       { priority: 'asc' },   // critical first (alphabetical: critical < high < low < medium)
       { createdAt: 'desc' },
     ],
-    take: 50,
   });
 
   // Manual sort since Prisma enum ordering is alphabetical

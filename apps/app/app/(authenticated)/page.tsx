@@ -1,12 +1,14 @@
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { formatDistanceToNow } from 'date-fns';
+import { ChevronDownIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ClearActionsButton } from './components/clear-actions-button';
 import { Header } from './components/header';
-import { loadCheckInsDue } from '@/lib/pipeline-queries';
+import { loadDoNow } from '@/lib/pipeline-queries';
+import { groupTodayActions, todaySummary } from '@/lib/today-groups';
 import { DoNow } from './pipeline/components/do-now';
 
 export const metadata: Metadata = {
@@ -95,8 +97,17 @@ export default async function TodayPage() {
   ] = await Promise.all([
     database.founderAction.findMany({
       where: { status: { in: ['pending', 'in_progress'] } },
-      orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }],
-      take: 20,
+      // No cap: the counts on the page must be the real ones.
+      select: {
+        id: true,
+        type: true,
+        priority: true,
+        agent: true,
+        title: true,
+        description: true,
+        metadata: true,
+        createdAt: true,
+      },
     }),
     database.quoteRequest.findMany({
       where: {
@@ -169,8 +180,7 @@ export default async function TodayPage() {
       },
     }),
     // What the "Clear all" button would sweep: every open action except blog
-    // reviews. A real count — the list above is capped at 20. Agent SLA
-    // quotes are not FounderActions, so they always stay.
+    // reviews. Agent SLA quotes are not FounderActions, so they always stay.
     database.founderAction.count({
       where: {
         status: { in: ['pending', 'in_progress'] },
@@ -179,18 +189,7 @@ export default async function TodayPage() {
     }),
   ]);
 
-  // Sort actions by manual priority order (Prisma enum sort is alphabetical)
-  const priorityOrder: Record<string, number> = {
-    critical: 0,
-    high: 1,
-    medium: 2,
-    low: 3,
-  };
-  const actionsSorted = pendingActions.sort(
-    (a, b) =>
-      (priorityOrder[a.priority] ?? 4) - (priorityOrder[b.priority] ?? 4) ||
-      b.createdAt.getTime() - a.createdAt.getTime()
-  );
+  const groups = groupTodayActions(pendingActions);
 
   const pipelineValue = activeDeals.reduce(
     (sum, d) => sum + (d.ourOfferPence ?? d.askingPricePence ?? 0),
@@ -214,33 +213,11 @@ export default async function TodayPage() {
   ];
 
   // One pipeline: the sellers who need a person today, same rules as the
-  // board's "Do now" (speed-to-lead timer, overdue or missing next step).
-  const openCards = await database.deal.findMany({
-    where: { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
-    select: {
-      id: true,
-      status: true,
-      stageEnteredAt: true,
-      sellerName: true,
-      address: true,
-      postcode: true,
-    },
-  });
-  const plans = await database.dealPlan
-    .findMany({
-      where: { dealId: { in: openCards.map((d) => d.id) } },
-      select: { dealId: true, nextStepAt: true },
-    })
-    .catch(() => []);
-  const nextByDeal = new Map(plans.map((p) => [p.dealId, p.nextStepAt]));
-  const checkIns = await loadCheckInsDue();
-  const chaseCards = openCards.map((d) => ({
-    ...d,
-    nextStepAt: nextByDeal.get(d.id) ?? null,
-  }));
+  // board's "Do now" and the red badge.
+  const doNow = await loadDoNow();
 
   const totalActiveDeals = activeDeals.length;
-  const decisionCount = actionsSorted.length + agentInbox.length;
+  const decisionCount = pendingActions.length + agentInbox.length;
 
   return (
     <>
@@ -259,9 +236,7 @@ export default async function TodayPage() {
             Good morning.
           </h1>
           <p className="mt-1 text-muted-foreground text-sm">
-            {decisionCount === 0
-              ? "You're clear. Nothing waiting on you."
-              : `${decisionCount} decision${decisionCount === 1 ? '' : 's'} waiting on you.`}
+            {todaySummary(doNow.length, decisionCount)}
           </p>
         </div>
 
@@ -275,13 +250,13 @@ export default async function TodayPage() {
               Open pipeline →
             </Link>
           </div>
-          <DoNow cards={chaseCards} checkIns={checkIns} />
+          <DoNow items={doNow} max={4} />
         </section>
 
-        {/* ─── Needs your decision ──────────────────────────── */}
+        {/* ─── To review, in groups ─────────────────────────── */}
         <section data-tour="action-list">
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-semibold text-lg">Needs your decision</h2>
+            <h2 className="font-semibold text-lg">To review</h2>
             {decisionCount > 0 && (
               <div className="flex items-center gap-3">
                 <ClearActionsButton count={clearableCount} />
@@ -341,62 +316,81 @@ export default async function TodayPage() {
                 );
               })}
 
-              {/* Founder Actions */}
-              {actionsSorted.slice(0, 12).map((a) => {
-                const meta = (a.metadata ?? {}) as Record<string, unknown>;
-                // A blog review opens its full-page preview, where it can be
-                // approved; older drafts carry only the guidePostId.
-                const guidePostId =
-                  a.type === 'approve_blog_draft'
-                    ? (meta.guidePostId as string | undefined)
-                    : undefined;
-                const link = guidePostId
-                  ? `/marketing/guides/${guidePostId}`
-                  : ((meta.link as string | undefined) ?? '/actions');
-                return (
-                  <Link
-                    key={a.id}
-                    href={link}
-                    className={`block rounded-2xl border-2 p-5 transition hover:bg-white ${PRIORITY_CLASSES[a.priority] ?? PRIORITY_CLASSES.medium}`}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`inline-block h-2 w-2 rounded-full ${PRIORITY_DOT[a.priority] ?? PRIORITY_DOT.medium}`}
-                          />
-                          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                            {a.type.replace(/_/g, ' ')} ·{' '}
-                            {formatDistanceToNow(a.createdAt, {
-                              addSuffix: true,
-                            })}
-                          </span>
-                        </div>
-                        <p className="mt-2 font-medium">{a.title}</p>
-                        {a.description && (
-                          <p className="mt-1 line-clamp-2 text-muted-foreground text-xs">
-                            {/* Descriptions are Markdown; this is a 2-line
-                                plain-text preview, so strip the syntax. */}
-                            {a.description
-                              .replace(/\*\*/g, '')
-                              .replace(/^[-•]\s+/gm, '')
-                              .replace(/^#+\s+/gm, '')}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-
-              {actionsSorted.length > 12 && (
-                <Link
-                  href="/actions"
-                  className="block rounded-xl border border-dashed border-slate-200 px-4 py-3 text-center text-muted-foreground text-xs hover:bg-accent"
+              {/* Everything else, in closed groups. <details> so it works
+                  before any script loads and needs no client code. */}
+              {groups.map((g) => (
+                <details
+                  key={g.key}
+                  className="group rounded-2xl border bg-card"
                 >
-                  View all {actionsSorted.length} actions →
-                </Link>
-              )}
+                  <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{g.label}</p>
+                      <p className="text-muted-foreground text-xs">{g.hint}</p>
+                    </div>
+                    {g.urgent > 0 && (
+                      <span className="shrink-0 rounded-full bg-rose-100 px-2.5 py-1 text-rose-800 text-xs">
+                        {g.urgent} urgent
+                      </span>
+                    )}
+                    <span className="font-semibold text-lg tabular-nums">
+                      {g.items.length}
+                    </span>
+                    <ChevronDownIcon
+                      aria-hidden="true"
+                      className="h-5 w-5 shrink-0 text-muted-foreground transition group-open:rotate-180"
+                    />
+                  </summary>
+                  <div className="space-y-3 border-t p-3">
+                    {g.items.map((a) => {
+                      const meta = (a.metadata ?? {}) as Record<string, unknown>;
+                      // A blog review opens its full-page preview, where it can be
+                      // approved; older drafts carry only the guidePostId.
+                      const guidePostId =
+                        a.type === 'approve_blog_draft'
+                          ? (meta.guidePostId as string | undefined)
+                          : undefined;
+                      const link = guidePostId
+                        ? `/marketing/guides/${guidePostId}`
+                        : ((meta.link as string | undefined) ?? '/actions');
+                      return (
+                        <Link
+                          key={a.id}
+                          href={link}
+                          className={`block rounded-2xl border-2 p-5 transition hover:bg-white ${PRIORITY_CLASSES[a.priority] ?? PRIORITY_CLASSES.medium}`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`inline-block h-2 w-2 rounded-full ${PRIORITY_DOT[a.priority] ?? PRIORITY_DOT.medium}`}
+                                />
+                                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                                  {a.type.replace(/_/g, ' ')} ·{' '}
+                                  {formatDistanceToNow(a.createdAt, {
+                                    addSuffix: true,
+                                  })}
+                                </span>
+                              </div>
+                              <p className="mt-2 font-medium">{a.title}</p>
+                              {a.description && (
+                                <p className="mt-1 line-clamp-2 text-muted-foreground text-xs">
+                                  {/* Descriptions are Markdown; this is a 2-line
+                                      plain-text preview, so strip the syntax. */}
+                                  {a.description
+                                    .replace(/\*\*/g, '')
+                                    .replace(/^[-•]\s+/gm, '')
+                                    .replace(/^#+\s+/gm, '')}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </details>
+              ))}
             </div>
           )}
         </section>

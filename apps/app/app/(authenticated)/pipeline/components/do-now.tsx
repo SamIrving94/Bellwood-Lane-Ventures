@@ -1,27 +1,15 @@
-import { type CardFlag, cardFlag, stageLabel } from '@/lib/pipeline-stages';
+import type { DoNowItem } from '@/lib/do-now';
+import { type CardFlag, stageLabel } from '@/lib/pipeline-stages';
 import Link from 'next/link';
-import type { BoardCard } from './pipeline-board';
-
-type DoNowCard = Pick<
-  BoardCard,
-  | 'id'
-  | 'status'
-  | 'stageEnteredAt'
-  | 'nextStepAt'
-  | 'sellerName'
-  | 'address'
-  | 'postcode'
->;
 
 /**
  * "Do now": the few sellers who need a person today, above the board.
  * New enquiries not yet called (with their timer), overdue next steps, and
- * cards with no next step. At most seven, most urgent first, so it reads
- * as a short to-do list, not a second board.
+ * cards with no next step. Only the most urgent few show, so it reads as a
+ * short to-do list, not a second board. Who is in it: lib/do-now.ts.
  */
 
 const MAX = 7;
-const RANK: Record<CardFlag['tone'], number> = { red: 0, amber: 1, green: 2 };
 const STYLE: Record<CardFlag['tone'], string> = {
   red: 'border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40',
   amber:
@@ -31,38 +19,15 @@ const STYLE: Record<CardFlag['tone'], string> = {
 };
 
 export function DoNow({
-  cards,
-  checkIns = [],
+  items: flagged,
+  max = MAX,
+  onBoard = false,
 }: {
-  cards: DoNowCard[];
-  /** Parked ("Not now") sellers whose check-in date has come. */
-  checkIns?: DoNowCard[];
+  items: DoNowItem[];
+  max?: number;
+  /** True on the Pipeline page, where the rest are on the board below. */
+  onBoard?: boolean;
 }) {
-  const due = checkIns.map((card) => ({
-    card,
-    flag: { tone: 'amber', text: 'Check in now' } as CardFlag,
-  }));
-  const flagged = cards
-    .map((c) => ({
-      card: c,
-      flag: cardFlag({
-        status: c.status,
-        stageEnteredAt: c.stageEnteredAt,
-        nextStepAt: c.nextStepAt,
-      }),
-    }))
-    .filter((x): x is { card: DoNowCard; flag: CardFlag } => x.flag !== null)
-    // New enquiries first (speed to lead), then by tone.
-    .sort((a, b) => {
-      const na = a.card.status === 'new_lead' ? 0 : 1;
-      const nb = b.card.status === 'new_lead' ? 0 : 1;
-      if (na !== nb) {
-        return na - nb;
-      }
-      return RANK[a.flag.tone] - RANK[b.flag.tone];
-    })
-    .concat(due);
-
   if (flagged.length === 0) {
     return (
       <div className="rounded-xl border border-dashed p-4 text-center text-muted-foreground text-sm">
@@ -80,7 +45,7 @@ export function DoNow({
         </span>
       </h2>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {flagged.slice(0, MAX).map(({ card, flag }) => (
+        {flagged.slice(0, max).map(({ card, flag }) => (
           <Link
             key={card.id}
             href={`/deals/${card.id}`}
@@ -97,11 +62,19 @@ export function DoNow({
           </Link>
         ))}
       </div>
-      {flagged.length > MAX && (
-        <p className="mt-1 text-muted-foreground text-xs">
-          + {flagged.length - MAX} more, flagged on the board below.
-        </p>
-      )}
+      {flagged.length > max &&
+        (onBoard ? (
+          <p className="mt-1 text-muted-foreground text-xs">
+            + {flagged.length - max} more, flagged on the board below.
+          </p>
+        ) : (
+          <Link
+            href="/pipeline"
+            className="mt-2 block rounded-xl border border-dashed px-4 py-3 text-center text-muted-foreground text-sm hover:bg-accent"
+          >
+            See all {flagged.length} in Pipeline →
+          </Link>
+        ))}
     </section>
   );
 }

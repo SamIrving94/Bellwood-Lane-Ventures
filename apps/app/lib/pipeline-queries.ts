@@ -1,4 +1,6 @@
 import { database } from '@repo/database';
+import { cache } from 'react';
+import { type DoNowItem, doNowItems } from './do-now';
 import { CARD_SUMMARY_ACTION, NOT_NOW } from './pipeline-stages';
 
 /**
@@ -91,3 +93,35 @@ export async function notNowIds(): Promise<string[]> {
     .catch(() => []);
   return plans.map((p) => p.dealId);
 }
+
+/**
+ * Everyone in "Do now", across every open card. Cached per request: the
+ * layout (red badge) and Today (list and heading) both ask for it.
+ */
+export const loadDoNow = cache(async (): Promise<DoNowItem[]> => {
+  const [cards, checkIns] = await Promise.all([
+    database.deal.findMany({
+      where: { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
+      select: {
+        id: true,
+        status: true,
+        stageEnteredAt: true,
+        sellerName: true,
+        address: true,
+        postcode: true,
+      },
+    }),
+    loadCheckInsDue(),
+  ]);
+  const plans = await database.dealPlan
+    .findMany({
+      where: { dealId: { in: cards.map((d) => d.id) } },
+      select: { dealId: true, nextStepAt: true },
+    })
+    .catch(() => []);
+  const nextByDeal = new Map(plans.map((p) => [p.dealId, p.nextStepAt]));
+  return doNowItems(
+    cards.map((d) => ({ ...d, nextStepAt: nextByDeal.get(d.id) ?? null })),
+    checkIns
+  );
+});

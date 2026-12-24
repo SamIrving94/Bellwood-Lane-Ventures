@@ -163,9 +163,9 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       element: '[data-tour="action-list"]',
       popover: {
-        title: 'Needs your decision',
+        title: 'To review',
         description:
-          'The single queue of things only you can decide. Agent SLAs sit at the top because their four-hour clock breaches first.',
+          'Everything else waiting on you, in groups. Tap a group to open it. Agent quotes sit at the top because they have a deadline.',
         side: 'top',
         align: 'start',
       },

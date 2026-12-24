@@ -26,6 +26,28 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-24-calmer-today',
+    date: '2026-12-24',
+    emoji: '🧘',
+    title: 'A calmer Today page',
+    intro: 'The numbers now match, and the long list is in groups.',
+    bullets: [
+      {
+        emoji: '🔴',
+        text: 'The red number is **sellers to chase**. It goes down as you book their **next step**.',
+      },
+      {
+        emoji: '🗂️',
+        text: 'Everything else sits in **a few groups**. Tap one to open it.',
+      },
+      {
+        emoji: '✌️',
+        text: 'The top line shows **both numbers**: sellers to chase, and other items to review.',
+      },
+    ],
+    cta: { label: 'Open Today', href: '/' },
+  },
+  {
     id: '2026-12-22-inbox-chat',
     date: '2026-12-22',
     emoji: '📬',

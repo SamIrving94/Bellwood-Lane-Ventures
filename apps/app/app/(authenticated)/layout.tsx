@@ -1,7 +1,7 @@
 import { env } from '@/env';
 import { getDashboardRole } from '@/lib/dashboard-role';
+import { loadDoNow } from '@/lib/pipeline-queries';
 import { auth, currentUser, isFounder } from '@repo/auth/server';
-import { database } from '@repo/database';
 import { SidebarProvider } from '@repo/design-system/components/ui/sidebar';
 import { secure } from '@repo/security';
 import { redirect } from 'next/navigation';
@@ -58,13 +58,20 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
     );
   }
 
-  const pendingActionCount = await database.founderAction.count({
-    where: { status: { in: ['pending', 'in_progress'] } },
-  });
+  // The red badge is the "Do now" number: sellers who need a person today.
+  // It used to count every open to-do item, so it never matched the page
+  // (founder, 24 Dec 2026). A failed count hides the badge, not the app.
+  const doNowCount = await loadDoNow().then(
+    (items) => items.length,
+    (err) => {
+      console.error('[layout] Do now count failed', err);
+      return 0;
+    }
+  );
 
   return (
     <SidebarProvider>
-      <GlobalSidebar pendingActionCount={pendingActionCount}>
+      <GlobalSidebar doNowCount={doNowCount}>
         {children}
       </GlobalSidebar>
       <ConciergeOverlay />

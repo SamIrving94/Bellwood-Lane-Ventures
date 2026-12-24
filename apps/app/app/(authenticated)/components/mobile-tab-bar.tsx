@@ -25,8 +25,8 @@ const TABS = [
 ] as const;
 
 export function MobileTabBar({
-  pendingActionCount = 0,
-}: { pendingActionCount?: number }) {
+  doNowCount = 0,
+}: { doNowCount?: number }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
 
@@ -51,9 +51,9 @@ export function MobileTabBar({
               >
                 <t.icon className="h-6 w-6" />
                 {t.label}
-                {'badge' in t && t.badge && pendingActionCount > 0 && (
+                {'badge' in t && t.badge && doNowCount > 0 && (
                   <span className="absolute top-2 left-[calc(50%+6px)] flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 font-medium text-[10px] text-white">
-                    {pendingActionCount > 99 ? '99+' : pendingActionCount}
+                    {doNowCount > 99 ? '99+' : doNowCount}
                   </span>
                 )}
               </Link>
