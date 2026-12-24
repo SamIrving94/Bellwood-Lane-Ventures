@@ -5,6 +5,58 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-24-calmer-today': {
+    area: 'Pipeline',
+    who: 'Sam and Ant, every morning',
+    value:
+      'The red number used to count every open item, so it was **big and hard to trust**. Now it means one thing: **sellers waiting for you**. You see who to call first, without a long scroll.',
+    steps: [
+      {
+        title: 'Chase the sellers under **Do now**',
+        surface: 'dashboard',
+        nav: 'Today',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Good morning.' },
+          {
+            kind: 'text',
+            text: '6 sellers to chase. 12 other items to review.',
+          },
+          { kind: 'heading', text: 'Do now (6)' },
+          {
+            kind: 'card',
+            title: 'Jo Example',
+            text: 'They texted: “Can you call after 5?”',
+          },
+          { kind: 'badge', label: 'Reply to them', tone: 'red' },
+          { kind: 'button', label: 'See all 6 in Pipeline →', target: true },
+        ],
+        result:
+          'Each card says the last thing that happened. Today shows the first four, and the red number is the same 6.',
+      },
+      {
+        title: 'Open **one group** at a time',
+        surface: 'dashboard',
+        nav: 'Today',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'To review' },
+          {
+            kind: 'row',
+            cells: ['Messages, calls and offers', '3'],
+            badge: '1 urgent',
+            tone: 'red',
+            target: true,
+          },
+          { kind: 'row', cells: ['New leads to check', '4'] },
+          { kind: 'row', cells: ['Marketing to approve', '5'] },
+        ],
+        result: 'The group opens underneath. The rest stay folded away.',
+      },
+    ],
+  },
   '2026-12-22-inbox-chat': {
     area: 'Email & calendar',
     who: 'Sam and Ant, on the phone',

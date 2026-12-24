@@ -401,6 +401,14 @@ Run a task for one workspace with a filter, e.g.
   with the check-in as its next step (no schema change); Lost & done leaves
   those out. The card's AI read is a `DealActivity` (`ai_summary`),
   display-only, never shown to a seller, no prices or contact details.
+- **Today counts each seller once** (founder, 24 Dec 2026: badge 47, heading
+  20, list 19). `loadDoNow` (`apps/app/lib/pipeline-queries.ts`) is the one
+  source for the red badge, the heading and "Do now". Everything else on
+  Today is a closed group (`today-groups.ts`); `sla_breach` items stay off
+  Today because those sellers are already in "Do now" or have a step booked.
+  Each card's latest-update line (`latest-update.ts`) is built by code from
+  real texts, emails and logs; a failed read shows no line, never "No
+  contact yet".
 - **The dashboard has two roles, and the second is one page** (founder,
   13 Dec 2026: the freelancer running the Google and Meta ads needed in).
   `founder` is everything (`requireFounder`, env allowlist). `marketer` is

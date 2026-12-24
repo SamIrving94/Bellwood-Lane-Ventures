@@ -1,5 +1,6 @@
 'use server';
 
+import { NOT_ON_TODAY } from '@/lib/today-groups';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -49,8 +50,9 @@ export async function bulkResolveActions(
 /**
  * Types the "Clear all" button never touches. Blog drafts need a real read
  * before they publish, so they survive a clear-out (founder, 22 Nov 2026).
+ * Items Today does not show are kept too: never clear what was not on screen.
  */
-const CLEAR_ALL_KEEP_TYPES = ['approve_blog_draft'] as const;
+const CLEAR_ALL_KEEP_TYPES = ['approve_blog_draft', ...NOT_ON_TODAY] as const;
 
 /**
  * Dismiss every open action except blog reviews. Dismissed, not deleted:

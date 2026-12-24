@@ -51,7 +51,7 @@ import { MobileTabBar } from './mobile-tab-bar';
 
 type GlobalSidebarProperties = {
   readonly children: ReactNode;
-  readonly pendingActionCount?: number;
+  readonly doNowCount?: number;
 };
 
 /**
@@ -165,12 +165,12 @@ function NavSection({
   label,
   items,
   pathname,
-  pendingActionCount,
+  doNowCount,
 }: {
   label: string;
   items: NavItem[];
   pathname: string;
-  pendingActionCount: number;
+  doNowCount: number;
 }) {
   return (
     <SidebarGroup>
@@ -205,9 +205,9 @@ function NavSection({
                 <Link href={item.url}>
                   <item.icon />
                   <span>{item.title}</span>
-                  {item.hasBadge && pendingActionCount > 0 && (
+                  {item.hasBadge && doNowCount > 0 && (
                     <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 font-medium text-white text-xs">
-                      {pendingActionCount > 99 ? '99+' : pendingActionCount}
+                      {doNowCount > 99 ? '99+' : doNowCount}
                     </span>
                   )}
                 </Link>
@@ -222,7 +222,7 @@ function NavSection({
 
 export const GlobalSidebar = ({
   children,
-  pendingActionCount = 0,
+  doNowCount = 0,
 }: GlobalSidebarProperties) => {
   const sidebar = useSidebar();
   const pathname = usePathname();
@@ -249,19 +249,19 @@ export const GlobalSidebar = ({
             label="Deal flow"
             items={data.dealFlow}
             pathname={pathname}
-            pendingActionCount={pendingActionCount}
+            doNowCount={doNowCount}
           />
           <NavSection
             label="Money"
             items={data.money}
             pathname={pathname}
-            pendingActionCount={pendingActionCount}
+            doNowCount={doNowCount}
           />
           <NavSection
             label="Comms"
             items={data.comms}
             pathname={pathname}
-            pendingActionCount={pendingActionCount}
+            doNowCount={doNowCount}
           />
           <SidebarGroup className="mt-auto">
             <SidebarGroupContent>
@@ -314,7 +314,7 @@ export const GlobalSidebar = ({
       <SidebarInset className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         {children}
       </SidebarInset>
-      <MobileTabBar pendingActionCount={pendingActionCount} />
+      <MobileTabBar doNowCount={doNowCount} />
     </>
   );
 };

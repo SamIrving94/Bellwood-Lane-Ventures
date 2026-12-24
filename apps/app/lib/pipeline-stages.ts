@@ -78,8 +78,14 @@ export function cardFlag(input: {
 
   if (input.status === 'new_lead' && !nextAt) {
     const mins = Math.max(0, Math.round(ageMs / 60_000));
-    const text =
-      mins < 60 ? `${mins}m waiting` : `${Math.round(mins / 60)}h waiting`;
+    const hours = Math.round(mins / 60);
+    let text = `${mins}m waiting`;
+    if (hours >= 48) {
+      // "686h" is a sum to do in your head; "29 days" is not.
+      text = `${Math.floor(hours / 24)} days waiting`;
+    } else if (mins >= 60) {
+      text = `${hours}h waiting`;
+    }
     if (mins < 60) {
       return { tone: 'green', text: `Call now · ${text}` };
     }
