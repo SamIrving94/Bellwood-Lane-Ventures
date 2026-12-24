@@ -16,6 +16,7 @@ import { Header } from '../components/header';
 import { AddDealDialog } from './components/add-deal-dialog';
 import { BringBackButton } from './components/bring-back-button';
 import { doNowItems } from '@/lib/do-now';
+import { withLatestUpdates } from '@/lib/latest-update';
 import { DoNow } from './components/do-now';
 import { PipelineNumbers } from './components/numbers';
 import { type BoardCard, PipelineBoard } from './components/pipeline-board';
@@ -229,9 +230,10 @@ async function DealsTabContent() {
       }),
     };
   });
+  const doNow = await withLatestUpdates(doNowItems(cards, checkIns));
   return (
     <>
-      <DoNow items={doNowItems(cards, checkIns)} onBoard />
+      <DoNow items={doNow} onBoard />
       <PipelineBoard initialDeals={cards} whatsappTemplate={whatsappTemplate} />
     </>
   );

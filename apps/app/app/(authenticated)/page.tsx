@@ -7,8 +7,13 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ClearActionsButton } from './components/clear-actions-button';
 import { Header } from './components/header';
+import { withLatestUpdates } from '@/lib/latest-update';
 import { loadDoNow } from '@/lib/pipeline-queries';
-import { groupTodayActions, todaySummary } from '@/lib/today-groups';
+import {
+  NOT_ON_TODAY,
+  groupTodayActions,
+  todaySummary,
+} from '@/lib/today-groups';
 import { DoNow } from './pipeline/components/do-now';
 
 export const metadata: Metadata = {
@@ -96,7 +101,10 @@ export default async function TodayPage() {
     clearableCount,
   ] = await Promise.all([
     database.founderAction.findMany({
-      where: { status: { in: ['pending', 'in_progress'] } },
+      where: {
+        status: { in: ['pending', 'in_progress'] },
+        type: { notIn: NOT_ON_TODAY },
+      },
       // No cap: the counts on the page must be the real ones.
       select: {
         id: true,
@@ -184,7 +192,7 @@ export default async function TodayPage() {
     database.founderAction.count({
       where: {
         status: { in: ['pending', 'in_progress'] },
-        type: { not: 'approve_blog_draft' },
+        type: { notIn: ['approve_blog_draft', ...NOT_ON_TODAY] },
       },
     }),
   ]);
@@ -214,7 +222,7 @@ export default async function TodayPage() {
 
   // One pipeline: the sellers who need a person today, same rules as the
   // board's "Do now" and the red badge.
-  const doNow = await loadDoNow();
+  const doNow = await withLatestUpdates(await loadDoNow());
 
   const totalActiveDeals = activeDeals.length;
   const decisionCount = pendingActions.length + agentInbox.length;
@@ -242,14 +250,6 @@ export default async function TodayPage() {
 
         {/* ─── Sellers to chase (one pipeline) ─────────────── */}
         <section>
-          <div className="mb-2 flex items-baseline justify-end">
-            <Link
-              href="/pipeline"
-              className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary hover:underline"
-            >
-              Open pipeline →
-            </Link>
-          </div>
           <DoNow items={doNow} max={4} />
         </section>
 
@@ -260,9 +260,6 @@ export default async function TodayPage() {
             {decisionCount > 0 && (
               <div className="flex items-center gap-3">
                 <ClearActionsButton count={clearableCount} />
-                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                  {decisionCount} item{decisionCount === 1 ? '' : 's'}
-                </span>
               </div>
             )}
           </div>
@@ -324,10 +321,7 @@ export default async function TodayPage() {
                   className="group rounded-2xl border bg-card"
                 >
                   <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium">{g.label}</p>
-                      <p className="text-muted-foreground text-xs">{g.hint}</p>
-                    </div>
+                    <p className="min-w-0 flex-1 font-medium">{g.label}</p>
                     {g.urgent > 0 && (
                       <span className="shrink-0 rounded-full bg-rose-100 px-2.5 py-1 text-rose-800 text-xs">
                         {g.urgent} urgent

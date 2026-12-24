@@ -43,13 +43,13 @@ describe('todayGroup', () => {
 describe('groupTodayActions', () => {
   it('loses no item, skips empty groups, puts the most urgent first', () => {
     const groups = groupTodayActions([
-      action({ type: 'sla_breach', priority: 'high' }),
-      action({ type: 'sla_breach', priority: 'critical' }),
+      action({ type: 'review_leads', priority: 'high' }),
+      action({ type: 'review_leads', priority: 'critical' }),
       action({ type: 'approve_blog_draft' }),
       action({}),
     ]);
     expect(groups.map((g) => [g.key, g.items.length, g.urgent])).toEqual([
-      ['late', 2, 1],
+      ['leads', 2, 1],
       ['marketing', 1, 0],
       ['app', 1, 0],
     ]);

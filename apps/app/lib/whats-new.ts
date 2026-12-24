@@ -37,12 +37,16 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'The red number is **sellers to chase**. It goes down as you book their **next step**.',
       },
       {
+        emoji: '💬',
+        text: 'Each seller card shows the **latest update**. Sellers **waiting for your reply** come first.',
+      },
+      {
         emoji: '🗂️',
         text: 'Everything else sits in **a few groups**. Tap one to open it.',
       },
       {
         emoji: '✌️',
-        text: 'The top line shows **both numbers**: sellers to chase, and other items to review.',
+        text: 'No more repeats. “Stuck” warnings are gone from Today, because those sellers are **already on the list**.',
       },
     ],
     cta: { label: 'Open Today', href: '/' },

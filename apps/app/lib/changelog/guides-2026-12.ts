@@ -24,11 +24,16 @@ export const GUIDES: Record<string, ChangeGuide> = {
             text: '6 sellers to chase. 12 other items to review.',
           },
           { kind: 'heading', text: 'Do now (6)' },
-          { kind: 'card', title: 'Late · 30h waiting', text: 'Jo Example' },
+          {
+            kind: 'card',
+            title: 'Jo Example',
+            text: 'They texted: “Can you call after 5?”',
+          },
+          { kind: 'badge', label: 'Reply to them', tone: 'red' },
           { kind: 'button', label: 'See all 6 in Pipeline →', target: true },
         ],
         result:
-          'Today shows the first four. The red number on Today is the same 6.',
+          'Each card says the last thing that happened. Today shows the first four, and the red number is the same 6.',
       },
       {
         title: 'Open **one group** at a time',
@@ -40,12 +45,12 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'heading', text: 'To review' },
           {
             kind: 'row',
-            cells: ['Sellers and offers', '3'],
+            cells: ['Messages, calls and offers', '3'],
             badge: '1 urgent',
             tone: 'red',
             target: true,
           },
-          { kind: 'row', cells: ['Leads to review', '4'] },
+          { kind: 'row', cells: ['New leads to check', '4'] },
           { kind: 'row', cells: ['Marketing to approve', '5'] },
         ],
         result: 'The group opens underneath. The rest stay folded away.',

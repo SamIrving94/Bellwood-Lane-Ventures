@@ -14,40 +14,33 @@ export type TodayAction = {
   metadata: unknown;
 };
 
+/**
+ * Left off Today. "Stuck in a stage" warnings are about sellers who are
+ * already in "Do now", or who have a next step booked and so are not stuck.
+ * Showing them again made one seller two jobs (founder, 24 Dec 2026). They
+ * stay in the Action Centre.
+ */
+export const NOT_ON_TODAY: ActionType[] = ['sla_breach'];
+
 export const TODAY_GROUPS = [
-  {
-    key: 'sellers',
-    label: 'Sellers and offers',
-    hint: 'Messages, booked calls and offers to check',
-  },
-  {
-    key: 'late',
-    label: 'Stuck deals',
-    hint: 'Deals that have sat in one stage too long',
-  },
-  { key: 'leads', label: 'Leads to review', hint: 'What the scout found' },
-  {
-    key: 'marketing',
-    label: 'Marketing to approve',
-    hint: 'Blogs, posts, adverts and outreach',
-  },
-  {
-    key: 'app',
-    label: 'App updates and warnings',
-    hint: 'Briefings, reports and anything not working',
-  },
+  { key: 'sellers', label: 'Messages, calls and offers' },
+  { key: 'leads', label: 'New leads to check' },
+  { key: 'marketing', label: 'Marketing to approve' },
+  { key: 'app', label: 'App updates' },
 ] as const;
 
 export type TodayGroupKey = (typeof TODAY_GROUPS)[number]['key'];
 
 /** Every action type but `general`, which many jobs share. */
-const BY_TYPE: Record<Exclude<ActionType, 'general'>, TodayGroupKey> = {
+const BY_TYPE: Record<
+  Exclude<ActionType, 'general' | 'sla_breach'>,
+  TodayGroupKey
+> = {
   approve_offer: 'sellers',
   ceo_escalation: 'sellers',
   legal_flag: 'sellers',
   review_viewing_report: 'sellers',
   investor_interest: 'sellers',
-  sla_breach: 'late',
   review_leads: 'leads',
   review_appraisal: 'leads',
   chain_break_alert: 'leads',
@@ -74,7 +67,7 @@ function sourceType(metadata: unknown): string {
 export function todayGroup(
   a: Pick<TodayAction, 'type' | 'agent' | 'metadata'>
 ): TodayGroupKey {
-  if (a.type !== 'general') {
+  if (a.type !== 'general' && a.type !== 'sla_breach') {
     // An action type this build does not know yet still shows somewhere.
     return BY_TYPE[a.type] ?? 'app';
   }

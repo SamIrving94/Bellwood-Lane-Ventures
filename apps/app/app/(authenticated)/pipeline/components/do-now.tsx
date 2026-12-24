@@ -1,5 +1,6 @@
-import type { DoNowItem } from '@/lib/do-now';
+import type { DoNowEntry } from '@/lib/latest-update';
 import { type CardFlag, stageLabel } from '@/lib/pipeline-stages';
+import { formatDistanceToNow } from 'date-fns';
 import Link from 'next/link';
 
 /**
@@ -10,12 +11,11 @@ import Link from 'next/link';
  */
 
 const MAX = 7;
-const STYLE: Record<CardFlag['tone'], string> = {
-  red: 'border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40',
-  amber:
-    'border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40',
+const PILL: Record<CardFlag['tone'], string> = {
+  red: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
+  amber: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
   green:
-    'border-emerald-300 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40',
+    'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
 };
 
 export function DoNow({
@@ -23,7 +23,7 @@ export function DoNow({
   max = MAX,
   onBoard = false,
 }: {
-  items: DoNowItem[];
+  items: DoNowEntry[];
   max?: number;
   /** True on the Pipeline page, where the rest are on the board below. */
   onBoard?: boolean;
@@ -45,15 +45,30 @@ export function DoNow({
         </span>
       </h2>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {flagged.slice(0, max).map(({ card, flag }) => (
+        {flagged.slice(0, max).map(({ card, flag, update }) => (
           <Link
             key={card.id}
             href={`/deals/${card.id}`}
-            className={`rounded-lg border p-3 transition hover:shadow ${STYLE[flag.tone]}`}
+            className="flex flex-col gap-1.5 rounded-xl border bg-card p-4 transition hover:shadow"
           >
-            <p className="font-semibold">{flag.text}</p>
-            <p className="mt-0.5 text-sm">{card.sellerName || card.address}</p>
-            <p className="text-muted-foreground text-xs">
+            <p className="font-semibold">{card.sellerName || card.address}</p>
+            {update && (
+              <p className="line-clamp-3 text-sm">
+                {update.text}
+                {update.at && (
+                  <span className="text-muted-foreground">
+                    {' '}
+                    {formatDistanceToNow(update.at, { addSuffix: true })}
+                  </span>
+                )}
+              </p>
+            )}
+            <p className="mt-auto flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+              <span
+                className={`rounded-full px-2 py-0.5 font-medium ${update?.needsReply ? PILL.red : PILL[flag.tone]}`}
+              >
+                {update?.needsReply ? 'Reply to them' : flag.text}
+              </span>
               {card.status === 'withdrawn'
                 ? 'Not now'
                 : stageLabel(card.status)}
