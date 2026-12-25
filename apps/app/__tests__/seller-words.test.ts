@@ -322,9 +322,12 @@ describe('small words', () => {
 
   it('dials real numbers only, and prints them the way people say them', () => {
     expect(dialable('+44 7700 900 123')).toBe('+447700900123');
+    expect(dialable('7700 900123')).toBe('07700900123');
     expect(dialable('n/a')).toBeNull();
+    expect(dialable(null)).toBeNull();
     expect(readablePhone('+447700900123')).toBe('07700 900123');
     expect(readablePhone('07700900123')).toBe('07700 900123');
     expect(readablePhone('07700 900 123')).toBe('07700 900 123');
+    expect(readablePhone('7700900123')).toBe('07700 900123');
   });
 });

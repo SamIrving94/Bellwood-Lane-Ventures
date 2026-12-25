@@ -1,3 +1,4 @@
+import { withFirstZero } from '@repo/database/phone';
 import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
 import type { NeedCard, NeedKind, WroteBy } from './needs-you';
 
@@ -52,7 +53,7 @@ const TEL_JUNK = /[^\d+]/g;
 
 /** What a tel: link dials. Null when it is not a phone number at all. */
 export function dialable(phone: string | null): string | null {
-  const digits = phone?.replace(TEL_JUNK, '') ?? '';
+  const digits = withFirstZero(phone ?? '').replace(TEL_JUNK, '');
   return digits.length >= 6 ? digits : null;
 }
 
@@ -60,7 +61,7 @@ const UK_NUMBER = /^(?:\+44|0)(\d{4})(\d{6})$/;
 
 /** "+447700900123" as people read it out: "07700 900123". */
 export const readablePhone = (phone: string): string =>
-  phone.replace(UK_NUMBER, '0$1 $2');
+  withFirstZero(phone).replace(UK_NUMBER, '0$1 $2');
 
 /** Someone who texted from a number that is on no card. */
 export type UnknownCardData = {

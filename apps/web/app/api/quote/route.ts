@@ -15,6 +15,7 @@ import {
 } from '@repo/analytics/lead-source';
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
+import { withFirstZero } from '@repo/database/phone';
 import {
   ADDRESS_NOT_GIVEN,
   ensureDealForQuote,
@@ -76,7 +77,7 @@ const InputSchema = z.object({
   askingPricePence: z.number().int().positive().optional(),
   contactName: z.string().min(1),
   contactEmail: z.string().email(),
-  contactPhone: z.string().optional(),
+  contactPhone: z.string().transform(withFirstZero).optional(),
   referralCode: z.string().optional(),
   /** UI label of the trigger chip the agent picked. Persisted to notes. */
   triggerLabel: z.string().optional(),

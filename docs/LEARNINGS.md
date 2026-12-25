@@ -6,6 +6,28 @@ the scout, the AVM, or any PropertyData call.
 
 ---
 
+## 2026-12-25 — A mobile without its first 0 got no text
+
+**What broke.** A seller sent the website form at 08:50 and typed their
+mobile as "7700 900123" (made up here). Their card was made. No text went to
+them, and nobody was told. On the card, Call would not have connected and the
+WhatsApp button was missing.
+
+**Root cause.** `ukMobileE164` returned null for ten digits that start with a
+7, and null means "not a mobile, do not text". The form only checked for ten
+digits. Each side was right on its own. We found it by asking the database
+which enquiries had no text, not from any alarm.
+
+**Rules.**
+
+- Look at what people really type before writing a rule for it. 2 of the 38
+  numbers we held had lost their first 0.
+- One place mends a number: `withFirstZero` (`packages/database/phone.ts`).
+  The forms use it when they save, and texts, Call, WhatsApp and the
+  same-seller match use it when they read, so old cards work too.
+
+---
+
 ## 2026-12-24 — The free database ran out, and an enquiry was lost
 
 **What broke.** At 18:44 UTC Neon began refusing every query: `53000`,

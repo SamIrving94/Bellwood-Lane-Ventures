@@ -302,6 +302,19 @@ describe('the first text', () => {
     expect(again.sent).toBe(0);
   });
 
+  it('reaches a seller who left the first 0 off their mobile', async () => {
+    // 25 Dec 2026: this seller got no text at all.
+    const db = fakeDb({ quotes: [quote({ contactPhone: '7700 900123' })] });
+    const to: string[] = [];
+    const send = (phone: string) => {
+      to.push(phone);
+      return okSend();
+    };
+    await sendFirstTexts(db as never, at10am, send);
+    await sendFirstTexts(db as never, at10am, send);
+    expect(to).toEqual(['+447700900123']);
+  });
+
   it('waits for 8am, skips landlines and cards already moved on', async () => {
     const db = fakeDb({
       quotes: [

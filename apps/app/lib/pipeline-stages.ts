@@ -1,4 +1,5 @@
 import type { DealStatus } from '@repo/database/generated/client';
+import { withFirstZero } from '@repo/database/phone';
 import { ukAt, ukDay } from './uk-time';
 
 /**
@@ -134,7 +135,7 @@ export function whatsappNumber(
   if (!phone) {
     return null;
   }
-  let d = phone.replace(/\D/g, '');
+  let d = withFirstZero(phone).replace(/\D/g, '');
   if (d.startsWith('00')) {
     d = d.slice(2);
   }

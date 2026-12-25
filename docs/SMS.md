@@ -1,6 +1,6 @@
 # Seller texts (SMS)
 
-_Last verified: 2026-12-24_
+_Last verified: 2026-12-25_
 
 Founders' decision, 20 Dec 2026 (Sam: "yes to texts sending without us").
 Every enquiry with a UK mobile gets a **first text within a minute**. A
@@ -38,6 +38,9 @@ Five more rules from the same day (Sam's yes to all five):
   website banner has its own date in `apps/web/lib/holiday.ts`: change both.
 - `{caller}` in a text is the first name in Settings → Text number (who
   takes calls), else "Someone from Kept".
+A mobile typed without its first 0 ("7700 900123") still gets its texts
+(`withFirstZero`). A landline gets none.
+
 Every text in and out shows in **one thread with that seller**, beside their
 emails and calls (`/inbox/seller/<dealId>`). The end of it is on their card
 under **Messages**. Founders reply from the thread.

@@ -1968,6 +1968,60 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-25-mobile-without-the-first-0',
+    date: '2026-12-25',
+    emoji: '📱',
+    title: 'A mobile typed without its first 0 now works',
+    intro:
+      'About 1 seller in 20 leaves the first 0 off their mobile. One of them got no text from us. We now put the 0 back.',
+    bullets: [
+      {
+        emoji: '💬',
+        text: '**They get their first text**, like everyone else.',
+      },
+      {
+        emoji: '📞',
+        text: '**Call** and **WhatsApp** on their card work.',
+      },
+    ],
+    area: 'Pipeline',
+    prs: [241],
+    who: 'Ant. There is nothing to do.',
+    value: 'No seller is **missed** because of one missing number.',
+    steps: [
+      {
+        title: 'A seller types their mobile without the first 0',
+        surface: 'website',
+        path: 'wearekept.co.uk/sell',
+        action: 'type',
+        screen: [
+          { kind: 'input', label: 'Your name', value: 'Jane Example' },
+          {
+            kind: 'input',
+            label: 'Phone',
+            value: '7700 900123',
+            target: true,
+          },
+          { kind: 'button', label: 'Continue', variant: 'primary' },
+        ],
+        result: 'Their card is saved with **07700 900123**.',
+      },
+      {
+        title: 'Tap **Call** on their card',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Jane Example' },
+          { kind: 'button', label: 'Call', variant: 'primary', target: true },
+          { kind: 'button', label: 'WhatsApp', variant: 'outline' },
+        ],
+        result: 'It rings the right number.',
+      },
+    ],
+  },
+  {
     id: '2026-12-24-leads-when-the-app-is-down',
     date: '2026-12-24',
     emoji: '🛟',
