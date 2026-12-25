@@ -1,4 +1,4 @@
-import { Resend } from 'resend';
+import { type CreateEmailRequestOptions, Resend } from 'resend';
 import {
   DEFAULT_REPLY_TO,
   bareAddress,
@@ -40,11 +40,39 @@ export type SendEmailInput = {
    * the card by address, and an agent's address is on no card.
    */
   links?: Partial<EmailLinks>;
+  /**
+   * Send this at most once in 24 hours: Resend remembers the key, and answers
+   * a repeat of the same email with the first one's id. The same key with
+   * different words is refused, so put anything that changes in the key.
+   */
+  onceKey?: string;
+  /**
+   * Leave this one out of the correspondence log. For alerts to ourselves,
+   * which must go out even when there is no database to write to.
+   */
+  unlogged?: boolean;
 };
 
 export type SendEmailResult =
   | { skipped: true; reason: string }
   | { skipped: false; messageId: string };
+
+/**
+ * resend@4.1 has no option for Resend's Idempotency-Key header, but it hands
+ * these options straight to fetch, where they replace its own headers. Tested
+ * on the wire (apps/api/__tests__/founder-email.test.ts): run that after any
+ * bump of the library, and use its own option once it has one.
+ */
+const onceOnly = (key: string) =>
+  ({
+    headers: {
+      Authorization: `Bearer ${env.RESEND_TOKEN}`,
+      'Content-Type': 'application/json',
+      // Resend turns away a request that has none.
+      'User-Agent': 'resend-node',
+      'Idempotency-Key': key,
+    },
+  }) as CreateEmailRequestOptions;
 
 /**
  * Graceful Resend wrapper.
@@ -83,15 +111,18 @@ export async function sendEmail(
 
   const replyTo = input.replyTo ?? env.RESEND_REPLY_TO ?? DEFAULT_REPLY_TO;
 
-  const { data, error } = await resend.emails.send({
-    from,
-    to: input.to,
-    subject: input.subject,
-    text: input.text ?? '',
-    html: input.html,
-    replyTo,
-    headers: input.headers,
-  });
+  const { data, error } = await resend.emails.send(
+    {
+      from,
+      to: input.to,
+      subject: input.subject,
+      text: input.text ?? '',
+      html: input.html,
+      replyTo,
+      headers: input.headers,
+    },
+    input.onceKey ? onceOnly(input.onceKey) : undefined
+  );
 
   if (error) {
     console.error('[@repo/email] Resend API error', {
@@ -109,7 +140,7 @@ export async function sendEmail(
   console.info(`[@repo/email] sent id=${data.id} to=${input.to}`);
 
   const counterparty = bareAddress(input.to);
-  if (counterparty && !isOwnAddress(counterparty)) {
+  if (counterparty && !input.unlogged && !isOwnAddress(counterparty)) {
     await recordEmail({
       direction: 'outbound',
       counterparty,

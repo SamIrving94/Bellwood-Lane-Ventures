@@ -37,7 +37,9 @@ function table(rows: Row[], unique: string[] = []) {
     create: async ({ data }: { data: Row }) => {
       for (const u of unique) {
         if (data[u] != null && rows.some((r) => r[u] === data[u])) {
-          throw new Error('Unique constraint failed');
+          throw Object.assign(new Error('Unique constraint failed'), {
+            code: 'P2002',
+          });
         }
       }
       const row = {

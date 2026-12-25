@@ -235,6 +235,17 @@ Run a task for one workspace with a filter, e.g.
   that reached two Kept mailboxes is stored once (same Message-ID; a
   removed one stays removed). See `docs/GOOGLE-WORKSPACE.md` § Deal email
   log.
+- **An enquiry gets through with no database** (24 Dec 2026: the free
+  database plan ran out, a seller sent the form four times, and we kept
+  nothing). A website form that cannot be saved is emailed whole to both
+  founders (`rescueEnquiry`, `apps/web/lib/enquiry-rescue.ts`), and only
+  then may it say thank you. A text that cannot be handled is emailed the
+  same way (`sendSmsRescue`). Any new form or webhook that takes a person's
+  details needs the same second way out. `emailFounders`
+  (`@repo/email/founders`) never touches the database: keep it so. The
+  hourly `watchdog` checks the database first and emails when it does not
+  answer. These emails carry contact details; the server logs never do. See
+  `docs/LEARNINGS.md`, 2026-12-24.
 - **Google is one main connection, to the Kept Workspace account** (founder,
   22 Nov 2026), made from Settings → Google and stored encrypted in
   `Setting`. Drafts, Calendar, Drive, labels and the morning brief use it
@@ -550,7 +561,8 @@ Rules:
 ## Testing & CI
 
 - Tests: **Vitest**. Configs at `apps/app/vitest.config.ts`,
-  `apps/api/vitest.config.ts`, `packages/valuation/vitest.config.ts`.
+  `apps/api/vitest.config.ts`, `apps/web/vitest.config.ts`,
+  `packages/valuation/vitest.config.ts`.
   Run all via `pnpm test`, or a single app config with
   `npx vitest run --config apps/api/vitest.config.ts`.
 - **Pre-push hook** (`lefthook.yml`): runs `pnpm preflight` (full Next build of

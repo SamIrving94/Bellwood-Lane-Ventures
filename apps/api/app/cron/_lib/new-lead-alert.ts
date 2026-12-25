@@ -1,4 +1,4 @@
-import { sendEmail } from '@repo/email';
+import { emailFounders } from '@repo/email/founders';
 
 /**
  * "New lead, call now" — a short email to the founder so the phone buzzes
@@ -11,19 +11,8 @@ import { sendEmail } from '@repo/email';
  * sign-in, not in an inbox notification.
  *
  * Goes to the founders only (Sam and Anthony, founder ask 5 Dec 2026),
- * never to a seller. NEW_LEAD_ALERT_EMAILS (comma-separated) overrides the
- * list. Resend skips gracefully when it has no token.
+ * never to a seller: see @repo/email/founders for the list.
  */
-const DEFAULT_ALERT_TO = ['sam@wearekept.co.uk', 'anthony@wearekept.co.uk'];
-
-export function alertRecipients(): string[] {
-  const fromEnv = (process.env.NEW_LEAD_ALERT_EMAILS ?? '')
-    .split(',')
-    .map((e) => e.trim())
-    .filter((e) => e.includes('@'));
-  return fromEnv.length > 0 ? fromEnv : DEFAULT_ALERT_TO;
-}
-
 export async function sendNewLeadAlert(input: {
   firstName: string;
   postcode: string;
@@ -35,7 +24,7 @@ export async function sendNewLeadAlert(input: {
   const link = origin ? `${origin}${input.url}` : input.url;
   const where = input.postcode ? ` in ${input.postcode}` : '';
 
-  const message = {
+  await emailFounders({
     subject: `New lead: ${input.firstName}${where}. Call now`,
     text: [
       `${input.firstName}${where} just filled in the Meta form.`,
@@ -47,9 +36,5 @@ export async function sendNewLeadAlert(input: {
       '',
       'Nothing has been sent to them yet.',
     ].join('\n'),
-  };
-  // One email each, so one bad address cannot stop the other.
-  await Promise.allSettled(
-    alertRecipients().map((to) => sendEmail({ to, ...message }))
-  );
+  });
 }

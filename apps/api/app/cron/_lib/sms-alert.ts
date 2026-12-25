@@ -1,7 +1,6 @@
 import { database } from '@repo/database';
-import { sendEmail } from '@repo/email';
-import type { InboundOutcome } from '@repo/sms';
-import { alertRecipients } from './new-lead-alert';
+import { emailFounders } from '@repo/email/founders';
+import { type InboundOutcome, isStopRequest } from '@repo/sms';
 
 /**
  * "A seller texted back": a short email to the founders so the phone buzzes.
@@ -56,7 +55,30 @@ export async function sendSmsAlert(outcome: InboundOutcome): Promise<void> {
   ]
     .filter((l) => l !== '')
     .join('\n\n');
-  await Promise.allSettled(
-    alertRecipients().map((to) => sendEmail({ to, subject, text }))
-  );
+  await emailFounders({ subject, text });
+}
+
+/**
+ * A text the app could not deal with, word for word. The other alerts leave
+ * the words behind the sign-in; this one carries them, because with the
+ * database down (24 Dec 2026) there is nothing behind it and Twilio does not
+ * send a text twice.
+ */
+export async function sendSmsRescue(input: {
+  from: string;
+  body: string;
+}): Promise<boolean> {
+  return await emailFounders({
+    subject: 'A text came in, and the app could not deal with it',
+    text: [
+      'It may not be in the Inbox, and they may not have had a reply.',
+      '',
+      `From: ${input.from}`,
+      `They said: ${input.body}`,
+      '',
+      isStopRequest(input.body)
+        ? 'They are asking us to stop. Please do not text them again.'
+        : 'Please get back to them yourself.',
+    ].join('\n'),
+  });
 }

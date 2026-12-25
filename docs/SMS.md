@@ -84,6 +84,17 @@ these showed on no page.
 - "Not a seller" hides it (mode `ignored`), and deletes nothing. If they
   text again it is back in view, and a STOP still stands.
 
+## When the database is down
+
+- A text we cannot store or handle is emailed to both founders, word for
+  word (`sendSmsRescue`). Twilio does not send it twice, so that email may be
+  the only copy. Nothing is texted back.
+- The next-day reminder asks Twilio first whether they have texted us
+  (`numbersThatTextedUs`). If they have and we hold no copy, it may have been
+  STOP: no reminder goes, and the conversation is handed to a person.
+- Calls are not put through, because the number to ring is a setting. The
+  caller is asked to send a text.
+
 ## The control panel (Settings → Messages)
 
 - Two switches: the first text, and the assistant's replies.

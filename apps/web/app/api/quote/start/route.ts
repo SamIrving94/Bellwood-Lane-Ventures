@@ -1,4 +1,5 @@
 import { notifyDeal } from '@repo/push';
+import { SAVE_LIMIT_MS, rescueEnquiry } from '@/lib/enquiry-rescue';
 import {
   LIMITS,
   checkRateLimit,
@@ -11,6 +12,7 @@ import {
 } from '@repo/analytics/lead-source';
 import { database } from '@repo/database';
 import { ADDRESS_NOT_GIVEN, ensureDealForQuote } from '@repo/database/pipeline';
+import { withinTime } from '@repo/database/within-time';
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 
@@ -106,24 +108,30 @@ export async function POST(request: Request) {
 
   let quoteId: string;
   try {
-    const quote = await database.quoteRequest.create({
-      data: {
-        source: 'public_web',
-        role: 'seller',
-        contactName: input.contactName,
-        contactEmail: input.contactEmail,
-        contactPhone: input.contactPhone,
-        address: ADDRESS_NOT_GIVEN,
-        postcode: '',
-        sellerSituation: input.situation,
-        notes,
-        status: 'draft',
-      },
-      select: { id: true },
-    });
+    const quote = await withinTime(
+      database.quoteRequest.create({
+        data: {
+          source: 'public_web',
+          role: 'seller',
+          contactName: input.contactName,
+          contactEmail: input.contactEmail,
+          contactPhone: input.contactPhone,
+          address: ADDRESS_NOT_GIVEN,
+          postcode: '',
+          sellerSituation: input.situation,
+          notes,
+          status: 'draft',
+        },
+        select: { id: true },
+      }),
+      SAVE_LIMIT_MS
+    );
     quoteId = quote.id;
   } catch (err) {
     console.error('[quote/start] DB create failed', err);
+    // Email their details to the founders instead. Still a failure to the
+    // form, which carries on without an id: the last screen sends everything.
+    await rescueEnquiry(input, 'started');
     return NextResponse.json(
       { error: 'Could not save your details. Please try again.' },
       { status: 500 }
