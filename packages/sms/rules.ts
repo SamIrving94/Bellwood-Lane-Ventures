@@ -153,6 +153,15 @@ export function dayLabel(day: string): string {
     .replace(',', '');
 }
 
+/** The date in the UK, as YYYY-MM-DD. */
+const londonDay = (now: Date): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Europe/London',
+  }).format(now);
+
 /** Are we away? Until midnight UK time at the start of the day we are back. */
 export function isHolidayOn(
   settings: Pick<SmsSettings, 'holidayOn' | 'holidayBackOn'>,
@@ -161,13 +170,7 @@ export function isHolidayOn(
   if (!(settings.holidayOn && isRealDay(settings.holidayBackOn))) {
     return false;
   }
-  const today = new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Europe/London',
-  }).format(now);
-  return today < settings.holidayBackOn;
+  return londonDay(now) < settings.holidayBackOn;
 }
 
 /** The holiday text for one seller, as a reply to what they sent. */
@@ -467,10 +470,37 @@ export function isAskingIfBot(body: string): boolean {
 export const NUDGE_AFTER_MS = 20 * 3600_000;
 export const NUDGE_UNTIL_MS = 72 * 3600_000;
 
+/** Christmas Day, Boxing Day and New Year's Day. */
+const QUIET_DAYS = new Set(['12-25', '12-26', '01-01']);
+
+/**
+ * No reminder on these days, every year. One went out at 8am on Christmas
+ * Day 2026. The first text still goes: it answers a form they just sent us.
+ */
+export const isQuietDay = (now: Date): boolean =>
+  QUIET_DAYS.has(londonDay(now).slice('YYYY-'.length));
+
 export const STOP_LINE = 'Reply STOP to stop texts.';
 
 export function withStopLine(text: string): string {
   return HAS_STOP.test(text) ? text : `${text} ${STOP_LINE}`;
+}
+
+/**
+ * The reminder for one seller. It says we will call, so while we are away it
+ * also says the day we are back.
+ */
+export function nudgeFor(
+  settings: Pick<SmsSettings, 'nudge' | 'holidayOn' | 'holidayBackOn'>,
+  who: { name: string | null; caller: string | null },
+  now: Date
+): string {
+  const words = fillTemplate(settings.nudge, who);
+  return withStopLine(
+    isHolidayOn(settings, now)
+      ? `${words} We're back on ${dayLabel(settings.holidayBackOn)}.`
+      : words
+  );
 }
 
 /** STOP, UNSUBSCRIBE, "stop texting me": the seller wants no more texts. */
@@ -691,7 +721,7 @@ export const SMS_RULES = [
   },
   {
     id: 'holiday-date',
-    text: 'While you are away, the last text says the day you are back and asks for no call time. It stops by itself that day.',
+    text: 'While you are away, the last text and the reminder say the day you are back, and we ask for no call time. It stops by itself that day.',
   },
   {
     id: 'gentle-inherited',
@@ -699,7 +729,7 @@ export const SMS_RULES = [
   },
   {
     id: 'one-nudge',
-    text: 'One reminder the next day if they have not replied, then no more.',
+    text: "One reminder the next day if they have not replied, then no more. Never on Christmas Day, Boxing Day or New Year's Day.",
   },
   {
     id: 'honest-assistant',

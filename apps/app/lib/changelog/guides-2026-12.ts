@@ -1968,6 +1968,67 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-25-no-reminder-on-christmas-day',
+    date: '2026-12-25',
+    emoji: '🎁',
+    title: 'No reminder texts on Christmas Day',
+    intro:
+      'A seller who does not reply gets one reminder the next day. It now skips the big days, and says when you are back.',
+    bullets: [
+      {
+        emoji: '🎄',
+        text: '**No reminder** goes on Christmas Day, Boxing Day or New Year’s Day.',
+      },
+      {
+        emoji: '📅',
+        text: '**While you are away**, it ends with the day you are back.',
+      },
+    ],
+    area: 'Pipeline',
+    prs: [241],
+    who: 'Sam and Ant. There is nothing to do.',
+    value:
+      'One reminder went out at 8am on Christmas Day. It also said we would call, when we are **away until 4 January**.',
+    steps: [
+      {
+        title: 'Find **Reminder, the next day**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Other texts we send' },
+          {
+            kind: 'card',
+            title: 'Reminder, the next day',
+            text: 'Example: Hi Jo, it’s Kept again. No rush at all. If you’d still like to talk about selling, just reply here and Ant will call you. We’re back on Monday 4 January. Reply STOP to stop texts.',
+            target: true,
+          },
+        ],
+        result:
+          'You can still change the words. The app adds the last two lines.',
+      },
+      {
+        title: 'The day comes from **First day back**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: '🎄 Holiday text' },
+          { kind: 'checkbox', label: 'We are away', checked: true },
+          {
+            kind: 'input',
+            label: 'First day back',
+            value: '04/01/2027',
+            target: true,
+          },
+        ],
+        result: 'From that day the reminder goes back to normal by itself.',
+      },
+    ],
+  },
+  {
     id: '2026-12-25-mobile-without-the-first-0',
     date: '2026-12-25',
     emoji: '📱',
