@@ -26,6 +26,31 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-25-low-balance-check',
+    date: '2026-12-25',
+    emoji: '🔋',
+    title: 'We tell you before it runs out',
+    intro: 'Every morning, Kept checks the services that run on credit.',
+    bullets: [
+      {
+        emoji: '💬',
+        text: '**Texts:** you both get an email when the **Twilio balance** is under 5.',
+      },
+      {
+        emoji: '🤖',
+        text: '**AI:** you get an email when **OpenRouter** has **no credit**.',
+      },
+      {
+        emoji: '✉️',
+        text: '**Email:** you hear when most of the **free Resend allowance** is used.',
+      },
+      {
+        emoji: '✅',
+        text: 'The email says **what to press**. The card on Home **closes itself** once it is fixed.',
+      },
+    ],
+  },
+  {
     id: '2026-12-24-one-list-one-thread',
     date: '2026-12-24',
     emoji: '🏠',

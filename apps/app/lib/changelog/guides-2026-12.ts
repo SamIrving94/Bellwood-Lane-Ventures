@@ -5,6 +5,49 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-25-low-balance-check': {
+    area: 'Behind the scenes',
+    who: 'Sam and Ant, only when something is low',
+    value:
+      'On 24 December the database ran out and **nobody was told**. Texts, AI and email could stop the same way. Now you hear **before a seller is missed**.',
+    steps: [
+      {
+        title: 'You get an **email** that says what is low',
+        surface: 'gmail',
+        path: 'mail.google.com',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Texts (Twilio) is running low' },
+          { kind: 'text', text: 'What we saw: Running low: 3.20 GBP.' },
+          {
+            kind: 'card',
+            title: 'To fix it',
+            text: 'Open Twilio, go to Billing, add money, and turn on auto recharge.',
+            target: true,
+          },
+        ],
+        result:
+          'You get it **once**, and again only if it gets worse. The check runs each morning at **06:45**.',
+      },
+      {
+        title: 'Fix it, and the card on **Home** closes itself',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'When you have time' },
+          {
+            kind: 'row',
+            cells: ['Texts (Twilio) is running low'],
+            target: true,
+          },
+        ],
+        result:
+          'The next morning’s check sees it is fixed and closes the card.',
+      },
+    ],
+  },
   '2026-12-24-one-list-one-thread': {
     area: 'Pipeline',
     who: 'Ant, every day; Sam when Ant is out',
