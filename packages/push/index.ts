@@ -4,6 +4,7 @@ import { database } from '@repo/database';
 import webpush from 'web-push';
 import {
   type AlertKind,
+  type DealAlertKind,
   type PushAlert,
   alertFor,
   alertPrefsKey,
@@ -29,7 +30,7 @@ import {
  * whether or not a phone buzzes. See docs/PHONE-APP.md.
  */
 
-export type { AlertKind, PushAlert } from './message';
+export type { AlertKind, DealAlertKind, PushAlert } from './message';
 export {
   ALERT_CHOICES,
   alertFor,
@@ -208,7 +209,7 @@ export async function pushToUser(
  * `await notifyDeal(...)` without its own try.
  */
 export async function notifyDeal(
-  kind: Exclude<AlertKind, 'test'>,
+  kind: DealAlertKind,
   dealId: string,
   opts: { via?: string } = {}
 ): Promise<SendResult> {

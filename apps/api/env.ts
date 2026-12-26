@@ -53,6 +53,11 @@ export const env = createEnv({
      * remains the only charge/insolvency coverage.
      */
     CH_STREAM_KEY: z.string().min(1).optional(),
+    /**
+     * Optional. An OpenRouter "management" key, the only kind that may read
+     * how much credit is left. Used for nothing but /cron/provider-health.
+     */
+    OPENROUTER_MANAGEMENT_KEY: z.string().min(1).optional(),
     /** Comma-separated UK postcodes the prospecting cron should scan. */
     AGENT_PROSPECTING_POSTCODES: z.string().optional(),
     /** Email to receive the weekly prospecting summary (defaults to RESEND_FROM). */
@@ -103,6 +108,9 @@ export const env = createEnv({
     BELLWOOD_API_KEY: cleanSecret(process.env.BELLWOOD_API_KEY),
     PAPERCLIP_API_KEY: cleanSecret(process.env.PAPERCLIP_API_KEY),
     CH_STREAM_KEY: process.env.CH_STREAM_KEY,
+    OPENROUTER_MANAGEMENT_KEY: cleanSecret(
+      process.env.OPENROUTER_MANAGEMENT_KEY
+    ),
     AGENT_PROSPECTING_POSTCODES: process.env.AGENT_PROSPECTING_POSTCODES,
     AGENT_PROSPECTING_REPORT_EMAIL: process.env.AGENT_PROSPECTING_REPORT_EMAIL,
     POSTMARK_INBOUND_USER: process.env.POSTMARK_INBOUND_USER,
