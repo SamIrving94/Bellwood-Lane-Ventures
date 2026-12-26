@@ -63,7 +63,7 @@ function Words({ row, here }: { row: InboxRow; here: boolean }) {
         />
         <span
           className={cn(
-            'line-clamp-2 min-w-0 flex-1 break-words text-[0.9375rem]',
+            'line-clamp-2 min-w-0 flex-1 break-words text-sm',
             row.failed && 'font-medium text-bad-ink',
             !(row.waiting || row.unread || row.failed) &&
               'text-muted-foreground'

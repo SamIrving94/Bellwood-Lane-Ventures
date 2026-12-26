@@ -54,7 +54,7 @@ function Pick({
       disabled={count === 0 && !on}
       onClick={onPick}
       className={cn(
-        'inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 font-medium text-[15px]',
+        'inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 font-medium text-sm',
         on
           ? 'border-primary bg-primary text-primary-foreground'
           : 'bg-card hover:bg-accent disabled:bg-transparent disabled:text-muted-foreground/70'
@@ -108,7 +108,7 @@ export function SortAndFilter({
           setOpen(true);
         }}
         className={cn(
-          'relative flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 font-medium text-[15px] hover:bg-accent',
+          'relative flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 font-medium text-sm hover:bg-accent',
           on > 0 ? 'text-link' : 'text-muted-foreground'
         )}
       >
@@ -229,7 +229,7 @@ export function PickedRow({
           type="button"
           data-press
           onClick={() => onGo(p.off)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent pr-3 pl-4 font-medium text-[15px] hover:bg-secondary"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent pr-3 pl-4 font-medium text-sm hover:bg-secondary"
         >
           {p.title}
           <XIcon

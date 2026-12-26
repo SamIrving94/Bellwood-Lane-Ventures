@@ -26,7 +26,8 @@ export async function decide(
   home: { id: string; status: ScoutStatus },
   to: TriageStatus,
   show: Show,
-  onSaved?: () => void
+  onSaved?: () => void,
+  onUndone?: () => void
 ) {
   const undo = async () => {
     const back = home.status as TriageStatus;
@@ -34,6 +35,7 @@ export async function decide(
     const r = await tried(() => setLeadTriage(home.id, back));
     if (r.ok) {
       onSaved?.();
+      onUndone?.();
       toast('Put back as it was.', { id: TOAST });
     } else {
       show(to);
@@ -44,7 +46,7 @@ export async function decide(
   const r = await tried(() => setLeadTriage(home.id, to));
   if (!r.ok) {
     show(null);
-    sayNotSaved(r, () => decide(home, to, show, onSaved));
+    sayNotSaved(r, () => decide(home, to, show, onSaved, onUndone));
     return;
   }
   onSaved?.();

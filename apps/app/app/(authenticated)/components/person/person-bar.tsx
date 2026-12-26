@@ -30,11 +30,11 @@ export function BackButton({ className }: { className?: string }) {
         window.history.length > 1 ? router.back() : router.push('/')
       }
       className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-xl text-link hover:bg-accent md:text-muted-foreground md:hover:text-foreground',
+        'flex size-[44px] shrink-0 items-center justify-center rounded-xl text-link hover:bg-accent md:text-muted-foreground md:hover:text-foreground',
         className
       )}
     >
-      <ChevronLeftIcon aria-hidden className="size-6.5 md:size-5" />
+      <ChevronLeftIcon aria-hidden className="size-[26px] md:size-[20px]" />
     </button>
   );
 }
@@ -79,7 +79,7 @@ export function PersonBar({
   }, [dealId, name, under]);
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 split:rounded-tl-none border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg md:rounded-t-xl">
+    <header className="@container/bar sticky top-0 z-30 shrink-0 split:rounded-tl-none border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg md:rounded-t-xl">
       <div className="flex min-h-16 flex-wrap items-center gap-x-1 px-2 split:pl-6 md:flex-nowrap md:gap-x-2 md:px-4">
         <SidebarTrigger
           aria-label="Show or hide the menu"
@@ -110,7 +110,11 @@ export function PersonBar({
           )}
         </div>
         {dealId && <Halves dealId={dealId} tab={tab} />}
-        {action && <div className="ml-1 flex min-w-24 shrink-0">{action}</div>}
+        {action && (
+          <div className="ml-1 flex @min-[16rem]/bar:min-w-24 shrink-0">
+            {action}
+          </div>
+        )}
       </div>
     </header>
   );

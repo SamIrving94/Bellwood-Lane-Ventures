@@ -17,10 +17,12 @@ import {
   FormPopUp,
   PopUpButton,
   type PopUpState,
-  QUIET_BUTTON,
 } from '../../components/form-pop-up';
 import { useSave } from '../../components/saving';
-import { buttonStyle } from '../../components/seller/button-style';
+import {
+  QUIET_BUTTON,
+  buttonStyle,
+} from '../../components/seller/button-style';
 
 /**
  * The legal work, as a list to tick off. When a step runs late, a job writes

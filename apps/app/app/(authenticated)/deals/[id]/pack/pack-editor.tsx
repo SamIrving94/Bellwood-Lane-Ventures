@@ -606,7 +606,7 @@ function Quiet({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="min-h-11 rounded-lg px-2 font-semibold text-[15px] text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+      className="min-h-11 rounded-lg px-2 font-semibold text-muted-foreground text-sm hover:bg-accent hover:text-foreground disabled:opacity-50"
     >
       {children}
     </button>
@@ -716,7 +716,7 @@ function PictureGroup({
               type="button"
               disabled={left > 0}
               onClick={() => picker.current?.click()}
-              className="flex aspect-4/3 w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-input border-dashed font-medium text-[15px] text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+              className="flex aspect-4/3 w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-input border-dashed font-medium text-muted-foreground text-sm hover:bg-accent/50 hover:text-foreground"
             >
               {left > 0 ? (
                 <Loader2Icon aria-hidden className="size-6 animate-spin" />

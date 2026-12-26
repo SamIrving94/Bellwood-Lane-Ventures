@@ -19,7 +19,7 @@ function opening(text: string): string {
 }
 
 const FOLD =
-  'flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 font-semibold text-[15px] text-link [&::-webkit-details-marker]:hidden';
+  'flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 font-semibold text-sm text-link [&::-webkit-details-marker]:hidden';
 
 /**
  * One email from Gmail. What it says first, in a line or two; all of it one

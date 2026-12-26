@@ -1,5 +1,6 @@
 'use client';
 
+import { homeAt } from '@/lib/scout-ask';
 import { sellerAt } from '@/lib/seller-people';
 import { useSidebar } from '@repo/design-system/components/ui/sidebar';
 import { cn } from '@repo/design-system/lib/utils';
@@ -16,12 +17,12 @@ import { MAIN_NAV, activeUrl } from './shell/nav';
  */
 
 /**
- * A person is a place you go into and come back from: their messages have
- * their own bar at the bottom, the box to type in, and both halves have Back
- * at the top.
+ * A person, or a scouted home, is a place you go into and come back from.
+ * What you do there is at the bottom instead: the box to type in, or what we
+ * think of the home. Back is at the top.
  */
 export const hasTabBar = (pathname: string): boolean =>
-  !(pathname.startsWith('/inbox/') || sellerAt(pathname));
+  !(pathname.startsWith('/inbox/') || sellerAt(pathname) || homeAt(pathname));
 
 function Tab({
   icon: Icon,

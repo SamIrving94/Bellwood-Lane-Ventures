@@ -159,13 +159,51 @@ function toCard(row: Row, now: Date): ScoutCard {
   };
 }
 
+const orderFor = (ask: ScoutAsk): Prisma.ScoutLeadOrderByWithRelationInput[] =>
+  ask.best
+    ? [{ leadScore: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
+    : [{ createdAt: 'desc' }, { leadScore: 'desc' }, { id: 'desc' }];
+
+export type Around = {
+  /** Counted from 1. */
+  place: number;
+  total: number;
+  before: string | null;
+  after: string | null;
+};
+
+/**
+ * Where a home stands in the list it was opened from. A home we have since
+ * decided on is no longer in "New", but it keeps its place there: the next
+ * one is still the next one.
+ */
+export async function readAround(
+  ask: ScoutAsk,
+  id: string
+): Promise<Around | null> {
+  const inList = whereFor(ask, ask.place ? await readCells() : []);
+  const ids = await database.scoutLead.findMany({
+    // "All" asks for nothing, and an empty half of an OR matches nothing.
+    where: Object.keys(inList).length > 0 ? { OR: [inList, { id }] } : {},
+    orderBy: orderFor(ask),
+    select: { id: true },
+  });
+  const at = ids.findIndex((row) => row.id === id);
+  return at < 0
+    ? null
+    : {
+        place: at + 1,
+        total: ids.length,
+        before: ids[at - 1]?.id ?? null,
+        after: ids[at + 1]?.id ?? null,
+      };
+}
+
 export async function readScout(ask: ScoutAsk): Promise<ScoutPage> {
   const [cells, lastRun] = await Promise.all([readCells(), readLastRun()]);
   const rows = await database.scoutLead.findMany({
     where: whereFor(ask, cells),
-    orderBy: ask.best
-      ? [{ leadScore: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
-      : [{ createdAt: 'desc' }, { leadScore: 'desc' }, { id: 'desc' }],
+    orderBy: orderFor(ask),
     take: ask.show,
     select: SELECT,
   });

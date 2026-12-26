@@ -44,7 +44,7 @@ const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
         tab="details"
         name={person.name}
         under={`${cardStage(card)} · ${card.address}`}
-        action={<CallButton seller={person} main />}
+        action={<CallButton seller={person} main inBar />}
       />
       <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 pt-4 pb-10 md:px-8 md:pt-6 md:pb-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">

@@ -168,7 +168,7 @@ function Form({ f }: { f: ThreadForm }) {
       <p className="mb-1 max-w-full truncate px-1 text-muted-foreground text-xs">
         {messageLabel(f)}
       </p>
-      <div className={cn(BUBBLE, THEIRS.said, 'min-w-56')}>
+      <div className={cn(BUBBLE, THEIRS.said, 'min-w-[min(14rem,100%)]')}>
         {f.answers.length > 0 && (
           <dl className="space-y-2">
             {f.answers.map((a) => (

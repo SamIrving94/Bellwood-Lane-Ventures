@@ -124,7 +124,7 @@ export function AskBox({
         >
           <SparklesIcon
             aria-hidden
-            className="mb-3 size-5 shrink-0 text-link"
+            className="mb-3 @max-[15rem]:hidden size-5 shrink-0 text-link"
           />
           <textarea
             ref={input}

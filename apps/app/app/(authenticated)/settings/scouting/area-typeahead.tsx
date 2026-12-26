@@ -106,7 +106,7 @@ export function AreaTypeahead({
         placeholder={placeholder ?? 'e.g. Manchester · M14 · SK4 4QR'}
         disabled={disabled}
         autoComplete="off"
-        className="w-full rounded-xl border border-border bg-card px-4 py-3 text-[15px] outline-none focus:border-warn-line disabled:opacity-50"
+        className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none focus:border-warn-line disabled:opacity-50"
       />
 
       {open && (suggestions.length > 0 || loading) && (

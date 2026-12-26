@@ -9,6 +9,7 @@ import {
   type ScoutStatus,
   askHref,
   countFor,
+  homeHref,
   picked,
 } from '@/lib/scout-ask';
 import type { ScoutCard, ScoutPage } from '@/lib/scout-queries';
@@ -194,6 +195,7 @@ export function Scout({
                   <HomeCard
                     key={card.id}
                     card={card}
+                    href={homeHref(card.id, ask)}
                     at={at(card)}
                     tagged={status === null}
                     showDay={ask.best}

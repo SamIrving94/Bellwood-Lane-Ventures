@@ -70,7 +70,7 @@ export default async function ScoutingSettingsPage() {
             </div>
             <div>
               <dt className="text-muted-foreground">Last scout run</dt>
-              <dd className="mt-1 text-[13px]">
+              <dd className="mt-1 text-xs">
                 {lastRun ? (
                   <>
                     {lastRun.createdAt.toLocaleString('en-GB')}

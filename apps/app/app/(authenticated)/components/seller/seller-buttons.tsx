@@ -44,7 +44,13 @@ function Label({
 export function CallButton({
   seller,
   main = false,
-}: { seller: SellerPerson; main?: boolean }) {
+  inBar = false,
+}: {
+  seller: SellerPerson;
+  main?: boolean;
+  /** At the top of a seller's page: with large text only the phone fits. */
+  inBar?: boolean;
+}) {
   const ask = useSellerSheet();
   const number = dialable(seller.phone);
   if (!number) {
@@ -56,7 +62,14 @@ export function CallButton({
       onClick={() => ask({ seller, called: true })}
       className={buttonStyle(main)}
     >
-      <Label icon={PhoneIcon}>Call</Label>
+      {inBar ? (
+        <>
+          <PhoneIcon aria-hidden className="size-[1.125rem] shrink-0" />
+          <span className="@max-[16rem]/bar:sr-only">Call</span>
+        </>
+      ) : (
+        <Label icon={PhoneIcon}>Call</Label>
+      )}
     </a>
   );
 }
@@ -147,7 +160,7 @@ export function SellerButtons({
 }: { seller: SellerPerson; kind: NeedKind; by: WroteBy | null }) {
   if (kind === 'letgo') {
     return (
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <LetGoButtons seller={seller} />
       </div>
     );
@@ -157,7 +170,7 @@ export function SellerButtons({
   const write = !canRing || (kind === 'wrote' && by !== 'call');
   const whatsapp = kind === 'new' && seller.whatsapp !== null;
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       {write && <MessageLink seller={seller} main />}
       <CallButton seller={seller} main={!write} />
       {whatsapp && <WhatsAppButton seller={seller} />}

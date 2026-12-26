@@ -1,0 +1,35 @@
+'use client';
+
+import { CheckIcon, CopyIcon } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { QUIET_BUTTON } from './seller/button-style';
+
+const COPIED_MS = 2000;
+
+/** Puts something on the clipboard, to paste wherever you are. */
+export function CopyButton({
+  text,
+  label = 'Copy link',
+}: { text: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () =>
+    navigator.clipboard.writeText(text).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), COPIED_MS);
+      },
+      // The phone said no, so show it to copy by hand.
+      () => toast(text)
+    );
+  return (
+    <button type="button" onClick={copy} className={QUIET_BUTTON}>
+      {copied ? (
+        <CheckIcon aria-hidden className="size-4" />
+      ) : (
+        <CopyIcon aria-hidden className="size-4" />
+      )}
+      <span aria-live="polite">{copied ? 'Copied' : label}</span>
+    </button>
+  );
+}

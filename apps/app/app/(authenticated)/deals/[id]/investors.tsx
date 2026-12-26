@@ -31,10 +31,12 @@ import {
   FormPopUp,
   PopUpButton,
   type PopUpState,
-  QUIET_BUTTON,
 } from '../../components/form-pop-up';
 import { useSave } from '../../components/saving';
-import { buttonStyle } from '../../components/seller/button-style';
+import {
+  QUIET_BUTTON,
+  buttonStyle,
+} from '../../components/seller/button-style';
 
 /**
  * Passing a home on. Either we stay in the middle and offer it to our
@@ -192,7 +194,7 @@ function ChangeFee({
                   setName(i.name);
                   setEmail(i.email);
                 }}
-                className="min-h-11 rounded-full border bg-card px-4 font-medium text-[15px] hover:bg-accent aria-pressed:border-link aria-pressed:bg-accent"
+                className="min-h-11 rounded-full border bg-card px-4 font-medium text-sm hover:bg-accent aria-pressed:border-link aria-pressed:bg-accent"
               >
                 {i.name}
               </button>

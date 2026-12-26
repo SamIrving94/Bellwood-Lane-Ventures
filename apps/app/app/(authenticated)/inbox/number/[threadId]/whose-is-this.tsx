@@ -192,7 +192,7 @@ export function WhoseIsThis({
         title={`Is it ${picked?.name ?? 'them'}?`}
         hint={`${picked?.under ?? ''}. These texts go on that card.`}
         footer={
-          <div className="flex gap-2">
+          <>
             <button
               type="button"
               onClick={() => setStep('find')}
@@ -210,7 +210,7 @@ export function WhoseIsThis({
             >
               Yes, that is them
             </button>
-          </div>
+          </>
         }
       />
 

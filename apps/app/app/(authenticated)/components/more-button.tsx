@@ -58,11 +58,11 @@ function Dots({ className, ...button }: ComponentProps<'button'>) {
       data-press
       {...button}
       className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground',
+        'flex size-[44px] shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground',
         className
       )}
     >
-      <EllipsisIcon aria-hidden className="size-5" />
+      <EllipsisIcon aria-hidden className="size-[20px]" />
     </button>
   );
 }

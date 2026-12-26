@@ -9,17 +9,14 @@ import {
   readablePhone,
   threadPath,
 } from '@/lib/seller-people';
-import {
-  ArrowUpRightIcon,
-  CheckIcon,
-  CopyIcon,
-  SparklesIcon,
-} from 'lucide-react';
+import { ArrowUpRightIcon, SparklesIcon } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
-import { PopUpButton, QUIET_BUTTON } from '../../components/form-pop-up';
+import type { ReactNode } from 'react';
+import { CopyButton } from '../../components/copy-button';
+import { PopUpButton } from '../../components/form-pop-up';
 import { Panel } from '../../components/page-frame';
 import { useSave } from '../../components/saving';
+import { QUIET_BUTTON } from '../../components/seller/button-style';
 import { EditSeller } from './edit-seller';
 
 /**
@@ -54,32 +51,6 @@ const TALL = '-my-2 inline-block py-2';
 
 const mapLink = (place: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
-
-const COPIED_MS = 2000;
-
-/** The link this seller books a call with, to paste wherever you are. */
-function CopyBookingLink({ link }: { link: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () =>
-    navigator.clipboard.writeText(link).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), COPIED_MS);
-      },
-      // No clipboard here, so show the page itself to copy from.
-      () => window.open(link, '_blank', 'noopener')
-    );
-  return (
-    <button type="button" onClick={copy} className={QUIET_BUTTON}>
-      {copied ? (
-        <CheckIcon aria-hidden className="size-4" />
-      ) : (
-        <CopyIcon aria-hidden className="size-4" />
-      )}
-      <span aria-live="polite">{copied ? 'Copied' : 'Copy link'}</span>
-    </button>
-  );
-}
 
 function WhoAnswersTexts({
   dealId,
@@ -244,7 +215,7 @@ export function AboutPanel({
           about.bookingLink && (
             <Fact
               label="Booking page"
-              side={<CopyBookingLink link={about.bookingLink} />}
+              side={<CopyButton text={about.bookingLink} />}
             >
               They pick a time to talk
             </Fact>

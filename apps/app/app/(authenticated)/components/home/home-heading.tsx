@@ -39,7 +39,8 @@ export function HomeHeading({
       <p className="text-lg text-muted-foreground">{greeting}</p>
       <h1
         id={PAGE_TITLE_ID}
-        className="font-serif text-3xl leading-tight tracking-[-0.01em] md:text-4xl"
+        tabIndex={-1}
+        className="font-serif text-3xl leading-tight tracking-[-0.01em] outline-none md:text-4xl"
       >
         {/* The new number slides in. The first one is just there. */}
         <span

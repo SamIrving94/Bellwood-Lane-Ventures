@@ -203,7 +203,7 @@ function Tiles({
               </span>
               <span
                 className={cn(
-                  'block truncate @min-[20rem]:text-sm text-[0.8125rem] leading-snug',
+                  'block truncate @min-[20rem]:text-sm text-xs leading-snug',
                   !on && 'text-muted-foreground'
                 )}
               >

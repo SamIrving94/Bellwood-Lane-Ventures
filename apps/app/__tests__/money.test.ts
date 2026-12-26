@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { penceFrom, pounds, poundsOr, poundsText } from '../lib/money';
+import {
+  aboutPounds,
+  penceFrom,
+  pounds,
+  poundsOr,
+  poundsText,
+  roughly,
+} from '../lib/money';
 
 describe('money on screen', () => {
   it('is whole pounds with commas', () => {
@@ -8,6 +15,19 @@ describe('money on screen', () => {
     expect(poundsOr(0)).toBe('£0');
     expect(poundsText(24_500_000)).toBe('245,000');
     expect(poundsText(null)).toBe('');
+  });
+});
+
+describe('one of our own estimates', () => {
+  it('is only as sharp as it can be', () => {
+    expect(aboutPounds(43_844_700)).toBe('£438,000');
+    expect(aboutPounds(-2_102_200)).toBe('-£21,000');
+    expect(aboutPounds(348_260)).toBe('£3,500');
+    expect(aboutPounds(0)).toBe('£0');
+  });
+
+  it('can be rounded down, for the most we could pay', () => {
+    expect(roughly(31_299_900, Math.floor)).toBe(31_200_000);
   });
 });
 

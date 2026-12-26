@@ -62,7 +62,8 @@ export function Page({
           <div className="pb-5 md:pb-6">
             <h1
               id={PAGE_TITLE_ID}
-              className="font-serif text-3xl leading-tight tracking-[-0.01em] [overflow-wrap:anywhere] md:text-4xl"
+              tabIndex={-1}
+              className="font-serif text-3xl leading-tight tracking-[-0.01em] outline-none [overflow-wrap:anywhere] md:text-4xl"
             >
               {title}
             </h1>

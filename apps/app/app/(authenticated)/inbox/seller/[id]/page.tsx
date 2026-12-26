@@ -160,7 +160,7 @@ const SellerThreadPage = async ({
           tab="messages"
           name={person.name}
           under={`${cardStage(card)} · ${card.address}`}
-          action={<CallButton seller={person} main />}
+          action={<CallButton seller={person} main inBar />}
         />
       }
       intro={thread.agent && <AgentLine thread={thread} />}

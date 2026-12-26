@@ -111,7 +111,7 @@ export function readAsk(params: Params): ScoutAsk {
 }
 
 /** The same, written. Only what differs from the plain list is in it. */
-export function askHref(ask: ScoutAsk): string {
+function askWords(ask: ScoutAsk): string {
   const q = new URLSearchParams();
   const put = (name: string, value: string | false | null) => {
     if (value) {
@@ -126,7 +126,21 @@ export function askHref(ask: ScoutAsk): string {
   put('valued', ask.valued && '1');
   put('show', ask.show > STEP && String(ask.show));
   const words = q.toString();
-  return words ? `/leads?${words}` : '/leads';
+  return words ? `?${words}` : '';
+}
+
+export const askHref = (ask: ScoutAsk): string => `/leads${askWords(ask)}`;
+
+/** A home's own page, which remembers the list it was opened from. */
+export const homeHref = (id: string, ask: ScoutAsk): string =>
+  `/leads/${id}${askWords(ask)}`;
+
+const NOT_A_HOME = new Set(['calibration', 'scorer-config', 'export']);
+
+/** Whose page this is, from its address. Null for any other page. */
+export function homeAt(pathname: string): string | null {
+  const id = /^\/leads\/([^/]+)$/.exec(pathname)?.[1];
+  return id && !NOT_A_HOME.has(id) ? id : null;
 }
 
 /** Nothing picked in "Sort and filter". */

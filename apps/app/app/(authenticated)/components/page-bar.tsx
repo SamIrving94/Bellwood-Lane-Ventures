@@ -10,10 +10,30 @@ import { FindButton } from './find/find';
 /** The page's big heading. The bar watches for it leaving the screen. */
 export const PAGE_TITLE_ID = 'page-title';
 
+/** The last page to put its heading up. */
+let lastPage: string | null = null;
+
+/**
+ * What you tapped has gone with the old page, and that leaves the keyboard and
+ * a screen reader nowhere. Put them at the new heading. Never on the first
+ * page, which the browser reads out by itself.
+ */
+function startHere(heading: HTMLElement) {
+  const page = window.location.pathname;
+  const moved = lastPage !== null && lastPage !== page;
+  lastPage = page;
+  if (moved && document.activeElement === document.body) {
+    heading.focus({ preventScroll: true });
+  }
+}
+
 /**
  * The strip at the top of every page. The page's name is written large below
  * it, so the bar stays quiet and only says the name once that heading has
  * scrolled away. Nobody should read the same words twice.
+ *
+ * Buttons in a bar are measured in pixels, the size of a thumb: with large
+ * text the words grow and the bar still fits across a phone.
  */
 export function PageBar({
   title,
@@ -40,6 +60,7 @@ export function PageBar({
     if (!heading) {
       return;
     }
+    startHere(heading);
     const watch = new IntersectionObserver(
       ([entry]) =>
         setPast(!entry.isIntersecting && entry.boundingClientRect.top < 100),
@@ -54,7 +75,7 @@ export function PageBar({
       data-past={scrolled || undefined}
       className="group/bar sticky top-0 z-30 split:rounded-tr-none border-transparent border-b bg-background/95 split:bg-well/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg transition-colors data-past:border-border md:rounded-t-xl dark:split:bg-background/95"
     >
-      <div className="relative flex h-14 items-center gap-1 px-2 md:px-4">
+      <div className="@container/bar relative flex h-14 items-center gap-1 px-2 md:px-4">
         {brand && (
           <span
             aria-hidden={past}
@@ -76,7 +97,7 @@ export function PageBar({
             aria-label={`Back to ${back.title}`}
             className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pr-2 pl-1 text-base text-link hover:bg-accent md:min-h-10 md:pl-2 md:text-muted-foreground md:text-sm md:hover:text-foreground"
           >
-            <ChevronLeftIcon aria-hidden className="size-6 md:hidden" />
+            <ChevronLeftIcon aria-hidden className="size-[24px] md:hidden" />
             {back.title}
             <ChevronRightIcon
               aria-hidden
@@ -89,12 +110,14 @@ export function PageBar({
           className={cn(
             'min-w-0 flex-1 truncate font-semibold text-base transition-[opacity,translate] duration-200',
             back ? 'pl-1 md:pl-0' : 'pl-2 md:pl-1',
+            // With large text there is no room for it beside the buttons.
+            (back || children) && '@max-[17rem]/bar:hidden',
             past ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
           )}
         >
           {title}
         </p>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {children}
           <FindButton className="md:hidden" />
         </div>

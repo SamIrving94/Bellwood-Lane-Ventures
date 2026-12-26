@@ -1,8 +1,10 @@
 'use client';
 
+import { homeAt } from '@/lib/scout-ask';
 import { sellerAt } from '@/lib/seller-people';
 import { usePathname } from 'next/navigation';
 import { CardBones } from '../../leads/components/card-bones';
+import { ScoutedHomeLoading } from '../../leads/components/home-loading';
 import { PageBar } from '../page-bar';
 import { Panel } from '../page-frame';
 import { PersonLoading } from '../person/person-loading';
@@ -66,6 +68,9 @@ export function PageLoading() {
   const seller = sellerAt(pathname);
   if (seller || pathname.startsWith('/inbox/')) {
     return <PersonLoading {...seller} />;
+  }
+  if (homeAt(pathname)) {
+    return <ScoutedHomeLoading />;
   }
   const url = activeUrl(pathname);
   const known = [...MAIN_NAV, ...NAV_GROUPS.flatMap((g) => g.items)].find(

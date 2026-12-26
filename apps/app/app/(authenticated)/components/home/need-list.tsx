@@ -351,7 +351,8 @@ function Row({
           >
             <span
               className={cn(
-                'flex size-10 shrink-0 items-center justify-center rounded-full transition-colors',
+                // With large text the name needs all of the line.
+                '@max-[17rem]:sr-only flex size-10 shrink-0 items-center justify-center rounded-full transition-colors',
                 open ? 'bg-accent text-link' : 'bg-muted text-muted-foreground'
               )}
             >
@@ -362,7 +363,7 @@ function Row({
               />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-baseline gap-2">
+              <span className="flex @max-[17rem]:flex-wrap items-baseline gap-x-2">
                 <span
                   className={cn(
                     'font-semibold text-base leading-snug',
@@ -469,7 +470,7 @@ function NumberInside({ number }: { number: UnknownCardData }) {
   return (
     <div className="px-4 pb-4">
       <Said>{number.line}</Said>
-      <div className="mt-3.5 flex gap-2">
+      <div className="mt-3.5 flex flex-wrap gap-2">
         <Link
           href={`/inbox/number/${number.threadId}`}
           className={buttonStyle(true)}

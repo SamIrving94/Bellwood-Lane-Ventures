@@ -6,14 +6,13 @@ import { MailXIcon, UserRoundSearchIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useConfirm } from '../../components/confirm';
 import { SelectField } from '../../components/form';
-import {
-  FormPopUp,
-  type PopUpState,
-  QUIET_BUTTON,
-} from '../../components/form-pop-up';
+import { FormPopUp, type PopUpState } from '../../components/form-pop-up';
 import { MoreButton } from '../../components/more-button';
 import { useSave } from '../../components/saving';
-import { buttonStyle } from '../../components/seller/button-style';
+import {
+  QUIET_BUTTON,
+  buttonStyle,
+} from '../../components/seller/button-style';
 
 /** A seller an email can go to, by name and home. */
 export type EmailHome = { id: string; label: string };

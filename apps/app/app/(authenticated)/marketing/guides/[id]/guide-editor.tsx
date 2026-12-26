@@ -373,7 +373,7 @@ export function GuideEditor({
               <p className="truncate text-muted-foreground text-xs">
                 wearekept.co.uk › guides › {slug}
               </p>
-              <p className="text-[17px] text-info-ink leading-snug">
+              <p className="text-base text-info-ink leading-snug">
                 {text.title}
               </p>
               <p className="text-muted-foreground text-sm leading-snug">
@@ -426,15 +426,15 @@ export function GuideReader({ text }: { readonly text: GuideTextInput }) {
               <h3 className="mt-6 font-semibold text-base">{children}</h3>
             ),
             p: ({ children }) => (
-              <p className="mt-3 text-[15px] leading-7">{children}</p>
+              <p className="mt-3 text-sm leading-7">{children}</p>
             ),
             ul: ({ children }) => (
-              <ul className="mt-3 list-disc space-y-1.5 pl-6 text-[15px] leading-7">
+              <ul className="mt-3 list-disc space-y-1.5 pl-6 text-sm leading-7">
                 {children}
               </ul>
             ),
             ol: ({ children }) => (
-              <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-[15px] leading-7">
+              <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-sm leading-7">
                 {children}
               </ol>
             ),

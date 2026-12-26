@@ -1,7 +1,8 @@
 import { canonicalPropertyType } from '@repo/property-data/src/property-type';
 import { cutShort } from './inbox-thread';
-import { pounds } from './money';
+import { aboutPounds, pounds } from './money';
 import { shortDay } from './uk-time';
+import { calmAddress } from './words';
 
 /**
  * A scouted home in plain words, for its card on Scout and for its own page.
@@ -345,7 +346,7 @@ const SAME_PERCENT = 3;
 
 /** "We say £289,000. They ask 16% less." */
 export function worthLine({ pence, under }: Worth): string {
-  const we = `We say ${pounds(pence)}.`;
+  const we = `We say ${aboutPounds(pence)}.`;
   if (under === null) {
     return we;
   }
@@ -410,10 +411,10 @@ export function outsideLink(rawPayload: unknown): OutsideLink | null {
 /** The house number when we have it, and the street alone when we do not. */
 export const homeAddress = (address: string, rawPayload: unknown): string => {
   const raw = bag(rawPayload);
-  return (
+  return calmAddress(
     text(bag(raw.propertyData).preciseAddress) ??
-    text(bag(raw.avmFull).resolvedAddress) ??
-    address
+      text(bag(raw.avmFull).resolvedAddress) ??
+      address
   );
 };
 

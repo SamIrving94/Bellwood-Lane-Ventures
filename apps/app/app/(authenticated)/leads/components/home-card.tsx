@@ -48,7 +48,8 @@ export function Score({
       )}
     >
       <span className="sr-only">Score</span>
-      <span className="font-semibold tabular-nums">{score}</span>
+      {/* None at all is not a low score: it could not be scored. */}
+      {score > 0 && <span className="font-semibold tabular-nums">{score}</span>}
       {verdict.word}
     </span>
   );
@@ -90,7 +91,7 @@ export const NEXT: Record<
   converted: { buttons: [], more: [] },
 };
 
-const TAGS: Partial<Record<ScoutStatus, string>> = {
+export const TAGS: Partial<Record<ScoutStatus, string>> = {
   shortlisted: 'On your shortlist',
   watching: 'Watching',
   passed: 'Passed',
@@ -111,10 +112,12 @@ function risksLine(risks: string[]): string {
 /** What the home is, all of it one link to its own page. */
 function About({
   card,
+  href,
   tag,
   showDay,
 }: {
   card: ScoutCard;
+  href: string;
   tag?: string;
   showDay: boolean;
 }) {
@@ -122,7 +125,7 @@ function About({
   const small = [tag, showDay && `Found ${card.day.short}`].filter(Boolean);
   return (
     <Link
-      href={`/leads/${card.id}`}
+      href={href}
       aria-labelledby={id}
       className="flex flex-1 flex-col gap-3 rounded-t-2xl px-4 pt-4 pb-3 outline-offset-[-3px]"
     >
@@ -198,6 +201,7 @@ const toItem = (choice: Choice, onPick: () => void): MoreItem => ({
 
 export function HomeCard({
   card,
+  href,
   at,
   tagged,
   showDay,
@@ -206,6 +210,7 @@ export function HomeCard({
   onGone,
 }: {
   card: ScoutCard;
+  href: string;
   /** Where it is now, which may be ahead of the database. */
   at: ScoutStatus;
   /** Say where it is: on "All", where they are mixed. */
@@ -262,6 +267,7 @@ export function HomeCard({
     >
       <About
         card={card}
+        href={href}
         tag={tagged ? TAGS[at] : undefined}
         showDay={showDay}
       />

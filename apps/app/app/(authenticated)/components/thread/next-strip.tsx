@@ -26,18 +26,20 @@ export function NextStrip({
   return (
     <div
       className={cn(
-        'flex animate-rise items-center gap-3 rounded-2xl border py-1.5 pr-1.5 pl-4',
+        'flex animate-rise flex-wrap items-center gap-x-3 rounded-2xl border py-1.5 pr-1.5 pl-4',
         waiting ? 'border-warn-line bg-warn-soft' : 'bg-secondary/60'
       )}
     >
-      <CalendarIcon
-        aria-hidden
-        className="size-[1.125rem] shrink-0 text-muted-foreground"
-      />
-      <p className="min-w-0 flex-1 py-2 leading-snug">
-        <span className="font-semibold">Next:</span> {next}
+      <p className="flex min-w-0 flex-1 basis-40 gap-3 py-2 leading-snug">
+        <CalendarIcon
+          aria-hidden
+          className="mt-0.5 size-[1.125rem] shrink-0 text-muted-foreground"
+        />
+        <span className="min-w-0">
+          <span className="font-semibold">Next:</span> {next}
+        </span>
       </p>
-      <div className="flex shrink-0">
+      <div className="ml-auto flex shrink-0">
         <button
           type="button"
           onClick={() => ask({ seller })}

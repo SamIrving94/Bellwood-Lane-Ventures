@@ -369,7 +369,7 @@ export function Money(m: MoneyFacts) {
         )}
         <Link
           href="/deals/offer-config"
-          className="flex min-h-11 items-center px-2 font-semibold text-[15px] text-link"
+          className="flex min-h-11 items-center px-2 font-semibold text-link text-sm"
         >
           How Kept works it out
         </Link>

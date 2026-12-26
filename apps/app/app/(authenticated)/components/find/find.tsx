@@ -342,11 +342,11 @@ export function FindButton({ className }: { className?: string }) {
       aria-label="Find a seller or page"
       data-press
       className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground',
+        'flex size-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground',
         className
       )}
     >
-      <SearchIcon className="size-[1.375rem]" />
+      <SearchIcon className="size-[22px]" />
     </button>
   );
 }

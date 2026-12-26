@@ -172,7 +172,3 @@ export function PopUpButton({
 }
 
 const Fresh = ({ children }: { children: ReactNode }) => children;
-
-/** The quiet button beside a line of text: "Change", "Add". */
-export const QUIET_BUTTON =
-  'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 font-semibold text-[15px] text-link hover:bg-accent disabled:opacity-50';

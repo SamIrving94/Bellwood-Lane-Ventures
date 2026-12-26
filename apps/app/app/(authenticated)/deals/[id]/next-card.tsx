@@ -215,9 +215,7 @@ function StageRow({
           <span className="text-muted-foreground text-sm">
             {at + 1} of {STAGES.length}
           </span>
-          <span className="ml-auto font-semibold text-[15px] text-link">
-            Move
-          </span>
+          <span className="ml-auto font-semibold text-link text-sm">Move</span>
         </span>
         <span aria-hidden className="mt-2.5 grid grid-cols-6 gap-1.5">
           {STAGES.map((s, i) => (
@@ -230,7 +228,7 @@ function StageRow({
               />
               <span
                 className={cn(
-                  'mt-1.5 hidden truncate text-[13px] sm:block',
+                  'mt-1.5 hidden truncate text-xs sm:block',
                   i === at
                     ? 'font-semibold text-foreground'
                     : 'text-muted-foreground'
@@ -280,7 +278,7 @@ export function NextCard(props: Props) {
             <SellerButtons seller={seller} kind="letgo" by={null} />
           </div>
         ) : (
-          <div className="mt-4 flex gap-2 empty:hidden sm:max-w-md">
+          <div className="mt-4 flex flex-wrap gap-2 empty:hidden sm:max-w-md">
             <Buttons {...props} />
           </div>
         )}

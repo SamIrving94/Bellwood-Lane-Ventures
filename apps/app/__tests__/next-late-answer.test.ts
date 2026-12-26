@@ -65,7 +65,9 @@ function lateAnswer(source: string, nowOn: Tree, askedFrom: Tree) {
   const state = {
     tree: nowOn,
     canonicalUrl: '/inbox',
-    cache: node([['children', new Map([['inbox', node([['children', new Map()]])]])]]),
+    cache: node([
+      ['children', new Map([['inbox', node([['children', new Map()]])]])],
+    ]),
     pushRef: {},
     focusAndScrollRef: {},
     nextUrl: '/inbox',
@@ -99,7 +101,11 @@ const kept = (shown: Shown) =>
 // messages under the second one's address. It only shows in a finished build.
 describe('a page you have left', () => {
   it('still comes back by itself in this Next, so the check is still needed', () => {
-    const shown = lateAnswer(code, inbox(seller('second')), inbox(seller('first')));
+    const shown = lateAnswer(
+      code,
+      inbox(seller('second')),
+      inbox(seller('first'))
+    );
     expect(onScreen(shown)).toEqual(['id', 'first', 'd']);
   });
 

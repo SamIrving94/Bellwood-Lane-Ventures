@@ -64,15 +64,18 @@ const refused = (answer: unknown): answer is NotSaved =>
   answer !== null &&
   (answer as { ok?: unknown }).ok === false;
 
+/** What an action answers when it worked. */
+export type Good<T> = Exclude<T, { ok: false }>;
+
 /**
  * Runs any save and says what became of it. An action can answer "no" as
  * `{ ok: false, error }` or by throwing; both come back the same way.
  */
 export async function tried<T>(
   work: () => Promise<T>
-): Promise<{ ok: true; answer: T } | NotSaved> {
+): Promise<{ ok: true; answer: Good<T> } | NotSaved> {
   const answer = await work().catch((err) => wentWrong(err));
-  return refused(answer) ? answer : { ok: true, answer: answer as T };
+  return refused(answer) ? answer : { ok: true, answer: answer as Good<T> };
 }
 
 /** "Saved.", words made from the answer, or null to say nothing. */
@@ -100,8 +103,8 @@ export function useSave() {
       work: () => Promise<T>,
       done: {
         /** Null when the page already shows that it worked. */
-        say?: SavedWords<T>;
-        then?: (answer: T) => void;
+        say?: SavedWords<Good<T>>;
+        then?: (answer: Good<T>) => void;
       } = {}
     ): Promise<boolean> => {
       if (running.current) {

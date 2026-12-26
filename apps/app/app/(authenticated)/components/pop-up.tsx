@@ -67,15 +67,16 @@ export function PopUp({
             sheet.current?.focus();
           }}
           className={cn(
-            'fixed inset-x-0 bottom-[var(--keyboard,0px)] z-50 flex max-h-[calc(92dvh-var(--keyboard,0px))] flex-col rounded-t-3xl bg-background text-foreground shadow-xl outline-none',
+            'group/sheet fixed inset-x-0 bottom-[var(--keyboard,0px)] z-50 flex max-h-[calc(92dvh-var(--keyboard,0px))] flex-col rounded-t-3xl bg-background text-foreground shadow-xl outline-none data-tight:overflow-y-auto',
             'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 data-[state=open]:duration-300 data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)]',
             'sm:-translate-x-1/2 sm:-translate-y-1/2 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[86dvh] sm:w-[min(28rem,92vw)] sm:rounded-3xl sm:border',
             'sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=closed]:duration-150 sm:data-[state=open]:duration-200'
           )}
         >
+          <MindTheRoom sheet={sheet} />
           <div
             {...pull}
-            className="shrink-0 touch-none px-5 pt-2.5 sm:touch-auto sm:pt-6"
+            className="shrink-0 touch-none px-5 pt-2.5 group-data-tight/sheet:touch-auto sm:touch-auto sm:pt-6"
           >
             <span
               aria-hidden
@@ -102,7 +103,7 @@ export function PopUp({
           {children && (
             <div
               className={cn(
-                'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5',
+                'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 group-data-tight/sheet:flex-none group-data-tight/sheet:overflow-visible',
                 footer ? 'pb-5' : SAFE_BOTTOM
               )}
             >
@@ -112,7 +113,7 @@ export function PopUp({
           {footer && (
             <div
               className={cn(
-                'flex shrink-0 gap-2 px-5',
+                'flex shrink-0 flex-wrap gap-2 bg-background px-5 group-data-tight/sheet:sticky group-data-tight/sheet:bottom-0',
                 children ? 'border-t pt-3' : 'pt-5',
                 SAFE_BOTTOM
               )}
@@ -155,6 +156,35 @@ function Glide({ children }: { children: ReactNode }) {
   );
 }
 
+/** The most of the screen its heading and buttons may take, before it is tight. */
+const FIXED_PART = 0.5;
+
+/**
+ * With very large text, or on a tiny screen, the heading and the buttons can
+ * fill the sheet and leave nothing in between. Then all of it scrolls, and
+ * only the buttons stay put. Inside the sheet, so it starts when that is there.
+ */
+function MindTheRoom({ sheet }: { sheet: { current: HTMLElement | null } }) {
+  useEffect(() => {
+    const el = sheet.current;
+    if (!el) {
+      return;
+    }
+    const look = () => {
+      const [head, ...rest] = [...el.children] as HTMLElement[];
+      const buttons = rest.length > 1 ? rest.at(-1) : undefined;
+      const fixed = (head?.offsetHeight ?? 0) + (buttons?.offsetHeight ?? 0);
+      el.toggleAttribute('data-tight', fixed > window.innerHeight * FIXED_PART);
+    };
+    const watch = new ResizeObserver(look);
+    for (const part of [el, ...el.children]) {
+      watch.observe(part);
+    }
+    return () => watch.disconnect();
+  }, [sheet]);
+  return null;
+}
+
 const LET_GO_PX = 90;
 /** A quick flick closes it from anywhere: pixels a millisecond. */
 const FLICK = 0.5;
@@ -191,7 +221,8 @@ function usePullDown(
   return {
     onPointerDown: (e: PointerEvent) => {
       const onButton = (e.target as HTMLElement).closest('button');
-      if (e.pointerType === 'mouse' || onButton) {
+      const scrolls = sheet.current?.hasAttribute('data-tight');
+      if (e.pointerType === 'mouse' || onButton || scrolls) {
         return;
       }
       from.current = { y: e.clientY, at: performance.now() };
