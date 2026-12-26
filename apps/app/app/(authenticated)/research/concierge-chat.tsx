@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -23,7 +23,10 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
 
   async function ask(question: string) {
     setError(null);
-    const next: Message[] = [...conversation, { role: 'user', content: question }];
+    const next: Message[] = [
+      ...conversation,
+      { role: 'user', content: question },
+    ];
     setConversation(next);
     setInput('');
     setPending(true);
@@ -41,10 +44,7 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
         setError(data?.error ?? 'Something went wrong.');
         return;
       }
-      setConversation([
-        ...next,
-        { role: 'assistant', content: data.answer },
-      ]);
+      setConversation([...next, { role: 'assistant', content: data.answer }]);
     } catch {
       setError('Network error. Check your connection and try again.');
     } finally {
@@ -59,10 +59,10 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white">
+    <div className="rounded-2xl border border-border bg-card">
       {conversation.length === 0 ? (
         <div className="space-y-4 p-6">
-          <p className="text-sm text-slate-600">
+          <p className="text-muted-foreground text-sm">
             Try one of these to get started, or ask anything in the box below.
           </p>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -72,10 +72,10 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
                 type="button"
                 onClick={() => ask(p.prompt)}
                 disabled={pending}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left transition hover:border-amber-300 hover:bg-amber-50 disabled:opacity-50"
+                className="rounded-xl border border-border bg-muted/40 p-4 text-left transition hover:border-warn-line hover:bg-warn-soft disabled:opacity-50"
               >
                 <p className="font-medium text-sm">{p.label}</p>
-                <p className="mt-1 text-xs text-slate-500">{p.prompt}</p>
+                <p className="mt-1 text-muted-foreground text-xs">{p.prompt}</p>
               </button>
             ))}
           </div>
@@ -90,8 +90,8 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
               <div
                 className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-5 py-3 text-sm ${
                   m.role === 'user'
-                    ? 'bg-amber-100 text-amber-950'
-                    : 'bg-slate-100 text-slate-800'
+                    ? 'bg-warn-tint text-warn-ink'
+                    : 'bg-muted/70 text-foreground'
                 }`}
               >
                 {m.content}
@@ -100,7 +100,7 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
           ))}
           {pending && (
             <div className="flex justify-start">
-              <div className="rounded-2xl bg-slate-100 px-5 py-3 text-sm text-slate-500">
+              <div className="rounded-2xl bg-muted/70 px-5 py-3 text-muted-foreground text-sm">
                 George is thinking
                 <span className="ml-1 animate-pulse">…</span>
               </div>
@@ -111,12 +111,12 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
       )}
 
       {error && (
-        <div className="border-t border-red-200 bg-red-50 px-6 py-3 text-sm text-red-700">
+        <div className="border-bad-line border-t bg-bad-soft px-6 py-3 text-bad-ink text-sm">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="border-t border-slate-200 p-4">
+      <form onSubmit={handleSubmit} className="border-border border-t p-4">
         <div className="flex gap-2">
           <input
             type="text"
@@ -124,12 +124,12 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask anything about UK property…"
             disabled={pending}
-            className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-amber-400 disabled:opacity-50"
+            className="flex-1 rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none transition focus:border-warn-line disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={pending || !input.trim()}
-            className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-xl bg-primary px-5 py-3 font-medium text-primary-foreground text-sm transition hover:bg-primary/90 disabled:opacity-50"
           >
             {pending ? 'Thinking…' : 'Ask'}
           </button>
@@ -138,7 +138,7 @@ export function ConciergeChat({ suggestedPrompts }: Props) {
               type="button"
               onClick={() => setConversation([])}
               disabled={pending}
-              className="rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-600 transition hover:border-slate-400 disabled:opacity-50"
+              className="rounded-xl border border-border px-4 py-3 text-muted-foreground text-sm transition hover:border-muted-foreground/40 disabled:opacity-50"
             >
               New
             </button>

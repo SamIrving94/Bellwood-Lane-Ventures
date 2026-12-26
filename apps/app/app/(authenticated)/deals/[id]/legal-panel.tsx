@@ -75,7 +75,7 @@ export function LegalPanel({
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+        <h2 className="font-medium text-muted-foreground text-sm">
           Legal Progress
           {steps.length > 0 && (
             <span className="ml-2 font-normal normal-case">
@@ -217,11 +217,11 @@ export function LegalPanel({
                 <div
                   className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                     step.completed
-                      ? 'border-green-600 bg-green-600 text-white'
+                      ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-muted-foreground/40'
                   }`}
                 >
-                  {step.completed && <span className="text-[10px]">✓</span>}
+                  {step.completed && <span className="text-xs">✓</span>}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -233,7 +233,7 @@ export function LegalPanel({
                       {template?.label ?? step.stepKey.replace(/_/g, ' ')}
                     </span>
                     {template && !step.completed && (
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-muted-foreground text-xs">
                         target day {template.targetDay}
                         {template.owner === 'bellwood' ? ' · ours' : ''}
                       </span>
@@ -257,7 +257,7 @@ export function LegalPanel({
       )}
 
       {chaserDraft && (
-        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950">
+        <div className="mt-4 rounded-md border border-warn-line bg-warn-soft p-3">
           <div className="flex items-center justify-between gap-2">
             <p className="font-medium text-sm">
               ✉️ Solicitor chaser drafted — review and send
@@ -282,7 +282,7 @@ export function LegalPanel({
                 value={chaserBody}
                 onChange={(e) => setChaserBody(e.target.value)}
                 rows={10}
-                className="w-full rounded-md border bg-background px-2 py-1.5 font-mono text-xs outline-none focus:ring-2 focus:ring-ring"
+                className="w-full rounded-md border bg-background px-2 py-1.5 text-xs tabular-nums outline-none focus:ring-2 focus:ring-ring"
               />
               <div className="flex justify-end">
                 <Button

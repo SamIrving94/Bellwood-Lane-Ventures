@@ -1,6 +1,6 @@
 'use client';
 
-import { MicIcon, SquareIcon, Loader2Icon } from 'lucide-react';
+import { Loader2Icon, MicIcon, SquareIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
@@ -144,7 +144,7 @@ export function VoiceNoteRecorder({
       <button
         type="button"
         aria-label="Stop recording"
-        className="flex items-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-400"
+        className="flex items-center gap-1.5 rounded-md border border-bad-line bg-bad-soft px-2 py-1 font-medium text-bad-ink text-xs"
         onClick={stopRecording}
       >
         <SquareIcon className={`${iconSize} fill-current`} />
@@ -153,8 +153,8 @@ export function VoiceNoteRecorder({
           {String(elapsedSec % 60).padStart(2, '0')}
         </span>
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-bad opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-bad" />
         </span>
       </button>
     );
@@ -162,7 +162,7 @@ export function VoiceNoteRecorder({
 
   if (state === 'transcribing') {
     return (
-      <span className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-muted-foreground text-xs">
         <Loader2Icon className={`${iconSize} animate-spin`} />
         Transcribing…
       </span>
@@ -175,16 +175,14 @@ export function VoiceNoteRecorder({
         type="button"
         aria-label="Record a voice note"
         title="Record a voice note — say what you like or dislike about this property"
-        className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+        className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-muted-foreground text-xs transition-colors hover:border-foreground/30 hover:text-foreground"
         onClick={startRecording}
       >
         <MicIcon className={iconSize} />
         {!compact && 'Voice note'}
       </button>
       {state === 'error' && error && (
-        <span className="text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </span>
+        <span className="text-bad-ink text-xs">{error}</span>
       )}
     </span>
   );

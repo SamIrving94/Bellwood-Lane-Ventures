@@ -194,13 +194,18 @@ const inOrder = (a: Need, b: Need): number => {
   return b.at.getTime() - a.at.getTime();
 };
 
+/** Someone booked for a later day. */
+export type Booked = { card: NeedCard; at: Date };
+
 export type NeedList = {
   items: Need[];
   /** Open sellers whose next step is on a later day. */
   later: number;
-  /** The first of those, for "Next: Fiona, tomorrow, 10:00am". */
-  nextUp: { card: NeedCard; at: Date } | null;
+  /** The first few of those, soonest first, for "Coming up". */
+  soon: Booked[];
 };
+
+const SOON_LIMIT = 5;
 
 export function whoNeedsYou(
   cards: NeedCard[],
@@ -208,20 +213,22 @@ export function whoNeedsYou(
   now: Date = new Date()
 ): NeedList {
   const items: Need[] = [];
-  let later = 0;
-  let nextUp: NeedList['nextUp'] = null;
+  const booked: Booked[] = [];
   for (const card of cards) {
     const need = needFor(card, contacts.get(card.id) ?? NO_CONTACT, now);
     if (need) {
       items.push(need);
     } else if (!CLOSED.has(card.status) && card.nextStepAt) {
-      later += 1;
-      if (!nextUp || card.nextStepAt < nextUp.at) {
-        nextUp = { card, at: card.nextStepAt };
-      }
+      booked.push({ card, at: card.nextStepAt });
     }
   }
-  return { items: items.sort(inOrder), later, nextUp };
+  return {
+    items: items.sort(inOrder),
+    later: booked.length,
+    soon: booked
+      .sort((a, b) => a.at.getTime() - b.at.getTime())
+      .slice(0, SOON_LIMIT),
+  };
 }
 
 /** The same reason in a few words, for the seller's card on the board. */

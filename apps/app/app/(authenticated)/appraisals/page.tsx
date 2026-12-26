@@ -56,16 +56,16 @@ export default async function AppraisalsPage() {
   const verdictCounts: Record<string, number> = {};
   for (const a of sorted) {
     const verdict =
-      (a.metadata as { appraisal?: DeepAppraisalLite } | null)?.appraisal?.recommendation
-        ?.verdict ?? 'unknown';
+      (a.metadata as { appraisal?: DeepAppraisalLite } | null)?.appraisal
+        ?.recommendation?.verdict ?? 'unknown';
     verdictCounts[verdict] = (verdictCounts[verdict] ?? 0) + 1;
   }
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Deep appraisals (AI)</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="font-semibold text-2xl">Deep appraisals (AI)</h1>
+        <p className="text-muted-foreground text-sm">
           Decision-grade AI appraisals — distinct from the quick AVM on each
           lead. Each item is a single bid/walk/offer call backed by HMLR
           comparables, environmental risk, and a discount-stacked cap. Produced
@@ -75,17 +75,18 @@ export default async function AppraisalsPage() {
       </header>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat
-          label="Pending"
-          value={String(sorted.length)}
-        />
+        <Stat label="Pending" value={String(sorted.length)} />
         <Stat label="BID" value={String(verdictCounts.bid ?? 0)} tone="green" />
-        <Stat label="WALK" value={String(verdictCounts.walk ?? 0)} tone="rose" />
+        <Stat
+          label="WALK"
+          value={String(verdictCounts.walk ?? 0)}
+          tone="rose"
+        />
         <Stat
           label="Caveats"
           value={String(
             (verdictCounts.bid_with_caveats ?? 0) +
-              (verdictCounts.further_investigation ?? 0),
+              (verdictCounts.further_investigation ?? 0)
           )}
           tone="amber"
         />
@@ -93,7 +94,7 @@ export default async function AppraisalsPage() {
 
       <section className="space-y-4">
         {sorted.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+          <div className="rounded-lg border border-border border-dashed p-6 text-center text-muted-foreground text-sm">
             No pending appraisals. The next run is scheduled for 08:30 daily.
           </div>
         ) : (
@@ -110,7 +111,7 @@ export default async function AppraisalsPage() {
         )}
       </section>
 
-      <footer className="border-t border-slate-200 pt-4 text-xs text-slate-500">
+      <footer className="border-border border-t pt-4 text-muted-foreground text-xs">
         Source: <code>FounderAction(type=&quot;review_appraisal&quot;)</code>.
         Each appraisal is also linked from <code>/leads/[id]</code> when the
         underlying entity is a STRONG ScoutLead. Run telemetry in{' '}
@@ -131,16 +132,16 @@ function Stat({
 }) {
   const accent =
     tone === 'green'
-      ? 'border-emerald-200 bg-emerald-50/50'
+      ? 'border-good-line bg-good-soft'
       : tone === 'amber'
-        ? 'border-amber-200 bg-amber-50/50'
+        ? 'border-warn-line bg-warn-soft'
         : tone === 'rose'
-          ? 'border-rose-200 bg-rose-50/50'
-          : 'border-slate-200';
+          ? 'border-bad-line bg-bad-soft'
+          : 'border-border';
   return (
     <div className={`rounded-lg border p-4 ${accent}`}>
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+      <div className="font-medium text-muted-foreground text-sm">{label}</div>
+      <div className="mt-1 font-semibold text-2xl tabular-nums">{value}</div>
     </div>
   );
 }

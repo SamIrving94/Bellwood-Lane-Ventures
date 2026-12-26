@@ -9,45 +9,44 @@ import { PasteForm } from './paste-form';
 
 export const metadata: Metadata = {
   title: 'WhatsApp Intake — Kept',
-  description:
-    'Receive and parse property leads shared in WhatsApp groups.',
+  description: 'Receive and parse property leads shared in WhatsApp groups.',
 };
 
 const sourceBadge: Record<string, { label: string; cls: string }> = {
   bridge: {
     label: 'Bridge',
-    cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
+    cls: 'bg-good-tint text-good-ink',
   },
   paste: {
     label: 'Paste',
-    cls: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400',
+    cls: 'bg-info-tint text-info-ink',
   },
   share_sheet: {
     label: 'Shared',
-    cls: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-400',
+    cls: 'bg-plum-tint text-plum-ink',
   },
   email: {
     label: 'Email',
-    cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400',
+    cls: 'bg-warn-tint text-warn-ink',
   },
 };
 
 const statusBadge: Record<string, { label: string; cls: string }> = {
   pending: {
     label: 'Pending',
-    cls: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+    cls: 'bg-muted/70 text-muted-foreground',
   },
   parsed: {
     label: 'Parsed',
-    cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
+    cls: 'bg-good-tint text-good-ink',
   },
   failed: {
     label: 'Failed',
-    cls: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400',
+    cls: 'bg-bad-tint text-bad-ink',
   },
   manual_review: {
     label: 'Manual review',
-    cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400',
+    cls: 'bg-warn-tint text-warn-ink',
   },
 };
 
@@ -69,8 +68,8 @@ const IntakePage = async () => {
           <h2 className="mb-1 font-semibold text-lg">Paste a message</h2>
           <p className="mb-4 text-muted-foreground text-sm">
             Paste a WhatsApp message here to parse it into a ScoutLead. Nothing
-            reads WhatsApp on its own: the bridge that did was removed (it
-            used an unofficial client, which risks the number being banned).
+            reads WhatsApp on its own: the bridge that did was removed (it used
+            an unofficial client, which risks the number being banned).
           </p>
           <PasteForm />
         </div>

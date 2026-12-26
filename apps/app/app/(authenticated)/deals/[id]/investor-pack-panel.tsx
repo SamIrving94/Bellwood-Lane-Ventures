@@ -1,8 +1,5 @@
 'use client';
 
-import { Button } from '@repo/design-system/components/ui/button';
-import { useRef, useState, useTransition } from 'react';
-import { toast } from 'sonner';
 import {
   type PackInput,
   draftInvestorPackCopy,
@@ -12,6 +9,9 @@ import {
   setInvestorPackStatus,
   uploadPackImage,
 } from '@/app/actions/investors/packs';
+import { Button } from '@repo/design-system/components/ui/button';
+import { useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 
 type PackStatus = 'draft' | 'live' | 'closed' | 'withdrawn';
 
@@ -56,15 +56,15 @@ const STATUS_LABEL: Record<PackStatus, { text: string; cls: string }> = {
   draft: { text: 'Draft', cls: 'bg-muted text-muted-foreground' },
   live: {
     text: 'Live',
-    cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+    cls: 'bg-good-tint text-good-ink',
   },
   closed: {
     text: 'Closed',
-    cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+    cls: 'bg-warn-tint text-warn-ink',
   },
   withdrawn: {
     text: 'Withdrawn',
-    cls: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+    cls: 'bg-bad-tint text-bad-ink',
   },
 };
 
@@ -265,7 +265,7 @@ export function InvestorPackPanel({
         className="flex w-full items-center justify-between gap-3 text-left"
       >
         <div>
-          <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+          <h2 className="font-medium text-muted-foreground text-sm">
             Investment pack
           </h2>
           <p className="mt-0.5 text-muted-foreground text-xs">
@@ -282,7 +282,7 @@ export function InvestorPackPanel({
         <div className="flex items-center gap-2">
           {status && (
             <span
-              className={`rounded-full px-2 py-0.5 font-medium text-[11px] ${STATUS_LABEL[status].cls}`}
+              className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATUS_LABEL[status].cls}`}
             >
               {STATUS_LABEL[status].text}
             </span>
@@ -553,7 +553,7 @@ export function InvestorPackPanel({
             </div>
 
             {confirmSend && (
-              <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950">
+              <div className="space-y-2 rounded-md border border-warn-line bg-warn-soft p-3 text-sm">
                 <p>
                   <strong>Send to {recipientCount} investor(s)?</strong>{' '}
                   {status === 'live'
@@ -622,11 +622,11 @@ function ImageGroup({
           >
             <img src={u} alt="" className="h-20 w-28 object-cover" />
             {i === 0 && onMakeFirst && (
-              <span className="absolute top-1 left-1 rounded bg-black/70 px-1 text-[10px] text-white">
+              <span className="absolute top-1 left-1 rounded bg-black/70 px-1 text-white text-xs">
                 Cover
               </span>
             )}
-            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60 px-1 py-0.5 text-[10px] text-white opacity-0 group-hover:opacity-100">
+            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60 px-1 py-0.5 text-white text-xs opacity-0 group-hover:opacity-100">
               {onMakeFirst && i > 0 ? (
                 <button type="button" onClick={() => onMakeFirst(u)}>
                   Make cover

@@ -18,11 +18,11 @@ type Props = {
 const SIGN_UP_TEXT: Record<SignUpState, { text: string; tone: string }> = {
   ready: {
     text: 'Signed up. Can open the report.',
-    tone: 'text-emerald-700 dark:text-emerald-300',
+    tone: 'text-good-ink',
   },
   unverified: {
     text: 'Signed up, but has not confirmed this email yet.',
-    tone: 'text-amber-700 dark:text-amber-300',
+    tone: 'text-warn-ink',
   },
   none: {
     text: 'Not signed up yet.',
@@ -113,12 +113,10 @@ export function AccessForm({ initial, signUps }: Props) {
       </form>
 
       {status.kind === 'saved' && (
-        <p className="text-emerald-700 text-sm dark:text-emerald-300">
-          {status.text}
-        </p>
+        <p className="text-good-ink text-sm">{status.text}</p>
       )}
       {status.kind === 'error' && (
-        <p className="text-red-700 text-sm dark:text-red-300">{status.text}</p>
+        <p className="text-bad-ink text-sm">{status.text}</p>
       )}
 
       {viewers.length === 0 ? (

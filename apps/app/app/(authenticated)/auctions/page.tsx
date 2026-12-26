@@ -100,13 +100,13 @@ const AuctionsPage = async () => {
             <h2 className="font-semibold text-lg">
               Unsold lots, still available
             </h2>
-            <p className="text-gray-600 text-sm dark:text-gray-400">
+            <p className="text-muted-foreground text-sm">
               These went to auction and did not sell. The auction house is
               inviting offers. Ring the auctioneer, not the owner.
             </p>
           </div>
           {unsoldError ? (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 text-sm">
+            <p className="rounded-lg border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-ink">
               {unsoldError}
             </p>
           ) : (

@@ -77,7 +77,7 @@ export function PinHomePanel({
 
   if (pinned) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900 text-sm dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+      <div className="rounded-2xl border border-good-line bg-good-soft p-5 text-good-ink text-sm">
         📍 Pinned: <strong>{pinned}</strong>. Refreshing…
       </div>
     );
@@ -86,7 +86,7 @@ export function PinHomePanel({
   return (
     <section
       aria-labelledby="pin-home-title"
-      className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 dark:border-amber-900 dark:bg-amber-950/40"
+      className="rounded-2xl border border-warn-line bg-warn-soft p-5"
     >
       <h2 id="pin-home-title" className="font-semibold text-base">
         📍 Which home is this?
@@ -119,7 +119,7 @@ export function PinHomePanel({
           type="button"
           onClick={load}
           disabled={pending}
-          className="mt-4 rounded-lg bg-slate-900 px-4 py-2 font-medium text-sm text-white transition hover:bg-slate-800 disabled:opacity-60"
+          className="mt-4 rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground text-sm transition hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? 'Loading homes…' : `Show the homes in ${postcode}`}
         </button>
@@ -154,14 +154,14 @@ export function PinHomePanel({
                     aria-pressed={chosen?.uprn === h.uprn}
                     className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${
                       chosen?.uprn === h.uprn
-                        ? 'border-slate-900 bg-slate-900 text-white'
-                        : 'bg-background hover:border-slate-400'
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'bg-background hover:border-muted-foreground/40'
                     }`}
                   >
                     <span className="min-w-0">
                       {h.address}
                       {h.uprn === suggested && (
-                        <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800 text-xs dark:bg-emerald-900 dark:text-emerald-100">
+                        <span className="ml-2 rounded bg-good-tint px-1.5 py-0.5 text-good-ink text-xs">
                           Listing points here
                         </span>
                       )}
@@ -191,7 +191,7 @@ export function PinHomePanel({
                 type="button"
                 onClick={() => pin(chosen)}
                 disabled={pending}
-                className="rounded-lg bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
+                className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
               >
                 {pending ? 'Pinning…' : 'Yes, pin it'}
               </button>
@@ -207,9 +207,7 @@ export function PinHomePanel({
           )}
         </div>
       )}
-      {error && (
-        <p className="mt-3 text-rose-700 text-sm dark:text-rose-400">{error}</p>
-      )}
+      {error && <p className="mt-3 text-bad-ink text-sm">{error}</p>}
     </section>
   );
 }

@@ -64,10 +64,10 @@ export function UploadForm() {
 
   return (
     <form action={onSubmit} className="rounded-lg border bg-card p-4">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+      <h2 className="font-medium text-muted-foreground text-sm">
         Upload pipeline spreadsheet
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1 text-muted-foreground text-sm">
         .xls or .xlsx with an <strong>Opportunity Name</strong> column. We read
         every row, run the AVM, and rank by discount to market.
       </p>
@@ -82,7 +82,7 @@ export function UploadForm() {
           {isPending ? 'Reading…' : 'Upload & parse'}
         </Button>
       </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-bad-ink text-sm">{error}</p>}
     </form>
   );
 }

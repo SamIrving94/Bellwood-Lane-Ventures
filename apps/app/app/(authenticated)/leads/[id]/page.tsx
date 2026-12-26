@@ -6,11 +6,11 @@ import { addressKey } from '@repo/property-data/src/uprn';
 import { mergeValuationConfig } from '@repo/valuation';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { FeedbackPanel } from '../../components/feedback-panel';
 import {
   BookingLinkButton,
   NoBookingPage,
 } from '../../components/booking-link-button';
+import { FeedbackPanel } from '../../components/feedback-panel';
 import { Header } from '../../components/header';
 import { TriageButtons } from '../../components/triage-buttons';
 import { ConnectionsPanel } from './connections-panel';
@@ -34,11 +34,11 @@ function formatGBP(pence: number): string {
 }
 
 const verdictColors: Record<string, string> = {
-  STRONG: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  VIABLE: 'bg-blue-100 text-blue-800 border-blue-200',
-  THIN: 'bg-amber-100 text-amber-800 border-amber-200',
-  PASS: 'bg-red-100 text-red-800 border-red-200',
-  INSUFFICIENT_DATA: 'bg-gray-100 text-gray-700 border-gray-200',
+  STRONG: 'bg-good-tint text-good-ink border-good-line',
+  VIABLE: 'bg-info-tint text-info-ink border-info-line',
+  THIN: 'bg-warn-tint text-warn-ink border-warn-line',
+  PASS: 'bg-bad-tint text-bad-ink border-bad-line',
+  INSUFFICIENT_DATA: 'bg-muted/70 text-muted-foreground border-border',
 };
 
 const LISTING_TYPE_LABELS: Record<string, string> = {
@@ -543,7 +543,7 @@ const LeadDetailPage = async ({
   // it just describes the headroom and how much to trust it.
   let verdictLabel = 'Review';
   let verdictReason = '';
-  let verdictTone = 'border-slate-200 bg-slate-50 text-slate-700';
+  let verdictTone = 'border-border bg-muted/40 text-muted-foreground';
   // Evidence behind the number. 'placeholder' = a valuation with no sold
   // comps at all (pre-Sep-2026 rows that priced off an area average, or a
   // synthetic Land Registry feed) — not a valuation, and never a verdict.
@@ -564,7 +564,7 @@ const LeadDetailPage = async ({
       verdictLabel = 'Not a valuation';
       verdictReason =
         'This number has no sold comps behind it. Ignore the asking-vs-market read and re-appraise — the AVM now refuses to price without evidence.';
-      verdictTone = 'border-rose-300 bg-rose-50 text-rose-900';
+      verdictTone = 'border-bad-line bg-bad-soft text-bad-ink';
     } else if (askingVsAvm === null) {
       verdictReason = 'No asking price to compare against market value.';
     } else if (askingVsAvm >= 15) {
@@ -573,12 +573,12 @@ const LeadDetailPage = async ({
         ? `Asking is ${askingVsAvm}% below modelled market value, but AVM confidence is ${avmFull.confidenceLevel} — sense-check the sold comps before acting.`
         : `Asking is ${askingVsAvm}% below modelled market value, on ${avmFull.comparableCount ?? 'several'} comparables.`;
       verdictTone = lowConf
-        ? 'border-amber-200 bg-amber-50 text-amber-900'
-        : 'border-emerald-200 bg-emerald-50 text-emerald-900';
+        ? 'border-warn-line bg-warn-soft text-warn-ink'
+        : 'border-good-line bg-good-soft text-good-ink';
     } else if (askingVsAvm >= 5) {
       verdictLabel = 'Worth a look';
       verdictReason = `Asking is ${askingVsAvm}% below market — moderate headroom; hinges on condition and the offer the seller accepts.`;
-      verdictTone = 'border-amber-200 bg-amber-50 text-amber-900';
+      verdictTone = 'border-warn-line bg-warn-soft text-warn-ink';
     } else if (askingVsAvm >= 0) {
       verdictLabel = 'Thin';
       verdictReason = `Asking is only ${askingVsAvm}% below market — little headroom unless the seller will move on price.`;
@@ -587,11 +587,11 @@ const LeadDetailPage = async ({
       // thing that is wrong, so it must not rule a lead out on its own.
       verdictLabel = 'Above modelled value — verify';
       verdictReason = `Asking is ${Math.abs(askingVsAvm)}% above modelled market value, but AVM confidence is ${avmFull.confidenceLevel} on ${compsNote} — check the comps before ruling it out.`;
-      verdictTone = 'border-amber-200 bg-amber-50 text-amber-900';
+      verdictTone = 'border-warn-line bg-warn-soft text-warn-ink';
     } else {
       verdictLabel = 'Above market';
       verdictReason = `Asking is ${Math.abs(askingVsAvm)}% above modelled market value on ${compsNote} — unlikely to work without a large reduction.`;
-      verdictTone = 'border-rose-200 bg-rose-50 text-rose-900';
+      verdictTone = 'border-bad-line bg-bad-soft text-bad-ink';
     }
     // HMO / large-property override — the house AVM under-values 5+ bed
     // multi-lets, so the below/above-market figure is meaningless here. Takes
@@ -600,7 +600,7 @@ const LeadDetailPage = async ({
       verdictLabel = 'HMO / large — value separately';
       verdictReason =
         'Likely a 5+ bed HMO/multi-let. The house AVM under-values these, so the market-value and below/above-market figures are unreliable — value on a £/room or rental-yield basis before acting.';
-      verdictTone = 'border-amber-300 bg-amber-50 text-amber-900';
+      verdictTone = 'border-warn-line bg-warn-soft text-warn-ink';
     }
   }
 
@@ -635,21 +635,21 @@ const LeadDetailPage = async ({
                 >
                   {lead.verdict}
                 </span>
-                <span className="inline-flex rounded-full border border-purple-200 bg-purple-100 px-2.5 py-0.5 font-medium text-purple-800 text-xs">
+                <span className="inline-flex rounded-full border border-plum-line bg-plum-tint px-2.5 py-0.5 font-medium text-plum-ink text-xs">
                   {sourceLabel}
                 </span>
                 {discountPercent && discountPercent > 0 && (
-                  <span className="inline-flex rounded-full border border-orange-200 bg-orange-100 px-2.5 py-0.5 font-medium text-orange-800 text-xs">
+                  <span className="inline-flex rounded-full border border-warn-line bg-warn-tint px-2.5 py-0.5 font-medium text-warn-ink text-xs">
                     ↓ {discountPercent}% from original
                   </span>
                 )}
                 {typeof daysOnMarket === 'number' && daysOnMarket >= 60 && (
-                  <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-medium text-amber-800 text-xs">
+                  <span className="inline-flex rounded-full border border-warn-line bg-warn-soft px-2.5 py-0.5 font-medium text-warn-ink text-xs">
                     Stale — {daysOnMarket} days on market
                   </span>
                 )}
                 {hmoLicenceExpiringSoon && (
-                  <span className="inline-flex rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 font-medium text-rose-800 text-xs">
+                  <span className="inline-flex rounded-full border border-bad-line bg-bad-tint px-2.5 py-0.5 font-medium text-bad-ink text-xs">
                     HMO licence expiring soon
                   </span>
                 )}
@@ -658,7 +658,7 @@ const LeadDetailPage = async ({
               <h1 className="mt-3 font-semibold text-xl leading-tight">
                 {preciseAddress ?? lead.address}
               </h1>
-              <p className="mt-0.5 font-mono text-muted-foreground text-xs">
+              <p className="mt-0.5 text-muted-foreground text-xs tabular-nums">
                 {lead.postcode}
               </p>
 
@@ -715,7 +715,7 @@ const LeadDetailPage = async ({
                         avmFull.floorAreaSqm * 10.7639
                       ).toLocaleString('en-GB')}{' '}
                       sqft
-                      <span className="ml-1 text-[11px] text-muted-foreground">
+                      <span className="ml-1 text-muted-foreground text-xs">
                         ({Math.round(avmFull.floorAreaSqm)} m² · EPC
                         {avmFull.floorAreaSource === 'caller'
                           ? ', entered'
@@ -728,7 +728,7 @@ const LeadDetailPage = async ({
                   ) : typeof listingSqft === 'number' ? (
                     <span className="font-medium">
                       {listingSqft.toLocaleString('en-GB')} sqft
-                      <span className="ml-1 text-[11px] text-muted-foreground">
+                      <span className="ml-1 text-muted-foreground text-xs">
                         (listing says · not EPC-verified)
                       </span>
                     </span>
@@ -738,7 +738,7 @@ const LeadDetailPage = async ({
                         propertyEpcFloorAreaSqm * 10.7639
                       ).toLocaleString('en-GB')}{' '}
                       sqft
-                      <span className="ml-1 text-[11px] text-muted-foreground">
+                      <span className="ml-1 text-muted-foreground text-xs">
                         ({Math.round(propertyEpcFloorAreaSqm)} m² · EPC, address
                         search — not verified to the house number)
                       </span>
@@ -756,7 +756,7 @@ const LeadDetailPage = async ({
                       £{avmFull.pricePerSqft.toLocaleString('en-GB')}
                     </span>
                     {avmFull.sqftEvidence?.poundsPerSqft ? (
-                      <span className="ml-1 text-[11px] text-muted-foreground">
+                      <span className="ml-1 text-muted-foreground text-xs">
                         (nearby sold £
                         {avmFull.sqftEvidence.poundsPerSqft.toLocaleString(
                           'en-GB'
@@ -771,10 +771,10 @@ const LeadDetailPage = async ({
               {/* Score + verdict block */}
               <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-4">
                 <div>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                  <p className="font-medium text-muted-foreground text-sm">
                     Lead score
                   </p>
-                  <p className="font-bold font-mono text-2xl tabular-nums">
+                  <p className="font-bold text-2xl tabular-nums">
                     {lead.leadScore}
                     <span className="text-base text-muted-foreground">
                       /100
@@ -782,7 +782,7 @@ const LeadDetailPage = async ({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                  <p className="font-medium text-muted-foreground text-sm">
                     Market trend
                   </p>
                   <p className="font-semibold text-lg capitalize">
@@ -796,7 +796,7 @@ const LeadDetailPage = async ({
                 {lead.status === 'converted' ? (
                   <a
                     href={`/deals/${lead.convertedDealId}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white transition hover:bg-emerald-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground text-sm transition hover:bg-primary/90"
                   >
                     ✓ Converted — open deal →
                   </a>
@@ -812,7 +812,7 @@ const LeadDetailPage = async ({
                     href={externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 font-medium text-sm text-white transition hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground text-sm transition hover:bg-primary/90"
                   >
                     {externalLabel}
                     <span aria-hidden>↗</span>
@@ -821,8 +821,8 @@ const LeadDetailPage = async ({
               </div>
 
               {/* Source attribution — always shown, makes the data lineage transparent */}
-              <p className="mt-4 text-[11px] text-muted-foreground">
-                Source: <span className="font-mono">{sourceTechnical}</span>
+              <p className="mt-4 text-muted-foreground text-xs">
+                Source: <span className="tabular-nums">{sourceTechnical}</span>
               </p>
             </div>
           </div>
@@ -834,24 +834,24 @@ const LeadDetailPage = async ({
             (a hash-generated one when the HMLR feed was down) — see
             @repo/valuation evidence.ts. */}
         {avmFull && !avmFull.pointEstimatePence && avmFull.noValuationReason ? (
-          <section className="rounded-2xl border-2 border-rose-200 bg-rose-50/60 p-5">
+          <section className="rounded-2xl border-2 border-bad-line bg-bad-soft p-5">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+              <p className="font-medium text-muted-foreground text-sm">
                 Deal decision
               </p>
               <EnrichLeadButton leadId={lead.id} label="↻ Re-appraise" />
             </div>
-            <p className="mt-3 font-semibold text-lg text-rose-900 leading-tight">
+            <p className="mt-3 font-semibold text-bad-ink text-lg leading-tight">
               No valuation — no sold evidence found.
             </p>
-            <p className="mt-2 text-slate-700 text-sm leading-relaxed">
+            <p className="mt-2 text-muted-foreground text-sm leading-relaxed">
               {avmFull.noValuationReason === 'sources_unavailable'
                 ? 'The Land Registry feeds were unreachable when this ran, so nothing could be checked. Re-appraise later.'
                 : 'No same-type sale turned up within half a mile, in this postcode, or across the postcode sector. Without a sale there is no number — and no offer. Check the address and property type, then re-appraise; or value it by hand from the portals below.'}
             </p>
             {avmFull.noValuationTried &&
               avmFull.noValuationTried.length > 0 && (
-                <ul className="mt-3 space-y-0.5 font-mono text-[11px] text-muted-foreground">
+                <ul className="mt-3 space-y-0.5 text-muted-foreground text-xs tabular-nums">
                   {avmFull.noValuationTried.map((t) => (
                     <li key={t}>· {t}</li>
                   ))}
@@ -859,26 +859,26 @@ const LeadDetailPage = async ({
               )}
             <div className="mt-4 flex flex-wrap items-baseline gap-x-8 gap-y-2">
               <div>
-                <p className="text-[11px] text-muted-foreground">Asking</p>
-                <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+                <p className="text-muted-foreground text-xs">Asking</p>
+                <p className="font-bold text-2xl tabular-nums leading-none">
                   {askingPrice ? formatGBP(askingPrice) : '—'}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-muted-foreground text-xs">
                   Market value (AVM)
                 </p>
-                <p className="font-bold font-mono text-2xl text-rose-700 leading-none">
+                <p className="font-bold text-2xl text-bad-ink tabular-nums leading-none">
                   none
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">Our offer</p>
-                <p className="font-bold font-mono text-2xl text-rose-700 leading-none">
+                <p className="text-muted-foreground text-xs">Our offer</p>
+                <p className="font-bold text-2xl text-bad-ink tabular-nums leading-none">
                   blocked
                 </p>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-muted-foreground text-xs">
                 Last tried{' '}
                 {new Date(avmFull.fetchedAt).toLocaleDateString('en-GB')}
               </p>
@@ -888,9 +888,9 @@ const LeadDetailPage = async ({
 
         {/* ── DEAL DECISION — strong in-house AVM, the buy-vs-share call ── */}
         {avmFull?.pointEstimatePence ? (
-          <section className="rounded-2xl border-2 border-slate-900/10 bg-white p-5">
+          <section className="rounded-2xl border-2 border-foreground bg-card p-5">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+              <p className="font-medium text-muted-foreground text-sm">
                 Deal decision
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -906,7 +906,7 @@ const LeadDetailPage = async ({
                 synthetic feed); a Re-appraise now returns "no valuation"
                 instead of a placeholder, or a real sector-level number. */}
             {avmEvidence === 'placeholder' && (
-              <div className="mt-3 rounded-lg border-2 border-rose-300 bg-rose-50 p-3 text-rose-900 text-sm">
+              <div className="mt-3 rounded-lg border-2 border-bad-line bg-bad-soft p-3 text-bad-ink text-sm">
                 <p className="font-semibold">
                   ⚠ Not a valuation — 0 sold comps behind this number.
                 </p>
@@ -922,7 +922,7 @@ const LeadDetailPage = async ({
               </div>
             )}
             {avmEvidence === 'sector' && (
-              <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 text-sm">
+              <div className="mt-3 rounded-lg border border-warn-line bg-warn-soft p-3 text-sm text-warn-ink">
                 <p className="font-semibold">
                   ⚠ Sector-level evidence — nothing sold within half a mile.
                 </p>
@@ -936,16 +936,16 @@ const LeadDetailPage = async ({
 
             <div className="mt-3 grid gap-4 sm:grid-cols-5">
               <div>
-                <p className="text-[11px] text-muted-foreground">Asking</p>
-                <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+                <p className="text-muted-foreground text-xs">Asking</p>
+                <p className="font-bold text-2xl tabular-nums leading-none">
                   {askingPrice ? formatGBP(askingPrice) : '—'}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-muted-foreground text-xs">
                   Market value (AVM)
                 </p>
-                <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+                <p className="font-bold text-2xl tabular-nums leading-none">
                   {formatGBP(avmFull.pointEstimatePence)}
                 </p>
                 {avmFull.typicalRange ? (
@@ -953,10 +953,10 @@ const LeadDetailPage = async ({
                   // ±3–8% band is far narrower than real prices land, so
                   // it is no longer shown where this one exists.
                   <p
-                    className="mt-0.5 text-[11px] text-muted-foreground"
+                    className="mt-0.5 text-muted-foreground text-xs"
                     title={`Measured on ${avmFull.typicalRange.sales} real sales of ${avmFull.typicalRange.label}`}
                   >
-                    <span className="font-mono">
+                    <span className="tabular-nums">
                       £{avmFull.typicalRange.low.toLocaleString('en-GB')} – £
                       {avmFull.typicalRange.high.toLocaleString('en-GB')}
                     </span>
@@ -964,35 +964,35 @@ const LeadDetailPage = async ({
                     {avmFull.typicalRange.withinPct}%
                   </p>
                 ) : avmFull.lowPence && avmFull.highPence ? (
-                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-muted-foreground text-xs tabular-nums">
                     {formatGBP(avmFull.lowPence)} –{' '}
                     {formatGBP(avmFull.highPence)}
                   </p>
                 ) : null}
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">Our offer</p>
-                <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+                <p className="text-muted-foreground text-xs">Our offer</p>
+                <p className="font-bold text-2xl tabular-nums leading-none">
                   {avmFull.finalOfferPence
                     ? formatGBP(avmFull.finalOfferPence)
                     : '—'}
                 </p>
                 {avmFull.offerDiscountPct !== null && (
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-muted-foreground text-xs">
                     {avmFull.offerDiscountPct.toFixed(0)}% below market
                   </p>
                 )}
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">Confidence</p>
+                <p className="text-muted-foreground text-xs">Confidence</p>
                 <p className="font-semibold text-lg capitalize leading-none">
                   {avmFull.confidenceLevel ?? '—'}
                 </p>
                 {avmFull.comparableCount !== null && (
                   <p
-                    className={`mt-1 text-[11px] ${
+                    className={`mt-1 text-xs ${
                       avmFull.comparableCount === 0
-                        ? 'font-semibold text-rose-700'
+                        ? 'font-semibold text-bad-ink'
                         : 'text-muted-foreground'
                     }`}
                   >
@@ -1002,19 +1002,20 @@ const LeadDetailPage = async ({
                 {/* The engine's own source label — which feed produced the
                     number, and how many comps at what radius. */}
                 <p
-                  className="mt-0.5 break-all font-mono text-[10px] text-muted-foreground"
+                  className="mt-0.5 break-all text-muted-foreground text-xs tabular-nums"
                   title="AVM source trail: comp feed (count@radius) + the signals that joined the blend"
                 >
                   via {avmFull.avmSources ?? 'unrecorded (pre-Sep-2026 run)'}
                 </p>
                 {avmFull.ownSaleBlend ? (
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Includes this home&apos;s own sale:{' '}
-                    £{avmFull.ownSaleBlend.salePrice.toLocaleString('en-GB')} in{' '}
+                  <p className="mt-1 text-muted-foreground text-xs">
+                    Includes this home&apos;s own sale: £
+                    {avmFull.ownSaleBlend.salePrice.toLocaleString('en-GB')} in{' '}
                     {new Date(avmFull.ownSaleBlend.saleDate).getFullYear()} (£
-                    {avmFull.ownSaleBlend.indexedPrice.toLocaleString('en-GB')} at
-                    today&apos;s local prices), {Math.round(avmFull.ownSaleBlend.weight * 100)}%
-                    of the figure. Nearby sales alone: £
+                    {avmFull.ownSaleBlend.indexedPrice.toLocaleString('en-GB')}{' '}
+                    at today&apos;s local prices),{' '}
+                    {Math.round(avmFull.ownSaleBlend.weight * 100)}% of the
+                    figure. Nearby sales alone: £
                     {avmFull.ownSaleBlend.compEstimate.toLocaleString('en-GB')}.
                   </p>
                 ) : null}
@@ -1022,7 +1023,7 @@ const LeadDetailPage = async ({
               {/* Size economics — the EPC-verified size priced against the
                   area's £/sqft. When the size anchor fed the AVM, say so. */}
               <div>
-                <p className="text-[11px] text-muted-foreground">Size</p>
+                <p className="text-muted-foreground text-xs">Size</p>
                 {avmFull.floorAreaSqm ? (
                   <>
                     <p className="font-semibold text-lg leading-none">
@@ -1031,7 +1032,7 @@ const LeadDetailPage = async ({
                         ({Math.round(avmFull.floorAreaSqm * 10.7639)} sq ft)
                       </span>
                     </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-muted-foreground text-xs">
                       {avmFull.pointEstimatePence
                         ? `£${Math.round(avmFull.pointEstimatePence / 100 / (avmFull.floorAreaSqm * 10.7639)).toLocaleString('en-GB')}/sq ft`
                         : ''}
@@ -1059,7 +1060,7 @@ const LeadDetailPage = async ({
                 enforced. Older appraisals carry no reasons; they were only
                 ever flagged for a wide interval. */}
             {avmFull.secondCheckRequired && (
-              <div className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+              <div className="mt-3 rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-sm">
                 <span className="font-semibold">
                   ⚠ Second check required before any offer.
                 </span>{' '}
@@ -1087,13 +1088,13 @@ const LeadDetailPage = async ({
             )}
 
             {avmFull.assumedPropertyType && (
-              <p className="mt-2 text-[11px] text-amber-700">
+              <p className="mt-2 text-warn-ink text-xs">
                 ⚠ Property type was missing — assumed{' '}
                 {avmFull.assumedPropertyType}. Confirm before acting.
               </p>
             )}
             {avmFull.requiresReview && (
-              <p className="mt-1 text-[11px] text-amber-700">
+              <p className="mt-1 text-warn-ink text-xs">
                 ⚠ Flagged for manual review (offer capped / escalation).
               </p>
             )}
@@ -1103,12 +1104,12 @@ const LeadDetailPage = async ({
                 this feeds the score or the offer. */}
             {avmFull.marketSignals && (
               <div className="mt-4 rounded-lg border p-3">
-                <p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+                <p className="font-medium text-muted-foreground text-sm">
                   Market signals
                 </p>
                 {avmFull.marketSignals.distressListed ? (
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                    <span className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-medium text-[11px] text-amber-900">
+                    <span className="inline-flex rounded-full border border-warn-line bg-warn-soft px-2 py-0.5 font-medium text-warn-ink text-xs">
                       On a distress list
                     </span>
                     {avmFull.marketSignals.daysOnMarket !== null && (
@@ -1143,7 +1144,7 @@ const LeadDetailPage = async ({
 
                 {avmFull.marketSignals.nearby.length > 0 && (
                   <div className="mt-3">
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-muted-foreground text-xs">
                       {avmFull.marketSignals.nearbyDistressCount} other
                       distress-flagged listing
                       {avmFull.marketSignals.nearbyDistressCount === 1
@@ -1180,7 +1181,7 @@ const LeadDetailPage = async ({
             )}
           </section>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-300 border-dashed bg-slate-50 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-border border-dashed bg-muted/40 p-5">
             <div>
               <h2 className="font-semibold">Appraise this deal</h2>
               <p className="mt-0.5 max-w-xl text-muted-foreground text-sm">
@@ -1199,7 +1200,7 @@ const LeadDetailPage = async ({
             the ROI is indicative only. Flag it plainly rather than presenting
             an assumed-size refurb as fact. */}
         {avmFull?.pointEstimatePence && avmFull.refurbAssumedFloorArea ? (
-          <div className="mt-4 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+          <div className="mt-4 rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-sm">
             <span className="font-semibold">⚠ Floor area not verified.</span> No
             EPC size matched this property, so the refurb uses a default area —
             treat the refurb and ROI below as indicative until the real size is
@@ -1229,7 +1230,7 @@ const LeadDetailPage = async ({
             fallback path has price/date only. */}
         {avmFull?.comparables && avmFull.comparables.length > 0 ? (
           <div className="mt-4 rounded-xl border bg-card p-5">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+            <p className="font-medium text-muted-foreground text-sm">
               Comparables guiding the AVM
             </p>
             <p className="mt-1 text-muted-foreground text-xs">
@@ -1242,7 +1243,7 @@ const LeadDetailPage = async ({
             </p>
             <table className="mt-3 w-full text-sm">
               <thead className="border-b">
-                <tr className="text-left text-[11px] text-muted-foreground uppercase">
+                <tr className="text-left font-medium text-muted-foreground text-sm">
                   <th className="py-2 font-medium">Address</th>
                   <th className="py-2 text-right font-medium">Sold</th>
                   <th className="py-2 text-right font-medium">Adj.</th>
@@ -1269,13 +1270,13 @@ const LeadDetailPage = async ({
                     c.address ?? c.postcode ?? 'Address withheld (HMLR)';
                   return (
                     <tr key={`${c.address ?? 'comp'}-${c.date}-${i}`}>
-                      <td className="py-2 pr-3 text-slate-700">
+                      <td className="py-2 pr-3 text-muted-foreground">
                         {href ? (
                           <a
                             href={href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-blue-600 underline decoration-dotted underline-offset-2 hover:text-blue-800"
+                            className="text-info-ink underline decoration-dotted underline-offset-2 hover:text-info-ink"
                           >
                             {label}
                           </a>
@@ -1283,10 +1284,10 @@ const LeadDetailPage = async ({
                           label
                         )}
                       </td>
-                      <td className="py-2 pr-3 text-right font-mono tabular-nums">
+                      <td className="py-2 pr-3 text-right tabular-nums">
                         {formatGBP(c.soldPricePence)}
                       </td>
-                      <td className="py-2 pr-3 text-right font-mono text-muted-foreground tabular-nums">
+                      <td className="py-2 pr-3 text-right text-muted-foreground tabular-nums">
                         {formatGBP(c.adjustedPricePence)}
                       </td>
                       <td className="py-2 pr-3 text-right text-muted-foreground">
@@ -1301,7 +1302,7 @@ const LeadDetailPage = async ({
                           : '—'}
                       </td>
                       <td
-                        className="py-2 text-right font-mono tabular-nums"
+                        className="py-2 text-right tabular-nums"
                         title={
                           typeof c.floorAreaSqm === 'number'
                             ? `${Math.round(c.floorAreaSqm * 10.7639).toLocaleString('en-GB')} sqft (EPC)`
@@ -1334,10 +1335,10 @@ const LeadDetailPage = async ({
             concrete routes: call the listing agent, find the registered
             owner (Land Registry), or write to the property. */}
         {lead.status !== 'converted' && (
-          <section className="rounded-2xl border-2 border-slate-900/10 bg-slate-50 p-5">
+          <section className="rounded-2xl border-2 border-foreground bg-muted/40 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="font-mono text-[10px] text-slate-500 uppercase tracking-[0.22em]">
+                <p className="font-medium text-muted-foreground text-sm">
                   Next step
                 </p>
                 <h2 className="mt-1 font-semibold text-lg">Make contact</h2>
@@ -1356,8 +1357,8 @@ const LeadDetailPage = async ({
 
             {/* Direct vendor contact — best case, rarely present on scouted leads */}
             {(lead.contactName || lead.contactPhone || lead.contactEmail) && (
-              <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
-                <p className="font-mono text-[10px] text-emerald-700 uppercase tracking-[0.22em]">
+              <div className="mt-4 rounded-xl border border-good-line bg-good-soft p-4">
+                <p className="font-medium text-good-ink text-sm">
                   Direct contact on file
                 </p>
                 {lead.contactName && (
@@ -1367,7 +1368,7 @@ const LeadDetailPage = async ({
                   {lead.contactPhone && (
                     <a
                       href={`tel:${lead.contactPhone}`}
-                      className="font-medium text-emerald-800 hover:underline"
+                      className="font-medium text-good-ink hover:underline"
                     >
                       📞 {lead.contactPhone}
                     </a>
@@ -1375,7 +1376,7 @@ const LeadDetailPage = async ({
                   {lead.contactEmail && (
                     <a
                       href={`mailto:${lead.contactEmail}`}
-                      className="font-medium text-emerald-800 hover:underline"
+                      className="font-medium text-good-ink hover:underline"
                     >
                       ✉ {lead.contactEmail}
                     </a>
@@ -1387,7 +1388,7 @@ const LeadDetailPage = async ({
             {/* Contact routes — always available */}
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {/* 1. Call the listing agent */}
-              <div className="rounded-xl border bg-white p-4">
+              <div className="rounded-xl border bg-card p-4">
                 <p className="font-medium text-sm">
                   1 · Call the listing agent
                 </p>
@@ -1397,7 +1398,7 @@ const LeadDetailPage = async ({
                     {snapshot.agents[0].phone ? (
                       <a
                         href={`tel:${snapshot.agents[0].phone}`}
-                        className="text-blue-700 hover:underline"
+                        className="text-info-ink hover:underline"
                       >
                         📞 {snapshot.agents[0].phone}
                       </a>
@@ -1412,7 +1413,7 @@ const LeadDetailPage = async ({
                     href={resolvedListing.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-block text-blue-700 text-sm hover:underline"
+                    className="mt-2 inline-block text-info-ink text-sm hover:underline"
                   >
                     Open the listing to find the agent ↗
                   </a>
@@ -1425,7 +1426,7 @@ const LeadDetailPage = async ({
               </div>
 
               {/* 2. Find the registered owner */}
-              <div className="rounded-xl border bg-white p-4">
+              <div className="rounded-xl border bg-card p-4">
                 <p className="font-medium text-sm">2 · Find the owner</p>
                 <p className="mt-1 text-muted-foreground text-xs">
                   Buy the title from Land Registry (~£3) to get the registered
@@ -1435,17 +1436,17 @@ const LeadDetailPage = async ({
                   href={`https://search-property-information.service.gov.uk/?q=${researchAddress}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-block text-blue-700 text-sm hover:underline"
+                  className="mt-2 inline-block text-info-ink text-sm hover:underline"
                 >
                   Search Land Registry ↗
                 </a>
               </div>
 
               {/* 3. Write to the property */}
-              <div className="rounded-xl border bg-white p-4">
+              <div className="rounded-xl border bg-card p-4">
                 <p className="font-medium text-sm">3 · Write to the property</p>
                 <p className="mt-1 text-sm">{preciseAddress ?? lead.address}</p>
-                <p className="font-mono text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-xs tabular-nums">
                   {lead.postcode}
                 </p>
               </div>
@@ -1462,31 +1463,31 @@ const LeadDetailPage = async ({
           planningProposal ||
           primeOpportunity ||
           motivationShown) && (
-          <section className="rounded-2xl border-2 border-slate-200 bg-white p-5">
+          <section className="rounded-2xl border-2 border-border bg-card p-5">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                <p className="font-medium text-muted-foreground text-sm">
                   The verdict
                 </p>
                 {rationale && (
-                  <p className="mt-1 font-medium text-[15px] text-slate-900 leading-relaxed">
+                  <p className="mt-1 font-medium text-[15px] text-foreground leading-relaxed">
                     {rationale}
                   </p>
                 )}
                 {/* The listing's own description — the agent's words, not
                     ours. Labelled so it is never read as our assessment. */}
                 {summary && (
-                  <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                  <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3">
+                    <p className="font-medium text-muted-foreground text-sm">
                       From the agent's listing
                     </p>
-                    <p className="mt-1.5 text-slate-600 text-sm leading-relaxed">
+                    <p className="mt-1.5 text-muted-foreground text-sm leading-relaxed">
                       {summary}
                     </p>
                   </div>
                 )}
                 {!summary && planningProposal && (
-                  <p className="mt-2 text-slate-600 text-sm leading-relaxed">
+                  <p className="mt-2 text-muted-foreground text-sm leading-relaxed">
                     {planningProposal}
                   </p>
                 )}
@@ -1494,11 +1495,11 @@ const LeadDetailPage = async ({
                   <div
                     className={`mt-3 rounded-xl border p-3 ${
                       primeOpportunity.isOpportunity
-                        ? 'border-emerald-300 bg-emerald-50'
-                        : 'border-slate-200 bg-slate-50'
+                        ? 'border-good-line bg-good-soft'
+                        : 'border-border bg-muted/40'
                     }`}
                   >
-                    <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                    <p className="font-medium text-muted-foreground text-sm">
                       {primeOpportunity.isOpportunity
                         ? '★ Prime opportunity — the thesis holds'
                         : 'Prime assessment'}
@@ -1507,7 +1508,7 @@ const LeadDetailPage = async ({
                       {primeOpportunity.reasons.map((r) => (
                         <li
                           key={r}
-                          className="text-slate-800 text-sm leading-snug"
+                          className="text-foreground text-sm leading-snug"
                         >
                           {r}
                         </li>
@@ -1527,22 +1528,22 @@ const LeadDetailPage = async ({
                   <div
                     className={`mt-3 rounded-xl border p-3 ${
                       motivationShown.level === 'strong'
-                        ? 'border-amber-300 bg-amber-50'
-                        : 'border-slate-200 bg-slate-50'
+                        ? 'border-warn-line bg-warn-soft'
+                        : 'border-border bg-muted/40'
                     }`}
                   >
-                    <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                    <p className="font-medium text-muted-foreground text-sm">
                       {motivationShown.level === 'strong'
                         ? 'The listing says they need to sell'
                         : 'The listing hints at motivation'}
                     </p>
-                    <p className="mt-1.5 text-slate-800 text-sm leading-snug">
+                    <p className="mt-1.5 text-foreground text-sm leading-snug">
                       {motivationShown.signals
                         .map((sig) => sig.replace(/_/g, ' '))
                         .join(' · ')}
                     </p>
                     {motivationShown.evidence && (
-                      <p className="mt-1 text-muted-foreground text-xs italic">
+                      <p className="mt-1 text-muted-foreground text-xs">
                         “{motivationShown.evidence}”
                       </p>
                     )}
@@ -1555,7 +1556,7 @@ const LeadDetailPage = async ({
                 )}
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-bold font-mono text-3xl tabular-nums leading-none">
+                <p className="font-bold text-3xl tabular-nums leading-none">
                   {lead.leadScore}
                   <span className="text-base text-muted-foreground">/100</span>
                 </p>
@@ -1579,25 +1580,25 @@ const LeadDetailPage = async ({
                 divergent number from the weaker snapshot valuation. */}
             {snapshot.avm?.estimatePence && !avmFull?.pointEstimatePence && (
               <div className="rounded-xl border bg-card p-5">
-                <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                <p className="font-medium text-muted-foreground text-sm">
                   Asking vs market
                 </p>
                 <div className="mt-3 flex flex-wrap items-baseline gap-x-8 gap-y-2">
                   <div>
-                    <p className="text-[11px] text-muted-foreground">Asking</p>
-                    <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+                    <p className="text-muted-foreground text-xs">Asking</p>
+                    <p className="font-bold text-2xl tabular-nums leading-none">
                       {askingPrice ? formatGBP(askingPrice) : '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-muted-foreground text-xs">
                       Market value (AVM)
                     </p>
-                    <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+                    <p className="font-bold text-2xl tabular-nums leading-none">
                       {formatGBP(snapshot.avm.estimatePence)}
                     </p>
                     {snapshot.avm.lowPence && snapshot.avm.highPence && (
-                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 text-muted-foreground text-xs tabular-nums">
                         Range {formatGBP(snapshot.avm.lowPence)} –{' '}
                         {formatGBP(snapshot.avm.highPence)}
                       </p>
@@ -1605,24 +1606,22 @@ const LeadDetailPage = async ({
                   </div>
                   {discountVsMarket !== null && (
                     <div>
-                      <p className="text-[11px] text-muted-foreground">
-                        vs market
-                      </p>
+                      <p className="text-muted-foreground text-xs">vs market</p>
                       <p
-                        className={`font-bold font-mono text-2xl tabular-nums leading-none ${
+                        className={`font-bold text-2xl tabular-nums leading-none ${
                           discountVsMarket >= 15
-                            ? 'text-emerald-700'
+                            ? 'text-good-ink'
                             : discountVsMarket >= 5
-                              ? 'text-amber-700'
+                              ? 'text-warn-ink'
                               : discountVsMarket >= 0
-                                ? 'text-slate-700'
-                                : 'text-rose-700'
+                                ? 'text-muted-foreground'
+                                : 'text-bad-ink'
                         }`}
                       >
                         {discountVsMarket > 0 ? '−' : '+'}
                         {Math.abs(discountVsMarket)}%
                       </p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 text-muted-foreground text-xs">
                         {discountVsMarket >= 15
                           ? 'Below market'
                           : discountVsMarket >= 0
@@ -1637,12 +1636,12 @@ const LeadDetailPage = async ({
 
             {/* Property facts chips */}
             <div className="rounded-xl border bg-card p-5">
-              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+              <p className="font-medium text-muted-foreground text-sm">
                 Property facts
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 <div>
-                  <p className="text-[11px] text-muted-foreground">Tenure</p>
+                  <p className="text-muted-foreground text-xs">Tenure</p>
                   <p className="font-medium text-sm">
                     {snapshot.tenure?.tenure
                       ? snapshot.tenure.tenure.charAt(0).toUpperCase() +
@@ -1651,9 +1650,9 @@ const LeadDetailPage = async ({
                   </p>
                   {snapshot.tenure?.remainingLeaseYears && (
                     <p
-                      className={`mt-0.5 text-[11px] ${
+                      className={`mt-0.5 text-xs ${
                         snapshot.tenure.remainingLeaseYears < 80
-                          ? 'text-rose-700'
+                          ? 'text-bad-ink'
                           : 'text-muted-foreground'
                       }`}
                     >
@@ -1662,13 +1661,13 @@ const LeadDetailPage = async ({
                   )}
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">EPC</p>
+                  <p className="text-muted-foreground text-xs">EPC</p>
                   <p className="font-medium text-sm">
                     {snapshot.epc?.rating ?? '—'}
                   </p>
                   {snapshot.epc?.matchedAddress && (
                     <p
-                      className="mt-0.5 truncate text-[11px] text-muted-foreground"
+                      className="mt-0.5 truncate text-muted-foreground text-xs"
                       title={snapshot.epc.matchedAddress}
                     >
                       matched
@@ -1676,9 +1675,7 @@ const LeadDetailPage = async ({
                   )}
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Council tax
-                  </p>
+                  <p className="text-muted-foreground text-xs">Council tax</p>
                   <p className="font-medium text-sm">
                     {snapshot.councilTax?.band
                       ? `Band ${snapshot.councilTax.band}`
@@ -1687,14 +1684,14 @@ const LeadDetailPage = async ({
                         : '—'}
                   </p>
                   {snapshot.councilTax?.averageAnnualBill && (
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-muted-foreground text-xs">
                       avg £{Math.round(snapshot.councilTax.averageAnnualBill)}
                       /yr
                     </p>
                   )}
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">Flood</p>
+                  <p className="text-muted-foreground text-xs">Flood</p>
                   <p className="font-medium text-sm capitalize">
                     {snapshot.flood?.floodRisk ??
                       snapshot.flood?.riversAndSea ??
@@ -1706,24 +1703,20 @@ const LeadDetailPage = async ({
 
             {/* Investment row */}
             <div className="rounded-xl border bg-card p-5">
-              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+              <p className="font-medium text-muted-foreground text-sm">
                 Investment lens
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 <div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Rental yield
-                  </p>
-                  <p className="font-mono font-semibold text-xl tabular-nums">
+                  <p className="text-muted-foreground text-xs">Rental yield</p>
+                  <p className="font-semibold text-xl tabular-nums">
                     {snapshot.yields?.averageYieldPct
                       ? `${snapshot.yields.averageYieldPct.toFixed(1)}%`
                       : '—'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Sales demand
-                  </p>
+                  <p className="text-muted-foreground text-xs">Sales demand</p>
                   <p className="font-semibold text-base">
                     {snapshot.demandRating ??
                       (typeof snapshot.demandScore === 'number'
@@ -1731,16 +1724,16 @@ const LeadDetailPage = async ({
                         : '—')}
                   </p>
                   {typeof snapshot.daysOnMarketAvg === 'number' && (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-muted-foreground text-xs">
                       avg {Math.round(snapshot.daysOnMarketAvg)}d to sell
                     </p>
                   )}
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-muted-foreground text-xs">
                     Growth forecast
                   </p>
-                  <p className="font-mono font-semibold text-xl tabular-nums">
+                  <p className="font-semibold text-xl tabular-nums">
                     {snapshot.growth?.forecastGrowthPct !== null &&
                     snapshot.growth?.forecastGrowthPct !== undefined
                       ? `${snapshot.growth.forecastGrowthPct > 0 ? '+' : ''}${snapshot.growth.forecastGrowthPct.toFixed(1)}%`
@@ -1748,20 +1741,20 @@ const LeadDetailPage = async ({
                   </p>
                   {snapshot.growth?.fiveYearGrowthPct !== null &&
                     snapshot.growth?.fiveYearGrowthPct !== undefined && (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-muted-foreground text-xs">
                         5yr: {snapshot.growth.fiveYearGrowthPct > 0 ? '+' : ''}
                         {snapshot.growth.fiveYearGrowthPct.toFixed(1)}%
                       </p>
                     )}
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground">£/sqft</p>
-                  <p className="font-mono font-semibold text-xl tabular-nums">
+                  <p className="text-muted-foreground text-xs">£/sqft</p>
+                  <p className="font-semibold text-xl tabular-nums">
                     {snapshot.pricesPerSqf?.averagePerSqft
                       ? `£${Math.round(snapshot.pricesPerSqf.averagePerSqft)}`
                       : '—'}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-muted-foreground text-xs">
                     area avg asking
                   </p>
                 </div>
@@ -1772,7 +1765,7 @@ const LeadDetailPage = async ({
             {snapshot.sold?.transactions &&
               snapshot.sold.transactions.length > 0 && (
                 <div className="rounded-xl border bg-card p-5">
-                  <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                  <p className="font-medium text-muted-foreground text-sm">
                     Recent sold comparables
                   </p>
                   <p className="mt-1 text-muted-foreground text-xs">
@@ -1787,7 +1780,7 @@ const LeadDetailPage = async ({
                   </p>
                   <table className="mt-3 w-full text-sm">
                     <thead className="border-b">
-                      <tr className="text-left text-[11px] text-muted-foreground uppercase">
+                      <tr className="text-left font-medium text-muted-foreground text-sm">
                         <th className="py-2 font-medium">Address</th>
                         <th className="py-2 text-right font-medium">Price</th>
                         <th className="py-2 text-right font-medium">Date</th>
@@ -1797,10 +1790,10 @@ const LeadDetailPage = async ({
                     <tbody className="divide-y">
                       {snapshot.sold.transactions.slice(0, 8).map((t, i) => (
                         <tr key={`${t.address}-${i}`}>
-                          <td className="py-2 pr-3 text-slate-700">
+                          <td className="py-2 pr-3 text-muted-foreground">
                             {t.address}
                           </td>
-                          <td className="py-2 pr-3 text-right font-mono">
+                          <td className="py-2 pr-3 text-right tabular-nums">
                             {formatGBP(t.pricePence)}
                           </td>
                           <td className="py-2 pr-3 text-right text-muted-foreground">
@@ -1822,7 +1815,7 @@ const LeadDetailPage = async ({
             {/* Top agents */}
             {snapshot.agents && snapshot.agents.length > 0 && (
               <div className="rounded-xl border bg-card p-5">
-                <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                <p className="font-medium text-muted-foreground text-sm">
                   Top agents in this postcode
                 </p>
                 <p className="mt-1 text-muted-foreground text-xs">
@@ -1874,7 +1867,7 @@ const LeadDetailPage = async ({
             {hasCoords && (
               <div className="overflow-hidden rounded-xl border bg-card">
                 <div className="border-b p-4">
-                  <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                  <p className="font-medium text-muted-foreground text-sm">
                     Location
                   </p>
                   <p className="mt-1 text-muted-foreground text-xs">
@@ -1891,7 +1884,7 @@ const LeadDetailPage = async ({
             )}
 
             {/* Snapshot timestamp */}
-            <p className="text-center text-[11px] text-muted-foreground">
+            <p className="text-center text-muted-foreground text-xs">
               Snapshot fetched{' '}
               {new Date(snapshot.fetchedAt).toLocaleString('en-GB')}
             </p>
@@ -1901,7 +1894,7 @@ const LeadDetailPage = async ({
         {/* Research links — ALWAYS visible, even when we have a primary listing URL.
             Founders need fast deep-links to verify the property in 1 click. */}
         <div className="rounded-xl border bg-card p-5">
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+          <p className="font-medium text-muted-foreground text-sm">
             Research this property
           </p>
           <p className="mt-1 text-muted-foreground text-xs">
@@ -1914,10 +1907,10 @@ const LeadDetailPage = async ({
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 text-xs transition hover:border-slate-400 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 font-medium text-muted-foreground text-xs transition hover:border-muted-foreground/40 hover:bg-muted/40"
               >
                 {link.label}
-                <span aria-hidden className="text-slate-400">
+                <span aria-hidden className="text-muted-foreground">
                   ↗
                 </span>
               </a>
@@ -1927,16 +1920,16 @@ const LeadDetailPage = async ({
 
         {/* Sparse-data CTA — shown when this lead pre-dates the rich-payload upgrade */}
         {isSparseData && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-5">
-            <p className="font-mono text-[10px] text-amber-800 uppercase tracking-[0.18em]">
+          <div className="rounded-xl border border-warn-line bg-warn-soft p-5">
+            <p className="font-medium text-sm text-warn-ink">
               Limited data on this lead
             </p>
-            <p className="mt-2 text-amber-900 text-sm">
+            <p className="mt-2 text-sm text-warn-ink">
               This lead was scouted before the PropertyData enrichment was wired
               through. We have its address, postcode, and score — but no image,
               price, summary or score breakdown.
             </p>
-            <p className="mt-2 text-amber-900 text-sm">
+            <p className="mt-2 text-sm text-warn-ink">
               <strong>To refresh:</strong> hit{' '}
               <a
                 href="/settings/scouting"
@@ -1948,7 +1941,7 @@ const LeadDetailPage = async ({
               back with the full enrichment. Old leads that no longer match
               active listings will stay sparse.
             </p>
-            <p className="mt-2 text-amber-800 text-xs">
+            <p className="mt-2 text-warn-ink text-xs">
               In the meantime, use the research links above to check Rightmove /
               Zoopla / Land Registry directly.
             </p>
@@ -1958,26 +1951,26 @@ const LeadDetailPage = async ({
         {/* Score breakdown — supporting detail for the verdict card above */}
         {scoreFactors.length > 0 && (
           <div className="rounded-xl border bg-card p-5">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+            <p className="font-medium text-muted-foreground text-sm">
               Score breakdown
             </p>
 
             {/* Positive contributors */}
             {positiveFactors.length > 0 && (
               <div className="mt-4">
-                <p className="font-medium text-[11px] text-emerald-700 uppercase tracking-wider">
+                <p className="font-medium text-good-ink text-sm">
                   What pushed it up
                 </p>
                 <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                   {positiveFactors.map((f, idx) => (
                     <li
                       key={`${f.label}-${idx}`}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-good-line bg-good-soft px-3 py-2 text-sm"
                     >
-                      <span className="min-w-0 flex-1 truncate text-slate-900">
+                      <span className="min-w-0 flex-1 truncate text-foreground">
                         {f.label}
                       </span>
-                      <span className="font-mono font-semibold text-emerald-800 tabular-nums">
+                      <span className="font-semibold text-good-ink tabular-nums">
                         +{f.points}
                       </span>
                     </li>
@@ -1989,19 +1982,19 @@ const LeadDetailPage = async ({
             {/* Negative contributors */}
             {negativeFactors.length > 0 && (
               <div className="mt-4">
-                <p className="font-medium text-[11px] text-rose-700 uppercase tracking-wider">
+                <p className="font-medium text-bad-ink text-sm">
                   What pulled it down
                 </p>
                 <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                   {negativeFactors.map((f, idx) => (
                     <li
                       key={`${f.label}-${idx}`}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-sm"
                     >
-                      <span className="min-w-0 flex-1 truncate text-slate-900">
+                      <span className="min-w-0 flex-1 truncate text-foreground">
                         ⚠ {f.label}
                       </span>
-                      <span className="font-mono font-semibold text-rose-800 tabular-nums">
+                      <span className="font-semibold text-bad-ink tabular-nums">
                         {f.points}
                       </span>
                     </li>
@@ -2012,14 +2005,14 @@ const LeadDetailPage = async ({
 
             {/* Leading indicator — the single biggest driver, shown up top. */}
             {leadingIndicator && (
-              <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
-                <span className="font-medium text-[11px] text-amber-700 uppercase tracking-wider">
+              <div className="mt-4 flex items-center gap-2 rounded-lg border border-warn-line bg-warn-soft px-3 py-2 text-sm">
+                <span className="font-medium text-sm text-warn-ink">
                   Leading indicator
                 </span>
-                <span className="font-medium text-slate-900">
+                <span className="font-medium text-foreground">
                   {leadingIndicator.label}
                 </span>
-                <span className="ml-auto font-mono font-semibold text-amber-800 tabular-nums">
+                <span className="ml-auto font-semibold text-warn-ink tabular-nums">
                   {leadingIndicator.points > 0 ? '+' : ''}
                   {leadingIndicator.points}
                 </span>
@@ -2031,10 +2024,10 @@ const LeadDetailPage = async ({
                 the lead has been appraised (see the two-stage scorer). */}
             {scoreBreakdown &&
               typeof scoreBreakdown.acquisition === 'number' && (
-                <div className="mt-4 grid grid-cols-4 gap-2 border-t pt-3 text-center text-[11px]">
+                <div className="mt-4 grid grid-cols-4 gap-2 border-t pt-3 text-center text-xs">
                   <div>
                     <p className="text-muted-foreground">Acquisition</p>
-                    <p className="font-mono font-semibold text-sm">
+                    <p className="font-semibold text-sm tabular-nums">
                       {scoreBreakdown.acquisition}
                       <span className="text-muted-foreground">/45</span>
                     </p>
@@ -2043,14 +2036,14 @@ const LeadDetailPage = async ({
                     <p className="text-muted-foreground">
                       ROI{scoreBreakdown.appraised === false ? '*' : ''}
                     </p>
-                    <p className="font-mono font-semibold text-sm">
+                    <p className="font-semibold text-sm tabular-nums">
                       {scoreBreakdown.roi}
                       <span className="text-muted-foreground">/40</span>
                     </p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Market</p>
-                    <p className="font-mono font-semibold text-sm">
+                    <p className="font-semibold text-sm tabular-nums">
                       {scoreBreakdown.marketTrend}
                       <span className="text-muted-foreground">/10</span>
                     </p>
@@ -2058,11 +2051,11 @@ const LeadDetailPage = async ({
                   <div>
                     <p className="text-muted-foreground">Risk</p>
                     <p
-                      className={`font-mono font-semibold text-sm ${
+                      className={`font-semibold text-sm tabular-nums ${
                         scoreBreakdown.risk < 0
-                          ? 'text-rose-700'
+                          ? 'text-bad-ink'
                           : scoreBreakdown.risk > 0
-                            ? 'text-emerald-700'
+                            ? 'text-good-ink'
                             : ''
                       }`}
                     >
@@ -2073,14 +2066,14 @@ const LeadDetailPage = async ({
                 </div>
               )}
             {scoreBreakdown?.appraised === false && (
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-muted-foreground text-xs">
                 * ROI is provisional (equity proxy) until the lead is appraised
                 — it becomes the real BMV discount + cash ROI after appraisal.
               </p>
             )}
 
             {neutralFactors.length > 0 && (
-              <p className="mt-3 text-[11px] text-muted-foreground">
+              <p className="mt-3 text-muted-foreground text-xs">
                 Missing inputs: {neutralFactors.map((f) => f.label).join(' · ')}
               </p>
             )}
@@ -2089,11 +2082,9 @@ const LeadDetailPage = async ({
 
         {/* Back-compat: surface riskFlags inline for older leads without factors[] */}
         {riskFlags.length > 0 && scoreFactors.length === 0 && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-5">
-            <p className="font-mono text-[10px] text-rose-700 uppercase tracking-[0.18em]">
-              Risk flags
-            </p>
-            <ul className="mt-3 space-y-1 text-rose-900 text-sm">
+          <div className="rounded-xl border border-bad-line bg-bad-soft p-5">
+            <p className="font-medium text-bad-ink text-sm">Risk flags</p>
+            <ul className="mt-3 space-y-1 text-bad-ink text-sm">
               {riskFlags.map((flag) => (
                 <li key={flag} className="flex items-center gap-2">
                   <span aria-hidden>⚠</span>
@@ -2107,14 +2098,14 @@ const LeadDetailPage = async ({
         {/* Planning details */}
         {isPlanning && (
           <div className="rounded-xl border bg-card p-5">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+            <p className="font-medium text-muted-foreground text-sm">
               Planning application
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {planningReference && (
                 <div>
                   <p className="text-muted-foreground text-xs">Reference</p>
-                  <p className="font-mono text-sm">{planningReference}</p>
+                  <p className="text-sm tabular-nums">{planningReference}</p>
                 </div>
               )}
               {planningAuthority && (
@@ -2136,12 +2127,12 @@ const LeadDetailPage = async ({
                     {planningDecision}
                     {planningRating && (
                       <span
-                        className={`ml-2 inline-flex rounded-full px-1.5 py-0.5 font-medium text-[10px] ${
+                        className={`ml-2 inline-flex rounded-full px-1.5 py-0.5 font-medium text-xs ${
                           planningRating === 'negative'
-                            ? 'bg-rose-100 text-rose-800'
+                            ? 'bg-bad-tint text-bad-ink'
                             : planningRating === 'positive'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-slate-100 text-slate-700'
+                              ? 'bg-good-tint text-good-ink'
+                              : 'bg-muted/70 text-muted-foreground'
                         }`}
                       >
                         {planningRating}
@@ -2173,7 +2164,7 @@ const LeadDetailPage = async ({
         {/* HMO details */}
         {isHmo && (
           <div className="rounded-xl border bg-card p-5">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+            <p className="font-medium text-muted-foreground text-sm">
               HMO licence
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -2197,7 +2188,7 @@ const LeadDetailPage = async ({
                   <p className="text-sm">
                     {hmoLicenceExpiry}
                     {hmoLicenceExpiringSoon && (
-                      <span className="ml-2 inline-flex rounded-full bg-rose-100 px-1.5 py-0.5 font-medium text-[10px] text-rose-800">
+                      <span className="ml-2 inline-flex rounded-full bg-bad-tint px-1.5 py-0.5 font-medium text-bad-ink text-xs">
                         within 12 months
                       </span>
                     )}
@@ -2213,7 +2204,7 @@ const LeadDetailPage = async ({
         {lead.status === 'converted' &&
           (lead.contactName || lead.contactEmail || lead.contactPhone) && (
             <div className="rounded-xl border bg-card p-5">
-              <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+              <p className="font-medium text-muted-foreground text-sm">
                 Contact
               </p>
               <div className="mt-2 space-y-1 text-sm">
@@ -2287,7 +2278,7 @@ const LeadDetailPage = async ({
 
         {/* Calendly */}
         <div className="rounded-xl border bg-card p-5">
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+          <p className="font-medium text-muted-foreground text-sm">
             Book initial call
           </p>
           <p className="mt-2 text-muted-foreground text-xs">
@@ -2305,13 +2296,13 @@ const LeadDetailPage = async ({
 
         {/* Metadata (compact, low-priority info) */}
         <details className="rounded-xl border bg-card p-5">
-          <summary className="cursor-pointer font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+          <summary className="cursor-pointer font-medium text-muted-foreground text-sm">
             Metadata
           </summary>
           <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
             <div>
               <span className="text-muted-foreground">Source: </span>
-              <span className="font-mono text-xs">{lead.source}</span>
+              <span className="text-xs tabular-nums">{lead.source}</span>
             </div>
             <div>
               <span className="text-muted-foreground">Lead type: </span>
@@ -2390,42 +2381,42 @@ function SqftEvidencePanel({
       : null;
   return (
     <div className="mt-4 rounded-lg border border-dashed bg-muted/30 p-4">
-      <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+      <p className="font-medium text-muted-foreground text-sm">
         Price per square foot
       </p>
       <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div>
-          <p className="text-[11px] text-muted-foreground">Nearby sold</p>
-          <p className="font-mono font-semibold text-lg tabular-nums">
+          <p className="text-muted-foreground text-xs">Nearby sold</p>
+          <p className="font-semibold text-lg tabular-nums">
             {evidence.poundsPerSqft
               ? `${fmt(evidence.poundsPerSqft)}/sqft`
               : '—'}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-muted-foreground text-xs">
             {evidence.matchedCount > 0
               ? `${evidence.matchedCount} comp${evidence.matchedCount === 1 ? '' : 's'} matched to EPC size`
               : 'no comp matched an EPC record'}
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">This house</p>
-          <p className="font-mono font-semibold text-lg tabular-nums">
+          <p className="text-muted-foreground text-xs">This house</p>
+          <p className="font-semibold text-lg tabular-nums">
             {pricePerSqft ? `${fmt(pricePerSqft)}/sqft` : '—'}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-muted-foreground text-xs">
             {floorAreaSqft
               ? `${floorAreaSqft.toLocaleString('en-GB')} sqft (EPC)`
               : 'no verified size'}
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">Size-based value</p>
-          <p className="font-mono font-semibold text-lg tabular-nums">
+          <p className="text-muted-foreground text-xs">Size-based value</p>
+          <p className="font-semibold text-lg tabular-nums">
             {evidence.sqftEstimatePence
               ? formatGBP(evidence.sqftEstimatePence)
               : '—'}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-muted-foreground text-xs">
             {evidence.source === 'matched_comps'
               ? `${Math.round(evidence.weight * 100)}% of the AVM`
               : evidence.source === 'area_benchmark'
@@ -2436,13 +2427,13 @@ function SqftEvidencePanel({
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">Size vs comps</p>
-          <p className="font-mono font-semibold text-lg tabular-nums">
+          <p className="text-muted-foreground text-xs">Size vs comps</p>
+          <p className="font-semibold text-lg tabular-nums">
             {sizeDelta === null
               ? '—'
               : `${sizeDelta > 0 ? '+' : ''}${sizeDelta}%`}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-muted-foreground text-xs">
             {sizeDelta === null
               ? ''
               : Math.abs(sizeDelta) >= 20
@@ -2452,13 +2443,13 @@ function SqftEvidencePanel({
         </div>
       </div>
       {evidence.nearMedianPerSqft && evidence.farMedianPerSqft ? (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-muted-foreground text-xs">
           Within ¼ mile {fmt(evidence.nearMedianPerSqft)}/sqft · ¼–½ mile{' '}
           {fmt(evidence.farMedianPerSqft)}/sqft, blended 60/40 like the comps.
         </p>
       ) : null}
       {pointEstimatePence && evidence.sqftEstimatePence ? (
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 text-muted-foreground text-xs">
           Whole-house comps and the size-based value differ by{' '}
           {Math.round(
             (Math.abs(evidence.sqftEstimatePence - pointEstimatePence) /

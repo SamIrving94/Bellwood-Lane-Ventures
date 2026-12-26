@@ -117,7 +117,7 @@ export async function PipelineNumbers() {
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="overflow-hidden rounded-2xl border bg-card">
         <table className="min-w-full text-sm">
-          <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-widest">
+          <thead className="bg-muted/50 font-medium text-muted-foreground text-sm">
             <tr>
               <th className="px-4 py-3 text-left" />
               <th className="px-4 py-3 text-right">Last 7 days</th>

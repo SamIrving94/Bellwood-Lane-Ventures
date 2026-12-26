@@ -24,7 +24,7 @@ export function ProposalCard({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/30">
+    <div className="rounded-lg border border-warn-line bg-warn-soft">
       <div className="flex flex-wrap items-center justify-between gap-2 p-4">
         <div>
           <p className="font-semibold">{title}</p>
@@ -39,9 +39,9 @@ export function ProposalCard({
         </Button>
       </div>
       {open && (
-        <div className="border-amber-200 border-t p-6 sm:p-8 dark:border-amber-900">
+        <div className="border-warn-line border-t p-6 sm:p-8">
           {/* Same reading styles as the live decision stack. */}
-          <article className="prose prose-slate dark:prose-invert max-w-[68ch] text-[1.05rem] leading-8 prose-headings:font-bold prose-h2:mt-10 prose-h2:border-b prose-h2:pb-1 prose-li:my-1 prose-strong:text-foreground">
+          <article className="prose prose-li:my-1 prose-h2:mt-10 max-w-[68ch] prose-h2:border-b prose-h2:pb-1 prose-headings:font-bold prose-strong:text-foreground text-[1.05rem] leading-8">
             <Markdown remarkPlugins={[remarkGfm]}>{markdown}</Markdown>
           </article>
         </div>

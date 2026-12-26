@@ -134,7 +134,7 @@ export function ScoutingPostcodesForm({ initialPostcodes }: Props) {
           )}
         </div>
         {postcodes.length === 0 ? (
-          <div className="rounded-xl border border-slate-300 border-dashed bg-slate-50 p-6 text-center text-muted-foreground text-sm">
+          <div className="rounded-xl border border-border border-dashed bg-muted/40 p-6 text-center text-muted-foreground text-sm">
             No postcodes set. Add one or more below.
           </div>
         ) : (
@@ -142,13 +142,13 @@ export function ScoutingPostcodesForm({ initialPostcodes }: Props) {
             {postcodes.map((pc) => (
               <span
                 key={pc}
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-mono text-[12px] text-amber-900"
+                className="inline-flex items-center gap-1.5 rounded-full border border-warn-line bg-warn-soft px-3 py-1 text-warn-ink text-xs tabular-nums"
               >
                 {pc}
                 <button
                   type="button"
                   onClick={() => handleRemove(pc)}
-                  className="text-amber-600 hover:text-amber-900"
+                  className="text-warn-ink hover:text-warn-ink"
                   aria-label={`Remove ${pc}`}
                 >
                   ✕
@@ -172,12 +172,12 @@ export function ScoutingPostcodesForm({ initialPostcodes }: Props) {
             }
           }}
           placeholder="Add postcode(s) — e.g. M14, SK4, LS17"
-          className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-amber-400"
+          className="flex-1 rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none focus:border-warn-line"
         />
         <button
           type="button"
           onClick={handleAdd}
-          className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm hover:bg-slate-50"
+          className="rounded-xl border border-border bg-card px-5 py-2.5 font-medium text-sm hover:bg-muted/40"
         >
           Add
         </button>
@@ -189,7 +189,7 @@ export function ScoutingPostcodesForm({ initialPostcodes }: Props) {
           type="button"
           onClick={() => postcodes[0] && handleDiagnose(postcodes[0])}
           disabled={diagnosing || running || saving || postcodes.length === 0}
-          className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-medium text-slate-700 text-sm transition hover:bg-slate-50 disabled:opacity-50"
+          className="rounded-xl border border-border bg-card px-5 py-2.5 font-medium text-muted-foreground text-sm transition hover:bg-muted/40 disabled:opacity-50"
           title="Hits PropertyData for the first postcode and shows the raw response"
         >
           {diagnosing
@@ -200,7 +200,7 @@ export function ScoutingPostcodesForm({ initialPostcodes }: Props) {
           type="button"
           onClick={handleRunNow}
           disabled={running || saving}
-          className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-medium text-slate-700 text-sm transition hover:bg-slate-50 disabled:opacity-50"
+          className="rounded-xl border border-border bg-card px-5 py-2.5 font-medium text-muted-foreground text-sm transition hover:bg-muted/40 disabled:opacity-50"
         >
           {running ? 'Running scout…' : 'Run scout now'}
         </button>
@@ -208,7 +208,7 @@ export function ScoutingPostcodesForm({ initialPostcodes }: Props) {
           type="button"
           onClick={handleSave}
           disabled={saving || running}
-          className="rounded-xl bg-slate-900 px-5 py-2.5 font-medium text-sm text-white transition hover:bg-slate-800 disabled:opacity-50"
+          className="rounded-xl bg-primary px-5 py-2.5 font-medium text-primary-foreground text-sm transition hover:bg-primary/90 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save changes'}
         </button>
@@ -219,10 +219,10 @@ export function ScoutingPostcodesForm({ initialPostcodes }: Props) {
         <div
           className={`rounded-xl border px-4 py-3 text-sm ${
             status.kind === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border-bad-line bg-bad-soft text-bad-ink'
               : status.kind === 'cron' || status.kind === 'saved'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-amber-200 bg-amber-50 text-amber-900'
+                ? 'border-good-line bg-good-soft text-good-ink'
+                : 'border-warn-line bg-warn-soft text-warn-ink'
           }`}
         >
           <p>{status.message}</p>

@@ -1,5 +1,11 @@
 'use client';
 
+import { resolveAction } from '@/app/actions/founder-actions/resolve';
+import {
+  approveGuide,
+  archiveGuide,
+  publishGuide,
+} from '@/app/actions/guides/publish';
 import { Button } from '@repo/design-system/components/ui/button';
 import {
   CheckCircleIcon,
@@ -11,12 +17,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { resolveAction } from '@/app/actions/founder-actions/resolve';
-import {
-  approveGuide,
-  archiveGuide,
-  publishGuide,
-} from '@/app/actions/guides/publish';
+import { MARKETING_TYPE_LABELS } from '../lib/marketing-types';
 import {
   asMeta,
   getObjectArray,
@@ -24,7 +25,6 @@ import {
   getStringArray,
   readPublishNotBefore,
 } from '../lib/metadata';
-import { MARKETING_TYPE_LABELS } from '../lib/marketing-types';
 
 export type MarketingAction = {
   id: string;
@@ -44,23 +44,23 @@ const priorityStyles: Record<
   { bg: string; text: string; label: string }
 > = {
   critical: {
-    bg: 'bg-red-100 dark:bg-red-950',
-    text: 'text-red-700 dark:text-red-400',
+    bg: 'bg-bad-tint',
+    text: 'text-bad-ink',
     label: 'Critical',
   },
   high: {
-    bg: 'bg-amber-100 dark:bg-amber-950',
-    text: 'text-amber-700 dark:text-amber-400',
+    bg: 'bg-warn-tint',
+    text: 'text-warn-ink',
     label: 'High',
   },
   medium: {
-    bg: 'bg-blue-100 dark:bg-blue-950',
-    text: 'text-blue-700 dark:text-blue-400',
+    bg: 'bg-info-tint',
+    text: 'text-info-ink',
     label: 'Medium',
   },
   low: {
-    bg: 'bg-slate-100 dark:bg-slate-800',
-    text: 'text-slate-600 dark:text-slate-400',
+    bg: 'bg-muted/70',
+    text: 'text-muted-foreground',
     label: 'Low',
   },
 };
@@ -94,7 +94,7 @@ function ComplianceBadge({ until }: { until: Date }) {
   return (
     <span
       data-tour="marketing-anonymisation"
-      className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+      className="inline-flex items-center gap-1 rounded-full bg-warn-tint px-2 py-0.5 font-medium text-sm text-warn-ink"
     >
       Publishes after {formatPublishDate(until)}
     </span>
@@ -144,13 +144,13 @@ export function MarketingCard({ action }: { action: MarketingAction }) {
       {/* Header: priority + type + meta */}
       <div className="flex items-start gap-3">
         <div
-          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${style.bg} ${style.text}`}
+          className={`shrink-0 rounded-full px-2 py-0.5 font-medium text-xs ${style.bg} ${style.text}`}
         >
           {style.label}
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="font-medium leading-tight">{action.title}</h3>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
             <span className="capitalize">
               {MARKETING_TYPE_LABELS[action.type] ??
                 action.type.replace(/_/g, ' ')}
@@ -287,7 +287,7 @@ function ImageCaptionBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrl} alt="" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+          <div className="flex h-full w-full items-center justify-center text-muted-foreground text-xs">
             Image preview
           </div>
         )}
@@ -299,7 +299,7 @@ function ImageCaptionBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
           </p>
         )}
         {hashtags.length > 0 && (
-          <p className="text-sm text-blue-600 dark:text-blue-400">
+          <p className="text-info-ink text-sm">
             {hashtags.map((h) => (h.startsWith('#') ? h : `#${h}`)).join(' ')}
           </p>
         )}
@@ -328,9 +328,7 @@ function BlogBody({
     <div className="space-y-2">
       {title && <p className="font-medium text-base">{title}</p>}
       {metaDescription && (
-        <p className="text-xs italic text-muted-foreground">
-          {metaDescription}
-        </p>
+        <p className="text-muted-foreground text-xs">{metaDescription}</p>
       )}
       <p className="whitespace-pre-wrap text-sm leading-relaxed">{truncated}</p>
     </div>
@@ -346,7 +344,7 @@ function LinkedInBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
 
   if (topics.length === 0 && stringTopics.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-muted-foreground text-sm">
         No topics on this draft yet.
       </p>
     );
@@ -361,11 +359,11 @@ function LinkedInBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
         return (
           <li
             key={i}
-            className="rounded border-l-2 border-blue-300 bg-slate-50/50 px-3 py-2 dark:bg-slate-900/30"
+            className="rounded border-info-line border-l-2 bg-muted/50 px-3 py-2"
           >
             <p className="font-medium">{topic}</p>
             {hook && (
-              <p className="mt-0.5 text-xs text-muted-foreground">{hook}</p>
+              <p className="mt-0.5 text-muted-foreground text-xs">{hook}</p>
             )}
           </li>
         );
@@ -373,7 +371,7 @@ function LinkedInBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
       {stringTopics.map((t, i) => (
         <li
           key={i}
-          className="rounded border-l-2 border-blue-300 bg-slate-50/50 px-3 py-2 dark:bg-slate-900/30"
+          className="rounded border-info-line border-l-2 bg-muted/50 px-3 py-2"
         >
           <p>{t}</p>
         </li>
@@ -392,9 +390,9 @@ function OutreachBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
 
   return (
     <div className="space-y-3 text-sm">
-      <div className="rounded-md border bg-slate-50/60 p-3 dark:bg-slate-900/30">
+      <div className="rounded-md border bg-muted/60 p-3">
         {subject && (
-          <p className="mb-1 text-xs font-mono uppercase tracking-wider text-muted-foreground">
+          <p className="mb-1 font-medium text-muted-foreground text-sm">
             Subject
           </p>
         )}
@@ -406,10 +404,8 @@ function OutreachBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
         )}
       </div>
       {linkedinDm && (
-        <div className="rounded-md border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900 dark:bg-blue-950/30">
-          <p className="mb-1 text-xs font-mono uppercase tracking-wider text-blue-700 dark:text-blue-300">
-            LinkedIn DM
-          </p>
+        <div className="rounded-md border border-info-line bg-info-soft p-3">
+          <p className="mb-1 font-medium text-info-ink text-sm">LinkedIn DM</p>
           <p className="whitespace-pre-wrap text-muted-foreground">
             {linkedinDm}
           </p>
@@ -431,15 +427,15 @@ function PaidAdBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
     return (
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
-          <thead className="bg-slate-50/60 dark:bg-slate-900/30">
+          <thead className="bg-muted/60">
             <tr>
-              <th className="border px-2 py-1.5 text-left font-medium text-xs uppercase tracking-wider text-muted-foreground">
+              <th className="border px-2 py-1.5 text-left font-medium text-muted-foreground text-sm">
                 Headline / Body
               </th>
               {bodies.map((b, j) => (
                 <th
                   key={j}
-                  className="border px-2 py-1.5 text-left font-mono text-xs text-muted-foreground"
+                  className="border px-2 py-1.5 text-left text-muted-foreground text-xs tabular-nums"
                 >
                   B{j + 1}
                 </th>
@@ -449,13 +445,13 @@ function PaidAdBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
           <tbody>
             {headlines.map((h, i) => (
               <tr key={i}>
-                <td className="border bg-slate-50/40 px-2 py-1.5 font-medium dark:bg-slate-900/20">
+                <td className="border bg-muted/40 px-2 py-1.5 font-medium">
                   {h}
                 </td>
                 {bodies.map((b, j) => (
                   <td
                     key={j}
-                    className="border px-2 py-1.5 text-xs text-muted-foreground"
+                    className="border px-2 py-1.5 text-muted-foreground text-xs"
                   >
                     {b}
                   </td>
@@ -478,7 +474,7 @@ function PaidAdBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
               {getString(v, 'headline') ?? `Variant ${i + 1}`}
             </p>
             {getString(v, 'body') && (
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-muted-foreground text-xs">
                 {getString(v, 'body')}
               </p>
             )}
@@ -489,7 +485,7 @@ function PaidAdBody({ meta }: { meta: ReturnType<typeof asMeta> }) {
   }
 
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-muted-foreground text-sm">
       No ad variants supplied on this draft.
     </p>
   );
@@ -508,6 +504,6 @@ function GenericBody({
       ? description
       : `${description.slice(0, 240)}…`;
   return (
-    <p className="whitespace-pre-wrap text-sm text-muted-foreground">{text}</p>
+    <p className="whitespace-pre-wrap text-muted-foreground text-sm">{text}</p>
   );
 }

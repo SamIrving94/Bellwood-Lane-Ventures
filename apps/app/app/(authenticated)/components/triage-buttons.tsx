@@ -1,10 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import {
-  setLeadTriage,
-  type TriageStatus,
-} from '../../actions/leads/triage';
+import { type TriageStatus, setLeadTriage } from '../../actions/leads/triage';
 
 /**
  * Founder triage control: Shortlist / Watch / Pass.
@@ -26,23 +23,22 @@ const OPTIONS: {
     label: 'Shortlist',
     activeLabel: '✓ Shortlisted',
     activeCls:
-      'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700',
-    idleCls:
-      'border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50',
+      'border-primary bg-primary text-primary-foreground hover:bg-primary/90',
+    idleCls: 'border-good-line bg-card text-good-ink hover:bg-good-soft',
   },
   {
     status: 'watching',
     label: 'Watch',
     activeLabel: '👁 Watching',
-    activeCls: 'border-sky-600 bg-sky-600 text-white hover:bg-sky-700',
-    idleCls: 'border-sky-300 bg-white text-sky-700 hover:bg-sky-50',
+    activeCls: 'border-info-line bg-info-tint text-info-ink',
+    idleCls: 'border-info-line bg-card text-info-ink hover:bg-info-soft',
   },
   {
     status: 'passed',
     label: 'Pass',
     activeLabel: 'Passed',
-    activeCls: 'border-slate-500 bg-slate-500 text-white hover:bg-slate-600',
-    idleCls: 'border-slate-300 bg-white text-slate-500 hover:bg-slate-100',
+    activeCls: 'border-border bg-muted text-foreground',
+    idleCls: 'border-border bg-card text-muted-foreground hover:bg-muted/70',
   },
 ];
 
@@ -109,7 +105,7 @@ export function TriageButtons({
           </button>
         );
       })}
-      {error && <span className="text-[11px] text-red-600">{error}</span>}
+      {error && <span className="text-bad-ink text-xs">{error}</span>}
     </div>
   );
 }

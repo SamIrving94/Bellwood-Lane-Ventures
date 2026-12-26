@@ -135,7 +135,7 @@ export default async function LlmUsagePage() {
     <div className="mx-auto max-w-6xl space-y-8 p-6">
       <header className="space-y-1">
         <h1 className="font-semibold text-2xl">LLM usage — last 7 days</h1>
-        <p className="text-slate-500 text-sm">
+        <p className="text-muted-foreground text-sm">
           Per-feature rollup of every Claude call. Metrics only — no prompts
           stored. Pricing figures are early-2026 list prices; verify against{' '}
           <a
@@ -165,9 +165,9 @@ export default async function LlmUsagePage() {
 
       <section className="space-y-2">
         <h2 className="font-medium text-lg">By feature</h2>
-        <div className="overflow-x-auto rounded-lg border border-slate-200">
+        <div className="overflow-x-auto rounded-lg border border-border">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left">
+            <thead className="bg-muted/40 text-left">
               <tr>
                 <th className="px-3 py-2">Feature</th>
                 <th className="px-3 py-2">Model</th>
@@ -184,7 +184,7 @@ export default async function LlmUsagePage() {
               {featureRows.length === 0 && (
                 <tr>
                   <td
-                    className="px-3 py-6 text-center text-slate-500"
+                    className="px-3 py-6 text-center text-muted-foreground"
                     colSpan={9}
                   >
                     No LLM calls logged in the last 7 days. If your features are
@@ -207,26 +207,28 @@ export default async function LlmUsagePage() {
                 return (
                   <tr
                     key={`${row.feature}__${row.model}`}
-                    className="border-slate-100 border-t"
+                    className="border-border border-t"
                   >
-                    <td className="px-3 py-2 font-mono text-xs">
+                    <td className="px-3 py-2 text-xs tabular-nums">
                       {row.feature}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs">{row.model}</td>
+                    <td className="px-3 py-2 text-xs tabular-nums">
+                      {row.model}
+                    </td>
                     <td className="px-3 py-2 text-right">
                       {row._count._all.toLocaleString('en-GB')}
                     </td>
                     <td
                       className={`px-3 py-2 text-right ${
-                        successPct < 95 ? 'text-rose-600' : 'text-emerald-700'
+                        successPct < 95 ? 'text-bad-ink' : 'text-good-ink'
                       }`}
                     >
                       {successPct}%
                     </td>
-                    <td className="px-3 py-2 text-right font-mono">
+                    <td className="px-3 py-2 text-right tabular-nums">
                       {formatTokens(inTok)}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono">
+                    <td className="px-3 py-2 text-right tabular-nums">
                       {formatTokens(outTok)}
                     </td>
                     <td className="px-3 py-2 text-right">
@@ -235,7 +237,7 @@ export default async function LlmUsagePage() {
                     <td className="px-3 py-2 text-right">
                       {row._max.durationMs ?? 0}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono">
+                    <td className="px-3 py-2 text-right tabular-nums">
                       {formatUsd(cost)}
                     </td>
                   </tr>
@@ -250,7 +252,7 @@ export default async function LlmUsagePage() {
         <h2 className="font-medium text-lg">By model (spend share)</h2>
         <div className="space-y-1">
           {byModelRaw.length === 0 && (
-            <p className="text-slate-500 text-sm">No data yet.</p>
+            <p className="text-muted-foreground text-sm">No data yet.</p>
           )}
           {byModelRaw
             .map((m) => ({
@@ -273,20 +275,20 @@ export default async function LlmUsagePage() {
                   key={row.model}
                   className="flex items-center gap-3 text-sm"
                 >
-                  <span className="w-44 font-mono text-xs">{row.model}</span>
+                  <span className="w-44 text-xs tabular-nums">{row.model}</span>
                   <span className="w-20 text-right tabular-nums">
                     {row.calls.toLocaleString('en-GB')} calls
                   </span>
-                  <div className="h-2 flex-1 overflow-hidden rounded bg-slate-100">
+                  <div className="h-2 flex-1 overflow-hidden rounded bg-muted/70">
                     <div
-                      className="h-full bg-emerald-500"
+                      className="h-full bg-good"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="w-24 text-right font-mono tabular-nums">
+                  <span className="w-24 text-right tabular-nums">
                     {formatUsd(row.cost)}
                   </span>
-                  <span className="w-10 text-right text-slate-500 text-xs">
+                  <span className="w-10 text-right text-muted-foreground text-xs">
                     {pct}%
                   </span>
                 </div>
@@ -298,13 +300,13 @@ export default async function LlmUsagePage() {
       <section className="space-y-2">
         <h2 className="font-medium text-lg">Recent failures</h2>
         {recentFailures.length === 0 ? (
-          <p className="text-emerald-700 text-sm">
+          <p className="text-good-ink text-sm">
             No failures in the last 7 days. Healthy.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
+          <div className="overflow-x-auto rounded-lg border border-border">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 text-left">
+              <thead className="bg-muted/40 text-left">
                 <tr>
                   <th className="px-3 py-2">When</th>
                   <th className="px-3 py-2">Feature</th>
@@ -315,18 +317,20 @@ export default async function LlmUsagePage() {
               </thead>
               <tbody>
                 {recentFailures.map((row) => (
-                  <tr key={row.id} className="border-slate-100 border-t">
-                    <td className="px-3 py-2 font-mono text-xs">
+                  <tr key={row.id} className="border-border border-t">
+                    <td className="px-3 py-2 text-xs tabular-nums">
                       {row.createdAt
                         .toISOString()
                         .replace('T', ' ')
                         .slice(0, 19)}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs">
+                    <td className="px-3 py-2 text-xs tabular-nums">
                       {row.feature}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs">{row.model}</td>
-                    <td className="px-3 py-2 text-rose-700 text-xs">
+                    <td className="px-3 py-2 text-xs tabular-nums">
+                      {row.model}
+                    </td>
+                    <td className="px-3 py-2 text-bad-ink text-xs">
                       {row.errorReason ?? '(no reason captured)'}
                     </td>
                     <td className="px-3 py-2 text-right">{row.durationMs}</td>
@@ -338,7 +342,7 @@ export default async function LlmUsagePage() {
         )}
       </section>
 
-      <footer className="border-slate-200 border-t pt-4 text-slate-500 text-xs">
+      <footer className="border-border border-t pt-4 text-muted-foreground text-xs">
         Source table: <code>LlmCallLog</code>. Logger installed in each
         app&apos;s <code>instrumentation.ts</code>. Add a feature tag at the
         call site via{' '}
@@ -350,10 +354,8 @@ export default async function LlmUsagePage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 p-4">
-      <div className="text-slate-500 text-xs uppercase tracking-wide">
-        {label}
-      </div>
+    <div className="rounded-lg border border-border p-4">
+      <div className="font-medium text-muted-foreground text-sm">{label}</div>
       <div className="mt-1 font-semibold text-2xl tabular-nums">{value}</div>
     </div>
   );

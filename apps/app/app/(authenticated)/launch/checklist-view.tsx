@@ -65,8 +65,8 @@ function DoneButton({
         done
           ? 'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-muted-foreground text-xs transition-colors hover:bg-muted'
           : compact
-            ? 'inline-flex items-center gap-1.5 rounded-md border border-green-700/40 px-3 py-1.5 font-medium text-green-700 text-xs transition-colors hover:bg-green-700/10'
-            : 'inline-flex items-center gap-2 rounded-lg bg-green-700 px-6 py-3 font-semibold text-sm text-white transition-colors hover:bg-green-800'
+            ? 'inline-flex items-center gap-1.5 rounded-md border border-good-line px-3 py-1.5 font-medium text-good-ink text-xs transition-colors hover:bg-good-soft'
+            : 'inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground text-sm transition-colors hover:bg-primary/90'
       }
       disabled={pending}
       onClick={() =>
@@ -105,14 +105,12 @@ function TaskCard({
     <div
       className={
         hero
-          ? 'rounded-xl border-2 border-green-700/50 bg-card p-5 shadow-sm'
+          ? 'rounded-xl border-2 border-good-line bg-card p-5 shadow-sm'
           : 'rounded-lg border bg-card p-4'
       }
     >
       {hero ? (
-        <p className="mb-1 font-semibold text-green-700 text-xs uppercase tracking-wide">
-          Do this now
-        </p>
+        <p className="mb-1 font-semibold text-good-ink text-sm">Do this now</p>
       ) : null}
       <div className="flex items-start justify-between gap-3">
         <h3 className={hero ? 'font-bold text-lg' : 'font-semibold text-sm'}>
@@ -125,7 +123,7 @@ function TaskCard({
       <p className="mt-1 text-muted-foreground text-sm">{task.why}</p>
 
       {blockers.length > 0 ? (
-        <p className="mt-2 text-amber-700 text-xs">
+        <p className="mt-2 text-warn-ink text-xs">
           Waiting on: {blockers.join(' · ')}
         </p>
       ) : null}
@@ -219,7 +217,7 @@ export function LaunchChecklist({
         {hero ? (
           <TaskCard hero state={state} task={hero} />
         ) : (
-          <div className="rounded-xl border-2 border-green-700/50 bg-card p-5">
+          <div className="rounded-xl border-2 border-good-line bg-card p-5">
             <p className="font-bold text-lg">
               {doneCount === total
                 ? `${OWNER_LABELS[owner]} is done. All ${total} tasks ticked. 🎉`
@@ -230,7 +228,7 @@ export function LaunchChecklist({
 
         {upNext.length > 0 ? (
           <>
-            <p className="pt-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+            <p className="pt-2 font-medium text-muted-foreground text-sm">
               Up next (in order — ignore until the top one is done)
             </p>
             {upNext.map((t) => (
@@ -241,7 +239,7 @@ export function LaunchChecklist({
 
         {blocked.length > 0 ? (
           <>
-            <p className="pt-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+            <p className="pt-2 font-medium text-muted-foreground text-sm">
               Waiting on others
             </p>
             {blocked.map((t) => (
@@ -252,7 +250,7 @@ export function LaunchChecklist({
 
         {doneTasks.length > 0 ? (
           <>
-            <p className="pt-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+            <p className="pt-2 font-medium text-muted-foreground text-sm">
               Done
             </p>
             {doneTasks.map((t) => (

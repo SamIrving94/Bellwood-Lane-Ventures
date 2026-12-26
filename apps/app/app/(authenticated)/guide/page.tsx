@@ -8,10 +8,10 @@ import {
   CompassIcon,
   GavelIcon,
   InboxIcon,
+  type LucideIcon,
   MegaphoneIcon,
   SparklesIcon,
   TargetIcon,
-  type LucideIcon,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Header } from '../components/header';
@@ -71,7 +71,7 @@ const GuidePage = () => {
       <Header pages={[]} page="Guide" />
       <main className="mx-auto w-full max-w-4xl space-y-8 p-6">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          <p className="font-medium text-muted-foreground text-sm">
             Guided tours
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">Guide</h1>
@@ -84,7 +84,7 @@ const GuidePage = () => {
         </div>
 
         <section>
-          <h2 className="mb-4 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          <h2 className="mb-4 font-medium text-muted-foreground text-sm">
             Tours
           </h2>
           <div className="grid gap-4 md:grid-cols-2">

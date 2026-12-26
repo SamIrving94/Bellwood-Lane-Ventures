@@ -57,7 +57,7 @@ function NumberField({
       </span>
       <span className="flex items-center gap-2">
         {changed && (
-          <span className="font-mono text-[10px] text-amber-600">
+          <span className="text-warn-ink text-xs tabular-nums">
             was {liveValue}
           </span>
         )}
@@ -65,8 +65,8 @@ function NumberField({
           type="number"
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className={`w-20 rounded-md border bg-background px-2 py-1 text-right font-mono text-sm tabular-nums outline-none focus:ring-2 focus:ring-ring ${
-            changed ? 'border-amber-400 bg-amber-50' : ''
+          className={`w-20 rounded-md border bg-background px-2 py-1 text-right text-sm tabular-nums outline-none focus:ring-2 focus:ring-ring ${
+            changed ? 'border-warn-line bg-warn-soft' : ''
           }`}
         />
       </span>
@@ -233,7 +233,7 @@ export function ConfigEditor({
           </div>
           <div className="flex items-center gap-3">
             {dirty && (
-              <span className="text-amber-600 text-xs">Unsaved changes</span>
+              <span className="text-warn-ink text-xs">Unsaved changes</span>
             )}
             <Button onClick={handleSave} disabled={isPending || !dirty}>
               {isPending

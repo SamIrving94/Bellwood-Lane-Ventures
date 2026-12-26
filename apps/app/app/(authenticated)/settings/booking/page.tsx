@@ -95,11 +95,11 @@ const BookingSettingsPage = async () => {
               keptAccount ? (
                 sync ? (
                   sync.lastError ? (
-                    <p className="text-red-700 dark:text-red-300">
+                    <p className="text-bad-ink">
                       Not working. {sync.lastError}
                     </p>
                   ) : (
-                    <p className="text-emerald-700 dark:text-emerald-300">
+                    <p className="text-good-ink">
                       Working. Last checked {formatTime(sync.lastRunAt)}.{' '}
                       {sync.lastLogged === 1
                         ? '1 booking change logged on that check.'

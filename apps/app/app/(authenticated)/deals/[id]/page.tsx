@@ -332,7 +332,7 @@ const DealDetailPage = async ({
               {deal.address}
               {deal.track !== 'volume' && (
                 <span
-                  className="rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 font-medium text-[11px] text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                  className="rounded-full border border-good-line bg-good-tint px-2 py-0.5 font-medium text-good-ink text-xs"
                   title={
                     deal.track === 'prime'
                       ? 'Prime track — own-book candidate (£700k+, architect refurb)'
@@ -347,7 +347,7 @@ const DealDetailPage = async ({
               {deal.postcode} &middot;{' '}
               {canonicalPropertyType(deal.propertyType) ?? (
                 <span
-                  className="text-amber-700 dark:text-amber-400"
+                  className="text-warn-ink"
                   title="No known property type. Valuations on this deal assume terraced."
                 >
                   type unknown
@@ -378,12 +378,12 @@ const DealDetailPage = async ({
               <span
                 className={`rounded-full px-3 py-1 font-medium text-xs ${
                   deal.verdict === 'STRONG'
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400'
+                    ? 'bg-good-tint text-good-ink'
                     : deal.verdict === 'VIABLE'
-                      ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-400'
+                      ? 'bg-info-tint text-info-ink'
                       : deal.verdict === 'THIN'
-                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-400'
-                        : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-400'
+                        ? 'bg-warn-tint text-warn-ink'
+                        : 'bg-bad-tint text-bad-ink'
                 }`}
               >
                 {deal.verdict}
@@ -398,18 +398,16 @@ const DealDetailPage = async ({
             className={`rounded-lg border p-4 ${
               (goldenWindowDays !== null && goldenWindowDays <= 14) ||
               (mortgageDays !== null && mortgageDays <= 42)
-                ? 'border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950'
-                : 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950'
+                ? 'border-bad-line bg-bad-soft'
+                : 'border-warn-line bg-warn-soft'
             }`}
           >
-            <h2 className="font-medium text-amber-800 text-sm uppercase tracking-wide dark:text-amber-400">
-              Golden Window
-            </h2>
+            <h2 className="font-medium text-sm text-warn-ink">Golden Window</h2>
             <div className="mt-2 flex flex-col gap-1 text-sm">
               {goldenWindowDays !== null && (
                 <p>
                   <strong
-                    className={goldenWindowDays <= 14 ? 'text-red-600' : ''}
+                    className={goldenWindowDays <= 14 ? 'text-bad-ink' : ''}
                   >
                     {goldenWindowDays}d remaining
                   </strong>{' '}
@@ -434,8 +432,8 @@ const DealDetailPage = async ({
 
         {/* Suggested Next Action */}
         {suggestedAction && (
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950">
-            <h2 className="font-medium text-blue-800 text-sm uppercase tracking-wide dark:text-blue-400">
+          <div className="rounded-lg border border-info-line bg-info-soft p-4">
+            <h2 className="font-medium text-info-ink text-sm">
               Suggested Next Action
             </h2>
             <p className="mt-1 font-medium text-sm">{suggestedAction.action}</p>
@@ -502,7 +500,7 @@ const DealDetailPage = async ({
           {/* Financials */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+              <h2 className="font-medium text-muted-foreground text-sm">
                 Financials
               </h2>
               <div className="flex items-center gap-3">
@@ -575,15 +573,13 @@ const DealDetailPage = async ({
 
         {/* Calendly booking status */}
         <div className="rounded-lg border bg-card p-4">
-          <h2 className="mb-2 font-medium text-muted-foreground text-sm uppercase tracking-wide">
+          <h2 className="mb-2 font-medium text-muted-foreground text-sm">
             Initial Call
           </h2>
           {deal.calendlyEventAt ? (
             <p className="text-sm">
-              <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                Call booked
-              </span>{' '}
-              for <strong>{ukWhen(deal.calendlyEventAt, now)}</strong>
+              <span className="font-medium text-good-ink">Call booked</span> for{' '}
+              <strong>{ukWhen(deal.calendlyEventAt, now)}</strong>
             </p>
           ) : (
             <div className="space-y-2">
@@ -607,10 +603,10 @@ const DealDetailPage = async ({
         {/* Seller: one tap to reach them, and the next step */}
         {cardSummary && (
           <p
-            className={`-order-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm italic ${sellerFirst}`}
+            className={`-order-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm ${sellerFirst}`}
           >
             ✨ {cardSummary}
-            <span className="ml-2 text-muted-foreground text-xs not-italic">
+            <span className="ml-2 text-muted-foreground text-xs">
               AI summary, for you only
             </span>
           </p>
@@ -635,7 +631,7 @@ const DealDetailPage = async ({
         {/* Enquiry: what they told us, from the form (was the Quotes page) */}
         {pipeline.enquiries.length > 0 && (
           <div className="rounded-xl border bg-card p-4">
-            <h2 className="mb-2 font-medium text-muted-foreground text-sm uppercase tracking-wide">
+            <h2 className="mb-2 font-medium text-muted-foreground text-sm">
               Enquiry
             </h2>
             <ul className="space-y-2 text-sm">
@@ -667,7 +663,7 @@ const DealDetailPage = async ({
         {latestAvm && (
           <div className="space-y-4">
             <div className="rounded-lg border bg-card p-4">
-              <h2 className="mb-2 font-medium text-muted-foreground text-sm uppercase tracking-wide">
+              <h2 className="mb-2 font-medium text-muted-foreground text-sm">
                 Latest Valuation
               </h2>
               <div className="flex flex-wrap items-center gap-4 text-sm">
@@ -688,7 +684,7 @@ const DealDetailPage = async ({
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-sm">
                   {avmMarketSignals.distressListed ? (
                     <>
-                      <span className="inline-flex rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-medium text-[11px] text-amber-900">
+                      <span className="inline-flex rounded-full border border-warn-line bg-warn-soft px-2 py-0.5 font-medium text-warn-ink text-xs">
                         On a distress list
                       </span>
                       {avmMarketSignals.daysOnMarket !== null && (
@@ -897,7 +893,7 @@ const DealDetailPage = async ({
         {/* Notes */}
         {deal.notes && (
           <div className="rounded-lg border bg-card p-4">
-            <h2 className="mb-2 font-medium text-muted-foreground text-sm uppercase tracking-wide">
+            <h2 className="mb-2 font-medium text-muted-foreground text-sm">
               Notes
             </h2>
             <p className="whitespace-pre-wrap text-sm">{deal.notes}</p>
@@ -906,7 +902,7 @@ const DealDetailPage = async ({
 
         {/* Unified Timeline (human + agent) */}
         <div className="rounded-lg border bg-card p-4">
-          <h2 className="mb-3 font-medium text-muted-foreground text-sm uppercase tracking-wide">
+          <h2 className="mb-3 font-medium text-muted-foreground text-sm">
             Activity Timeline
           </h2>
           {timeline.length === 0 ? (
@@ -921,7 +917,7 @@ const DealDetailPage = async ({
                     {new Date(item.createdAt).toLocaleDateString('en-GB')}
                   </span>
                   {item.type === 'agent' && (
-                    <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-medium text-xs capitalize dark:bg-slate-800">
+                    <span className="shrink-0 rounded bg-muted/70 px-1.5 py-0.5 font-medium text-xs capitalize">
                       {item.agent}
                     </span>
                   )}

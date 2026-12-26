@@ -15,7 +15,7 @@ export function DidNotLoad({
   return (
     <div
       role="status"
-      className="flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+      className="flex items-center gap-3 rounded-2xl border border-warn-line bg-warn-soft p-4 text-warn-ink"
     >
       <p className="flex-1 text-base">{children}</p>
       <button

@@ -1,13 +1,13 @@
 'use client';
 
-import { Button } from '@repo/design-system/components/ui/button';
-import { useState, useTransition } from 'react';
-import { toast } from 'sonner';
 import {
   postInvestorUpdate,
   registerInvestorInterest,
   removeInvestorInterest,
 } from '@/app/actions/deals/investor-interest';
+import { Button } from '@repo/design-system/components/ui/button';
+import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 
 type Interest = {
   id: string;
@@ -48,7 +48,7 @@ export function InvestorPanel({
         setNote('');
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : 'Failed to log interest.',
+          err instanceof Error ? err.message : 'Failed to log interest.'
         );
       }
     });
@@ -74,7 +74,7 @@ export function InvestorPanel({
         setDetail('');
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : 'Failed to send update.',
+          err instanceof Error ? err.message : 'Failed to send update.'
         );
       }
     });
@@ -84,10 +84,10 @@ export function InvestorPanel({
 
   return (
     <div className="rounded-lg border bg-card p-4">
-      <h2 className="mb-1 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+      <h2 className="mb-1 font-medium text-muted-foreground text-sm">
         Investor interest
       </h2>
-      <p className="mb-3 text-xs text-muted-foreground">
+      <p className="mb-3 text-muted-foreground text-xs">
         {interests.length} interested · {subscriberCount} subscribed to updates.
       </p>
 
@@ -101,12 +101,12 @@ export function InvestorPanel({
             >
               <div className="min-w-0">
                 <p className="font-medium">{i.investorName}</p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-muted-foreground text-xs">
                   {i.investorEmail}
                   {i.notify ? ' · gets updates' : ' · muted'}
                 </p>
                 {i.source === 'pack' && (
-                  <p className="mt-0.5 text-emerald-700 text-xs dark:text-emerald-400">
+                  <p className="mt-0.5 text-good-ink text-xs">
                     Registered from the pack
                     {i.pricePence
                       ? ` at £${Math.round(i.pricePence / 100).toLocaleString('en-GB')}`
@@ -114,7 +114,7 @@ export function InvestorPanel({
                   </p>
                 )}
                 {i.note && (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-muted-foreground text-xs">
                     {i.note}
                   </p>
                 )}
@@ -134,7 +134,7 @@ export function InvestorPanel({
 
       {/* Add interest */}
       <div className="space-y-2 rounded-md border border-dashed p-3">
-        <p className="text-xs font-medium">Log an investor&apos;s interest</p>
+        <p className="font-medium text-xs">Log an investor&apos;s interest</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <input
             type="text"
@@ -167,7 +167,7 @@ export function InvestorPanel({
 
       {/* Post update to investors */}
       <div className="mt-3 space-y-2 rounded-md border border-dashed p-3">
-        <p className="text-xs font-medium">Post an update to subscribers</p>
+        <p className="font-medium text-xs">Post an update to subscribers</p>
         <input
           type="text"
           value={title}
@@ -183,7 +183,7 @@ export function InvestorPanel({
           className="w-full rounded-md border bg-background px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
         />
         <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             Emails {subscriberCount} subscriber(s). Seller is not notified.
           </span>
           <Button

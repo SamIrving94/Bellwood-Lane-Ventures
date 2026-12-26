@@ -41,7 +41,7 @@ export default async function ScoutingSettingsPage() {
       />
       <main className="mx-auto w-full max-w-3xl space-y-8 p-6">
         <div>
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+          <p className="font-medium text-muted-foreground text-sm">
             Settings · Scouting
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">
@@ -60,7 +60,7 @@ export default async function ScoutingSettingsPage() {
 
         {/* Recent run snapshot */}
         <div className="rounded-2xl border bg-card p-5">
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+          <p className="font-medium text-muted-foreground text-sm">
             Last 7 days
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-4 text-sm">
@@ -75,7 +75,7 @@ export default async function ScoutingSettingsPage() {
                   <>
                     {lastRun.createdAt.toLocaleString('en-GB')}
                     <br />
-                    <span className="text-[12px] text-muted-foreground">
+                    <span className="text-muted-foreground text-xs">
                       {lastRun.summary}
                     </span>
                   </>

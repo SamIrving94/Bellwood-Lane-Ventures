@@ -1,9 +1,9 @@
 'use client';
 
+import { restoreOfferVersion } from '@/app/actions/offer-config/manage';
 import { Button } from '@repo/design-system/components/ui/button';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
-import { restoreOfferVersion } from '@/app/actions/offer-config/manage';
 
 type VersionRow = {
   version: number;
@@ -29,7 +29,7 @@ export function OfferVersionHistory({
         toast.success(`Restored v${version} as v${newVersion}. Now live.`);
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : 'Failed to restore version.',
+          err instanceof Error ? err.message : 'Failed to restore version.'
         );
       }
     });
@@ -37,7 +37,7 @@ export function OfferVersionHistory({
 
   if (versions.length === 0) {
     return (
-      <section className="rounded-xl border border-dashed bg-slate-50 p-5 text-muted-foreground text-xs">
+      <section className="rounded-xl border border-dashed bg-muted/40 p-5 text-muted-foreground text-xs">
         No saved versions yet. The offer calculator is running on built-in
         defaults. Save a policy above to start a version history.
       </section>
@@ -62,9 +62,11 @@ export function OfferVersionHistory({
             >
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-sm">
-                  <span className="font-mono font-semibold">v{v.version}</span>
+                  <span className="font-semibold tabular-nums">
+                    v{v.version}
+                  </span>
                   {isLive && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-[10px] text-emerald-700">
+                    <span className="rounded-full bg-good-tint px-2 py-0.5 font-medium text-good-ink text-xs">
                       LIVE
                     </span>
                   )}
@@ -72,7 +74,7 @@ export function OfferVersionHistory({
                 <p className="truncate text-muted-foreground text-xs">
                   {v.description ?? 'No description'}
                 </p>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-muted-foreground text-xs">
                   {new Date(v.createdAt).toLocaleDateString('en-GB', {
                     day: 'numeric',
                     month: 'short',

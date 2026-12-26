@@ -83,7 +83,7 @@ function BigRow({
 }
 
 function AllDone({ needs, now }: { needs: NeedsYou; now: Date }) {
-  const next = needs.nextUp;
+  const next = needs.soon[0];
   return (
     <section className="flex flex-col items-center gap-1.5 py-6 text-center">
       <span className="mb-2 flex h-20 w-20 items-center justify-center rounded-full bg-accent text-primary">

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
 import { approveAndSendOffer } from './actions';
 
 type Props = {
@@ -43,7 +43,7 @@ export function ApproveAndSendButton({
           type="button"
           disabled={isPending || status === 'sent'}
           onClick={onClick}
-          className="rounded-full bg-amber-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-amber-700 disabled:opacity-50"
+          className="rounded-full bg-primary px-5 py-2 font-medium text-primary-foreground text-sm transition hover:bg-primary/90 disabled:opacity-50"
         >
           {isPending
             ? 'Sending…'
@@ -55,21 +55,20 @@ export function ApproveAndSendButton({
           href={signedOfferUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-blue-700 underline underline-offset-4 hover:text-blue-900"
+          className="text-info-ink text-sm underline underline-offset-4 hover:text-info-ink"
         >
           Preview signed PDF
         </a>
       </div>
 
       {status === 'skipped' && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-          Email skipped — Resend not configured locally. Timeline still
-          updated.
+        <p className="rounded-lg bg-warn-soft p-3 text-sm text-warn-ink">
+          Email skipped — Resend not configured locally. Timeline still updated.
         </p>
       )}
 
       {error && (
-        <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
+        <p className="rounded-lg bg-bad-soft p-3 text-bad-ink text-sm">
           {error}
         </p>
       )}

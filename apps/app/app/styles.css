@@ -2,24 +2,25 @@
 @import "@repo/design-system/styles/globals.css";
 
 /* ───────────────────────────────────────────────────────────────────────
-   Kept. — dashboard palette  (scoped to apps/app ONLY)
+   Kept. — dashboard look  (scoped to apps/app ONLY)
    ------------------------------------------------------------------------
-   Mirrors the public-site override in apps/web/app/[locale]/styles.css.
    This file is imported solely by apps/app, so everything below re-skins
-   the authenticated dashboard and leaves the shared design-system tokens
-   untouched for any other consumer.
+   the dashboard and leaves the shared design-system tokens untouched.
 
-   Palette + roles are the source of truth in docs/brand/KEPT.md.
-   The two-accent rule is load-bearing:
+   Brand roles are the source of truth in docs/brand/KEPT.md:
      • leaf  = interactive ONLY (buttons, links, focus)  → the --brand alias
-     • wax   = the promise ONLY (the dot, seals) — reachable ONLY via the
-               explicit `text-wax` / `bg-wax` utility, never a general alias
+     • wax   = the promise ONLY (the dot, seals), by its own utility
      • destructive stays a true red, distinct from wax.
 
-   Unlike the public site, the dashboard has charts, a sidebar rail and a
-   dark mode — those tokens are re-pointed here too. KEPT.md defines no
-   dark palette, so dark is derived: forest-tinted grounds, brightened
-   leaf so interactive still passes contrast on dark.
+   Pages never name a raw Tailwind colour (`text-slate-700`), because a raw
+   colour has no dark twin. They name a TONE, and the tone knows both:
+     good / warn / bad / info / plum
+       -soft  a panel's ground      -tint  a chip's ground
+       -line  its border            -ink   its words
+       (bare) a dot, a bar, a solid button
+   Every -ink passes 4.5:1 on its own -soft and -tint, in light and dark.
+   `__tests__/look.test.ts` fails on a raw colour, all-capitals, italics or
+   text under 13px.
    ─────────────────────────────────────────────────────────────────────── */
 
 /* Named brand tokens → utilities like bg-cream, text-forest, bg-leaf,
@@ -33,12 +34,105 @@
   --color-wax: #c33f35; /* the dot, seals, promise moments ONLY */
   --color-hair: #e2dccb; /* hairlines / borders */
   --color-soft: #ede7d8; /* tinted section grounds */
+
+  /* Type. A step larger than Tailwind's, with more air between lines: the
+     words people read are 15 to 17px, and nothing is under 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.22;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.16;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 1.1;
+
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  /* Shadows are forest, not black: black goes grey and dirty on cream. */
+  --shadow-xs: 0 1px 1px rgb(31 51 43 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(31 51 43 / 0.05), 0 1px 1px rgb(31 51 43 / 0.03);
+  --shadow-md: 0 2px 4px rgb(31 51 43 / 0.04), 0 6px 16px rgb(31 51 43 / 0.07);
+  --shadow-lg: 0 4px 8px rgb(31 51 43 / 0.05), 0 16px 40px rgb(31 51 43 / 0.12);
+  --shadow-xl: 0 8px 16px rgb(31 51 43 / 0.06), 0 28px 64px rgb(31 51 43 / 0.18);
+
+  /* Motion. One curve that starts fast and settles, and short times: a tap
+     should feel answered at once, and nothing may make a person wait. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-appear: appear 0.2s ease-out both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  /* For "still working": says nothing at all when the answer is quick. */
+  --animate-late: appear 0.2s ease-out 0.25s both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes shimmer {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+@theme inline {
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-good-tint: var(--good-tint);
+  --color-good-line: var(--good-line);
+  --color-good-ink: var(--good-ink);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-tint: var(--warn-tint);
+  --color-warn-line: var(--warn-line);
+  --color-warn-ink: var(--warn-ink);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-bad-tint: var(--bad-tint);
+  --color-bad-line: var(--bad-line);
+  --color-bad-ink: var(--bad-ink);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-tint: var(--info-tint);
+  --color-info-line: var(--info-line);
+  --color-info-ink: var(--info-ink);
+  --color-plum: var(--plum);
+  --color-plum-soft: var(--plum-soft);
+  --color-plum-tint: var(--plum-tint);
+  --color-plum-line: var(--plum-line);
+  --color-plum-ink: var(--plum-ink);
+  /* Words and icons that act like a link. Leaf is a shade deep for this on
+     cream and tints, where the button leaf falls under 4.5:1. */
+  --color-link: var(--link);
 }
 
 /* Semantic override, dashboard-root only: repoints the shadcn/Bellwoods vars
    to Kept so every existing token-based class re-skins with no component
    edits. Wax is deliberately NOT aliased here. */
 :root {
+  color-scheme: light;
+  --radius: 0.75rem;
+  /* The phone's or computer's own typewriter face, for code only. */
+  --font-geist-mono: ui-monospace;
+
   --background: #f7f3ea; /* cream */
   --foreground: #1f332b; /* forest ink */
   --card: #ffffff;
@@ -56,8 +150,9 @@
   --destructive: #b3261e; /* true red — NOT wax (wax is reserved) */
   --destructive-foreground: #ffffff;
   --border: #e2dccb; /* hair */
-  --input: #d9d0bc;
+  --input: #d3c9b3; /* a box you can type in reads as one */
   --ring: #2e7d5b; /* leaf — focus is interactive */
+  --link: #256a4c;
   --chart-1: #2e7d5b; /* leaf */
   --chart-2: #1f332b; /* forest */
   --chart-3: #6e8b7e; /* sage */
@@ -69,18 +164,47 @@
   --sidebar-foreground: #e9e5d6;
   --sidebar-primary: #57b98a; /* leaf, brightened for the dark rail */
   --sidebar-primary-foreground: #12211b;
-  --sidebar-accent: #2a4237; /* active item */
+  --sidebar-accent: #2d463b; /* active item */
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #2a4237;
   --sidebar-ring: #57b98a;
+
+  --good: #3b8f6a;
+  --good-soft: #eef6f1;
+  --good-tint: #dcede3;
+  --good-line: #bcdccb;
+  --good-ink: #1f563f;
+  --warn: #d9a13a;
+  --warn-soft: #fcf5e4;
+  --warn-tint: #f8e8c3;
+  --warn-line: #ecd59c;
+  --warn-ink: #6f4814;
+  --bad: #b3261e;
+  --bad-soft: #fcf1ef;
+  --bad-tint: #f9deda;
+  --bad-line: #f1bdb6;
+  --bad-ink: #93211a;
+  --info: #437480;
+  --info-soft: #eef4f5;
+  --info-tint: #dbe8ea;
+  --info-line: #b9d0d4;
+  --info-ink: #2b4d57;
+  --plum: #805570;
+  --plum-soft: #f7f1f5;
+  --plum-tint: #ede0e8;
+  --plum-line: #d9c1d0;
+  --plum-ink: #58394d;
 }
 
+/* KEPT.md defines no dark palette, so dark is derived: forest-tinted grounds,
+   and leaf brightened so it still passes contrast. */
 .dark {
+  color-scheme: dark;
   --background: #14201b; /* dark forest, not pure black */
   --foreground: #eef0e9;
   --card: #1b2a23;
   --card-foreground: #eef0e9;
-  --popover: #1b2a23;
+  --popover: #20312a;
   --popover-foreground: #eef0e9;
   --primary: #4caf87; /* leaf brightened — pops on dark */
   --primary-foreground: #0f1f18;
@@ -90,11 +214,12 @@
   --muted-foreground: #a8b5aa;
   --accent: #2a3c33;
   --accent-foreground: #eef0e9;
-  --destructive: #e5484d; /* true red — NOT wax */
-  --destructive-foreground: #14201b;
-  --border: #2c3b33;
-  --input: #2c3b33;
-  --ring: #4caf87;
+  --destructive: #f07a72; /* true red — NOT wax */
+  --destructive-foreground: #2a0d0a;
+  --border: #2f4037;
+  --input: #42554a;
+  --ring: #57b98a;
+  --link: #6cc79c;
   --chart-1: #4caf87;
   --chart-2: #8fb8a3;
   --chart-3: #6e8b7e;
@@ -107,9 +232,100 @@
   --sidebar-primary: #57b98a;
   --sidebar-primary-foreground: #0f1a15;
   --sidebar-accent: #24332b;
-  --sidebar-accent-foreground: #e9e5d6;
+  --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #24332b;
   --sidebar-ring: #57b98a;
+
+  --good: #57b98a;
+  --good-soft: #1c3228;
+  --good-tint: #234334;
+  --good-line: #2f5743;
+  --good-ink: #a6e0c4;
+  --warn: #d9a13a;
+  --warn-soft: #2e2715;
+  --warn-tint: #3f341a;
+  --warn-line: #594822;
+  --warn-ink: #f0d9a5;
+  --bad: #ec7f76;
+  --bad-soft: #352120;
+  --bad-tint: #4a2a27;
+  --bad-line: #66382f;
+  --bad-ink: #f8cdc7;
+  --info: #7fb0bb;
+  --info-soft: #1d2e33;
+  --info-tint: #263f46;
+  --info-line: #345159;
+  --info-ink: #c7dfe4;
+  --plum: #c39bb8;
+  --plum-soft: #2e232b;
+  --plum-tint: #3f2e3a;
+  --plum-line: #564050;
+  --plum-ink: #e6d4e0;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    /* The page behind an open sheet keeps its place on Android. */
+    overscroll-behavior-y: none;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 24%, transparent);
+  }
+  input,
+  textarea,
+  select {
+    accent-color: var(--primary);
+  }
+  /* iPhone zooms the whole page into any box whose words are under 16px. */
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select {
+      font-size: max(1rem, 1em);
+    }
+  }
+  /* One focus ring for everything a keyboard can reach. The shared buttons
+     and boxes draw their own, so they switch this one off themselves. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* A press answers at once: `scale` is its own property, so it never fights
+     a transform that something else has set. */
+  [data-slot="button"],
+  [data-press] {
+    transition-property: color, background-color, border-color, box-shadow,
+      opacity, scale;
+  }
+  [data-slot="button"]:active,
+  [data-press]:active {
+    scale: 0.97;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    [data-slot="button"]:active,
+    [data-press]:active {
+      scale: none;
+    }
+  }
 }
 
 /* Ask Kept (the phone app's home screen): gentle entrances. Under
@@ -148,6 +364,31 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* The shared panels slide for half a second over a near-black page. Ours are
+   quicker, and dim the page with its own forest so it stays recognisable. */
+[data-slot="sheet-overlay"],
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"],
+[data-slot="drawer-overlay"] {
+  background-color: rgb(20 32 27 / 0.45);
+}
+.dark
+  :is(
+    [data-slot="sheet-overlay"],
+    [data-slot="dialog-overlay"],
+    [data-slot="alert-dialog-overlay"],
+    [data-slot="drawer-overlay"]
+  ) {
+  background-color: rgb(6 11 9 / 0.65);
+}
+[data-slot="sheet-content"][data-state="open"] {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="sheet-content"][data-state="closed"] {
+  animation-duration: 180ms;
 }
 
 /* Phones: messages like "Saved. Undo" sit above the tab bar, not on it. */

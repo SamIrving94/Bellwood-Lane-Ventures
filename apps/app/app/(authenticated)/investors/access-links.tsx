@@ -1,13 +1,13 @@
 'use client';
 
-import { Button } from '@repo/design-system/components/ui/button';
-import { useState, useTransition } from 'react';
-import { toast } from 'sonner';
 import {
   mintInvestorToken,
   restoreInvestorToken,
   revokeInvestorToken,
 } from '@/app/actions/investors/access-tokens';
+import { Button } from '@repo/design-system/components/ui/button';
+import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 
 type Token = {
   id: string;
@@ -77,10 +77,10 @@ export function InvestorAccessLinks({
 
   return (
     <div className="rounded-xl border bg-card p-4">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+      <h2 className="font-medium text-muted-foreground text-sm">
         Investor access links
       </h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
+      <p className="mt-0.5 text-muted-foreground text-xs">
         Give an investor a read-only link to the public feed. No login — the
         link alone grants access, and you can revoke it any time.
       </p>
@@ -96,12 +96,12 @@ export function InvestorAccessLinks({
                 <p className="font-medium">
                   {t.label}
                   {t.revoked && (
-                    <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-800 dark:bg-red-950 dark:text-red-300">
+                    <span className="ml-2 rounded-full bg-bad-tint px-2 py-0.5 font-medium text-bad-ink text-xs">
                       revoked
                     </span>
                   )}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-muted-foreground text-xs">
                   {t.email ? `${t.email} · ` : ''}
                   {t.viewCount} view{t.viewCount === 1 ? '' : 's'}
                   {t.lastViewedAt

@@ -194,7 +194,8 @@ describe('the whole list', () => {
       'none',
     ]);
     expect(list.later).toBe(2);
-    expect(list.nextUp?.card.id).toBe('tomorrow');
+    expect(list.soon.map((b) => b.card.id)[0]).toBe('tomorrow');
+    expect(list.soon).toHaveLength(2);
   });
 
   it('says the number plainly', () => {

@@ -1,11 +1,18 @@
 'use client';
 
-import { StarIcon, ChevronDownIcon, SendIcon } from 'lucide-react';
-import { useState, useTransition, useCallback, useEffect, useRef } from 'react';
 import { submitFeedback } from '@/app/actions/feedback/submit';
+import { ChevronDownIcon, SendIcon, StarIcon } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { VoiceNoteRecorder } from './voice-note-recorder';
 
-type FeedbackTargetType = 'scout_lead' | 'avm_result' | 'outreach_template' | 'outreach_campaign' | 'legal_step' | 'deal' | 'founder_action';
+type FeedbackTargetType =
+  | 'scout_lead'
+  | 'avm_result'
+  | 'outreach_template'
+  | 'outreach_campaign'
+  | 'legal_step'
+  | 'deal'
+  | 'founder_action';
 
 type StarRatingInlineProps = {
   targetType: FeedbackTargetType;
@@ -109,8 +116,11 @@ export function StarRatingInline({
             role="radio"
             aria-checked={rating === star}
             aria-label={`${star} star${star !== 1 ? 's' : ''}`}
-            className={`${starPadding} transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center`}
-            style={{ minWidth: compact ? '28px' : '44px', minHeight: compact ? '28px' : '44px' }}
+            className={`${starPadding} flex min-h-[44px] min-w-[44px] items-center justify-center transition-colors`}
+            style={{
+              minWidth: compact ? '28px' : '44px',
+              minHeight: compact ? '28px' : '44px',
+            }}
             onMouseEnter={() => setHoverRating(star)}
             onMouseLeave={() => setHoverRating(0)}
             onClick={() => handleRate(star)}
@@ -119,7 +129,7 @@ export function StarRatingInline({
             <StarIcon
               className={`${starSize} transition-colors ${
                 star <= (hoverRating || rating)
-                  ? 'fill-amber-400 text-amber-400'
+                  ? 'fill-warn text-warn-ink'
                   : 'text-muted-foreground/30'
               }`}
             />
@@ -129,16 +139,14 @@ export function StarRatingInline({
 
       {/* Confirmed badge */}
       {confirmed && (
-        <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900 dark:text-emerald-400 animate-in fade-in">
+        <span className="fade-in ml-1 animate-in rounded-full bg-good-tint px-2 py-0.5 font-medium text-good-ink text-xs">
           Rated {rating}/5
         </span>
       )}
 
       {/* Already rated indicator (when not freshly confirmed) */}
       {submitted && !confirmed && (
-        <span className="ml-1 text-xs text-muted-foreground">
-          {rating}/5
-        </span>
+        <span className="ml-1 text-muted-foreground text-xs">{rating}/5</span>
       )}
 
       {/* Expand toggle for notes */}
@@ -146,7 +154,7 @@ export function StarRatingInline({
         <button
           type="button"
           aria-label="Add notes or overrides"
-          className="ml-1 p-0.5 text-muted-foreground hover:text-foreground transition-colors"
+          className="ml-1 p-0.5 text-muted-foreground transition-colors hover:text-foreground"
           onClick={() => setExpanded(!expanded)}
         >
           <ChevronDownIcon
@@ -157,9 +165,9 @@ export function StarRatingInline({
 
       {/* Expanded notes panel */}
       {expanded && (
-        <div className="absolute z-10 mt-1 rounded-lg border bg-card p-3 shadow-lg min-w-[240px]">
+        <div className="absolute z-10 mt-1 min-w-[240px] rounded-lg border bg-card p-3 shadow-lg">
           <textarea
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm resize-none"
+            className="w-full resize-none rounded-md border bg-background px-3 py-2 text-sm"
             rows={2}
             placeholder="Notes (optional) — or record a voice note"
             value={notes}
@@ -178,14 +186,14 @@ export function StarRatingInline({
           <div className="mt-2 flex justify-end gap-2">
             <button
               type="button"
-              className="text-xs text-muted-foreground hover:text-foreground"
+              className="text-muted-foreground text-xs hover:text-foreground"
               onClick={() => setExpanded(false)}
             >
               Cancel
             </button>
             <button
               type="button"
-              className="flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground disabled:opacity-50"
+              className="flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-primary-foreground text-xs disabled:opacity-50"
               onClick={handleExpandedSubmit}
               disabled={rating === 0 || isPending}
             >

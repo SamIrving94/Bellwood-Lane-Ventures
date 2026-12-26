@@ -106,11 +106,11 @@ export function AreaTypeahead({
         placeholder={placeholder ?? 'e.g. Manchester · M14 · SK4 4QR'}
         disabled={disabled}
         autoComplete="off"
-        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] outline-none focus:border-amber-400 disabled:opacity-50"
+        className="w-full rounded-xl border border-border bg-card px-4 py-3 text-[15px] outline-none focus:border-warn-line disabled:opacity-50"
       />
 
       {open && (suggestions.length > 0 || loading) && (
-        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg">
           {loading && suggestions.length === 0 && (
             <p className="px-4 py-3 text-muted-foreground text-xs">
               Searching…
@@ -127,17 +127,17 @@ export function AreaTypeahead({
               }}
               onMouseEnter={() => setActiveIdx(i)}
               className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition ${
-                i === activeIdx ? 'bg-amber-50' : 'hover:bg-slate-50'
+                i === activeIdx ? 'bg-warn-soft' : 'hover:bg-muted/40'
               }`}
             >
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-medium text-slate-900">{s.label}</span>
-                <span className="ml-2 font-mono text-[11px] text-slate-500">
+                <span className="font-medium text-foreground">{s.label}</span>
+                <span className="ml-2 text-muted-foreground text-xs tabular-nums">
                   {s.district} · seed {s.seedPostcode}
                 </span>
               </span>
               {s.source === 'builtin' && (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600 uppercase tracking-wider">
+                <span className="rounded-full bg-muted/70 px-2 py-0.5 font-medium text-muted-foreground text-sm">
                   popular
                 </span>
               )}

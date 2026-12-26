@@ -143,7 +143,7 @@ const MarketingAccessPage = async () => {
             <ul className="mt-3 space-y-2 text-sm">
               {CAN_SEE.map((line) => (
                 <li key={line} className="flex gap-2">
-                  <span aria-hidden className="text-emerald-600">
+                  <span aria-hidden className="text-good-ink">
                     ✓
                   </span>
                   <span>{line}</span>
@@ -156,7 +156,7 @@ const MarketingAccessPage = async () => {
             <ul className="mt-3 space-y-2 text-sm">
               {CANNOT_SEE.map((line) => (
                 <li key={line} className="flex gap-2">
-                  <span aria-hidden className="text-rose-600">
+                  <span aria-hidden className="text-bad-ink">
                     ✕
                   </span>
                   <span>{line}</span>
@@ -166,7 +166,7 @@ const MarketingAccessPage = async () => {
           </div>
         </section>
 
-        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-900 text-sm dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <section className="rounded-xl border border-warn-line bg-warn-soft p-5 text-sm text-warn-ink">
           <h2 className="font-medium">Before you add anyone</h2>
           <p className="mt-2">
             This page shows sellers’ contact details to someone outside Kept.

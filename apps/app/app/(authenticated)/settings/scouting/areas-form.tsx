@@ -29,10 +29,10 @@ type Toast = {
 } | null;
 
 function StatusDot({ count, error }: { count: number; error: string | null }) {
-  if (error) return <span className="text-rose-500">●</span>;
-  if (count === 0) return <span className="text-slate-300">●</span>;
-  if (count < 5) return <span className="text-amber-500">●</span>;
-  return <span className="text-emerald-500">●</span>;
+  if (error) return <span className="text-bad-ink">●</span>;
+  if (count === 0) return <span className="text-muted-foreground/50">●</span>;
+  if (count < 5) return <span className="text-warn-ink">●</span>;
+  return <span className="text-good-ink">●</span>;
 }
 
 function formatRelative(iso: string): string {
@@ -60,7 +60,9 @@ function Sparkline({
   height?: number;
 }) {
   if (!history || history.length < 2) {
-    return <span className="text-[10px] text-slate-300">no history yet</span>;
+    return (
+      <span className="text-muted-foreground/50 text-xs">no history yet</span>
+    );
   }
   const values = history.map((h) => h.count);
   const max = Math.max(...values, 1);
@@ -125,18 +127,18 @@ function AreaRow({
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold text-slate-900">{a.label}</span>
+          <span className="font-semibold text-foreground">{a.label}</span>
           {isPrime && (
-            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 font-medium text-[10px] text-amber-800">
+            <span className="rounded-full bg-warn-tint px-1.5 py-0.5 font-medium text-warn-ink text-xs">
               ★ Prime
             </span>
           )}
-          <span className="font-mono text-[11px] text-slate-500">
+          <span className="text-muted-foreground text-xs tabular-nums">
             {a.district} · seed {a.seedPostcode} · {a.radiusMiles}mi
           </span>
         </div>
         <div
-          className="mt-0.5 text-[12px] text-muted-foreground"
+          className="mt-0.5 text-muted-foreground text-xs"
           title={error ?? undefined}
         >
           {error
@@ -158,8 +160,8 @@ function AreaRow({
           }
           className={`rounded-lg border px-3 py-1 font-medium text-xs transition disabled:opacity-50 ${
             isPrime
-              ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              ? 'border-warn-line bg-warn-soft text-warn-ink hover:bg-warn-tint'
+              : 'border-border bg-card text-muted-foreground hover:bg-muted/40'
           }`}
         >
           {isPrime ? '★ Prime' : 'Make prime'}
@@ -169,7 +171,7 @@ function AreaRow({
             type="button"
             onClick={() => onWiden(a.id)}
             disabled={pendingAction}
-            className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 font-medium text-amber-900 text-xs transition hover:bg-amber-100 disabled:opacity-50"
+            className="rounded-lg border border-warn-line bg-warn-soft px-3 py-1 font-medium text-warn-ink text-xs transition hover:bg-warn-tint disabled:opacity-50"
           >
             Widen +1.5mi
           </button>
@@ -178,7 +180,7 @@ function AreaRow({
           type="button"
           onClick={() => onReProbe(a.id)}
           disabled={pendingAction}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1 font-medium text-slate-700 text-xs transition hover:bg-slate-50 disabled:opacity-50"
+          className="rounded-lg border border-border bg-card px-3 py-1 font-medium text-muted-foreground text-xs transition hover:bg-muted/40 disabled:opacity-50"
           title="Re-check this area"
         >
           ↻
@@ -187,7 +189,7 @@ function AreaRow({
           type="button"
           onClick={() => onRemove(a)}
           disabled={pendingAction}
-          className="rounded-lg border border-transparent px-2 py-1 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+          className="rounded-lg border border-transparent px-2 py-1 text-bad-ink hover:bg-bad-soft disabled:opacity-50"
           aria-label={`Remove ${a.label}`}
         >
           ✕
@@ -201,16 +203,16 @@ function LeadBreakdown({ stats }: { stats: AreaLeadStats | undefined }) {
   if (!stats || stats.total7d === 0) return null;
   const { byType, total7d, strong7d } = stats;
   return (
-    <p className="text-[11px] text-emerald-700">
+    <p className="text-good-ink text-xs">
       <span className="font-semibold">
         {total7d} lead{total7d === 1 ? '' : 's'} in last 7d
       </span>
       {strong7d > 0 && (
-        <span className="ml-1 rounded-full bg-emerald-100 px-1.5 py-0.5 font-medium text-[10px] text-emerald-900">
+        <span className="ml-1 rounded-full bg-good-tint px-1.5 py-0.5 font-medium text-good-ink text-xs">
           {strong7d} STRONG
         </span>
       )}
-      <span className="ml-2 text-[10px] text-slate-500">
+      <span className="ml-2 text-muted-foreground text-xs">
         {Object.entries(byType)
           .filter(([, v]) => v > 0)
           .map(([k, v]) => `${k}:${v}`)
@@ -460,7 +462,7 @@ export function AreasForm({ initial, leadStats }: Props) {
     <div className="space-y-6">
       {/* Add row */}
       <div className="rounded-2xl border bg-card p-6">
-        <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+        <p className="font-medium text-muted-foreground text-sm">
           Where do you buy?
         </p>
         <h2 className="mt-1 font-semibold text-xl tracking-tight">
@@ -482,20 +484,20 @@ export function AreasForm({ initial, leadStats }: Props) {
             type="button"
             onClick={handleAdd}
             disabled={pendingAdd || !input.trim()}
-            className="rounded-xl bg-slate-900 px-6 py-3 font-medium text-sm text-white transition hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-xl bg-primary px-6 py-3 font-medium text-primary-foreground text-sm transition hover:bg-primary/90 disabled:opacity-50"
           >
             + Add area
           </button>
         </div>
         <div className="mt-3 flex items-center gap-1.5">
-          <span className="text-[11px] text-muted-foreground">Scan as:</span>
+          <span className="text-muted-foreground text-xs">Scan as:</span>
           <button
             type="button"
             onClick={() => setAddTrack('volume')}
             className={`rounded-full px-3 py-1 font-medium text-xs transition-colors ${
               addTrack === 'volume'
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-foreground text-background'
+                : 'bg-muted/70 text-muted-foreground hover:bg-muted'
             }`}
           >
             Volume
@@ -506,8 +508,8 @@ export function AreasForm({ initial, leadStats }: Props) {
             title="Scanned every day, not subject to the 6-area rotation — for scarce, high-value patches worth checking daily."
             className={`rounded-full px-3 py-1 font-medium text-xs transition-colors ${
               addTrack === 'prime'
-                ? 'bg-amber-500 text-white'
-                : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                ? 'bg-warn-tint text-warn-ink'
+                : 'bg-warn-soft text-warn-ink hover:bg-warn-tint'
             }`}
           >
             ★ Prime focus
@@ -520,10 +522,10 @@ export function AreasForm({ initial, leadStats }: Props) {
         <div
           className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-sm ${
             toast.kind === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border-bad-line bg-bad-soft text-bad-ink'
               : toast.kind === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-amber-200 bg-amber-50 text-amber-900'
+                ? 'border-good-line bg-good-soft text-good-ink'
+                : 'border-warn-line bg-warn-soft text-warn-ink'
           }`}
         >
           <p className="flex-1">{toast.message}</p>
@@ -531,7 +533,7 @@ export function AreasForm({ initial, leadStats }: Props) {
             <button
               type="button"
               onClick={toast.undo}
-              className="rounded-lg border border-current/30 bg-white/40 px-3 py-1 font-medium text-xs hover:bg-white"
+              className="rounded-lg border border-current/30 bg-card/40 px-3 py-1 font-medium text-xs hover:bg-card"
             >
               Undo
             </button>
@@ -543,7 +545,7 @@ export function AreasForm({ initial, leadStats }: Props) {
       <div className="rounded-2xl border bg-card p-6">
         <div className="flex items-center justify-between">
           <div>
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+            <p className="font-medium text-muted-foreground text-sm">
               Your areas
             </p>
             <h2 className="mt-1 font-semibold text-xl tracking-tight">
@@ -557,7 +559,7 @@ export function AreasForm({ initial, leadStats }: Props) {
               type="button"
               onClick={handleClearAll}
               disabled={pendingScout}
-              className="rounded-xl border border-rose-300 bg-white px-4 py-2.5 font-medium text-rose-700 text-xs transition hover:bg-rose-50 disabled:opacity-50"
+              className="rounded-xl border border-bad-line bg-card px-4 py-2.5 font-medium text-bad-ink text-xs transition hover:bg-bad-soft disabled:opacity-50"
               title="Wipe every scouted lead from the database. Use before a fresh scout when the schema has changed."
             >
               Clear all leads
@@ -567,7 +569,7 @@ export function AreasForm({ initial, leadStats }: Props) {
                 type="button"
                 onClick={handleScout}
                 disabled={pendingScout}
-                className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-medium text-slate-700 text-sm transition hover:bg-slate-50 disabled:opacity-50"
+                className="rounded-xl border border-border bg-card px-5 py-2.5 font-medium text-muted-foreground text-sm transition hover:bg-muted/40 disabled:opacity-50"
               >
                 {pendingScout ? 'Scouting…' : 'Run scout now'}
               </button>
@@ -576,7 +578,7 @@ export function AreasForm({ initial, leadStats }: Props) {
         </div>
 
         {areas.length === 0 && pendingRows.length === 0 ? (
-          <p className="mt-6 rounded-xl border border-slate-300 border-dashed bg-slate-50 p-6 text-center text-muted-foreground text-sm">
+          <p className="mt-6 rounded-xl border border-border border-dashed bg-muted/40 p-6 text-center text-muted-foreground text-sm">
             Add your first area above. Most founders start with 3&ndash;5
             cities. Try &ldquo;Manchester&rdquo;, &ldquo;Stockport&rdquo;,
             &ldquo;Leeds&rdquo;.
@@ -585,10 +587,10 @@ export function AreasForm({ initial, leadStats }: Props) {
           <>
             {primeAreas.length > 0 && (
               <>
-                <p className="mt-5 font-mono text-[10px] text-amber-700 uppercase tracking-[0.18em]">
+                <p className="mt-5 font-medium text-sm text-warn-ink">
                   ★ Prime focus — scanned every day
                 </p>
-                <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-amber-200">
+                <ul className="mt-2 divide-y divide-border rounded-xl border border-warn-line">
                   {primeAreas.map((a) => (
                     <AreaRow
                       key={a.id}
@@ -608,11 +610,11 @@ export function AreasForm({ initial, leadStats }: Props) {
             {(volumeAreas.length > 0 || pendingRows.length > 0) && (
               <>
                 {primeAreas.length > 0 && (
-                  <p className="mt-5 font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+                  <p className="mt-5 font-medium text-muted-foreground text-sm">
                     Volume rotation — 6 areas/day
                   </p>
                 )}
-                <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200">
+                <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
                   {volumeAreas.map((a) => (
                     <AreaRow
                       key={a.id}
@@ -631,12 +633,12 @@ export function AreasForm({ initial, leadStats }: Props) {
                       key={p.tempId}
                       className="flex items-center gap-3 px-4 py-3 text-sm opacity-70"
                     >
-                      <span className="inline-block h-3 w-3 animate-pulse rounded-full bg-amber-300" />
+                      <span className="inline-block h-3 w-3 animate-pulse rounded-full bg-warn" />
                       <div className="flex-1">
-                        <span className="font-semibold text-slate-900">
+                        <span className="font-semibold text-foreground">
                           {p.label}
                         </span>
-                        <span className="ml-2 font-mono text-[11px] text-slate-500">
+                        <span className="ml-2 text-muted-foreground text-xs tabular-nums">
                           Checking listings…
                         </span>
                       </div>
@@ -648,7 +650,7 @@ export function AreasForm({ initial, leadStats }: Props) {
           </>
         )}
 
-        <p className="mt-4 text-[12px] text-muted-foreground">
+        <p className="mt-4 text-muted-foreground text-xs">
           Scout runs automatically every morning at{' '}
           {new Date(new Date().setUTCHours(7, 0, 0, 0)).toLocaleString(
             'en-GB',

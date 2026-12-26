@@ -1,5 +1,12 @@
 'use client';
 
+import {
+  type GuideTextInput,
+  saveAndApproveGuide,
+  saveAndPublishGuide,
+  saveGuideText,
+} from '@/app/actions/guides/edit';
+import { archiveGuide } from '@/app/actions/guides/publish';
 import { Button } from '@repo/design-system/components/ui/button';
 import {
   BookOpenIcon,
@@ -11,13 +18,6 @@ import {
 } from 'lucide-react';
 import { useRef, useState, useTransition } from 'react';
 import ReactMarkdown from 'react-markdown';
-import {
-  type GuideTextInput,
-  saveAndApproveGuide,
-  saveAndPublishGuide,
-  saveGuideText,
-} from '@/app/actions/guides/edit';
-import { archiveGuide } from '@/app/actions/guides/publish';
 
 export type ComplianceIssue = {
   ruleSet?: string;
@@ -35,17 +35,15 @@ export type Compliance = {
 };
 
 const VERDICT_STYLE: Record<string, string> = {
-  publish_ready:
-    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-  edit_required:
-    'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-  do_not_publish: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+  publish_ready: 'bg-good-tint text-good-ink',
+  edit_required: 'bg-warn-tint text-warn-ink',
+  do_not_publish: 'bg-bad-tint text-bad-ink',
 };
 
 const SEVERITY_STYLE: Record<string, string> = {
-  blocker: 'text-red-700 dark:text-red-400',
-  high: 'text-red-700 dark:text-red-400',
-  medium: 'text-amber-700 dark:text-amber-400',
+  blocker: 'text-bad-ink',
+  high: 'text-bad-ink',
+  medium: 'text-warn-ink',
   low: 'text-muted-foreground',
 };
 
@@ -184,9 +182,7 @@ export function GuideEditor({
           Edit
         </Button>
         {dirty && (
-          <span className="text-amber-700 text-xs dark:text-amber-400">
-            Unsaved changes
-          </span>
+          <span className="text-warn-ink text-xs">Unsaved changes</span>
         )}
         <div className="flex-1" />
         <Button
@@ -245,8 +241,8 @@ export function GuideEditor({
         <p
           className={`rounded-md px-3 py-2 text-sm ${
             message.tone === 'ok'
-              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-              : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300'
+              ? 'bg-good-soft text-good-ink'
+              : 'bg-bad-soft text-bad-ink'
           }`}
         >
           {message.text}
@@ -282,7 +278,7 @@ export function GuideEditor({
                       setText((t) => ({ ...t, [f.key]: e.target.value }))
                     }
                     className={`mt-1.5 w-full rounded-md border bg-background px-3 py-2 text-sm leading-5 focus:outline-none focus:ring-2 focus:ring-ring ${
-                      f.key === 'bodyMarkdown' ? 'font-mono' : ''
+                      f.key === 'bodyMarkdown' ? 'tabular-nums' : ''
                     }`}
                   />
                 </label>
@@ -320,12 +316,12 @@ export function GuideEditor({
                   className="border-t pt-3 text-sm first:border-0 first:pt-0"
                 >
                   <p
-                    className={`font-mono text-[11px] uppercase ${SEVERITY_STYLE[issue.severity ?? ''] ?? ''}`}
+                    className={`font-medium text-sm ${SEVERITY_STYLE[issue.severity ?? ''] ?? ''}`}
                   >
                     {issue.severity} · {issue.ruleSet}
                   </p>
                   {issue.excerpt && (
-                    <p className="mt-1 text-muted-foreground text-xs italic">
+                    <p className="mt-1 text-muted-foreground text-xs">
                       “{issue.excerpt}”
                     </p>
                   )}
@@ -371,7 +367,7 @@ export function GuideEditor({
               <p className="truncate text-muted-foreground text-xs">
                 wearekept.co.uk › guides › {slug}
               </p>
-              <p className="text-[17px] text-blue-700 leading-snug dark:text-blue-400">
+              <p className="text-[17px] text-info-ink leading-snug">
                 {text.title}
               </p>
               <p className="text-muted-foreground text-sm leading-snug">
@@ -441,13 +437,13 @@ export function GuideReader({ text }: { readonly text: GuideTextInput }) {
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-blue-700 underline underline-offset-2 dark:text-blue-400"
+                className="text-info-ink underline underline-offset-2"
               >
                 {children}
               </a>
             ),
             blockquote: ({ children }) => (
-              <blockquote className="mt-4 border-l-2 pl-4 text-muted-foreground italic">
+              <blockquote className="mt-4 border-l-2 pl-4 text-muted-foreground">
                 {children}
               </blockquote>
             ),
@@ -457,9 +453,7 @@ export function GuideReader({ text }: { readonly text: GuideTextInput }) {
         </ReactMarkdown>
       </div>
       <div className="mt-8 rounded-md border bg-muted/50 p-4">
-        <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
-          Next step
-        </p>
+        <p className="font-medium text-muted-foreground text-sm">Next step</p>
         <p className="mt-2 font-medium">{text.ctaLine}</p>
       </div>
     </article>

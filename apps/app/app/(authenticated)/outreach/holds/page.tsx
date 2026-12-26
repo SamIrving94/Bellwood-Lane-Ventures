@@ -36,9 +36,10 @@ const HoldsPage = async () => {
       />
       <div className="flex flex-1 flex-col gap-6 p-6">
         <div>
-          <h1 className="text-xl font-bold">Vendor Email Review</h1>
-          <p className="text-sm text-muted-foreground">
-            These emails are to individual vendors — they require your personal touch before sending.
+          <h1 className="font-bold text-xl">Vendor Email Review</h1>
+          <p className="text-muted-foreground text-sm">
+            These emails are to individual vendors — they require your personal
+            touch before sending.
           </p>
         </div>
 
@@ -46,12 +47,13 @@ const HoldsPage = async () => {
         {heldEmails.length === 0 ? (
           <div className="rounded-lg border bg-card p-8 text-center">
             <p className="text-muted-foreground">
-              No vendor emails awaiting review. The outreach pipeline will queue them here when ready.
+              No vendor emails awaiting review. The outreach pipeline will queue
+              them here when ready.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+            <h2 className="font-medium text-muted-foreground text-sm">
               Awaiting Review ({heldEmails.length})
             </h2>
             {heldEmails.map((hold) => (
@@ -67,7 +69,7 @@ const HoldsPage = async () => {
         {/* Recently processed */}
         {recentlySent.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+            <h2 className="font-medium text-muted-foreground text-sm">
               Recently Processed
             </h2>
             {recentlySent.map((hold) => (
@@ -76,16 +78,20 @@ const HoldsPage = async () => {
                 className="flex items-center justify-between rounded-lg border bg-card p-3 opacity-60"
               >
                 <div>
-                  <p className="text-sm font-medium">{hold.recipientName ?? 'Unknown'}</p>
-                  <p className="text-xs text-muted-foreground">{hold.renderedSubject}</p>
+                  <p className="font-medium text-sm">
+                    {hold.recipientName ?? 'Unknown'}
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    {hold.renderedSubject}
+                  </p>
                 </div>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  className={`rounded-full px-2 py-0.5 font-medium text-xs ${
                     hold.status === 'sent'
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
+                      ? 'bg-good-tint text-good-ink'
                       : hold.status === 'rejected'
-                        ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400'
-                        : 'bg-blue-100 text-blue-700'
+                        ? 'bg-bad-tint text-bad-ink'
+                        : 'bg-info-tint text-info-ink'
                   }`}
                 >
                   {hold.status === 'drafted' ? 'in Gmail drafts' : hold.status}

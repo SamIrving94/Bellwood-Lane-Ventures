@@ -26,8 +26,8 @@ const StrategyPage = async () => {
       <Header pages={[]} page="Strategy" />
       <div className="flex flex-1 flex-col gap-4 p-6">
         <div>
-          <h1 className="text-xl font-bold">Strategy — Decision Stack</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="font-bold text-xl">Strategy — Decision Stack</h1>
+          <p className="text-muted-foreground text-sm">
             Our shared, living plan. Both founders can edit it here — changes
             save to one live copy.
           </p>
@@ -35,7 +35,7 @@ const StrategyPage = async () => {
 
         {proposals.length > 0 && (
           <div className="space-y-2">
-            <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+            <h2 className="font-medium text-muted-foreground text-sm">
               Proposals for review
             </h2>
             {proposals.map((p, i) => (

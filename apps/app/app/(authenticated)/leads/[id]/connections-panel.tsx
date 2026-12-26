@@ -115,8 +115,8 @@ export async function ConnectionsPanel({
   if (rows.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-5">
-      <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+    <div className="rounded-xl border border-info-line bg-info-soft p-5">
+      <p className="font-medium text-muted-foreground text-sm">
         Connections · cross-source graph
       </p>
       <p className="mt-2 text-muted-foreground text-xs">
@@ -126,7 +126,7 @@ export async function ConnectionsPanel({
       <ul className="mt-3 space-y-2">
         {rows.slice(0, 8).map((row) => (
           <li key={`${row.label}:${row.name}`} className="text-sm">
-            <span className="font-medium text-indigo-900">{row.label}:</span>{' '}
+            <span className="font-medium text-info-ink">{row.label}:</span>{' '}
             <span>{row.name}</span>
             {row.detail && (
               <span className="ml-1 text-muted-foreground text-xs">

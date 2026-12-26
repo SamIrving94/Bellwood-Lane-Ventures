@@ -55,7 +55,7 @@ export function PartnerForm() {
 
   return (
     <div className="rounded-lg border bg-card p-4">
-      <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+      <h2 className="font-medium text-muted-foreground text-sm">
         New field partner
       </h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">

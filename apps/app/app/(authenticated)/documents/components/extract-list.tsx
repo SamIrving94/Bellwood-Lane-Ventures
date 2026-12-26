@@ -15,16 +15,16 @@ type Item = {
 export function ExtractList({ items }: { items: Item[] }) {
   if (items.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+      <div className="rounded-lg border border-border border-dashed p-6 text-center text-muted-foreground text-sm">
         No documents extracted yet. Upload one above to see it land here.
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
+    <div className="overflow-x-auto rounded-lg border border-border">
       <table className="min-w-full text-sm">
-        <thead className="bg-slate-50 text-left">
+        <thead className="bg-muted/40 text-left">
           <tr>
             <th className="px-3 py-2">When</th>
             <th className="px-3 py-2">Type</th>
@@ -39,44 +39,44 @@ export function ExtractList({ items }: { items: Item[] }) {
             const confPct = Math.round(item.confidence * 100);
             const confColor =
               confPct >= 80
-                ? 'text-emerald-700'
+                ? 'text-good-ink'
                 : confPct >= 50
-                  ? 'text-amber-700'
-                  : 'text-rose-700';
+                  ? 'text-warn-ink'
+                  : 'text-bad-ink';
             return (
-              <tr key={item.id} className="border-t border-slate-100">
-                <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
+              <tr key={item.id} className="border-border border-t">
+                <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums">
                   {item.createdAt.toISOString().slice(0, 16).replace('T', ' ')}
                 </td>
                 <td className="px-3 py-2">
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">
+                  <span className="rounded bg-muted/70 px-2 py-0.5 text-xs">
                     {item.docType}
                   </span>
                 </td>
                 <td className="px-3 py-2">
                   <Link
                     href={`/documents/${item.id}`}
-                    className="font-medium text-slate-900 underline-offset-2 hover:underline"
+                    className="font-medium text-foreground underline-offset-2 hover:underline"
                   >
                     {item.filename}
                   </Link>
                   {item.errorReason && (
-                    <div className="text-xs text-rose-600">
+                    <div className="text-bad-ink text-xs">
                       {item.errorReason}
                     </div>
                   )}
                 </td>
                 <td className="px-3 py-2">
                   {item.deceasedName ? (
-                    <div className="text-slate-900">{item.deceasedName}</div>
+                    <div className="text-foreground">{item.deceasedName}</div>
                   ) : null}
                   {item.primaryAddress && (
-                    <div className="text-xs text-slate-500">
+                    <div className="text-muted-foreground text-xs">
                       {item.primaryAddress}
                     </div>
                   )}
                   {!item.deceasedName && !item.primaryAddress && (
-                    <span className="text-xs text-slate-400">—</span>
+                    <span className="text-muted-foreground text-xs">—</span>
                   )}
                 </td>
                 <td
@@ -88,12 +88,14 @@ export function ExtractList({ items }: { items: Item[] }) {
                   {item.dealId ? (
                     <Link
                       href={`/deals/${item.dealId}`}
-                      className="text-xs text-slate-600 underline-offset-2 hover:underline"
+                      className="text-muted-foreground text-xs underline-offset-2 hover:underline"
                     >
                       View deal
                     </Link>
                   ) : (
-                    <span className="text-xs text-slate-400">(unlinked)</span>
+                    <span className="text-muted-foreground text-xs">
+                      (unlinked)
+                    </span>
                   )}
                 </td>
               </tr>

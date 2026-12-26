@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Tries again by itself, so the app comes back without a tap. -->
+    <meta http-equiv="refresh" content="10" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f3ea" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14201b" />
+    <title>No internet — Kept</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #f7f3ea;
+        --ink: #1f332b;
+        --body: #4c5a50;
+        --leaf: #2e7d5b;
+        --on-leaf: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #14201b;
+          --ink: #eef0e9;
+          --body: #a8b5aa;
+          --leaf: #4caf87;
+          --on-leaf: #0f1f18;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        background: var(--page);
+        color: var(--ink);
+        font: 1.0625rem / 1.5 ui-sans-serif, system-ui, sans-serif;
+        text-align: center;
+      }
+      b {
+        font-size: 1.75rem;
+        letter-spacing: -0.045em;
+      }
+      b span {
+        color: #c33f35;
+      }
+      h1 {
+        margin: 1.5rem 0 0.25rem;
+        font-size: 1.625rem;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+        max-width: 20rem;
+        color: var(--body);
+      }
+      a {
+        margin-top: 1.5rem;
+        display: inline-flex;
+        align-items: center;
+        min-height: 3rem;
+        padding: 0 1.5rem;
+        border-radius: 0.75rem;
+        background: var(--leaf);
+        color: var(--on-leaf);
+        font-weight: 600;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <b>kept<span>.</span></b>
+    <h1>No internet</h1>
+    <p>Your sellers are safe. Kept will open by itself when you are back online.</p>
+    <!-- An empty address means "this page again": the one that was asked for. -->
+    <a href="">Try again</a>
+  </body>
+</html>

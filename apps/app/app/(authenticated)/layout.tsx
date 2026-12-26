@@ -4,11 +4,13 @@ import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { auth, currentUser, isFounder } from '@repo/auth/server';
 import { SidebarProvider } from '@repo/design-system/components/ui/sidebar';
 import { secure } from '@repo/security';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { ConciergeOverlay } from './components/concierge-overlay';
+import { FindProvider } from './components/find/find';
 import { SellerSheetProvider } from './components/seller/seller-sheet';
 import { ServiceWorker } from './components/service-worker';
+import { OfflineBar } from './components/shell/offline-bar';
 import { GlobalSidebar } from './components/sidebar';
 import { WhatsNewPopup } from './components/whats-new-popup';
 
@@ -45,14 +47,13 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
     return (
       <div className="flex min-h-screen items-center justify-center p-8">
         <div className="max-w-md space-y-2 text-center">
-          <h1 className="font-semibold text-lg">Not authorised</h1>
-          <p className="text-muted-foreground text-sm">
-            This account does not have access to this dashboard.
+          <h1 className="font-serif text-3xl">You are not on the list</h1>
+          <p className="text-base text-muted-foreground">
+            This account cannot open Kept.
           </p>
-          <p className="text-muted-foreground text-xs">
-            If you are a founder seeing this, access is granted by the
-            FOUNDER_USER_IDS environment variable. Check the deployment logs for
-            the exact reason.
+          <p className="text-muted-foreground text-sm">
+            Are you a founder? The list is the FOUNDER_USER_IDS setting on
+            Vercel. The deployment logs give the exact reason.
           </p>
         </div>
       </div>
@@ -63,14 +64,25 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
   // same list as Home (founder, 24 Dec 2026). A failed read shows no badge.
   const { count } = await loadNeedsYou();
 
+  // Hidden on purpose stays hidden: the menu remembers across a refresh.
+  const menuOpen = (await cookies()).get('sidebar_state')?.value !== 'false';
+
   return (
-    <SidebarProvider>
-      {/* Round every page: "How did it go?" must outlive a list refresh. */}
-      <SellerSheetProvider>
-        <GlobalSidebar needsCount={count}>{children}</GlobalSidebar>
-      </SellerSheetProvider>
-      <ConciergeOverlay />
+    <SidebarProvider defaultOpen={menuOpen}>
+      <a
+        href="#main"
+        className="sr-only z-[70] rounded-lg bg-foreground px-4 py-3 font-semibold text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to the page
+      </a>
+      <FindProvider>
+        {/* Round every page: "How did it go?" must outlive a list refresh. */}
+        <SellerSheetProvider>
+          <GlobalSidebar needsCount={count}>{children}</GlobalSidebar>
+        </SellerSheetProvider>
+      </FindProvider>
       <WhatsNewPopup />
+      <OfflineBar />
       <ServiceWorker />
     </SidebarProvider>
   );

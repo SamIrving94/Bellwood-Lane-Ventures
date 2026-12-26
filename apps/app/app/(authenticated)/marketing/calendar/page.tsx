@@ -12,11 +12,11 @@ import {
 } from 'date-fns';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { asMeta, getString, readPublishedAt } from '../lib/metadata';
 import {
   MARKETING_ACTION_TYPES,
   MARKETING_TYPE_SHORT,
 } from '../lib/marketing-types';
+import { asMeta, getString, readPublishedAt } from '../lib/metadata';
 
 export const metadata: Metadata = {
   title: 'Calendar — Marketing — Kept',
@@ -80,8 +80,8 @@ const CalendarPage = async () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-medium">{format(today, 'MMMM yyyy')}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="font-medium text-lg">{format(today, 'MMMM yyyy')}</h2>
+          <p className="text-muted-foreground text-xs">
             {totalChips} published this month
           </p>
         </div>
@@ -92,7 +92,7 @@ const CalendarPage = async () => {
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
           <div
             key={d}
-            className="bg-slate-50 px-3 py-2 text-xs font-mono uppercase tracking-wide text-muted-foreground dark:bg-slate-900"
+            className="bg-muted/40 px-3 py-2 font-medium text-muted-foreground text-sm"
           >
             {d}
           </div>
@@ -121,14 +121,14 @@ const CalendarPage = async () => {
                 {chips.slice(0, 4).map((c) => (
                   <div
                     key={c.id}
-                    className="truncate rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-300"
+                    className="truncate rounded bg-info-tint px-1.5 py-0.5 font-medium text-info-ink text-xs"
                     title={c.label}
                   >
                     {c.label}
                   </div>
                 ))}
                 {chips.length > 4 && (
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-muted-foreground text-xs">
                     +{chips.length - 4} more
                   </div>
                 )}
@@ -139,11 +139,11 @@ const CalendarPage = async () => {
       </div>
 
       {totalChips === 0 && (
-        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center dark:border-slate-700 dark:bg-slate-900/30">
-          <p className="text-sm font-medium">No publications yet this month.</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Publication history will populate as you approve drafts in the
-            Queue tab.
+        <div className="rounded-lg border border-border border-dashed bg-muted/50 p-8 text-center">
+          <p className="font-medium text-sm">No publications yet this month.</p>
+          <p className="mt-1 text-muted-foreground text-xs">
+            Publication history will populate as you approve drafts in the Queue
+            tab.
           </p>
         </div>
       )}

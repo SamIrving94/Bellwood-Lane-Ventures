@@ -97,11 +97,11 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
           )}
         </div>
         {seeds.length === 0 ? (
-          <div className="rounded-xl border border-slate-300 border-dashed bg-slate-50 p-6 text-center text-muted-foreground text-sm">
+          <div className="rounded-xl border border-border border-dashed bg-muted/40 p-6 text-center text-muted-foreground text-sm">
             No seeds yet. Add a full postcode + radius below.
           </div>
         ) : (
-          <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
+          <ul className="divide-y divide-border rounded-xl border border-border">
             {seeds.map((s, i) => (
               <li
                 key={`${s.postcode}-${i}`}
@@ -109,14 +109,14 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-semibold text-amber-900">
+                    <span className="font-semibold text-warn-ink tabular-nums">
                       {s.postcode}
                     </span>
                     <span className="text-muted-foreground text-xs">
                       · {s.radiusMiles} mi
                     </span>
                     {s.label && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">
+                      <span className="rounded-full bg-muted/70 px-2 py-0.5 text-muted-foreground text-xs">
                         {s.label}
                       </span>
                     )}
@@ -127,14 +127,14 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
                     type="button"
                     onClick={() => handleTest(s)}
                     disabled={diagnosing || saving}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1 font-medium text-slate-700 text-xs transition hover:bg-slate-50 disabled:opacity-50"
+                    className="rounded-lg border border-border bg-card px-3 py-1 font-medium text-muted-foreground text-xs transition hover:bg-muted/40 disabled:opacity-50"
                   >
                     {diagnosing ? 'Testing…' : 'Test'}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRemove(i)}
-                    className="rounded-lg border border-transparent px-2 py-1 text-amber-600 hover:bg-amber-50 hover:text-amber-900"
+                    className="rounded-lg border border-transparent px-2 py-1 text-warn-ink hover:bg-warn-soft hover:text-warn-ink"
                     aria-label={`Remove ${s.postcode}`}
                   >
                     ✕
@@ -154,7 +154,7 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
           onChange={(e) => setLabel(e.target.value)}
           placeholder="Label (e.g. Fallowfield)"
           maxLength={60}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-amber-400"
+          className="rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none focus:border-warn-line"
         />
         <input
           type="text"
@@ -167,7 +167,7 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
             }
           }}
           placeholder="Full postcode (e.g. M14 5LL)"
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm uppercase outline-none focus:border-amber-400"
+          className="rounded-xl border border-border bg-card px-4 py-2.5 font-medium text-sm outline-none focus:border-warn-line"
         />
         <input
           type="number"
@@ -177,12 +177,12 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
           value={radius}
           onChange={(e) => setRadius(e.target.value)}
           placeholder="Radius (mi)"
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-amber-400"
+          className="rounded-xl border border-border bg-card px-4 py-2.5 text-sm outline-none focus:border-warn-line"
         />
         <button
           type="button"
           onClick={handleAdd}
-          className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm hover:bg-slate-50"
+          className="rounded-xl border border-border bg-card px-5 py-2.5 font-medium text-sm hover:bg-muted/40"
         >
           Add
         </button>
@@ -194,7 +194,7 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="rounded-xl bg-slate-900 px-5 py-2.5 font-medium text-sm text-white transition hover:bg-slate-800 disabled:opacity-50"
+          className="rounded-xl bg-primary px-5 py-2.5 font-medium text-primary-foreground text-sm transition hover:bg-primary/90 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save seeds'}
         </button>
@@ -205,10 +205,10 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
         <div
           className={`rounded-xl border px-4 py-3 text-sm ${
             status.kind === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border-bad-line bg-bad-soft text-bad-ink'
               : status.kind === 'saved'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-amber-200 bg-amber-50 text-amber-900'
+                ? 'border-good-line bg-good-soft text-good-ink'
+                : 'border-warn-line bg-warn-soft text-warn-ink'
           }`}
         >
           <p>{status.message}</p>
@@ -226,8 +226,8 @@ export function ScanSeedsForm({ initialSeeds }: Props) {
       )}
 
       {/* Help */}
-      <div className="rounded-xl border border-dashed bg-slate-50/50 p-4 text-muted-foreground text-xs">
-        <p className="font-medium text-slate-700">Picking a seed</p>
+      <div className="rounded-xl border border-dashed bg-muted/50 p-4 text-muted-foreground text-xs">
+        <p className="font-medium text-muted-foreground">Picking a seed</p>
         <ul className="mt-1.5 space-y-1">
           <li>
             · Use a full postcode you know (any address in the area is fine).

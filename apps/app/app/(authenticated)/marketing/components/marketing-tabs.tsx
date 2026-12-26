@@ -45,7 +45,7 @@ export function MarketingTabs({
             {t.label}
             {count !== null && (
               <span
-                className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                   isActive
                     ? 'bg-foreground text-background'
                     : 'bg-muted text-muted-foreground'
@@ -55,7 +55,7 @@ export function MarketingTabs({
               </span>
             )}
             {isActive && (
-              <span className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-foreground" />
+              <span className="absolute right-0 bottom-[-1px] left-0 h-[2px] bg-foreground" />
             )}
           </Link>
         );

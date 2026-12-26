@@ -75,7 +75,7 @@ const GuideReviewPage = async ({
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] text-muted-foreground uppercase tracking-wide">
+          <p className="font-medium text-muted-foreground text-sm">
             {guide.status} · {guide.segment.replace(/_/g, ' ')} ·{' '}
             {format(guide.publishedAt ?? guide.createdAt, 'd MMM yyyy')}
           </p>

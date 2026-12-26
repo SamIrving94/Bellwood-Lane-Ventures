@@ -18,9 +18,9 @@ function formatGBP(pence?: number | null): string {
 }
 
 const CONF_STYLE: Record<string, string> = {
-  high: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400',
-  medium: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-400',
-  low: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-400',
+  high: 'bg-good-tint text-good-ink',
+  medium: 'bg-info-tint text-info-ink',
+  low: 'bg-warn-tint text-warn-ink',
 };
 
 /**
@@ -31,10 +31,10 @@ const CONF_STYLE: Record<string, string> = {
 function floodBadgeStyle(floodRisk: string): string {
   const v = floodRisk.toLowerCase();
   if (v.includes('high')) {
-    return 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-400';
+    return 'bg-bad-tint text-bad-ink';
   }
   if (v.includes('medium')) {
-    return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-400';
+    return 'bg-warn-tint text-warn-ink';
   }
   return 'bg-muted text-muted-foreground';
 }
@@ -85,10 +85,11 @@ const BatchReviewPage = async ({
     .filter((i) => i.discountPercent != null)
     .sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0));
   const flagged = items.filter(
-    (i) => i.discountPercent == null && i.status === 'done',
+    (i) => i.discountPercent == null && i.status === 'done'
   );
   const unprocessed = items.filter(
-    (i) => i.status === 'pending' || i.status === 'error' || i.status === 'skipped',
+    (i) =>
+      i.status === 'pending' || i.status === 'error' || i.status === 'skipped'
   );
 
   const newCount = items.filter((i) => i.changeStatus === 'new').length;
@@ -105,8 +106,8 @@ const BatchReviewPage = async ({
         {/* Header + actions */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold">{batch.label}</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="font-bold text-xl">{batch.label}</h1>
+            <p className="text-muted-foreground text-sm">
               {batch.totalItems} properties · uploaded{' '}
               {new Date(batch.createdAt).toLocaleDateString('en-GB')} ·{' '}
               <span className="capitalize">{batch.status}</span>
@@ -121,7 +122,7 @@ const BatchReviewPage = async ({
             {allDone && (
               <a
                 href={`/api/admin/batch-export/${batch.id}`}
-                className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+                className="rounded-md border px-3 py-2 font-medium text-sm hover:bg-muted"
               >
                 Download Excel
               </a>
@@ -132,28 +133,31 @@ const BatchReviewPage = async ({
         {/* Summary chips */}
         <div className="flex flex-wrap gap-2 text-xs">
           <span className="rounded-full bg-muted px-3 py-1">
-            Appraised <strong>{batch.processedItems}/{batch.totalItems}</strong>
+            Appraised{' '}
+            <strong>
+              {batch.processedItems}/{batch.totalItems}
+            </strong>
           </span>
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
+          <span className="rounded-full bg-good-tint px-3 py-1 text-good-ink">
             New <strong>{newCount}</strong>
           </span>
           <span className="rounded-full bg-muted px-3 py-1">
             Carried over <strong>{carriedCount}</strong>
           </span>
           {goneOut.length > 0 && (
-            <span className="rounded-full bg-red-100 px-3 py-1 text-red-800 dark:bg-red-950 dark:text-red-400">
+            <span className="rounded-full bg-bad-tint px-3 py-1 text-bad-ink">
               Gone out <strong>{goneOut.length}</strong>
             </span>
           )}
           {flagged.length > 0 && (
-            <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-800 dark:bg-amber-950 dark:text-amber-400">
+            <span className="rounded-full bg-warn-tint px-3 py-1 text-warn-ink">
               No benchmark <strong>{flagged.length}</strong>
             </span>
           )}
         </div>
 
         {!allDone && (
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm dark:border-blue-800 dark:bg-blue-950">
+          <div className="rounded-lg border border-info-line bg-info-soft p-3 text-sm">
             Click <strong>Run appraisals</strong> to value every property. It
             processes in batches and can take a minute or two for a full sheet.
           </div>
@@ -161,17 +165,17 @@ const BatchReviewPage = async ({
 
         {/* Ranked table */}
         <div className="space-y-2">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          <h2 className="font-medium text-muted-foreground text-sm">
             Ranked by discount to market
           </h2>
           {priced.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               No appraised properties yet.
             </p>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+                <thead className="bg-muted/50 text-left font-medium text-muted-foreground text-sm">
                   <tr>
                     <th className="px-3 py-2">#</th>
                     <th className="px-3 py-2">Property</th>
@@ -196,18 +200,20 @@ const BatchReviewPage = async ({
                       i.priorTradeOfferPence !== i.acceptableTradeOfferPence;
                     return (
                       <tr key={i.id} className="border-t align-top">
-                        <td className="px-3 py-2 text-muted-foreground">{idx + 1}</td>
+                        <td className="px-3 py-2 text-muted-foreground">
+                          {idx + 1}
+                        </td>
                         <td className="px-3 py-2">
                           <div className="font-medium">{i.address}</div>
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
                             {i.postcode}
                             {i.changeStatus === 'new' && (
-                              <span className="rounded bg-emerald-100 px-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
+                              <span className="rounded bg-good-tint px-1 text-good-ink">
                                 new
                               </span>
                             )}
                             {moved && (
-                              <span className="rounded bg-amber-100 px-1 text-amber-800 dark:bg-amber-950 dark:text-amber-400">
+                              <span className="rounded bg-warn-tint px-1 text-warn-ink">
                                 price moved
                               </span>
                             )}
@@ -218,25 +224,25 @@ const BatchReviewPage = async ({
                             <div className="mt-1 flex flex-wrap items-center gap-1">
                               {i.floodRisk && (
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] ${floodBadgeStyle(i.floodRisk)}`}
+                                  className={`rounded px-1.5 py-0.5 text-xs ${floodBadgeStyle(i.floodRisk)}`}
                                 >
                                   {i.floodRisk}
                                 </span>
                               )}
                               {i.demandRating && (
-                                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
                                   {i.demandRating}
                                 </span>
                               )}
                               {i.grossYieldPct != null && (
-                                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
                                   {i.grossYieldPct.toFixed(1)}% yield
                                 </span>
                               )}
                             </div>
                           )}
                         </td>
-                        <td className="px-3 py-2 capitalize text-muted-foreground">
+                        <td className="px-3 py-2 text-muted-foreground capitalize">
                           {i.mappedType ?? i.propertyType}
                           {i.bedrooms != null ? ` · ${i.bedrooms} bed` : ''}
                         </td>
@@ -249,7 +255,9 @@ const BatchReviewPage = async ({
                         <td className="px-3 py-2 text-right text-muted-foreground">
                           {formatGBP(benchmark)}
                           {i.benchmarkUsed === 'sign_off' && (
-                            <span className="ml-1 text-[10px] uppercase">(sign-off)</span>
+                            <span className="ml-1 font-medium text-sm">
+                              (sign-off)
+                            </span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-right font-bold">
@@ -263,16 +271,18 @@ const BatchReviewPage = async ({
                               className={`rounded-full px-2 py-0.5 text-xs ${CONF_STYLE[i.avmConfidence] ?? 'bg-muted'}`}
                             >
                               {i.avmConfidence}
-                              {i.comparableCount != null ? ` · ${i.comparableCount}` : ''}
+                              {i.comparableCount != null
+                                ? ` · ${i.comparableCount}`
+                                : ''}
                             </span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-right">
                           <Link
                             href={`/research?q=${encodeURIComponent(
-                              `Comparable sold prices near ${i.postcode} for ${i.mappedType ?? ''}`,
+                              `Comparable sold prices near ${i.postcode} for ${i.mappedType ?? ''}`
                             )}`}
-                            className="text-xs text-primary hover:underline"
+                            className="text-primary text-xs hover:underline"
                           >
                             Research
                           </Link>
@@ -289,10 +299,10 @@ const BatchReviewPage = async ({
         {/* Flagged: appraised but no underwriting benchmark to compare against */}
         {flagged.length > 0 && (
           <div className="space-y-2">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
+            <h2 className="font-medium text-sm text-warn-ink">
               No benchmark — discount not calculated
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground text-xs">
               These rows have no Acceptable Trade Offer (and no Sign-off price).
               Add a figure in the sheet and re-upload to rank them.
             </p>
@@ -302,7 +312,9 @@ const BatchReviewPage = async ({
                   {flagged.map((i) => (
                     <tr key={i.id} className="border-t">
                       <td className="px-3 py-2 font-medium">{i.address}</td>
-                      <td className="px-3 py-2 text-muted-foreground">{i.postcode}</td>
+                      <td className="px-3 py-2 text-muted-foreground">
+                        {i.postcode}
+                      </td>
                       <td className="px-3 py-2 text-right font-semibold">
                         {formatGBP(i.estimatedMarketValuePence)}
                       </td>
@@ -317,7 +329,7 @@ const BatchReviewPage = async ({
         {/* Could not appraise */}
         {unprocessed.filter((i) => i.status !== 'pending').length > 0 && (
           <div className="space-y-2">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+            <h2 className="font-medium text-muted-foreground text-sm">
               Could not appraise
             </h2>
             <div className="overflow-hidden rounded-lg border">
@@ -342,7 +354,7 @@ const BatchReviewPage = async ({
         {/* Gone out vs last upload */}
         {goneOut.length > 0 && (
           <div className="space-y-2">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+            <h2 className="font-medium text-muted-foreground text-sm">
               Gone out since last upload
             </h2>
             <div className="overflow-hidden rounded-lg border">
@@ -351,7 +363,9 @@ const BatchReviewPage = async ({
                   {goneOut.map((g) => (
                     <tr key={`${g.address}-${g.postcode}`} className="border-t">
                       <td className="px-3 py-2">{g.address}</td>
-                      <td className="px-3 py-2 text-muted-foreground">{g.postcode}</td>
+                      <td className="px-3 py-2 text-muted-foreground">
+                        {g.postcode}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

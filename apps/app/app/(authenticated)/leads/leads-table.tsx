@@ -119,11 +119,11 @@ const formatDayTime = (iso: string) =>
 const PAGE_SIZE = 50;
 
 const verdictColors: Record<string, string> = {
-  STRONG: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  VIABLE: 'bg-blue-100 text-blue-800 border-blue-200',
-  THIN: 'bg-amber-100 text-amber-800 border-amber-200',
-  PASS: 'bg-red-100 text-red-800 border-red-200',
-  INSUFFICIENT_DATA: 'bg-gray-100 text-gray-700 border-gray-200',
+  STRONG: 'bg-good-tint text-good-ink border-good-line',
+  VIABLE: 'bg-info-tint text-info-ink border-info-line',
+  THIN: 'bg-warn-tint text-warn-ink border-warn-line',
+  PASS: 'bg-bad-tint text-bad-ink border-bad-line',
+  INSUFFICIENT_DATA: 'bg-muted/70 text-muted-foreground border-border',
 };
 
 const LISTING_TYPE_LABELS: Record<string, string> = {
@@ -445,7 +445,7 @@ export function LeadsTable({
 
       {showMoreFilters && (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="mr-1 font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+          <span className="mr-1 font-medium text-muted-foreground text-sm">
             More
           </span>
           {secondaryFilters.map((f) => (
@@ -474,7 +474,7 @@ export function LeadsTable({
           {truncated && (
             <>
               {' '}
-              <span className="text-amber-700">
+              <span className="text-warn-ink">
                 · loaded the newest {leads.length} of {totalCount}; older leads
                 are not shown
               </span>
@@ -514,8 +514,7 @@ export function LeadsTable({
                 Your shortlist is empty.
               </p>
               <p className="mt-1 text-muted-foreground text-sm">
-                Hit{' '}
-                <span className="font-medium text-emerald-700">Shortlist</span>{' '}
+                Hit <span className="font-medium text-good-ink">Shortlist</span>{' '}
                 on any lead to save it here.{' '}
                 <button
                   type="button"
@@ -618,7 +617,7 @@ function ClearInboxButton({ count }: { count: number }) {
       <AlertDialogTrigger asChild>
         <button
           type="button"
-          className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-muted-foreground text-xs transition-colors hover:bg-muted/80"
+          className="rounded-full border border-border bg-card px-3 py-1 font-medium text-muted-foreground text-xs transition-colors hover:bg-muted/80"
         >
           Clear inbox
         </button>
@@ -636,7 +635,7 @@ function ClearInboxButton({ count }: { count: number }) {
             or converted is untouched.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <p className="text-red-600 text-xs">{error}</p>}
+        {error && <p className="text-bad-ink text-xs">{error}</p>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
@@ -686,18 +685,18 @@ function LeadCard({
             : lead.source;
 
   const sourceBadgeColor = isPropertyData
-    ? 'bg-purple-100 text-purple-800 border-purple-200'
+    ? 'bg-plum-tint text-plum-ink border-plum-line'
     : isPlanning
       ? lead.planningRating === 'negative'
-        ? 'bg-rose-100 text-rose-800 border-rose-200'
-        : 'bg-sky-100 text-sky-800 border-sky-200'
+        ? 'bg-bad-tint text-bad-ink border-bad-line'
+        : 'bg-info-tint text-info-ink border-info-line'
       : isHmo
-        ? 'bg-teal-100 text-teal-800 border-teal-200'
+        ? 'bg-info-tint text-info-ink border-info-line'
         : isDissolved
-          ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+          ? 'bg-info-tint text-info-ink border-info-line'
           : isShortLease
-            ? 'bg-amber-100 text-amber-800 border-amber-200'
-            : 'bg-slate-100 text-slate-700 border-slate-200';
+            ? 'bg-warn-tint text-warn-ink border-warn-line'
+            : 'bg-muted/70 text-muted-foreground border-border';
 
   const externalUrl = lead.listingUrl ?? lead.planningUrl ?? null;
 
@@ -724,15 +723,15 @@ function LeadCard({
         ? {
             label: `${mark} opportunity${oppSuffix}`,
             cls: lead.cornerstone
-              ? 'border-violet-400 bg-violet-200 text-violet-950'
-              : 'border-emerald-400 bg-emerald-200 text-emerald-950',
+              ? 'border-plum-line bg-plum-tint text-plum-ink'
+              : 'border-good-line bg-good-tint text-good-ink',
             title: oppTitle,
           }
         : {
             label: `${mark} — own book`,
             cls: lead.cornerstone
-              ? 'border-violet-300 bg-violet-100 text-violet-900'
-              : 'border-emerald-300 bg-emerald-100 text-emerald-900',
+              ? 'border-plum-line bg-plum-tint text-plum-ink'
+              : 'border-good-line bg-good-tint text-good-ink',
             title:
               oppTitle ??
               'Prime-district (or high-value) stock: a principal-track candidate for the Kept book, not the investor feed. See packages/scouting/src/track.ts.',
@@ -745,8 +744,8 @@ function LeadCard({
         ? `▦ Block opportunity${oppSuffix}`
         : '▦ Block / portfolio',
       cls: lead.primeIsOpportunity
-        ? 'border-emerald-400 bg-emerald-200 text-emerald-950'
-        : 'border-emerald-300 bg-emerald-100 text-emerald-900',
+        ? 'border-good-line bg-good-tint text-good-ink'
+        : 'border-good-line bg-good-tint text-good-ink',
       title:
         oppTitle ??
         'Multi-unit language in the listing — whole block or portfolio. Principal-track candidate; the house AVM does not apply.',
@@ -758,7 +757,7 @@ function LeadCard({
   if (lead.modernisationRipe) {
     highlights.push({
       label: '🔧 Ripe for modernisation',
-      cls: 'border-lime-300 bg-lime-100 text-lime-900',
+      cls: 'border-good-line bg-good-tint text-good-ink',
       title:
         lead.modernisationReasons.length > 0
           ? lead.modernisationReasons.join(' · ')
@@ -768,13 +767,13 @@ function LeadCard({
   if (lead.discountPercent && lead.discountPercent > 0) {
     highlights.push({
       label: `↓ ${lead.discountPercent}% price cut${lead.reductionCount > 1 ? ` ×${lead.reductionCount}` : ''}`,
-      cls: 'border-orange-200 bg-orange-100 text-orange-800',
+      cls: 'border-warn-line bg-warn-tint text-warn-ink',
     });
   }
   if (lead.velocityScore >= 0.5) {
     highlights.push({
       label: 'Price falling fast',
-      cls: 'border-red-200 bg-red-100 text-red-800',
+      cls: 'border-bad-line bg-bad-tint text-bad-ink',
       title:
         'Repeated, accelerating price cuts — a strong sign of a motivated seller.',
     });
@@ -782,13 +781,13 @@ function LeadCard({
   if (typeof lead.daysOnMarket === 'number' && lead.daysOnMarket >= 60) {
     highlights.push({
       label: `${lead.daysOnMarket} days unsold`,
-      cls: 'border-amber-200 bg-amber-50 text-amber-800',
+      cls: 'border-warn-line bg-warn-soft text-warn-ink',
     });
   }
   if (lead.hmoExpiringSoon) {
     highlights.push({
       label: 'HMO licence expiring',
-      cls: 'border-rose-200 bg-rose-100 text-rose-800',
+      cls: 'border-bad-line bg-bad-tint text-bad-ink',
       title: lead.hmoLicenceExpiry
         ? `Expires ${lead.hmoLicenceExpiry}`
         : undefined,
@@ -797,7 +796,7 @@ function LeadCard({
   if (typeof lead.leaseRemainingYears === 'number') {
     highlights.push({
       label: `${lead.leaseRemainingYears}y lease left`,
-      cls: 'border-amber-200 bg-amber-100 text-amber-800',
+      cls: 'border-warn-line bg-warn-tint text-warn-ink',
       title: lead.leaseMarriageValue
         ? 'Under the 80-year marriage-value line — hard to mortgage, so the owner is often motivated to sell fast.'
         : 'Lease approaching the 80-year marriage-value line.',
@@ -835,11 +834,11 @@ function LeadCard({
                 >
                   {lead.address}
                 </a>
-                <span className="font-mono text-[11px] text-muted-foreground">
+                <span className="text-muted-foreground text-xs tabular-nums">
                   {lead.postcode}
                 </span>
                 <span
-                  className="text-[11px] text-muted-foreground"
+                  className="text-muted-foreground text-xs"
                   title={`Came in ${formatDayTime(lead.createdAt)}`}
                 >
                   · Added {formatDay(lead.createdAt)}
@@ -848,20 +847,20 @@ function LeadCard({
 
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <span
-                  className={`inline-flex rounded-full border px-2 py-0.5 font-medium text-[11px] ${
+                  className={`inline-flex rounded-full border px-2 py-0.5 font-medium text-xs ${
                     verdictColors[lead.verdict] || ''
                   }`}
                 >
                   {lead.verdict}
                 </span>
                 <span
-                  className={`inline-flex rounded-full border px-2 py-0.5 font-medium text-[11px] ${sourceBadgeColor}`}
+                  className={`inline-flex rounded-full border px-2 py-0.5 font-medium text-xs ${sourceBadgeColor}`}
                 >
                   {sourceBadge}
                 </span>
                 {lead.appraised ? (
                   <span
-                    className="inline-flex rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 font-medium text-[11px] text-emerald-800"
+                    className="inline-flex rounded-full border border-good-line bg-good-tint px-2 py-0.5 font-medium text-good-ink text-xs"
                     title={
                       lead.avmConfidence
                         ? `AVM run · ${lead.avmConfidence} confidence`
@@ -874,7 +873,7 @@ function LeadCard({
                       : ''}
                   </span>
                 ) : (
-                  <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-[11px] text-slate-500">
+                  <span className="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 font-medium text-muted-foreground text-xs">
                     Not appraised
                   </span>
                 )}
@@ -882,14 +881,14 @@ function LeadCard({
                   <span
                     key={h.label}
                     title={h.title}
-                    className={`inline-flex rounded-full border px-2 py-0.5 font-medium text-[11px] ${h.cls}`}
+                    className={`inline-flex rounded-full border px-2 py-0.5 font-medium text-xs ${h.cls}`}
                   >
                     {h.label}
                   </span>
                 ))}
                 {riskCount > 0 && (
                   <span
-                    className="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-medium text-[11px] text-rose-700"
+                    className="inline-flex rounded-full border border-bad-line bg-bad-soft px-2 py-0.5 font-medium text-bad-ink text-xs"
                     title={lead.riskFlags.join(' · ')}
                   >
                     ⚠ {riskCount} risk{riskCount === 1 ? '' : 's'}
@@ -926,7 +925,7 @@ function LeadCard({
                     }
                   >
                     {lead.floorAreaSqft.toLocaleString('en-GB')} sqft
-                    <span className="ml-1 text-[11px]">
+                    <span className="ml-1 text-xs">
                       {lead.floorAreaSource === 'epc'
                         ? '(EPC)'
                         : lead.floorAreaSource === 'listing'
@@ -937,7 +936,7 @@ function LeadCard({
                 )}
                 {typeof lead.pricePerSqft === 'number' && (
                   <span
-                    className="font-medium text-slate-700"
+                    className="font-medium text-muted-foreground"
                     title={
                       lead.areaPerSqft
                         ? `AVM £/sqft for this house · nearby sold ${lead.areaPerSqftComps} comps at £${lead.areaPerSqft}/sqft`
@@ -946,7 +945,7 @@ function LeadCard({
                   >
                     £{lead.pricePerSqft.toLocaleString('en-GB')}/sqft
                     {lead.areaPerSqft ? (
-                      <span className="ml-1 font-normal text-[11px] text-muted-foreground">
+                      <span className="ml-1 font-normal text-muted-foreground text-xs">
                         · area £{lead.areaPerSqft.toLocaleString('en-GB')}
                       </span>
                     ) : null}
@@ -962,7 +961,7 @@ function LeadCard({
 
               {/* Summary or proposal */}
               {(lead.summary || lead.planningProposal) && (
-                <p className="mt-2 line-clamp-2 text-[13px] text-slate-600 leading-relaxed">
+                <p className="mt-2 line-clamp-2 text-[13px] text-muted-foreground leading-relaxed">
                   {lead.summary ?? lead.planningProposal}
                 </p>
               )}
@@ -975,17 +974,17 @@ function LeadCard({
             >
               <div>
                 <div
-                  className="font-bold font-mono text-2xl tabular-nums leading-none"
+                  className="font-bold text-2xl tabular-nums leading-none"
                   title={lead.rationale ?? undefined}
                 >
                   {lead.leadScore}
                 </div>
-                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                <div className="font-medium text-muted-foreground text-sm">
                   Score
                 </div>
               </div>
               {lead.topPositiveFactors.length > 0 && (
-                <ul className="max-w-[180px] space-y-0.5 text-right text-[11px] text-emerald-700 leading-tight">
+                <ul className="max-w-[180px] space-y-0.5 text-right text-good-ink text-xs leading-tight">
                   {lead.topPositiveFactors.map((f, i) => (
                     <li key={`${f}-${i}`}>+ {f}</li>
                   ))}
@@ -998,7 +997,7 @@ function LeadCard({
           <div className="mt-3 flex flex-wrap items-center gap-3 border-t pt-2 text-xs">
             <span data-tour="leads-triage">
               {status === 'converted' ? (
-                <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700">
+                <span className="inline-flex rounded-full border border-good-line bg-good-soft px-2.5 py-1 font-medium text-good-ink">
                   ✓ In pipeline
                 </span>
               ) : (

@@ -112,7 +112,7 @@ const PipelinePage = async ({
                 {t.label}
                 {count !== null && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                    className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                       isActive
                         ? 'bg-foreground text-background'
                         : 'bg-muted text-muted-foreground'
@@ -141,7 +141,7 @@ const PipelinePage = async ({
           />
           <button
             type="submit"
-            className="h-10 rounded-md bg-foreground px-4 font-medium text-background text-sm"
+            className="h-10 rounded-md bg-primary px-4 font-medium text-primary-foreground text-sm"
           >
             Find
           </button>
@@ -295,7 +295,7 @@ async function NotNowTabContent() {
   return (
     <div className="overflow-hidden rounded-2xl border bg-card">
       <table className="min-w-full divide-y text-sm">
-        <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-widest">
+        <thead className="bg-muted/50 font-medium text-muted-foreground text-sm">
           <tr>
             <th className="px-5 py-3 text-left">Seller</th>
             <th className="px-5 py-3 text-left">Check in</th>
@@ -325,7 +325,7 @@ async function NotNowTabContent() {
                       })
                     : 'No date'}
                   {due && (
-                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900 text-xs">
+                    <span className="ml-2 rounded bg-warn-tint px-1.5 py-0.5 font-semibold text-warn-ink text-xs">
                       Due now
                     </span>
                   )}
@@ -429,8 +429,8 @@ async function ArchiveTabContent({ parked }: { parked: string[] }) {
   });
   if (archived.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-200 border-dashed bg-slate-50/50 p-12 text-center">
-        <p className="font-serif text-2xl text-slate-700">
+      <div className="rounded-2xl border border-border border-dashed bg-muted/50 p-12 text-center">
+        <p className="font-serif text-2xl text-muted-foreground">
           Nothing archived yet.
         </p>
         <p className="mt-2 text-muted-foreground text-sm">
@@ -442,7 +442,7 @@ async function ArchiveTabContent({ parked }: { parked: string[] }) {
   return (
     <div className="overflow-hidden rounded-2xl border bg-card">
       <table className="min-w-full divide-y text-sm">
-        <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-widest">
+        <thead className="bg-muted/50 font-medium text-muted-foreground text-sm">
           <tr>
             <th className="px-5 py-3 text-left">Property</th>
             <th className="px-5 py-3 text-left">Outcome</th>
@@ -454,10 +454,10 @@ async function ArchiveTabContent({ parked }: { parked: string[] }) {
           {archived.map((d) => {
             const tone =
               d.status === 'completed'
-                ? 'text-emerald-700'
+                ? 'text-good-ink'
                 : d.status === 'rejected'
-                  ? 'text-rose-700'
-                  : 'text-slate-500';
+                  ? 'text-bad-ink'
+                  : 'text-muted-foreground';
             return (
               <tr key={d.id} className="hover:bg-muted/30">
                 <td className="px-5 py-3">
@@ -472,7 +472,7 @@ async function ArchiveTabContent({ parked }: { parked: string[] }) {
                     {d.bedrooms ? ` · ${d.bedrooms} bed` : ''}
                   </p>
                 </td>
-                <td className={`px-5 py-3 text-xs uppercase ${tone}`}>
+                <td className={`px-5 py-3 font-medium text-sm ${tone}`}>
                   {stageLabel(d.status)}
                 </td>
                 <td className="px-5 py-3 text-right">

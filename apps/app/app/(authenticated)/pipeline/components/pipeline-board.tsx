@@ -30,19 +30,18 @@ export type BoardCard = Deal & {
 type PipelineBoardProps = { initialDeals: BoardCard[] };
 
 const COLUMN_TOP: Record<string, string> = {
-  new_lead: 'border-t-slate-500',
-  contacted: 'border-t-blue-500',
-  valuation: 'border-t-amber-500',
-  offer_made: 'border-t-purple-500',
-  under_offer: 'border-t-emerald-500',
-  exchanged: 'border-t-green-600',
+  new_lead: 'border-t-muted-foreground/40',
+  contacted: 'border-t-info',
+  valuation: 'border-t-warn',
+  offer_made: 'border-t-plum',
+  under_offer: 'border-t-good',
+  exchanged: 'border-t-good',
 };
 
 const FLAG_STYLE: Record<CardFlag['tone'], string> = {
-  red: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
-  amber: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-  green:
-    'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
+  red: 'bg-bad-tint text-bad-ink',
+  amber: 'bg-warn-tint text-warn-ink',
+  green: 'bg-good-tint text-good-ink',
 };
 
 const FLAG_RANK: Record<string, number> = { red: 0, amber: 1, green: 2 };
@@ -56,10 +55,10 @@ function formatGBP(pence: number): string {
 }
 
 const CARD_BUTTON =
-  'rounded border bg-background px-2 py-0.5 font-medium text-[11px] hover:bg-accent';
+  'rounded border bg-background px-2 py-0.5 font-medium text-xs hover:bg-accent';
 
 const MOVE_BUTTON =
-  'whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] hover:bg-accent';
+  'whitespace-nowrap rounded px-1.5 py-0.5 text-xs hover:bg-accent';
 
 function DealCard({
   deal,
@@ -95,7 +94,7 @@ function DealCard({
           </p>
         )}
         {deal.summary && (
-          <p className="mt-1 text-xs italic leading-snug" title="AI summary">
+          <p className="mt-1 text-xs leading-snug" title="AI summary">
             ✨ {deal.summary}
           </p>
         )}
@@ -103,7 +102,7 @@ function DealCard({
 
       {flag && (
         <p
-          className={`mt-2 inline-block rounded px-1.5 py-0.5 font-semibold text-[11px] ${FLAG_STYLE[flag.tone]}`}
+          className={`mt-2 inline-block rounded px-1.5 py-0.5 font-semibold text-xs ${FLAG_STYLE[flag.tone]}`}
         >
           {flag.text}
         </p>
@@ -111,7 +110,7 @@ function DealCard({
 
       {tries > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-[11px]">
+          <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-xs">
             Try {Math.min(tries, CHASE_LIMIT)} of {CHASE_LIMIT}
           </span>
           {tries >= CHASE_LIMIT && (
@@ -141,11 +140,11 @@ function DealCard({
       )}
 
       <div className="mt-2 flex items-center gap-2">
-        <span className="rounded bg-muted px-1 py-0.5 text-[10px] capitalize">
+        <span className="rounded bg-muted px-1 py-0.5 text-xs capitalize">
           {deal.sellerType.replace('_', ' ')}
         </span>
         {price && (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             {formatGBP(price)}
           </span>
         )}
@@ -201,7 +200,7 @@ function DealCard({
           type="button"
           disabled={isPending}
           onClick={() => ask({ seller: person, step: 'why' })}
-          className={`${MOVE_BUTTON} text-muted-foreground hover:text-red-700`}
+          className={`${MOVE_BUTTON} text-muted-foreground hover:text-bad-ink`}
           title="Take this card off the board"
         >
           ✕ Remove

@@ -26,13 +26,13 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 const STAGE_TONE: Record<ReportStage, string> = {
-  new: 'bg-slate-100 text-slate-700',
-  talking: 'bg-blue-100 text-blue-700',
-  viewing: 'bg-indigo-100 text-indigo-700',
-  offer: 'bg-amber-100 text-amber-800',
-  agreed: 'bg-emerald-100 text-emerald-700',
-  lost: 'bg-rose-100 text-rose-700',
-  junk: 'bg-slate-100 text-slate-500',
+  new: 'bg-muted/70 text-muted-foreground',
+  talking: 'bg-info-tint text-info-ink',
+  viewing: 'bg-info-tint text-info-ink',
+  offer: 'bg-warn-tint text-warn-ink',
+  agreed: 'bg-good-tint text-good-ink',
+  lost: 'bg-bad-tint text-bad-ink',
+  junk: 'bg-muted/70 text-muted-foreground',
 };
 
 const TH = 'px-4 py-2.5 text-right';
@@ -60,8 +60,8 @@ const SummaryTable = ({
   linkChannels: boolean;
 }) => (
   <div className="overflow-x-auto">
-    <table className="min-w-full divide-y divide-slate-200 text-sm">
-      <thead className="bg-slate-50 text-muted-foreground text-xs uppercase tracking-widest">
+    <table className="min-w-full divide-y divide-border text-sm">
+      <thead className="bg-muted/40 font-medium text-muted-foreground text-sm">
         <tr>
           <th className="px-4 py-2.5 text-left">{heading}</th>
           <th className={TH}>Enquiries</th>
@@ -72,7 +72,7 @@ const SummaryTable = ({
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-200">
+      <tbody className="divide-y divide-border">
         {lines.map((l) => (
           <tr key={l.key}>
             <td className="px-4 py-2.5">
@@ -95,13 +95,15 @@ const SummaryTable = ({
             <td className={`${TD} font-medium`}>{l.enquiries}</td>
             {REPORT_STAGES.map((s) => (
               <td key={s.key} className={TD}>
-                {l.stages[s.key] || <span className="text-slate-300">0</span>}
+                {l.stages[s.key] || (
+                  <span className="text-muted-foreground/50">0</span>
+                )}
               </td>
             ))}
           </tr>
         ))}
         {total && (
-          <tr className="bg-slate-50 font-semibold">
+          <tr className="bg-muted/40 font-semibold">
             <td className="px-4 py-2.5">Total</td>
             <td className={TD}>{total.enquiries}</td>
             {REPORT_STAGES.map((s) => (
@@ -164,8 +166,8 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
                 aria-current={w === days ? 'page' : undefined}
                 className={`px-3 py-1.5 ${
                   w === days
-                    ? 'bg-slate-900 font-medium text-white'
-                    : 'hover:bg-slate-50'
+                    ? 'bg-foreground font-medium text-background'
+                    : 'hover:bg-muted/40'
                 }`}
               >
                 {w === 365 ? '1 year' : `${w} days`}
@@ -175,21 +177,21 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
           {/* A plain link, not next/link: it is a file download. */}
           <a
             href={`/reports/marketing/export?${exportParams.toString()}`}
-            className="rounded-lg border bg-white px-3 py-1.5 font-medium text-sm hover:bg-slate-50"
+            className="rounded-lg border bg-card px-3 py-1.5 font-medium text-sm hover:bg-muted/40"
           >
             Download spreadsheet
           </a>
         </div>
       </div>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 text-sm">
+      <div className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-ink">
         <strong>For measuring ads only.</strong> These are sellers&rsquo;
         private details. Kept contacts every seller itself, so please do not
         call, text or email anyone listed here, and do not share the list.
       </div>
 
       {!complete && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-900 text-sm">
+        <div className="rounded-xl border border-bad-line bg-bad-soft px-4 py-3 text-bad-ink text-sm">
           <strong>Sources and stages could not be read just now.</strong> The
           enquiries below are real, but the &ldquo;came from&rdquo; and
           &ldquo;stage&rdquo; columns are not filled in. Tell the Kept team.
@@ -197,9 +199,9 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
       )}
 
       {/* By source */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="px-4 pt-4 pb-3">
-          <h2 className="text-muted-foreground text-xs uppercase tracking-widest">
+          <h2 className="font-medium text-muted-foreground text-sm">
             By source · last {days} days
           </h2>
           <p className="mt-1 text-muted-foreground text-xs">
@@ -208,7 +210,7 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
           </p>
         </div>
         {summary.total.enquiries === 0 ? (
-          <p className="border-slate-200 border-t px-4 py-6 text-sm">
+          <p className="border-border border-t px-4 py-6 text-sm">
             <strong>No enquiries in this window.</strong> Try a longer one.
           </p>
         ) : (
@@ -220,7 +222,7 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
             linkChannels
           />
         )}
-        <div className="space-y-1 border-slate-200 border-t px-4 py-3 text-muted-foreground text-xs">
+        <div className="space-y-1 border-border border-t px-4 py-3 text-muted-foreground text-xs">
           <p>
             <strong>Facebook / Instagram</strong> is a click with no UTM tags:
             an advert or a post, which look the same. <strong>Meta ads</strong>{' '}
@@ -236,9 +238,9 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
 
       {/* By campaign and advert */}
       {summary.adverts.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <section className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="px-4 pt-4 pb-3">
-            <h2 className="text-muted-foreground text-xs uppercase tracking-widest">
+            <h2 className="font-medium text-muted-foreground text-sm">
               By campaign and advert · last {days} days
             </h2>
             <p className="mt-1 text-muted-foreground text-xs">
@@ -257,9 +259,9 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
       )}
 
       {/* Every enquiry */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
-          <h2 className="text-muted-foreground text-xs uppercase tracking-widest">
+          <h2 className="font-medium text-muted-foreground text-sm">
             {shown.length} {shown.length === 1 ? 'enquiry' : 'enquiries'}
             {channel ? ` · ${LEAD_CHANNEL_LABELS[channel]}` : ''} · newest first
           </h2>
@@ -273,15 +275,15 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
           )}
         </div>
         {truncated && (
-          <p className="border-slate-200 border-t bg-amber-50 px-4 py-2 text-amber-900 text-xs">
+          <p className="border-border border-t bg-warn-soft px-4 py-2 text-warn-ink text-xs">
             Showing the newest {REPORT_MAX_ROWS}. Pick a shorter window to see a
             complete list.
           </p>
         )}
         {shown.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-muted-foreground text-xs uppercase tracking-widest">
+            <table className="min-w-full divide-y divide-border text-sm">
+              <thead className="bg-muted/40 font-medium text-muted-foreground text-sm">
                 <tr>
                   <th className="px-4 py-2.5 text-left">Date</th>
                   <th className="px-4 py-2.5 text-left">Name</th>
@@ -292,7 +294,7 @@ const MarketingReportPage = async ({ searchParams }: PageProperties) => {
                   <th className="px-4 py-2.5 text-left">Stage now</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 align-top">
+              <tbody className="divide-y divide-border align-top">
                 {shown.map((r) => (
                   <tr key={r.id}>
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground text-xs">

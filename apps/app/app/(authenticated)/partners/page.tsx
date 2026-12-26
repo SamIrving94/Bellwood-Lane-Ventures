@@ -1,6 +1,5 @@
-import Link from 'next/link';
-import type { Metadata } from 'next';
 import { database } from '@repo/database';
+import type { Metadata } from 'next';
 import { Header } from '../components/header';
 
 export const metadata: Metadata = {
@@ -10,9 +9,9 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 const TIER_TONE: Record<string, string> = {
-  partner: 'bg-slate-100 text-slate-700',
-  preferred: 'bg-amber-100 text-amber-700',
-  elite: 'bg-amber-50 ring-1 ring-amber-300 text-amber-800',
+  partner: 'bg-muted/70 text-muted-foreground',
+  preferred: 'bg-warn-tint text-warn-ink',
+  elite: 'bg-warn-soft ring-1 ring-warn-line text-warn-ink',
 };
 
 export default async function PartnersPage() {
@@ -58,12 +57,12 @@ export default async function PartnersPage() {
           ].map((m) => (
             <div
               key={m.label}
-              className="rounded-2xl border border-slate-200 bg-white p-5"
+              className="rounded-2xl border border-border bg-card p-5"
             >
-              <p className="text-muted-foreground text-xs uppercase tracking-widest">
+              <p className="font-medium text-muted-foreground text-sm">
                 {m.label}
               </p>
-              <p className="mt-2 font-serif text-4xl font-semibold">
+              <p className="mt-2 font-semibold font-serif text-4xl">
                 {m.value}
               </p>
             </div>
@@ -71,17 +70,17 @@ export default async function PartnersPage() {
         </div>
 
         {agents.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <div className="rounded-2xl border border-border border-dashed bg-card p-12 text-center">
             <p className="font-serif text-xl">No partners yet.</p>
             <p className="mt-2 text-muted-foreground text-sm">
-              Agents are auto-created when they use the Instant Offer tool
-              with role=agent.
+              Agents are auto-created when they use the Instant Offer tool with
+              role=agent.
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-muted-foreground text-xs uppercase tracking-widest">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <table className="min-w-full divide-y divide-border text-sm">
+              <thead className="bg-muted/40 font-medium text-muted-foreground text-sm">
                 <tr>
                   <th className="px-5 py-3 text-left">Firm</th>
                   <th className="px-5 py-3 text-left">Contact</th>
@@ -93,9 +92,9 @@ export default async function PartnersPage() {
                   <th className="px-5 py-3 text-left">Joined</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-border">
                 {agents.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-50">
+                  <tr key={a.id} className="hover:bg-muted/40">
                     <td className="px-5 py-3">
                       <p className="font-medium">{a.firmName}</p>
                       {a.postcode && (
@@ -109,18 +108,18 @@ export default async function PartnersPage() {
                       <p className="text-muted-foreground text-xs">
                         <a
                           href={`mailto:${a.email}`}
-                          className="hover:text-blue-700 hover:underline"
+                          className="hover:text-info-ink hover:underline"
                         >
                           {a.email}
                         </a>
                       </p>
                     </td>
-                    <td className="px-5 py-3 font-mono text-xs">
+                    <td className="px-5 py-3 text-xs tabular-nums">
                       {a.referralCode}
                     </td>
                     <td className="px-5 py-3">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${TIER_TONE[a.tier] ?? TIER_TONE.partner}`}
+                        className={`inline-flex rounded-full px-2.5 py-0.5 font-medium text-xs capitalize ${TIER_TONE[a.tier] ?? TIER_TONE.partner}`}
                       >
                         {a.tier}
                       </span>
@@ -144,11 +143,11 @@ export default async function PartnersPage() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm text-muted-foreground">
-          <strong className="text-slate-700">How tiers work:</strong> Partner
-          (first referral completed), Preferred (3+ completions), Elite (10+
-          or 3 in 90 days). Tier upgrades are not yet automated — adjust the
-          field manually for now.
+        <div className="rounded-2xl border border-border bg-muted/40 p-5 text-muted-foreground text-sm">
+          <strong className="text-muted-foreground">How tiers work:</strong>{' '}
+          Partner (first referral completed), Preferred (3+ completions), Elite
+          (10+ or 3 in 90 days). Tier upgrades are not yet automated — adjust
+          the field manually for now.
         </div>
       </main>
     </>

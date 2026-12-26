@@ -90,14 +90,14 @@ function FeatureRow({ row }: { row: Row }) {
     <div className="rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-mono font-semibold text-sm">{row.feature}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="font-semibold text-sm tabular-nums">{row.feature}</p>
+          <p className="text-muted-foreground text-xs">
             {row.callsLast30d} call{row.callsLast30d === 1 ? '' : 's'} · 30d
             {row.codeDefault ? ` · code default: ${row.codeDefault}` : ''}
           </p>
         </div>
         {row.route.model && (
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-medium text-[11px] text-amber-700">
+          <span className="rounded-full border border-warn-line bg-warn-soft px-2 py-0.5 font-medium text-warn-ink text-xs">
             Overridden
           </span>
         )}
@@ -105,7 +105,7 @@ function FeatureRow({ row }: { row: Row }) {
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+          <span className="font-medium text-muted-foreground text-sm">
             Model (blank = code default)
           </span>
           <input
@@ -113,11 +113,11 @@ function FeatureRow({ row }: { row: Row }) {
             onChange={(e) => setModel(e.target.value)}
             list="model-suggestions"
             placeholder="e.g. moonshotai/kimi-k2.6"
-            className="mt-1 w-full rounded-md border bg-background px-3 py-1.5 font-mono text-sm"
+            className="mt-1 w-full rounded-md border bg-background px-3 py-1.5 text-sm tabular-nums"
           />
         </label>
         <label className="block">
-          <span className="font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+          <span className="font-medium text-muted-foreground text-sm">
             Shadow model (silent A/B)
           </span>
           <input
@@ -125,7 +125,7 @@ function FeatureRow({ row }: { row: Row }) {
             onChange={(e) => setShadowModel(e.target.value)}
             list="model-suggestions"
             placeholder="e.g. google/gemini-3-flash"
-            className="mt-1 w-full rounded-md border bg-background px-3 py-1.5 font-mono text-sm"
+            className="mt-1 w-full rounded-md border bg-background px-3 py-1.5 text-sm tabular-nums"
           />
         </label>
       </div>
@@ -146,7 +146,7 @@ function FeatureRow({ row }: { row: Row }) {
         </label>
         <div className="flex items-center gap-3">
           {status && (
-            <span className="text-[11px] text-muted-foreground">{status}</span>
+            <span className="text-muted-foreground text-xs">{status}</span>
           )}
           <button
             type="button"

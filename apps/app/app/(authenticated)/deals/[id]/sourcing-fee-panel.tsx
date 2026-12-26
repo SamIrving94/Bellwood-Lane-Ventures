@@ -1,10 +1,10 @@
 'use client';
 
-import { Button } from '@repo/design-system/components/ui/button';
+import { recordSourcingFee } from '@/app/actions/deals/sourcing-fee';
 import type { SourcingFeeStatus } from '@repo/database/generated/client';
+import { Button } from '@repo/design-system/components/ui/button';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { recordSourcingFee } from '@/app/actions/deals/sourcing-fee';
 
 type Fee = {
   sourcingFeePence: number | null;
@@ -25,11 +25,10 @@ const STATUSES: { value: SourcingFeeStatus; label: string }[] = [
 
 const STATUS_TONE: Record<SourcingFeeStatus, string> = {
   none: 'bg-muted text-muted-foreground',
-  proposed: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-  agreed: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-  invoiced:
-    'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
-  paid: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+  proposed: 'bg-warn-tint text-warn-ink',
+  agreed: 'bg-info-tint text-info-ink',
+  invoiced: 'bg-info-tint text-info-ink',
+  paid: 'bg-good-tint text-good-ink',
 };
 
 function toPounds(pence: number | null): string {
@@ -55,7 +54,7 @@ export function SourcingFeePanel({
   const [isPending, startTransition] = useTransition();
   const [amount, setAmount] = useState(toPounds(fee.sourcingFeePence));
   const [status, setStatus] = useState<SourcingFeeStatus>(
-    fee.sourcingFeeStatus,
+    fee.sourcingFeeStatus
   );
   const [name, setName] = useState(fee.sourcedToName ?? '');
   const [email, setEmail] = useState(fee.sourcedToEmail ?? '');
@@ -85,25 +84,25 @@ export function SourcingFeePanel({
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+        <h2 className="font-medium text-muted-foreground text-sm">
           Sourcing fee
         </h2>
         <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_TONE[status]}`}
+          className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATUS_TONE[status]}`}
         >
           {STATUSES.find((s) => s.value === status)?.label}
         </span>
       </div>
-      <p className="mt-0.5 text-xs text-muted-foreground">
+      <p className="mt-0.5 text-muted-foreground text-xs">
         The fee an investor pays to take this sourced deal. Move it through
         proposed → agreed → invoiced → paid.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-xs text-muted-foreground">Fee amount</span>
+          <span className="text-muted-foreground text-xs">Fee amount</span>
           <div className="mt-1 flex items-center rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring">
-            <span className="pl-2 text-sm text-muted-foreground">£</span>
+            <span className="pl-2 text-muted-foreground text-sm">£</span>
             <input
               type="number"
               inputMode="decimal"
@@ -116,7 +115,7 @@ export function SourcingFeePanel({
           </div>
         </label>
         <label className="block">
-          <span className="text-xs text-muted-foreground">Status</span>
+          <span className="text-muted-foreground text-xs">Status</span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as SourcingFeeStatus)}
@@ -130,7 +129,7 @@ export function SourcingFeePanel({
           </select>
         </label>
         <label className="block">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             Sourced to (investor name)
           </span>
           <input
@@ -142,7 +141,7 @@ export function SourcingFeePanel({
           />
         </label>
         <label className="block">
-          <span className="text-xs text-muted-foreground">Investor email</span>
+          <span className="text-muted-foreground text-xs">Investor email</span>
           <input
             type="email"
             value={email}
@@ -155,15 +154,13 @@ export function SourcingFeePanel({
 
       {interests.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-muted-foreground">
-            From interest:
-          </span>
+          <span className="text-muted-foreground text-xs">From interest:</span>
           {interests.map((i) => (
             <button
               key={i.investorEmail}
               type="button"
               onClick={() => pickInterest(i)}
-              className="rounded-full border px-2 py-0.5 text-[11px] hover:bg-muted"
+              className="rounded-full border px-2 py-0.5 text-xs hover:bg-muted"
             >
               {i.investorName}
             </button>

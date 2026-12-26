@@ -111,7 +111,7 @@ export type NeedsYou = NeedList & {
 const EMPTY: NeedsYou = {
   items: [],
   later: 0,
-  nextUp: null,
+  soon: [],
   unknown: [],
   count: 0,
   complete: false,

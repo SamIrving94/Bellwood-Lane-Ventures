@@ -1,13 +1,21 @@
 'use client';
 
-import { Button } from '@repo/design-system/components/ui/button';
-import { StarIcon, SendIcon, BookmarkIcon } from 'lucide-react';
-import { useState, useTransition, useEffect, useRef, useCallback } from 'react';
 import { submitFeedback } from '@/app/actions/feedback/submit';
+import { Button } from '@repo/design-system/components/ui/button';
+import { BookmarkIcon, SendIcon, StarIcon } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { VoiceNoteRecorder } from './voice-note-recorder';
 
 type FeedbackPanelProps = {
-  targetType: 'scout_lead' | 'avm_result' | 'outreach_template' | 'outreach_campaign' | 'legal_step' | 'deal' | 'founder_action' | 'campaign';
+  targetType:
+    | 'scout_lead'
+    | 'avm_result'
+    | 'outreach_template'
+    | 'outreach_campaign'
+    | 'legal_step'
+    | 'deal'
+    | 'founder_action'
+    | 'campaign';
   targetId: string;
   title?: string;
   quickMode?: boolean;
@@ -50,7 +58,7 @@ function formatGBPInput(pence: number | undefined): string {
 function parsePoundsInput(value: string): number | undefined {
   // Strip £, commas, spaces — accept plain number (pounds)
   const cleaned = value.replace(/[£,\s]/g, '');
-  const pounds = parseFloat(cleaned);
+  const pounds = Number.parseFloat(cleaned);
   if (isNaN(pounds) || pounds < 0) return undefined;
   return Math.round(pounds * 100); // store as pence
 }
@@ -72,7 +80,9 @@ export function FeedbackPanel({
     (existingFeedback?.overrides as Record<string, unknown>) ?? {}
   );
   // For GBP fields, keep the raw display string separately
-  const [gbpDisplayValues, setGbpDisplayValues] = useState<Record<string, string>>(() => {
+  const [gbpDisplayValues, setGbpDisplayValues] = useState<
+    Record<string, string>
+  >(() => {
     const initial: Record<string, string> = {};
     for (const field of overrideFields) {
       if (field.format === 'gbp' && field.currentValue) {
@@ -96,14 +106,17 @@ export function FeedbackPanel({
 
     startTransition(async () => {
       const cleanOverrides = Object.fromEntries(
-        Object.entries(overrides).filter(([_, v]) => v !== undefined && v !== '')
+        Object.entries(overrides).filter(
+          ([_, v]) => v !== undefined && v !== ''
+        )
       );
 
       await submitFeedback({
         targetType,
         targetId,
         rating,
-        overrides: Object.keys(cleanOverrides).length > 0 ? cleanOverrides : undefined,
+        overrides:
+          Object.keys(cleanOverrides).length > 0 ? cleanOverrides : undefined,
         context,
         notes: notes.trim() || undefined,
         markedAsTemplate: markedAsTemplate || undefined,
@@ -113,7 +126,17 @@ export function FeedbackPanel({
       setSubmitted(true);
       onComplete?.();
     });
-  }, [rating, overrides, notes, markedAsTemplate, voiceNote, targetType, targetId, context, onComplete]);
+  }, [
+    rating,
+    overrides,
+    notes,
+    markedAsTemplate,
+    voiceNote,
+    targetType,
+    targetId,
+    context,
+    onComplete,
+  ]);
 
   const handleStarClick = (star: number) => {
     setRating(star);
@@ -156,8 +179,8 @@ export function FeedbackPanel({
 
   if (submitted) {
     return (
-      <div className="rounded-lg border bg-emerald-50 p-4 text-center dark:bg-emerald-950">
-        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+      <div className="rounded-lg border bg-good-soft p-4 text-center">
+        <p className="font-medium text-good-ink text-sm">
           Feedback submitted — {rating}/5 stars
         </p>
       </div>
@@ -165,10 +188,12 @@ export function FeedbackPanel({
   }
 
   return (
-    <div ref={containerRef} className="rounded-lg border bg-card p-4 space-y-4" tabIndex={-1}>
-      <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-        {title}
-      </h4>
+    <div
+      ref={containerRef}
+      className="space-y-4 rounded-lg border bg-card p-4"
+      tabIndex={-1}
+    >
+      <h4 className="font-medium text-muted-foreground text-sm">{title}</h4>
 
       {/* Star rating */}
       <div
@@ -183,7 +208,7 @@ export function FeedbackPanel({
             role="radio"
             aria-checked={rating === star}
             aria-label={`${star} star${star !== 1 ? 's' : ''}`}
-            className="p-1 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1 transition-colors"
             onMouseEnter={() => setHoverRating(star)}
             onMouseLeave={() => setHoverRating(0)}
             onClick={() => handleStarClick(star)}
@@ -191,14 +216,14 @@ export function FeedbackPanel({
             <StarIcon
               className={`h-6 w-6 ${
                 star <= (hoverRating || rating)
-                  ? 'fill-amber-400 text-amber-400'
+                  ? 'fill-warn text-warn-ink'
                   : 'text-muted-foreground/30'
               }`}
             />
           </button>
         ))}
         {rating > 0 && (
-          <span className="ml-2 text-sm text-muted-foreground">
+          <span className="ml-2 text-muted-foreground text-sm">
             {rating === 1 && 'Poor'}
             {rating === 2 && 'Below average'}
             {rating === 3 && 'Acceptable'}
@@ -211,20 +236,22 @@ export function FeedbackPanel({
       {/* Override fields */}
       {overrideFields.length > 0 && (
         <div className="space-y-3">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-muted-foreground text-xs">
             Override values (leave blank to keep agent&apos;s values)
           </p>
           {overrideFields.map((field) => (
             <div key={field.key} className="flex items-center gap-3">
-              <label className="text-sm w-36 shrink-0">{field.label}</label>
+              <label className="w-36 shrink-0 text-sm">{field.label}</label>
               {field.type === 'number' && field.format === 'gbp' && (
                 <div className="flex items-center gap-1">
                   <div className="relative flex items-center">
-                    <span className="absolute left-3 text-sm text-muted-foreground pointer-events-none">£</span>
+                    <span className="pointer-events-none absolute left-3 text-muted-foreground text-sm">
+                      £
+                    </span>
                     <input
                       type="text"
                       inputMode="numeric"
-                      className="w-36 rounded-md border bg-background pl-6 pr-3 py-1.5 text-sm"
+                      className="w-36 rounded-md border bg-background py-1.5 pr-3 pl-6 text-sm"
                       placeholder={
                         field.currentValue
                           ? new Intl.NumberFormat('en-GB').format(
@@ -235,7 +262,10 @@ export function FeedbackPanel({
                       value={gbpDisplayValues[field.key] ?? ''}
                       onChange={(e) => {
                         const raw = e.target.value;
-                        setGbpDisplayValues((prev) => ({ ...prev, [field.key]: raw }));
+                        setGbpDisplayValues((prev) => ({
+                          ...prev,
+                          [field.key]: raw,
+                        }));
                         const pence = parsePoundsInput(raw);
                         setOverrides((prev) => ({
                           ...prev,
@@ -248,25 +278,31 @@ export function FeedbackPanel({
                         if (pence !== undefined) {
                           setGbpDisplayValues((prev) => ({
                             ...prev,
-                            [field.key]: new Intl.NumberFormat('en-GB').format(pence / 100),
+                            [field.key]: new Intl.NumberFormat('en-GB').format(
+                              pence / 100
+                            ),
                           }));
                         }
                       }}
                     />
                   </div>
                   {/* AVM sanity warning */}
-                  {field.currentValue != null && overrides[field.key] !== undefined ? (() => {
-                      const enteredPence = overrides[field.key] as number;
-                      const ratio = enteredPence / (field.currentValue as number);
-                      if (ratio > 10 || ratio < 0.1) {
-                        return (
-                          <span className="text-xs text-amber-600 dark:text-amber-400">
-                            Value looks unusual — check entry
-                          </span>
-                        );
-                      }
-                      return null;
-                    })() : null}
+                  {field.currentValue != null &&
+                  overrides[field.key] !== undefined
+                    ? (() => {
+                        const enteredPence = overrides[field.key] as number;
+                        const ratio =
+                          enteredPence / (field.currentValue as number);
+                        if (ratio > 10 || ratio < 0.1) {
+                          return (
+                            <span className="text-warn-ink text-xs">
+                              Value looks unusual — check entry
+                            </span>
+                          );
+                        }
+                        return null;
+                      })()
+                    : null}
                 </div>
               )}
               {field.type === 'number' && field.format !== 'gbp' && (
@@ -279,12 +315,16 @@ export function FeedbackPanel({
                     onChange={(e) =>
                       setOverrides((prev) => ({
                         ...prev,
-                        [field.key]: e.target.value ? Number(e.target.value) : undefined,
+                        [field.key]: e.target.value
+                          ? Number(e.target.value)
+                          : undefined,
                       }))
                     }
                   />
                   {field.suffix && (
-                    <span className="text-xs text-muted-foreground">{field.suffix}</span>
+                    <span className="text-muted-foreground text-xs">
+                      {field.suffix}
+                    </span>
                   )}
                 </div>
               )}
@@ -330,7 +370,7 @@ export function FeedbackPanel({
           land in the same field so they can be reviewed/edited pre-submit. */}
       <div className="space-y-2">
         <textarea
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm resize-none"
+          className="w-full resize-none rounded-md border bg-background px-3 py-2 text-sm"
           rows={2}
           placeholder="Notes — what do you like or dislike about it?"
           value={notes}
@@ -343,7 +383,7 @@ export function FeedbackPanel({
               setVoiceNote(true);
             }}
           />
-          <span className="text-xs text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             Say what you like or dislike — it&apos;s transcribed and learned
             from.
           </span>
@@ -351,7 +391,8 @@ export function FeedbackPanel({
       </div>
 
       {/* Template flag for outreach */}
-      {(targetType === 'outreach_template' || targetType === 'outreach_campaign') && (
+      {(targetType === 'outreach_template' ||
+        targetType === 'outreach_campaign') && (
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -366,7 +407,7 @@ export function FeedbackPanel({
 
       {/* Submit */}
       <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-muted-foreground text-xs">
           Tip: press 1–5 to rate, Enter to submit
         </p>
         <Button

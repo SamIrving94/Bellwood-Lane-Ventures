@@ -1,0 +1,86 @@
+'use client';
+
+import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
+import { cn } from '@repo/design-system/lib/utils';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import Link from 'next/link';
+import { type ReactNode, useEffect, useState } from 'react';
+import { FindButton } from './find/find';
+
+/** The page's big heading. The bar watches for it leaving the screen. */
+export const PAGE_TITLE_ID = 'page-title';
+
+/**
+ * The strip at the top of every page. The page's name is written large below
+ * it, so the bar stays quiet and only says the name once that heading has
+ * scrolled away. Nobody should read the same words twice.
+ */
+export function PageBar({
+  title,
+  back,
+  children,
+}: {
+  title: string;
+  back?: { title: string; url: string };
+  /** The page's own buttons. */
+  children?: ReactNode;
+}) {
+  const [past, setPast] = useState(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new title means a new heading to watch
+  useEffect(() => {
+    const heading = document.getElementById(PAGE_TITLE_ID);
+    if (!heading) {
+      return;
+    }
+    const watch = new IntersectionObserver(
+      ([entry]) =>
+        setPast(!entry.isIntersecting && entry.boundingClientRect.top < 100),
+      { rootMargin: '-60px 0px 0px 0px' }
+    );
+    watch.observe(heading);
+    return () => watch.disconnect();
+  }, [title]);
+
+  return (
+    <header
+      data-past={past || undefined}
+      className="group/bar sticky top-0 z-30 border-transparent border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-lg transition-colors data-past:border-border md:rounded-t-xl"
+    >
+      <div className="flex h-14 items-center gap-1 px-2 md:px-4">
+        <SidebarTrigger
+          aria-label="Show or hide the menu"
+          className="hidden size-10 rounded-lg text-muted-foreground md:inline-flex"
+        />
+        {back && (
+          <Link
+            href={back.url}
+            aria-label={`Back to ${back.title}`}
+            className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pr-2 pl-1 text-base text-link hover:bg-accent md:min-h-10 md:pl-2 md:text-muted-foreground md:text-sm md:hover:text-foreground"
+          >
+            <ChevronLeftIcon aria-hidden className="size-6 md:hidden" />
+            {back.title}
+            <ChevronRightIcon
+              aria-hidden
+              className="ml-1 hidden size-4 opacity-60 md:block"
+            />
+          </Link>
+        )}
+        <p
+          aria-hidden={!past}
+          className={cn(
+            'min-w-0 flex-1 truncate font-semibold text-base transition-[opacity,translate] duration-200',
+            back ? 'pl-1 md:pl-0' : 'pl-2 md:pl-1',
+            past ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
+          )}
+        >
+          {title}
+        </p>
+        <div className="flex shrink-0 items-center gap-1">
+          {children}
+          <FindButton className="md:hidden" />
+        </div>
+      </div>
+    </header>
+  );
+}

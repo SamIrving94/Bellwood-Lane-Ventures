@@ -45,7 +45,7 @@ export function DraftNowButton() {
 
 function ResultLine({ result }: { result: DraftGuideNowResult }) {
   if (!result.ok) {
-    return <p className="text-red-600 text-sm">❌ {result.error}</p>;
+    return <p className="text-bad-ink text-sm">❌ {result.error}</p>;
   }
   if (result.started) {
     return (
@@ -90,7 +90,7 @@ function ResultLine({ result }: { result: DraftGuideNowResult }) {
     // The drafter wrote it and filed the review card, but the GuidePost
     // insert failed: in practice the table was never pushed to prod.
     return (
-      <div className="text-amber-700 text-sm dark:text-amber-400">
+      <div className="text-sm text-warn-ink">
         <p>
           ⚠️ <strong>Draft written, but not saved as a guide.</strong> The card
           is in the Queue, but it has no Publish button.
@@ -105,7 +105,7 @@ function ResultLine({ result }: { result: DraftGuideNowResult }) {
   }
 
   return (
-    <div className="text-red-600 text-sm">
+    <div className="text-bad-ink text-sm">
       <p>
         ❌ <strong>No draft.</strong> {result.draftError ?? 'Unknown reason.'}
       </p>

@@ -1,9 +1,9 @@
-import Link from 'next/link';
-import type { Metadata } from 'next';
-import { leadChannelLabel } from '@repo/analytics/lead-source';
-import { database } from '@repo/database';
 import { loadChannels, loadSourceRows } from '@/lib/lead-source-queries';
 import { summariseLeadSources } from '@/lib/lead-sources';
+import { leadChannelLabel } from '@repo/analytics/lead-source';
+import { database } from '@repo/database';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Header } from '../components/header';
 
 export const metadata: Metadata = {
@@ -14,13 +14,13 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 const STATUS_TONE: Record<string, string> = {
-  draft: 'bg-slate-100 text-slate-600',
-  processing: 'bg-amber-100 text-amber-700',
-  quoted: 'bg-blue-100 text-blue-700',
-  accepted: 'bg-emerald-100 text-emerald-700',
-  declined: 'bg-rose-100 text-rose-700',
-  expired: 'bg-slate-100 text-slate-500',
-  converted_to_deal: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
+  draft: 'bg-muted/70 text-muted-foreground',
+  processing: 'bg-warn-tint text-warn-ink',
+  quoted: 'bg-info-tint text-info-ink',
+  accepted: 'bg-good-tint text-good-ink',
+  declined: 'bg-bad-tint text-bad-ink',
+  expired: 'bg-muted/70 text-muted-foreground',
+  converted_to_deal: 'bg-warn-soft text-warn-ink ring-1 ring-warn-line',
 };
 
 function formatGBP(pence?: number | null) {
@@ -84,9 +84,9 @@ function slaCountdown(
 }
 
 const SLA_TONE: Record<'fresh' | 'warning' | 'breach', string> = {
-  fresh: 'bg-emerald-100 text-emerald-700',
-  warning: 'bg-amber-100 text-amber-800',
-  breach: 'bg-rose-100 text-rose-800',
+  fresh: 'bg-good-tint text-good-ink',
+  warning: 'bg-warn-tint text-warn-ink',
+  breach: 'bg-bad-tint text-bad-ink',
 };
 
 /** How far back "Where enquiries came from" counts. */
@@ -177,10 +177,10 @@ export default async function QuotesPage() {
 
         {/* Agent inbox — live SLA queue for /save-the-sale submissions */}
         {agentInbox.length > 0 && (
-          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-5">
+          <div className="rounded-2xl border-2 border-warn-line bg-warn-soft p-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-700">
+                <p className="font-medium text-sm text-warn-ink">
                   Agent inbox · 24-hour signed-PDF SLA
                 </p>
                 <h2 className="mt-1 font-semibold text-lg">
@@ -196,7 +196,7 @@ export default async function QuotesPage() {
                 return (
                   <li
                     key={q.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn-line bg-card px-4 py-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -207,7 +207,7 @@ export default async function QuotesPage() {
                           {q.address}, {q.postcode}
                         </Link>
                         {trigger && (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">
+                          <span className="rounded-full bg-muted/70 px-2 py-0.5 text-muted-foreground text-xs">
                             {trigger}
                           </span>
                         )}
@@ -224,7 +224,7 @@ export default async function QuotesPage() {
                         </p>
                       )}
                       <span
-                        className={`rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest ${SLA_TONE[sla.tone]}`}
+                        className={`rounded-full px-2.5 py-1 font-medium text-sm ${SLA_TONE[sla.tone]}`}
                       >
                         {sla.label}
                       </span>
@@ -248,16 +248,16 @@ export default async function QuotesPage() {
               key={m.label}
               className={`rounded-2xl border p-5 ${
                 m.tone === 'amber'
-                  ? 'border-amber-200 bg-amber-50'
-                  : 'border-slate-200 bg-white'
+                  ? 'border-warn-line bg-warn-soft'
+                  : 'border-border bg-card'
               }`}
             >
-              <p className="text-muted-foreground text-xs uppercase tracking-widest">
+              <p className="font-medium text-muted-foreground text-sm">
                 {m.label}
               </p>
               <p
-                className={`mt-2 font-serif text-4xl font-semibold ${
-                  m.tone === 'amber' ? 'text-amber-700' : ''
+                className={`mt-2 font-semibold font-serif text-4xl ${
+                  m.tone === 'amber' ? 'text-warn-ink' : ''
                 }`}
               >
                 {m.value}
@@ -269,9 +269,9 @@ export default async function QuotesPage() {
         {/* Where enquiries came from: which advert, search or site. Counted
             from the source saved on each enquiry, so it includes visitors
             who refused cookies, which Google's and Meta's own numbers don't. */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="px-5 pt-5 pb-3">
-            <p className="text-muted-foreground text-xs uppercase tracking-widest">
+            <p className="font-medium text-muted-foreground text-sm">
               Where enquiries came from · last {SOURCE_WINDOW_DAYS} days
             </p>
             {!sources && (
@@ -289,8 +289,8 @@ export default async function QuotesPage() {
             )}
           </div>
           {sources && sources.channels.length > 0 && (
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-muted-foreground text-xs uppercase tracking-widest">
+            <table className="min-w-full divide-y divide-border text-sm">
+              <thead className="bg-muted/40 font-medium text-muted-foreground text-sm">
                 <tr>
                   <th className="px-5 py-2.5 text-left">Source</th>
                   <th className={SOURCE_TH}>Enquiries</th>
@@ -298,7 +298,7 @@ export default async function QuotesPage() {
                   <th className={SOURCE_TH}>Became a deal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-border">
                 {sources.channels.map((c) => (
                   <tr key={c.channel}>
                     <td className="px-5 py-2.5 font-medium">{c.label}</td>
@@ -311,8 +311,8 @@ export default async function QuotesPage() {
             </table>
           )}
           {sources && sources.adverts.length > 0 && (
-            <table className="min-w-full divide-y divide-slate-200 border-slate-200 border-t text-sm">
-              <thead className="bg-slate-50 text-muted-foreground text-xs uppercase tracking-widest">
+            <table className="min-w-full divide-y divide-border border-border border-t text-sm">
+              <thead className="bg-muted/40 font-medium text-muted-foreground text-sm">
                 <tr>
                   <th className="px-5 py-2.5 text-left">Campaign · advert</th>
                   <th className={SOURCE_TH}>Enquiries</th>
@@ -320,7 +320,7 @@ export default async function QuotesPage() {
                   <th className={SOURCE_TH}>Became a deal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-border">
                 {sources.adverts.map((a) => (
                   <tr key={`${a.channel}|${a.campaign}|${a.advert ?? ''}`}>
                     <td className="px-5 py-2.5">
@@ -341,7 +341,7 @@ export default async function QuotesPage() {
             </table>
           )}
           {sources && (
-            <div className="space-y-1 border-slate-200 border-t px-5 py-3 text-muted-foreground text-xs">
+            <div className="space-y-1 border-border border-t px-5 py-3 text-muted-foreground text-xs">
               {sources.notRecorded > 0 && (
                 <p>
                   {sources.notRecorded} more{' '}
@@ -365,7 +365,7 @@ export default async function QuotesPage() {
 
         {/* Table */}
         {quotes.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <div className="rounded-2xl border border-border border-dashed bg-card p-12 text-center">
             <p className="font-serif text-xl">No quotes yet.</p>
             <p className="mt-2 text-muted-foreground text-sm">
               When someone submits the public Instant Offer, it will appear here
@@ -373,9 +373,9 @@ export default async function QuotesPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-muted-foreground text-xs uppercase tracking-widest">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <table className="min-w-full divide-y divide-border text-sm">
+              <thead className="bg-muted/40 font-medium text-muted-foreground text-sm">
                 <tr>
                   <th className="px-5 py-3 text-left">Property</th>
                   <th className="px-5 py-3 text-left">Submitter</th>
@@ -386,18 +386,18 @@ export default async function QuotesPage() {
                   <th className="px-5 py-3 text-right">Came from</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-border">
                 {quotes.map((q) => {
                   const lowOffer = q.offer && q.offer.offerPercentOfAvm < 0.6;
                   return (
                     <tr
                       key={q.id}
-                      className={`group cursor-pointer hover:bg-slate-50 ${lowOffer ? 'bg-amber-50/40' : ''}`}
+                      className={`group cursor-pointer hover:bg-muted/40 ${lowOffer ? 'bg-warn-soft' : ''}`}
                     >
                       <td className="px-5 py-3">
                         <Link
                           href={`/quotes/${q.id}`}
-                          className="block font-medium hover:text-amber-700"
+                          className="block font-medium hover:text-warn-ink"
                         >
                           {q.address}
                         </Link>
@@ -419,15 +419,15 @@ export default async function QuotesPage() {
                       </td>
                       <td className="px-5 py-3">
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          className={`inline-flex rounded-full px-2.5 py-0.5 font-medium text-xs ${
                             STATUS_TONE[q.status] ??
-                            'bg-slate-100 text-slate-600'
+                            'bg-muted/70 text-muted-foreground'
                           }`}
                         >
                           {q.status.replace(/_/g, ' ')}
                         </span>
                         {lowOffer && (
-                          <span className="ml-2 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[10px] uppercase tracking-widest text-amber-800">
+                          <span className="ml-2 inline-flex rounded-full bg-warn-tint px-2 py-0.5 font-medium text-sm text-warn-ink">
                             review
                           </span>
                         )}
@@ -446,7 +446,7 @@ export default async function QuotesPage() {
                       <td className="px-5 py-3 text-right">
                         {/* The advert, search or site when we know it; the
                             form it came through when we don't. */}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                        <span className="rounded-full bg-muted/70 px-2 py-0.5 text-muted-foreground text-xs">
                           {leadChannelLabel(channels?.get(q.id)) ??
                             q.source.replace(/_/g, ' ')}
                         </span>

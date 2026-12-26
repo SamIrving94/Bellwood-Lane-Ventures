@@ -14,13 +14,9 @@ function Status({ result }: { result: ActionResult | null }) {
     return null;
   }
   return result.ok ? (
-    <span className="text-emerald-700 text-sm dark:text-emerald-300">
-      ✅ {result.note ?? 'Saved.'}
-    </span>
+    <span className="text-good-ink text-sm">✅ {result.note ?? 'Saved.'}</span>
   ) : (
-    <span className="text-red-700 text-sm dark:text-red-300">
-      {result.error}
-    </span>
+    <span className="text-bad-ink text-sm">{result.error}</span>
   );
 }
 

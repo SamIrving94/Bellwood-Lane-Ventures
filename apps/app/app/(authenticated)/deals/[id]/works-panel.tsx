@@ -87,7 +87,7 @@ export function WorksPanel({
   if (!project) {
     return (
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+        <h2 className="font-medium text-muted-foreground text-sm">
           Works / Refurb
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -156,13 +156,13 @@ export function WorksPanel({
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+        <h2 className="font-medium text-muted-foreground text-sm">
           Works / Refurb
           <span
-            className={`ml-2 rounded-full px-2 py-0.5 font-medium text-[10px] normal-case ${
+            className={`ml-2 rounded-full px-2 py-0.5 font-medium text-xs normal-case ${
               project.status === 'complete'
-                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                ? 'bg-good-tint text-good-ink'
+                : 'bg-info-tint text-info-ink'
             }`}
           >
             {project.status}
@@ -196,29 +196,23 @@ export function WorksPanel({
 
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-md border p-2">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
-            Budget
-          </p>
-          <p className="font-mono font-semibold text-sm tabular-nums">
+          <p className="font-medium text-muted-foreground text-sm">Budget</p>
+          <p className="font-semibold text-sm tabular-nums">
             {gbp(project.budgetPence)}
           </p>
         </div>
         <div className="rounded-md border p-2">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
-            Quoted
-          </p>
-          <p className="font-mono font-semibold text-sm tabular-nums">
+          <p className="font-medium text-muted-foreground text-sm">Quoted</p>
+          <p className="font-semibold text-sm tabular-nums">
             {gbp(totalQuoted)}
           </p>
         </div>
         <div
-          className={`rounded-md border p-2 ${overBudget ? 'border-red-300 bg-red-50 dark:bg-red-950' : ''}`}
+          className={`rounded-md border p-2 ${overBudget ? 'border-bad-line bg-bad-soft' : ''}`}
         >
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
-            Actual
-          </p>
+          <p className="font-medium text-muted-foreground text-sm">Actual</p>
           <p
-            className={`font-mono font-semibold text-sm tabular-nums ${overBudget ? 'text-red-700 dark:text-red-300' : ''}`}
+            className={`font-semibold text-sm tabular-nums ${overBudget ? 'text-bad-ink' : ''}`}
           >
             {gbp(totalActual)}
           </p>
@@ -378,12 +372,12 @@ function WorkOrderRow({
         <p className="font-medium">
           {order.title}
           {order.trade && (
-            <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 font-normal text-[10px]">
+            <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 font-normal text-xs">
               {order.trade}
             </span>
           )}
           {late && (
-            <span className="ml-1.5 rounded bg-red-100 px-1.5 py-0.5 font-medium text-[10px] text-red-800 dark:bg-red-950 dark:text-red-300">
+            <span className="ml-1.5 rounded bg-bad-tint px-1.5 py-0.5 font-medium text-bad-ink text-xs">
               late
             </span>
           )}

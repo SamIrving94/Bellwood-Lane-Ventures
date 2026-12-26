@@ -154,8 +154,8 @@ export function WhatsNewPopup() {
         </button>
 
         <div className="flex items-center gap-2">
-          <SparklesIcon className="h-4 w-4 text-amber-500" />
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+          <SparklesIcon className="h-4 w-4 text-warn-ink" />
+          <p className="font-medium text-muted-foreground text-sm">
             New this week
           </p>
         </div>
@@ -203,7 +203,7 @@ export function WhatsNewPopup() {
           {entry.cta ? (
             <Link
               href={entry.cta.href}
-              className="rounded-full bg-foreground px-4 py-2 font-medium text-background text-xs hover:opacity-90"
+              className="rounded-full bg-primary px-4 py-2 font-medium text-primary-foreground text-xs hover:bg-primary/90"
               onClick={dismiss}
             >
               {entry.cta.label} →
@@ -211,7 +211,7 @@ export function WhatsNewPopup() {
           ) : (
             <button
               type="button"
-              className="rounded-full bg-foreground px-4 py-2 font-medium text-background text-xs hover:opacity-90"
+              className="rounded-full bg-primary px-4 py-2 font-medium text-primary-foreground text-xs hover:bg-primary/90"
               onClick={dismiss}
             >
               Love it

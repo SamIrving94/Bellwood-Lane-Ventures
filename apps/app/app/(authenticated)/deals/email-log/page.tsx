@@ -212,7 +212,7 @@ export default async function EmailLogPage() {
         </div>
 
         {!google.connected && (
-          <div className="max-w-3xl rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
+          <div className="max-w-3xl rounded-lg border border-warn-line bg-warn-soft p-4 text-sm">
             <p className="font-medium">
               {google.broken
                 ? 'Google needs reconnecting.'
@@ -229,7 +229,7 @@ export default async function EmailLogPage() {
         )}
 
         {on && google.connected && health === 'stale' && sync.lastRunAt && (
-          <div className="max-w-3xl rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
+          <div className="max-w-3xl rounded-lg border border-warn-line bg-warn-soft p-4 text-sm">
             <p className="font-medium">Gmail has not been checked lately.</p>
             <p className="mt-1">
               The last check was {WHEN.format(new Date(sync.lastRunAt))}. It
@@ -241,7 +241,7 @@ export default async function EmailLogPage() {
         )}
 
         {!on && (
-          <div className="max-w-3xl rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
+          <div className="max-w-3xl rounded-lg border border-warn-line bg-warn-soft p-4">
             {logState === 'current' ? (
               <p className="text-sm">
                 The email log could not be read just now. Try again shortly.
@@ -254,7 +254,7 @@ export default async function EmailLogPage() {
 
         {on && (
           <section className="max-w-3xl">
-            <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+            <h2 className="font-medium text-muted-foreground text-sm">
               Needs a deal
               <span className="ml-2 normal-case tracking-normal">
                 {unfiled.length}
@@ -284,7 +284,7 @@ export default async function EmailLogPage() {
 
         {on && (
           <section className="max-w-3xl">
-            <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+            <h2 className="font-medium text-muted-foreground text-sm">
               Latest emails
             </h2>
             {filed.length === 0 ? (

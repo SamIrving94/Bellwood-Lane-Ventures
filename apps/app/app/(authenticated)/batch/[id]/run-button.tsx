@@ -32,7 +32,7 @@ export function RunButton({
       for (;;) {
         const res = await fetch(
           `/api/admin/batch-appraise?batchId=${batchId}&take=8`,
-          { method: 'POST' },
+          { method: 'POST' }
         );
         if (!res.ok) {
           setError(`Processing failed (HTTP ${res.status})`);
@@ -59,7 +59,7 @@ export function RunButton({
             ? 'Re-run appraisals'
             : `Run appraisals (${totalItems - done} left)`}
       </Button>
-      {error && <span className="text-sm text-red-600">{error}</span>}
+      {error && <span className="text-bad-ink text-sm">{error}</span>}
     </div>
   );
 }

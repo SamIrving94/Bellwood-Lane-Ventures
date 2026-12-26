@@ -86,7 +86,7 @@ function Bars({ view }: { view: ChartView }) {
             key={r.label}
             className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
           >
-            <span className="mb-1 font-semibold text-[11px] text-foreground tabular-nums">
+            <span className="mb-1 font-semibold text-foreground text-xs tabular-nums">
               {r.total > 0 ? r.total : ''}
             </span>
             <div
@@ -116,7 +116,7 @@ function Bars({ view }: { view: ChartView }) {
         {view.rows.map((r, i) => (
           <span
             key={r.label}
-            className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-muted-foreground"
+            className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-muted-foreground text-xs"
           >
             {i % showEvery === (view.rows.length - 1) % showEvery
               ? r.label
@@ -172,14 +172,14 @@ function Line({ view }: { view: ChartView }) {
               x={pts.at(-1)?.[0]}
               y={(pts.at(-1)?.[1] ?? 0) - 8}
               textAnchor="end"
-              className="fill-foreground font-semibold text-[11px]"
+              className="fill-foreground font-semibold text-xs"
             >
               {last?.total}
             </text>
           </>
         )}
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+      <div className="mt-1 flex justify-between text-muted-foreground text-xs">
         <span>{view.rows[0]?.label}</span>
         <span>{last?.label}</span>
       </div>
@@ -235,7 +235,7 @@ function Funnel({ view }: { view: DropoffView }) {
                 </span>
                 <span className="relative h-8 flex-1">
                   <span
-                    className="absolute inset-y-0 left-0 flex origin-left items-center justify-end rounded-md bg-forest px-2 font-semibold text-white text-xs tabular-nums motion-safe:animate-[grow_.5s_ease-out_both]"
+                    className="absolute inset-y-0 left-0 flex origin-left items-center justify-end rounded-md bg-foreground px-2 font-semibold text-background text-xs tabular-nums motion-safe:animate-[grow_.5s_ease-out_both]"
                     style={{
                       width: `${Math.max(9, (s.count / start) * 100)}%`,
                       opacity: 1 - i * 0.12,
@@ -248,7 +248,7 @@ function Funnel({ view }: { view: DropoffView }) {
               </div>
               {next && s.count > next.count && (
                 <p
-                  className={`ml-[5.75rem] py-0.5 text-[11px] ${isDrop ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}
+                  className={`ml-[5.75rem] py-0.5 text-xs ${isDrop ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}
                 >
                   − {s.count - next.count} stopped here
                   {isDrop ? ' · the biggest drop' : ''}
@@ -281,7 +281,7 @@ function Funnel({ view }: { view: DropoffView }) {
 
 const TONE: Record<CallListView['items'][number]['tone'], string> = {
   red: 'bg-destructive',
-  amber: 'bg-amber-500',
+  amber: 'bg-warn',
   green: 'bg-primary',
 };
 

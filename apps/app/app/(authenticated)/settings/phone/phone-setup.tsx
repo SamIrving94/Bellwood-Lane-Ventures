@@ -246,7 +246,7 @@ export function PhoneSetup({
               await installPrompt.prompt();
               setInstallPrompt(null);
             }}
-            className="rounded-full bg-leaf px-5 py-2.5 font-medium text-white"
+            className="rounded-full bg-primary px-5 py-2.5 font-medium text-primary-foreground"
           >
             Install Kept
           </button>
@@ -277,7 +277,7 @@ export function PhoneSetup({
                   type="button"
                   onClick={test}
                   disabled={busy}
-                  className="inline-flex items-center gap-2 rounded-full bg-leaf px-5 py-2.5 font-medium text-white disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-medium text-primary-foreground disabled:opacity-60"
                 >
                   {busy ? (
                     <Loader2Icon className="h-4 w-4 animate-spin" />
@@ -300,7 +300,7 @@ export function PhoneSetup({
                 type="button"
                 onClick={turnOn}
                 disabled={busy || iosNeedsInstall}
-                className="inline-flex items-center gap-2 rounded-full bg-leaf px-5 py-2.5 font-medium text-white disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-medium text-primary-foreground disabled:opacity-50"
               >
                 {busy ? (
                   <Loader2Icon className="h-4 w-4 animate-spin" />
@@ -380,7 +380,7 @@ function Step({
         {done ? (
           <CheckCircle2Icon className="h-7 w-7 text-leaf" />
         ) : (
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-forest font-semibold text-sm text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-foreground font-semibold text-background text-sm">
             {n}
           </span>
         )}

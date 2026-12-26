@@ -2,11 +2,11 @@ import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { asMeta, readPublishedAt } from '../lib/metadata';
 import {
   MARKETING_ACTION_TYPES,
   MARKETING_TYPE_LABELS,
 } from '../lib/marketing-types';
+import { asMeta, readPublishedAt } from '../lib/metadata';
 
 export const metadata: Metadata = {
   title: 'Performance — Marketing — Kept',
@@ -86,14 +86,14 @@ const PerformancePage = async () => {
       {/* Pending drafts by type */}
       <section className="space-y-3">
         <div>
-          <h2 className="text-lg font-medium">Pending drafts</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="font-medium text-lg">Pending drafts</h2>
+          <p className="text-muted-foreground text-xs">
             Waiting in the Queue tab, by type.
           </p>
         </div>
-        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+        <div className="overflow-x-auto rounded-lg border border-border">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left dark:bg-slate-900">
+            <thead className="bg-muted/40 text-left">
               <tr>
                 <th className="px-3 py-2">Type</th>
                 <th className="px-3 py-2 text-right">Pending</th>
@@ -103,7 +103,7 @@ const PerformancePage = async () => {
               {pendingByType.length === 0 ? (
                 <tr>
                   <td
-                    className="px-3 py-6 text-center text-slate-500"
+                    className="px-3 py-6 text-center text-muted-foreground"
                     colSpan={2}
                   >
                     No pending marketing drafts.
@@ -114,14 +114,11 @@ const PerformancePage = async () => {
                   .slice()
                   .sort((a, b) => b.count - a.count)
                   .map((row) => (
-                    <tr
-                      key={row.type}
-                      className="border-t border-slate-100 dark:border-slate-800"
-                    >
+                    <tr key={row.type} className="border-border border-t">
                       <td className="px-3 py-2">
                         {MARKETING_TYPE_LABELS[row.type] ?? row.type}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono">
+                      <td className="px-3 py-2 text-right tabular-nums">
                         {row.count}
                       </td>
                     </tr>
@@ -135,8 +132,8 @@ const PerformancePage = async () => {
       {/* Cadence */}
       <section className="space-y-3">
         <div>
-          <h2 className="text-lg font-medium">Publication cadence</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="font-medium text-lg">Publication cadence</h2>
+          <p className="text-muted-foreground text-xs">
             Based on{' '}
             <code className="font-mono text-[11px]">metadata.publishedAt</code>{' '}
             on completed marketing actions.
@@ -152,25 +149,28 @@ const PerformancePage = async () => {
       {/* KPI placeholders */}
       <section className="space-y-3">
         <div>
-          <h2 className="text-lg font-medium">KPIs (marketing plan §10)</h2>
-          <p className="text-xs text-muted-foreground">
-            Real numbers go here once UTM tagging + funnel attribution are wired.
+          <h2 className="font-medium text-lg">KPIs (marketing plan §10)</h2>
+          <p className="text-muted-foreground text-xs">
+            Real numbers go here once UTM tagging + funnel attribution are
+            wired.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {KPIS.map((kpi) => (
             <div
               key={kpi.label}
-              className="rounded-lg border border-dashed border-slate-300 bg-slate-50/40 p-4 dark:border-slate-700 dark:bg-slate-900/30"
+              className="rounded-lg border border-border border-dashed bg-muted/40 p-4"
             >
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="font-medium text-muted-foreground text-sm">
                 {kpi.label}
               </p>
-              <p className="mt-2 font-mono text-lg text-muted-foreground">—</p>
-              <p className="mt-1 text-[11px] italic text-muted-foreground">
+              <p className="mt-2 text-lg text-muted-foreground tabular-nums">
+                —
+              </p>
+              <p className="mt-1 text-muted-foreground text-xs">
                 Awaiting UTM wiring
               </p>
-              <p className="mt-1 text-[10px] text-muted-foreground/70">
+              <p className="mt-1 text-muted-foreground/70 text-xs">
                 {kpi.help}
               </p>
             </div>
@@ -184,8 +184,8 @@ const PerformancePage = async () => {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border bg-card p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      <p className="text-muted-foreground text-sm">{label}</p>
+      <p className="mt-1 font-bold text-2xl tabular-nums">{value}</p>
     </div>
   );
 }

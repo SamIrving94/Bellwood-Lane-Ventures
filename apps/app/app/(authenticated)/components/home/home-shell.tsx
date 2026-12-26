@@ -286,7 +286,7 @@ export function HomeShell({
             {messages.map((m) =>
               m.role === 'founder' ? (
                 <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-forest px-4 py-2.5 text-base text-white dark:bg-accent">
+                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-background text-base dark:bg-accent">
                     {m.text}
                   </p>
                 </div>
@@ -418,7 +418,7 @@ function AssistantBubble({ answer }: { answer: AskResult }) {
   return (
     <div className="flex flex-col gap-2 motion-safe:animate-[fadeUp_.3s_ease-out]">
       <div className="flex gap-2">
-        <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-forest font-semibold text-white text-xs">
+        <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background text-xs">
           k<span className="text-wax">.</span>
         </span>
         <p className="max-w-[88%] rounded-2xl rounded-tl-md border bg-card px-4 py-2.5 text-base text-foreground leading-relaxed">

@@ -31,10 +31,10 @@ function formatPence(value: number | null | undefined): string {
 function CitationChip({ citation }: { citation: Citation }) {
   return (
     <details className="mt-1 inline-block">
-      <summary className="cursor-pointer text-xs text-slate-500 underline-offset-2 hover:underline">
+      <summary className="cursor-pointer text-muted-foreground text-xs underline-offset-2 hover:underline">
         Source · page {citation.pageIndex + 1}
       </summary>
-      <blockquote className="mt-1 max-w-prose border-l-2 border-slate-300 bg-slate-50 p-2 text-xs italic text-slate-700">
+      <blockquote className="mt-1 max-w-prose border-border border-l-2 bg-muted/40 p-2 text-muted-foreground text-xs">
         “{citation.excerpt}”
       </blockquote>
     </details>
@@ -51,11 +51,9 @@ function Field({
   citation?: Citation;
 }) {
   return (
-    <div className="rounded border border-slate-200 p-3">
-      <div className="text-xs uppercase tracking-wide text-slate-500">
-        {label}
-      </div>
-      <div className="mt-1 text-sm text-slate-900">
+    <div className="rounded border border-border p-3">
+      <div className="font-medium text-muted-foreground text-sm">{label}</div>
+      <div className="mt-1 text-foreground text-sm">
         {value !== null && value !== undefined && value !== '' ? value : '—'}
       </div>
       {citation && <CitationChip citation={citation} />}
@@ -90,7 +88,7 @@ export function ExtractDetail({ extractId }: { extractId: string }) {
 
   if (loading) {
     return (
-      <div className="rounded border border-slate-200 p-4 text-sm text-slate-500">
+      <div className="rounded border border-border p-4 text-muted-foreground text-sm">
         Loading the extract…
       </div>
     );
@@ -98,7 +96,7 @@ export function ExtractDetail({ extractId }: { extractId: string }) {
 
   if (error) {
     return (
-      <div className="rounded border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+      <div className="rounded border border-bad-line bg-bad-soft p-4 text-bad-ink text-sm">
         {error}
       </div>
     );
@@ -107,13 +105,13 @@ export function ExtractDetail({ extractId }: { extractId: string }) {
   if (!extract) return null;
 
   return (
-    <div className="space-y-4 rounded-lg border border-slate-200 bg-slate-50/50 p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-muted/50 p-5">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-medium">Extracted facts</h3>
-        <div className="text-xs text-slate-500">
+        <h3 className="font-medium text-base">Extracted facts</h3>
+        <div className="text-muted-foreground text-xs">
           Confidence: {Math.round(extract.confidence * 100)}%
           {extract.errorReason && (
-            <span className="ml-2 text-rose-700">· {extract.errorReason}</span>
+            <span className="ml-2 text-bad-ink">· {extract.errorReason}</span>
           )}
         </div>
       </div>
@@ -124,7 +122,10 @@ export function ExtractDetail({ extractId }: { extractId: string }) {
           value={extract.deceasedName?.value}
           citation={extract.deceasedName?.citation}
         />
-        <Field label="Grant type" value={extract.grantType.replace(/_/g, ' ')} />
+        <Field
+          label="Grant type"
+          value={extract.grantType.replace(/_/g, ' ')}
+        />
         <Field
           label="Date of death"
           value={extract.dateOfDeath?.value}
@@ -164,18 +165,20 @@ export function ExtractDetail({ extractId }: { extractId: string }) {
       </div>
 
       <div>
-        <h4 className="mb-2 text-sm font-medium text-slate-700">
+        <h4 className="mb-2 font-medium text-muted-foreground text-sm">
           Executors ({extract.executors.length})
         </h4>
         {extract.executors.length === 0 ? (
-          <p className="text-xs text-slate-500">None extracted.</p>
+          <p className="text-muted-foreground text-xs">None extracted.</p>
         ) : (
           <ul className="space-y-2">
             {extract.executors.map((e, i) => (
-              <li key={i} className="rounded border border-slate-200 p-3">
-                <div className="text-sm font-medium">{e.name}</div>
+              <li key={i} className="rounded border border-border p-3">
+                <div className="font-medium text-sm">{e.name}</div>
                 {e.address && (
-                  <div className="text-xs text-slate-500">{e.address}</div>
+                  <div className="text-muted-foreground text-xs">
+                    {e.address}
+                  </div>
                 )}
                 <CitationChip citation={e.citation} />
               </li>
@@ -185,18 +188,20 @@ export function ExtractDetail({ extractId }: { extractId: string }) {
       </div>
 
       <div>
-        <h4 className="mb-2 text-sm font-medium text-slate-700">
+        <h4 className="mb-2 font-medium text-muted-foreground text-sm">
           Property addresses ({extract.propertyAddresses.length})
         </h4>
         {extract.propertyAddresses.length === 0 ? (
-          <p className="text-xs text-slate-500">None extracted.</p>
+          <p className="text-muted-foreground text-xs">None extracted.</p>
         ) : (
           <ul className="space-y-2">
             {extract.propertyAddresses.map((p, i) => (
-              <li key={i} className="rounded border border-slate-200 p-3">
-                <div className="text-sm font-medium">{p.address}</div>
+              <li key={i} className="rounded border border-border p-3">
+                <div className="font-medium text-sm">{p.address}</div>
                 {p.postcode && (
-                  <div className="text-xs text-slate-500">{p.postcode}</div>
+                  <div className="text-muted-foreground text-xs">
+                    {p.postcode}
+                  </div>
                 )}
                 <CitationChip citation={p.citation} />
               </li>

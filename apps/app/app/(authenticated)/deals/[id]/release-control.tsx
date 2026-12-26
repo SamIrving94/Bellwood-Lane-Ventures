@@ -1,12 +1,12 @@
 'use client';
 
-import { Button } from '@repo/design-system/components/ui/button';
-import { useState, useTransition } from 'react';
-import { toast } from 'sonner';
 import {
   releaseForResale,
   unreleaseForResale,
 } from '@/app/actions/deals/release-for-resale';
+import { Button } from '@repo/design-system/components/ui/button';
+import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 
 export function ReleaseControl({
   dealId,
@@ -44,21 +44,23 @@ export function ReleaseControl({
         await unreleaseForResale(dealId);
         toast.success('Pulled back off the investor feed.');
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'Failed to pull back.');
+        toast.error(
+          err instanceof Error ? err.message : 'Failed to pull back.'
+        );
       }
     });
   };
 
   if (released) {
     return (
-      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950">
+      <div className="rounded-lg border border-good-line bg-good-soft p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-medium text-emerald-800 dark:text-emerald-400">
+            <h2 className="font-medium text-good-ink text-sm">
               Released to investor feed
             </h2>
             {reason && (
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-muted-foreground text-xs">
                 Reason: {reason}
               </p>
             )}
@@ -80,8 +82,8 @@ export function ReleaseControl({
     <div className="rounded-lg border border-dashed p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium">Pass & release to investors</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <h2 className="font-medium text-sm">Pass & release to investors</h2>
+          <p className="mt-0.5 text-muted-foreground text-xs">
             Only do this once we&apos;ve passed on the deal for our own book. It
             marks the deal rejected and adds it to the investor feed.
           </p>

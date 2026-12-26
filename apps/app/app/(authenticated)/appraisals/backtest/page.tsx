@@ -75,7 +75,12 @@ type Payload = {
     postcodesDeferred?: number;
     hmlrErrors: number;
   };
-  cohort?: { pending: number; matched: number; excluded: number; expired: number };
+  cohort?: {
+    pending: number;
+    matched: number;
+    excluded: number;
+    expired: number;
+  };
   summary?: Summary;
   // Added Dec 2026; read through parseWorstMisses, never trusted as typed.
   worstMisses?: unknown;
@@ -138,7 +143,7 @@ const SegmentTable = ({
       <h2 className="border-b px-4 py-3 font-semibold text-sm">{title}</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-muted-foreground text-xs uppercase tracking-wide">
+          <thead className="font-medium text-muted-foreground text-sm">
             <tr>
               <th className="px-4 py-2 text-left">Segment</th>
               <th className="px-4 py-2 text-right">Sales</th>
@@ -205,7 +210,9 @@ const WorstMissesSection = ({
   if (!view) {
     return (
       <section className="rounded-lg border bg-card">
-        <h2 className="border-b px-4 py-3 font-semibold text-sm">Worst misses</h2>
+        <h2 className="border-b px-4 py-3 font-semibold text-sm">
+          Worst misses
+        </h2>
         <p className="px-4 py-4 text-muted-foreground text-sm">
           Appears after the next monthly check.
         </p>
@@ -215,7 +222,9 @@ const WorstMissesSection = ({
   if (!view.enough) {
     return (
       <section className="rounded-lg border bg-card">
-        <h2 className="border-b px-4 py-3 font-semibold text-sm">Worst misses</h2>
+        <h2 className="border-b px-4 py-3 font-semibold text-sm">
+          Worst misses
+        </h2>
         <p className="px-4 py-4 text-muted-foreground text-sm">
           Needs {view.need} matched sales before the worst ones say anything.
           There {view.n === 1 ? 'is' : 'are'} {view.n} so far.
@@ -301,7 +310,7 @@ const WorstMissesSection = ({
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-muted-foreground text-xs uppercase tracking-wide">
+            <thead className="font-medium text-muted-foreground text-sm">
               <tr>
                 <th className="py-2 pr-4 text-left">Miss</th>
                 <th className="py-2 pr-4 text-left">Property</th>
@@ -317,7 +326,9 @@ const WorstMissesSection = ({
                   <tr key={m.ref} className="border-t">
                     <td className="py-2 pr-4 tabular-nums">{m.ref}</td>
                     <td className="py-2 pr-4">
-                      <div>{house?.address || 'Appraisal no longer on file'}</div>
+                      <div>
+                        {house?.address || 'Appraisal no longer on file'}
+                      </div>
                       <div className="text-muted-foreground text-xs">
                         {house ? `${house.postcode} · ` : ''}
                         {(m.features.propertyType ?? '').replaceAll('_', ' ')}
@@ -343,8 +354,8 @@ const WorstMissesSection = ({
         </div>
 
         <p className="text-muted-foreground text-xs">
-          Nothing here changes the valuation. A change to the method is tried
-          on the hold-out of past sales first.
+          Nothing here changes the valuation. A change to the method is tried on
+          the hold-out of past sales first.
         </p>
       </div>
     </section>
@@ -361,9 +372,7 @@ const Tile = ({
   hint?: string;
 }) => (
   <div className="rounded-lg border bg-card px-4 py-3">
-    <p className="text-muted-foreground text-xs uppercase tracking-wide">
-      {label}
-    </p>
+    <p className="font-medium text-muted-foreground text-sm">{label}</p>
     <p className="mt-1 font-semibold text-2xl tabular-nums">{value}</p>
     {hint ? <p className="mt-1 text-muted-foreground text-xs">{hint}</p> : null}
   </div>
@@ -453,7 +462,7 @@ const BacktestPage = async () => {
       />
       <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
         <div>
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+          <p className="font-medium text-muted-foreground text-sm">
             Appraisals · Backtest
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">
@@ -529,7 +538,10 @@ const BacktestPage = async () => {
 
         {summary ? (
           <div className="grid gap-4 lg:grid-cols-2">
-            <SegmentTable title="By confidence label" rows={summary.byConfidence} />
+            <SegmentTable
+              title="By confidence label"
+              rows={summary.byConfidence}
+            />
             <SegmentTable
               title="By comps path"
               rows={summary.byCsaSource}
@@ -545,8 +557,14 @@ const BacktestPage = async () => {
               rows={summary.byPriceBand}
               labels={BAND_LABELS}
             />
-            <SegmentTable title="By property type" rows={summary.byPropertyType} />
-            <SegmentTable title="By engine version" rows={summary.byEngineVersion} />
+            <SegmentTable
+              title="By property type"
+              rows={summary.byPropertyType}
+            />
+            <SegmentTable
+              title="By engine version"
+              rows={summary.byEngineVersion}
+            />
             <SegmentTable
               title="By where the floor area came from"
               rows={summary.byFloorAreaSource}
@@ -568,7 +586,7 @@ const BacktestPage = async () => {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-muted-foreground text-xs uppercase tracking-wide">
+                <thead className="font-medium text-muted-foreground text-sm">
                   <tr>
                     <th className="px-4 py-2 text-left">Property</th>
                     <th className="px-4 py-2 text-left">Appraised</th>
@@ -620,7 +638,9 @@ const BacktestPage = async () => {
                           {signedPct(err)}
                           {inRange ? '' : err != null ? ' · outside range' : ''}
                         </td>
-                        <td className="px-4 py-2">{r.confidenceLevel ?? '—'}</td>
+                        <td className="px-4 py-2">
+                          {r.confidenceLevel ?? '—'}
+                        </td>
                       </tr>
                     );
                   })}

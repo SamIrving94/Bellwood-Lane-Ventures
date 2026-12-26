@@ -67,7 +67,7 @@ export function EmailCard({
           className={`rounded-full px-2 py-0.5 font-medium ${
             fromUs
               ? 'bg-muted text-muted-foreground'
-              : 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-300'
+              : 'bg-info-tint text-info-ink'
           }`}
         >
           {DIRECTION_LABEL[email.direction] ?? email.direction}
@@ -78,7 +78,7 @@ export function EmailCard({
           </span>
         )}
         {email.waitingOnUs && (
-          <span className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
+          <span className="rounded-full border border-warn-line bg-warn-tint px-2 py-0.5 font-medium text-warn-ink">
             Waiting on us
           </span>
         )}

@@ -36,7 +36,7 @@ export const ConvertButton = ({ leadId }: { leadId: string }) => {
       >
         {isPending ? 'Moving…' : 'Move to pipeline →'}
       </button>
-      {error && <span className="text-red-600 text-xs">{error}</span>}
+      {error && <span className="text-bad-ink text-xs">{error}</span>}
     </span>
   );
 };

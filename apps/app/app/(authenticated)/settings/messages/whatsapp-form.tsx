@@ -47,9 +47,7 @@ export function WhatsappForm({ initial }: { initial: string | null }) {
         is left out neatly.
       </p>
       <div className="rounded-lg bg-muted/50 p-3 text-sm">
-        <p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          Example
-        </p>
+        <p className="font-medium text-muted-foreground text-sm">Example</p>
         <p className="mt-1">
           {fillMessage(text || DEFAULT_WHATSAPP_MESSAGE, {
             sellerName: 'Jo Example',
@@ -72,14 +70,12 @@ export function WhatsappForm({ initial }: { initial: string | null }) {
           Back to the default
         </Button>
         {status.kind === 'saved' && (
-          <p className="text-emerald-700 text-sm dark:text-emerald-300">
+          <p className="text-good-ink text-sm">
             Saved. The WhatsApp button uses it now.
           </p>
         )}
         {status.kind === 'error' && (
-          <p className="text-red-700 text-sm dark:text-red-300">
-            {status.text}
-          </p>
+          <p className="text-bad-ink text-sm">{status.text}</p>
         )}
       </div>
     </div>

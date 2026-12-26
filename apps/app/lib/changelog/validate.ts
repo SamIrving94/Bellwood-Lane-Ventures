@@ -11,8 +11,8 @@ import {
 } from './types';
 
 /**
- * The dashboard sidebar's item titles. A test checks each one is really in
- * components/sidebar.tsx, so a renamed menu item fails here, not on screen.
+ * The menu's item titles. A test checks each one is really in
+ * components/shell/nav.ts, so a renamed menu item fails here, not on screen.
  */
 export const SIDEBAR_TITLES = [
   'Home',

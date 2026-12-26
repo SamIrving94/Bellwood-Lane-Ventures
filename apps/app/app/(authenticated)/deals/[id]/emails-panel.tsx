@@ -59,7 +59,7 @@ export function EmailsPanel({
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
+        <h2 className="font-medium text-muted-foreground text-sm">
           Emails
           {emails && emails.length > 0 && (
             <span className="ml-2 normal-case tracking-normal">
@@ -104,7 +104,7 @@ export function EmailsPanel({
               <FindOlderEmails dealId={dealId} />
             </div>
           ) : (
-            <p className="rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950">
+            <p className="rounded-md border border-warn-line bg-warn-soft p-3">
               {google.broken
                 ? 'Google needs reconnecting, so no new emails are being read. '
                 : 'Emails are read from Gmail, and Google is not connected yet. '}

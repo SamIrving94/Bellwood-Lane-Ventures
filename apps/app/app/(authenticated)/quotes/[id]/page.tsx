@@ -1,6 +1,4 @@
-import { notFound } from 'next/navigation';
-import Link from 'next/link';
-import type { Metadata } from 'next';
+import { loadSource } from '@/lib/lead-source-queries';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
 import {
   bookingLinkFor,
@@ -10,11 +8,13 @@ import {
 import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { withFirstZero } from '@repo/database/phone';
-import { loadSource } from '@/lib/lead-source-queries';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { BookingLinkButton } from '../../components/booking-link-button';
 import { Header } from '../../components/header';
-import { QuoteActions } from './quote-actions';
 import { ApproveAndSendButton } from './approve-and-send-button';
+import { QuoteActions } from './quote-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,13 +56,13 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 const STATUS_TONE: Record<string, string> = {
-  draft: 'bg-slate-100 text-slate-600',
-  processing: 'bg-amber-100 text-amber-700',
-  quoted: 'bg-blue-100 text-blue-700',
-  accepted: 'bg-emerald-100 text-emerald-700',
-  declined: 'bg-rose-100 text-rose-700',
-  expired: 'bg-slate-100 text-slate-500',
-  converted_to_deal: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
+  draft: 'bg-muted/70 text-muted-foreground',
+  processing: 'bg-warn-tint text-warn-ink',
+  quoted: 'bg-info-tint text-info-ink',
+  accepted: 'bg-good-tint text-good-ink',
+  declined: 'bg-bad-tint text-bad-ink',
+  expired: 'bg-muted/70 text-muted-foreground',
+  converted_to_deal: 'bg-warn-soft text-warn-ink ring-1 ring-warn-line',
 };
 
 function formatGBP(pence?: number | null) {
@@ -187,13 +187,13 @@ export default async function QuoteDetailPage({
             {cardId && (
               <Link
                 href={`/deals/${cardId}`}
-                className="inline-flex min-h-10 items-center rounded-lg bg-foreground px-4 font-semibold text-background text-sm hover:opacity-90"
+                className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm hover:bg-primary/90"
               >
                 Open pipeline card →
               </Link>
             )}
             <span
-              className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${STATUS_TONE[quote.status] ?? 'bg-slate-100 text-slate-600'}`}
+              className={`inline-flex rounded-full px-3 py-1 font-medium text-xs ${STATUS_TONE[quote.status] ?? 'bg-muted/70 text-muted-foreground'}`}
             >
               {quote.status.replace(/_/g, ' ')}
             </span>
@@ -202,7 +202,7 @@ export default async function QuoteDetailPage({
                 href={trackUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-xs text-blue-700 underline underline-offset-4 hover:text-blue-900"
+                className="text-info-ink text-xs tabular-nums underline underline-offset-4 hover:text-info-ink"
               >
                 {trackUrl}
               </a>
@@ -214,15 +214,15 @@ export default async function QuoteDetailPage({
           {/* LEFT — offer + timeline */}
           <div className="space-y-6">
             {approveAction && pendingSignedOfferUrl && (
-              <div className="rounded-2xl border-2 border-amber-400 bg-white p-6">
-                <p className="text-xs uppercase tracking-widest text-amber-700">
+              <div className="rounded-2xl border-2 border-warn-line bg-card p-6">
+                <p className="font-medium text-sm text-warn-ink">
                   Signed offer ready
                 </p>
-                <p className="mt-2 font-semibold text-lg text-slate-900">
+                <p className="mt-2 font-semibold text-foreground text-lg">
                   Review the PDF, then send to{' '}
                   {quote.contactName || quote.contactEmail}.
                 </p>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-muted-foreground text-sm">
                   4-hour SLA expires{' '}
                   {approveAction.expiresAt
                     ? approveAction.expiresAt.toLocaleString('en-GB', {
@@ -244,11 +244,11 @@ export default async function QuoteDetailPage({
 
             {/* Offer card */}
             {quote.offer ? (
-              <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/40 p-6">
-                <p className="text-muted-foreground text-xs uppercase tracking-widest">
+              <div className="rounded-2xl border-2 border-warn-line bg-warn-soft p-6">
+                <p className="font-medium text-muted-foreground text-sm">
                   Offer
                 </p>
-                <p className="mt-2 font-serif text-5xl font-semibold text-slate-900">
+                <p className="mt-2 font-semibold font-serif text-5xl text-foreground">
                   {formatGBP(quote.offer.offerPence)}
                 </p>
                 <p className="mt-2 text-muted-foreground text-sm">
@@ -259,7 +259,7 @@ export default async function QuoteDetailPage({
                   · confidence {Math.round(quote.offer.confidenceScore * 100)}%
                   · {quote.offer.completionDays}d
                 </p>
-                <p className="mt-4 text-xs text-slate-600">
+                <p className="mt-4 text-muted-foreground text-xs">
                   Locked until{' '}
                   {quote.offer.lockedUntil.toLocaleString('en-GB', {
                     dateStyle: 'long',
@@ -271,11 +271,11 @@ export default async function QuoteDetailPage({
                 </p>
 
                 {reasoning.length > 0 && (
-                  <details className="mt-5 rounded-xl border border-amber-200 bg-white p-4">
-                    <summary className="cursor-pointer text-sm font-medium">
+                  <details className="mt-5 rounded-xl border border-warn-line bg-card p-4">
+                    <summary className="cursor-pointer font-medium text-sm">
                       Reasoning ({reasoning.length} lines)
                     </summary>
-                    <ul className="mt-3 space-y-1 text-sm text-slate-700">
+                    <ul className="mt-3 space-y-1 text-muted-foreground text-sm">
                       {reasoning.map((line, i) => (
                         <li key={i}>· {line}</li>
                       ))}
@@ -284,7 +284,7 @@ export default async function QuoteDetailPage({
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
+              <div className="rounded-2xl border border-border border-dashed bg-card p-6 text-center">
                 <p className="text-muted-foreground">
                   No offer generated. Quote status is{' '}
                   <strong>{quote.status}</strong>.
@@ -293,7 +293,7 @@ export default async function QuoteDetailPage({
             )}
 
             {/* Founder actions */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="rounded-2xl border border-border bg-card p-6">
               <h2 className="font-semibold">Founder actions</h2>
               <p className="mt-1 text-muted-foreground text-sm">
                 Triggers a deal-update event and emails the chain.
@@ -308,33 +308,33 @@ export default async function QuoteDetailPage({
             </div>
 
             {/* Timeline */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="rounded-2xl border border-border bg-card p-6">
               <h2 className="font-semibold">Timeline</h2>
               {updates.length === 0 ? (
                 <p className="mt-3 text-muted-foreground text-sm">
                   No deal updates yet.
                 </p>
               ) : (
-                <ol className="mt-4 space-y-4 border-l-2 border-slate-200 pl-5">
+                <ol className="mt-4 space-y-4 border-border border-l-2 pl-5">
                   {updates.map((u, i) => (
                     <li key={u.id} className="relative">
                       <span
-                        className={`absolute -left-[27px] top-1.5 h-3 w-3 rounded-full border-2 ${
+                        className={`-left-[27px] absolute top-1.5 h-3 w-3 rounded-full border-2 ${
                           i === 0
-                            ? 'border-amber-500 bg-amber-500'
-                            : 'border-slate-300 bg-white'
+                            ? 'border-warn bg-warn'
+                            : 'border-border bg-card'
                         }`}
                       />
-                      <p className="text-xs uppercase tracking-widest text-amber-700">
+                      <p className="font-medium text-sm text-warn-ink">
                         {KIND_LABEL[u.kind] ?? u.kind}
                       </p>
                       <p className="mt-1 font-medium">{u.title}</p>
                       {u.detail && (
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="mt-1 text-muted-foreground text-sm">
                           {u.detail}
                         </p>
                       )}
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 text-muted-foreground text-xs">
                         {u.createdAt.toLocaleString('en-GB', {
                           dateStyle: 'medium',
                           timeStyle: 'short',
@@ -356,13 +356,13 @@ export default async function QuoteDetailPage({
 
           {/* RIGHT — submitter / agent / metadata */}
           <aside className="space-y-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
-              <p className="text-muted-foreground text-xs uppercase tracking-widest">
+            <div className="rounded-2xl border border-border bg-card p-6">
+              <p className="font-medium text-muted-foreground text-sm">
                 Book a call
               </p>
               {callBooked ? (
                 <p className="mt-2 text-sm">
-                  <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                  <span className="font-medium text-good-ink">
                     {callBooked.title}
                   </span>
                   {callWhen && (
@@ -386,7 +386,7 @@ export default async function QuoteDetailPage({
                   No booking page yet.{' '}
                   <Link
                     href="/settings/booking"
-                    className="text-blue-700 hover:underline"
+                    className="text-info-ink hover:underline"
                   >
                     Add one in Settings
                   </Link>
@@ -394,36 +394,36 @@ export default async function QuoteDetailPage({
                 </p>
               )}
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-6">
-              <p className="text-muted-foreground text-xs uppercase tracking-widest">
+            <div className="rounded-2xl border border-border bg-card p-6">
+              <p className="font-medium text-muted-foreground text-sm">
                 Submitter
               </p>
               <p className="mt-2 font-serif text-xl">{quote.contactName}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-muted-foreground text-sm">
                 <a
                   href={`mailto:${quote.contactEmail}`}
-                  className="hover:text-blue-700 hover:underline"
+                  className="hover:text-info-ink hover:underline"
                 >
                   {quote.contactEmail}
                 </a>
               </p>
               {quote.contactPhone && (
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-muted-foreground text-sm">
                   <a
                     href={`tel:${withFirstZero(quote.contactPhone)}`}
-                    className="hover:text-blue-700 hover:underline"
+                    className="hover:text-info-ink hover:underline"
                   >
                     {withFirstZero(quote.contactPhone)}
                   </a>
                 </p>
               )}
-              <p className="mt-4 text-xs uppercase tracking-widest text-muted-foreground">
+              <p className="mt-4 font-medium text-muted-foreground text-sm">
                 Role
               </p>
               <p className="mt-1 capitalize">{quote.role}</p>
               {quote.firmName && (
                 <>
-                  <p className="mt-3 text-xs uppercase tracking-widest text-muted-foreground">
+                  <p className="mt-3 font-medium text-muted-foreground text-sm">
                     Firm
                   </p>
                   <p className="mt-1">{quote.firmName}</p>
@@ -432,22 +432,22 @@ export default async function QuoteDetailPage({
             </div>
 
             {agent && (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-6">
-                <p className="text-muted-foreground text-xs uppercase tracking-widest">
+              <div className="rounded-2xl border border-warn-line bg-warn-soft p-6">
+                <p className="font-medium text-muted-foreground text-sm">
                   Linked partner agent
                 </p>
                 <p className="mt-2 font-serif text-lg">{agent.firmName}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-muted-foreground text-sm">
                   {agent.contactName} · {agent.email}
                 </p>
-                <p className="mt-3 text-xs text-muted-foreground">
+                <p className="mt-3 text-muted-foreground text-xs">
                   Tier:{' '}
-                  <span className="capitalize font-medium text-amber-800">
+                  <span className="font-medium text-warn-ink capitalize">
                     {agent.tier}
                   </span>{' '}
                   · {agent.totalReferrals} referrals · {agent.totalDeals} deals
                 </p>
-                <p className="mt-2 font-mono text-xs text-amber-800">
+                <p className="mt-2 text-warn-ink text-xs tabular-nums">
                   {agent.referralCode}
                 </p>
               </div>
@@ -455,8 +455,8 @@ export default async function QuoteDetailPage({
 
             {/* Which advert, search or site brought them: saved with the
                 enquiry by the public site (packages/analytics/lead-source.ts). */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm">
-              <p className="text-muted-foreground text-xs uppercase tracking-widest">
+            <div className="rounded-2xl border border-border bg-card p-6 text-sm">
+              <p className="font-medium text-muted-foreground text-sm">
                 Came from
               </p>
               {cameFrom ? (
@@ -492,8 +492,8 @@ export default async function QuoteDetailPage({
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm">
-              <p className="text-muted-foreground text-xs uppercase tracking-widest">
+            <div className="rounded-2xl border border-border bg-card p-6 text-sm">
+              <p className="font-medium text-muted-foreground text-sm">
                 Metadata
               </p>
               <dl className="mt-3 space-y-1.5">
@@ -528,8 +528,8 @@ export default async function QuoteDetailPage({
               </dl>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm">
-              <p className="text-muted-foreground text-xs uppercase tracking-widest">
+            <div className="rounded-2xl border border-border bg-card p-6 text-sm">
+              <p className="font-medium text-muted-foreground text-sm">
                 Public artifacts
               </p>
               <div className="mt-3 space-y-2">
@@ -537,7 +537,7 @@ export default async function QuoteDetailPage({
                   <Link
                     href={trackUrl}
                     target="_blank"
-                    className="block text-blue-700 underline underline-offset-4 hover:text-blue-900"
+                    className="block text-info-ink underline underline-offset-4 hover:text-info-ink"
                   >
                     Live timeline →
                   </Link>
@@ -546,7 +546,7 @@ export default async function QuoteDetailPage({
                   href={`${process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:3001'}/instant-offer/offer/${quote.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-blue-700 underline underline-offset-4 hover:text-blue-900"
+                  className="block text-info-ink underline underline-offset-4 hover:text-info-ink"
                 >
                   Offer certificate →
                 </a>

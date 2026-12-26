@@ -39,11 +39,9 @@ type Props = {
 };
 
 const TONE: Record<CardFlag['tone'], string> = {
-  red: 'bg-red-100 text-red-900 ring-red-300 dark:bg-red-950 dark:text-red-200',
-  amber:
-    'bg-amber-100 text-amber-900 ring-amber-300 dark:bg-amber-950 dark:text-amber-200',
-  green:
-    'bg-emerald-100 text-emerald-900 ring-emerald-300 dark:bg-emerald-950 dark:text-emerald-200',
+  red: 'bg-bad-tint text-bad-ink ring-bad-line',
+  amber: 'bg-warn-tint text-warn-ink ring-warn-line',
+  green: 'bg-good-tint text-good-ink ring-good-line',
 };
 
 /** Three tries, then a person closes it (founders, 20 Dec 2026). */

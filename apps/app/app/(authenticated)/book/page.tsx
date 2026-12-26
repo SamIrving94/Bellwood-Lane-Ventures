@@ -85,20 +85,20 @@ const BookPage = async () => {
 
   return (
     <>
-      <Header
-        pages={[{ title: 'Pipeline', url: '/pipeline' }]}
-        page="Book"
-      />
+      <Header pages={[{ title: 'Pipeline', url: '/pipeline' }]} page="Book" />
       <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          <p className="font-medium text-muted-foreground text-sm">
             Line 1 · Trade book
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">Book</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
             Realised P&amp;L on deals we&apos;ve bought for our own book. Add a
             past deal from the{' '}
-            <Link href="/pipeline" className="font-medium text-foreground underline">
+            <Link
+              href="/pipeline"
+              className="font-medium text-foreground underline"
+            >
               Pipeline
             </Link>
             , then record its economics on the deal page.
@@ -137,14 +137,14 @@ const BookPage = async () => {
         </div>
 
         {rows.length === 0 ? (
-          <div className="rounded-xl border border-dashed bg-slate-50 p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed bg-muted/40 p-8 text-center text-muted-foreground text-sm">
             No deals on the book yet. Record an acquisition price on a deal to
             add it here.
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <thead className="bg-muted/50 text-left font-medium text-muted-foreground text-sm">
                 <tr>
                   <th className="px-4 py-2 font-medium">Property</th>
                   <th className="px-4 py-2 font-medium">Acquired</th>
@@ -165,39 +165,39 @@ const BookPage = async () => {
                       >
                         {r.postcode}
                       </Link>
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p className="truncate text-muted-foreground text-xs">
                         {r.address}
                       </p>
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">
                       {formatDate(r.acquiredAt)}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">
+                    <td className="px-4 py-2 text-right tabular-nums">
                       {formatGBP(r.totalIn)}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">
+                    <td className="px-4 py-2 text-right tabular-nums">
                       {formatGBP(r.exitPricePence)}
                     </td>
                     <td
-                      className={`px-4 py-2 text-right font-mono tabular-nums ${
+                      className={`px-4 py-2 text-right tabular-nums ${
                         r.profit === null
                           ? 'text-muted-foreground'
                           : r.profit >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-red-600 dark:text-red-400'
+                            ? 'text-good-ink'
+                            : 'text-bad-ink'
                       }`}
                     >
                       {formatGBP(r.profit)}
                     </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">
+                    <td className="px-4 py-2 text-right tabular-nums">
                       {r.roi !== null ? `${r.roi.toFixed(1)}%` : '—'}
                     </td>
                     <td className="px-4 py-2">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        className={`rounded-full px-2 py-0.5 font-medium text-xs ${
                           r.exited
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                            ? 'bg-good-tint text-good-ink'
+                            : 'bg-info-tint text-info-ink'
                         }`}
                       >
                         {r.exited ? 'Exited' : 'Live'}
@@ -227,21 +227,19 @@ function SummaryCard({
 }) {
   return (
     <div className="rounded-xl border bg-card p-4">
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
+      <p className="font-medium text-muted-foreground text-sm">{label}</p>
       <p
-        className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
+        className={`mt-1 font-semibold text-xl tabular-nums ${
           tone === 'good'
-            ? 'text-emerald-600 dark:text-emerald-400'
+            ? 'text-good-ink'
             : tone === 'bad'
-              ? 'text-red-600 dark:text-red-400'
+              ? 'text-bad-ink'
               : ''
         }`}
       >
         {value}
       </p>
-      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
+      {sub && <p className="mt-0.5 text-muted-foreground text-xs">{sub}</p>}
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function StrategyDoc({ initialMarkdown, updatedBy, updatedAt }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-muted-foreground text-xs">
           {updatedAt
             ? `Last edited ${new Date(updatedAt).toLocaleString('en-GB')}`
             : 'Starter version — not yet edited in-app'}
@@ -65,7 +65,7 @@ export function StrategyDoc({ initialMarkdown, updatedBy, updatedAt }: Props) {
         )}
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-bad-ink text-sm">{error}</p>}
 
       {editing ? (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -73,7 +73,7 @@ export function StrategyDoc({ initialMarkdown, updatedBy, updatedAt }: Props) {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             spellCheck
-            className="min-h-[70vh] w-full rounded-lg border bg-background p-4 font-mono text-sm leading-relaxed"
+            className="min-h-[70vh] w-full rounded-lg border bg-background p-4 text-sm tabular-nums leading-relaxed"
           />
           <div className="rounded-lg border bg-card p-6">
             <Rendered markdown={draft} />
@@ -95,7 +95,7 @@ export function StrategyDoc({ initialMarkdown, updatedBy, updatedAt }: Props) {
  */
 function Rendered({ markdown }: { markdown: string }) {
   return (
-    <article className="prose prose-slate dark:prose-invert max-w-[68ch] text-[1.05rem] leading-8 prose-headings:font-bold prose-h1:text-3xl prose-h2:mt-10 prose-h2:border-b prose-h2:pb-1 prose-li:my-1 prose-strong:text-foreground">
+    <article className="prose prose-li:my-1 prose-h2:mt-10 max-w-[68ch] prose-h2:border-b prose-h2:pb-1 prose-headings:font-bold prose-h1:text-3xl prose-strong:text-foreground text-[1.05rem] leading-8">
       <Markdown remarkPlugins={[remarkGfm]}>{markdown}</Markdown>
     </article>
   );

@@ -8,7 +8,8 @@ import { UploadForm } from './components/upload-form';
 
 export const metadata: Metadata = {
   title: 'Batch Appraisals — Kept',
-  description: 'Upload a pipeline spreadsheet and rank every property by discount to market.',
+  description:
+    'Upload a pipeline spreadsheet and rank every property by discount to market.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -35,8 +36,8 @@ const BatchPage = async () => {
       <Header pages={[]} page="Batch Appraisals" />
       <div className="flex flex-1 flex-col gap-6 p-6">
         <div>
-          <h1 className="text-xl font-bold">Batch Appraisals</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="font-bold text-xl">Batch Appraisals</h1>
+          <p className="text-muted-foreground text-sm">
             Upload the bi-weekly pipeline list. We value every property and rank
             by discount to market — biggest discount first.
           </p>
@@ -45,17 +46,17 @@ const BatchPage = async () => {
         <UploadForm />
 
         <div className="space-y-2">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          <h2 className="font-medium text-muted-foreground text-sm">
             Previous uploads
           </h2>
           {batches.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               No batches yet. Upload your first spreadsheet above.
             </p>
           ) : (
             <div className="overflow-hidden rounded-lg border">
               <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+                <thead className="bg-muted/50 text-left font-medium text-muted-foreground text-sm">
                   <tr>
                     <th className="px-3 py-2">Uploaded</th>
                     <th className="px-3 py-2">Label</th>

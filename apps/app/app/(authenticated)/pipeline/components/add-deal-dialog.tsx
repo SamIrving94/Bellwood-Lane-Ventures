@@ -35,7 +35,7 @@ export const AddDealDialog = () => {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm hover:bg-primary/90"
       >
         + Add Deal
       </button>
@@ -46,7 +46,7 @@ export const AddDealDialog = () => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="mx-4 w-full max-w-lg rounded-xl border bg-background p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Add New Deal</h2>
+          <h2 className="font-semibold text-lg">Add New Deal</h2>
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -59,7 +59,7 @@ export const AddDealDialog = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Address + Postcode */}
           <div>
-            <label htmlFor="address" className="mb-1 block text-sm font-medium">
+            <label htmlFor="address" className="mb-1 block font-medium text-sm">
               Address *
             </label>
             <input
@@ -73,7 +73,10 @@ export const AddDealDialog = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="postcode" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="postcode"
+                className="mb-1 block font-medium text-sm"
+              >
                 Postcode *
               </label>
               <input
@@ -81,11 +84,14 @@ export const AddDealDialog = () => {
                 name="postcode"
                 required
                 placeholder="SE18 7AB"
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm uppercase"
+                className="w-full rounded-md border bg-background px-3 py-2 font-medium text-sm"
               />
             </div>
             <div>
-              <label htmlFor="propertyType" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="propertyType"
+                className="mb-1 block font-medium text-sm"
+              >
                 Property Type *
               </label>
               <select
@@ -104,7 +110,10 @@ export const AddDealDialog = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="bedrooms" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="bedrooms"
+                className="mb-1 block font-medium text-sm"
+              >
                 Bedrooms
               </label>
               <input
@@ -118,7 +127,10 @@ export const AddDealDialog = () => {
               />
             </div>
             <div>
-              <label htmlFor="sellerType" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="sellerType"
+                className="mb-1 block font-medium text-sm"
+              >
                 Seller Type
               </label>
               <select
@@ -137,11 +149,14 @@ export const AddDealDialog = () => {
           </div>
 
           <div>
-            <label htmlFor="askingPrice" className="mb-1 block text-sm font-medium">
+            <label
+              htmlFor="askingPrice"
+              className="mb-1 block font-medium text-sm"
+            >
               Asking Price
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-2 text-sm text-muted-foreground">
+              <span className="absolute top-2 left-3 text-muted-foreground text-sm">
                 &pound;
               </span>
               <input
@@ -151,14 +166,14 @@ export const AddDealDialog = () => {
                 min="0"
                 step="1000"
                 placeholder="250000"
-                className="w-full rounded-md border bg-background py-2 pl-7 pr-3 text-sm"
+                className="w-full rounded-md border bg-background py-2 pr-3 pl-7 text-sm"
               />
             </div>
           </div>
 
           {/* Seller contact */}
           <div className="border-t pt-4">
-            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="mb-3 font-medium text-muted-foreground text-sm">
               Seller Contact (optional)
             </p>
             <div className="space-y-3">
@@ -185,7 +200,7 @@ export const AddDealDialog = () => {
           </div>
 
           <div>
-            <label htmlFor="notes" className="mb-1 block text-sm font-medium">
+            <label htmlFor="notes" className="mb-1 block font-medium text-sm">
               Notes
             </label>
             <textarea
@@ -208,7 +223,7 @@ export const AddDealDialog = () => {
             <button
               type="submit"
               disabled={isPending}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm hover:bg-primary/90 disabled:opacity-50"
             >
               {isPending ? 'Creating...' : 'Create Deal'}
             </button>

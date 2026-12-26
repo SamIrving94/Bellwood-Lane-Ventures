@@ -117,17 +117,17 @@ const GoogleSettingsPage = async ({
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-900 text-sm dark:bg-red-950 dark:text-red-200">
+          <div className="rounded-xl border border-bad-line bg-bad-soft p-4 text-bad-ink text-sm">
             {ERRORS[error] ?? 'Something went wrong. Press Connect again.'}
           </div>
         )}
         {connected && status.connected && (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900 text-sm dark:bg-emerald-950 dark:text-emerald-200">
+          <div className="rounded-xl border border-good-line bg-good-soft p-4 text-good-ink text-sm">
             Connected. Everything below is now switched on.
           </div>
         )}
         {added && (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900 text-sm dark:bg-emerald-950 dark:text-emerald-200">
+          <div className="rounded-xl border border-good-line bg-good-soft p-4 text-good-ink text-sm">
             Mailbox added. Its deal emails reach the log at the next check,
             within 30 minutes.
           </div>

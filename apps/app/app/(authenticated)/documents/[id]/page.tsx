@@ -34,14 +34,15 @@ export default async function DocumentDetailPage({
       <header className="space-y-2">
         <Link
           href="/documents"
-          className="text-sm text-slate-500 underline-offset-2 hover:underline"
+          className="text-muted-foreground text-sm underline-offset-2 hover:underline"
         >
           ← All documents
         </Link>
-        <h1 className="text-2xl font-semibold">{row.filename}</h1>
-        <div className="flex flex-wrap gap-3 text-sm text-slate-500">
+        <h1 className="font-semibold text-2xl">{row.filename}</h1>
+        <div className="flex flex-wrap gap-3 text-muted-foreground text-sm">
           <span>
-            Uploaded {row.createdAt.toISOString().slice(0, 16).replace('T', ' ')}
+            Uploaded{' '}
+            {row.createdAt.toISOString().slice(0, 16).replace('T', ' ')}
           </span>
           <span>·</span>
           <span>Type: {row.docType}</span>
@@ -52,14 +53,14 @@ export default async function DocumentDetailPage({
               <span>·</span>
               <Link
                 href={`/deals/${row.dealId}`}
-                className="text-slate-700 underline-offset-2 hover:underline"
+                className="text-muted-foreground underline-offset-2 hover:underline"
               >
                 View linked deal
               </Link>
             </>
           )}
           {row.errorReason && (
-            <span className="text-rose-700">· {row.errorReason}</span>
+            <span className="text-bad-ink">· {row.errorReason}</span>
           )}
         </div>
       </header>

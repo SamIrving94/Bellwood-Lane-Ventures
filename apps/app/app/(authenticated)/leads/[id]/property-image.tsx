@@ -19,7 +19,7 @@ export function PropertyImage({
 
   if (!src || failed) {
     return (
-      <div className="flex h-64 items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-400 md:h-full">
+      <div className="flex h-64 items-center justify-center bg-gradient-to-br from-muted/70 to-muted text-muted-foreground md:h-full">
         <span className="text-sm">No image available</span>
       </div>
     );

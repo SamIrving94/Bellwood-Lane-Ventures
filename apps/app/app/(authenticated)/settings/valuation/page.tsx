@@ -26,7 +26,7 @@ function Section({
   return (
     <section className="rounded-2xl border bg-card p-5">
       <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 font-mono text-[11px] text-white">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background text-xs tabular-nums">
           {step}
         </span>
         <h2 className="font-semibold text-lg">{title}</h2>
@@ -215,7 +215,7 @@ export default async function ValuationMethodologyPage() {
         </div>
 
         {/* ── The control panel ────────────────────────────────────────── */}
-        <div className="rounded-2xl border-2 border-slate-900/10 bg-slate-50 p-5">
+        <div className="rounded-2xl border-2 border-foreground bg-muted/40 p-5">
           <h2 className="font-semibold text-lg">Tune the levers</h2>
           <p className="mt-1 mb-4 text-muted-foreground text-sm">
             These are the judgement-call numbers behind the maths above. Edit

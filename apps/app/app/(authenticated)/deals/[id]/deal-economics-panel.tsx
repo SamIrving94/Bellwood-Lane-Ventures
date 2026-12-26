@@ -1,10 +1,10 @@
 'use client';
 
+import { recordDealEconomics } from '@/app/actions/deals/record-economics';
+import { offerFigureLine } from '@/lib/offer-label';
 import { Button } from '@repo/design-system/components/ui/button';
 import { useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { recordDealEconomics } from '@/app/actions/deals/record-economics';
-import { offerFigureLine } from '@/lib/offer-label';
 
 type Economics = {
   acquisitionPricePence: number | null;
@@ -55,9 +55,9 @@ function MoneyInput({
 }) {
   return (
     <label className="block">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground text-xs">{label}</span>
       <div className="mt-1 flex items-center rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring">
-        <span className="pl-2 text-sm text-muted-foreground">£</span>
+        <span className="pl-2 text-muted-foreground text-sm">£</span>
         <input
           type="number"
           inputMode="decimal"
@@ -89,9 +89,11 @@ export function DealEconomicsPanel({
   const [isPending, startTransition] = useTransition();
 
   const [acquisition, setAcquisition] = useState(
-    toPounds(economics.acquisitionPricePence),
+    toPounds(economics.acquisitionPricePence)
   );
-  const [acquiredAt, setAcquiredAt] = useState(toDateInput(economics.acquiredAt));
+  const [acquiredAt, setAcquiredAt] = useState(
+    toDateInput(economics.acquiredAt)
+  );
   const [refurb, setRefurb] = useState(toPounds(economics.refurbCostPence));
   const [legal, setLegal] = useState(toPounds(economics.legalFeesPence));
   const [other, setOther] = useState(toPounds(economics.otherCostsPence));
@@ -136,7 +138,7 @@ export function DealEconomicsPanel({
         toast.success(
           realisedProfitPence !== null
             ? `Saved. Realised profit ${formatGBP(realisedProfitPence)}.`
-            : 'Trade economics saved.',
+            : 'Trade economics saved.'
         );
       } catch (err) {
         toast.error(err instanceof Error ? err.message : 'Failed to save.');
@@ -149,16 +151,16 @@ export function DealEconomicsPanel({
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+        <h2 className="font-medium text-muted-foreground text-sm">
           Trade economics
         </h2>
         {ourOfferPence !== null && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             {offerFigureLine(dealStatus, formatGBP(ourOfferPence))}
           </span>
         )}
       </div>
-      <p className="mt-0.5 text-xs text-muted-foreground">
+      <p className="mt-0.5 text-muted-foreground text-xs">
         Actuals for a deal we buy for our own book. Fill in both purchase and
         sale to see realised profit.
       </p>
@@ -170,7 +172,7 @@ export function DealEconomicsPanel({
           onChange={setAcquisition}
         />
         <label className="block">
-          <span className="text-xs text-muted-foreground">Acquired on</span>
+          <span className="text-muted-foreground text-xs">Acquired on</span>
           <input
             type="date"
             value={acquiredAt}
@@ -179,11 +181,7 @@ export function DealEconomicsPanel({
           />
         </label>
         <MoneyInput label="Refurb cost" value={refurb} onChange={setRefurb} />
-        <MoneyInput
-          label="Legal / SDLT"
-          value={legal}
-          onChange={setLegal}
-        />
+        <MoneyInput label="Legal / SDLT" value={legal} onChange={setLegal} />
         <MoneyInput
           label="Other costs (holding, finance)"
           value={other}
@@ -196,7 +194,7 @@ export function DealEconomicsPanel({
           onChange={setExit}
         />
         <label className="block">
-          <span className="text-xs text-muted-foreground">Exited on</span>
+          <span className="text-muted-foreground text-xs">Exited on</span>
           <input
             type="date"
             value={exitedAt}
@@ -209,44 +207,38 @@ export function DealEconomicsPanel({
       {/* Live P&L preview */}
       <div className="mt-4 grid grid-cols-2 gap-2 rounded-md border bg-muted/40 p-3 sm:grid-cols-4">
         <div>
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Total in
-          </p>
-          <p className="font-mono text-sm font-semibold tabular-nums">
+          <p className="font-medium text-muted-foreground text-sm">Total in</p>
+          <p className="font-semibold text-sm tabular-nums">
             {preview.totalIn !== null ? formatGBP(preview.totalIn) : '—'}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Bought at
-          </p>
-          <p className="font-mono text-sm font-semibold tabular-nums">
+          <p className="font-medium text-muted-foreground text-sm">Bought at</p>
+          <p className="font-semibold text-sm tabular-nums">
             {preview.buyDiscount !== null
               ? `${preview.buyDiscount.toFixed(1)}% below EMV`
               : '—'}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <p className="font-medium text-muted-foreground text-sm">
             Realised profit
           </p>
           <p
-            className={`font-mono text-sm font-semibold tabular-nums ${
+            className={`font-semibold text-sm tabular-nums ${
               preview.profit === null
                 ? ''
                 : profitPositive
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-red-600 dark:text-red-400'
+                  ? 'text-good-ink'
+                  : 'text-bad-ink'
             }`}
           >
             {preview.profit !== null ? formatGBP(preview.profit) : '—'}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            ROI
-          </p>
-          <p className="font-mono text-sm font-semibold tabular-nums">
+          <p className="font-medium text-muted-foreground text-sm">ROI</p>
+          <p className="font-semibold text-sm tabular-nums">
             {preview.roi !== null ? `${preview.roi.toFixed(1)}%` : '—'}
           </p>
         </div>

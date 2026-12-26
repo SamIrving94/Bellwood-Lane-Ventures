@@ -36,11 +36,9 @@ type ViewingItem = {
 
 const STATUS_TONE: Record<string, string> = {
   requested: 'bg-muted text-muted-foreground',
-  scheduled: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-  submitted:
-    'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-  reviewed:
-    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+  scheduled: 'bg-info-tint text-info-ink',
+  submitted: 'bg-warn-tint text-warn-ink',
+  reviewed: 'bg-good-tint text-good-ink',
   cancelled: 'bg-muted text-muted-foreground line-through',
 };
 
@@ -113,9 +111,7 @@ export function ViewingsPanel({
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
-          Viewings
-        </h2>
+        <h2 className="font-medium text-muted-foreground text-sm">Viewings</h2>
         <Button size="sm" onClick={() => setAssignOpen((v) => !v)}>
           {assignOpen ? 'Close' : 'Assign viewing'}
         </Button>
@@ -198,7 +194,7 @@ export function ViewingsPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded-full px-2 py-0.5 font-medium text-[10px] capitalize ${STATUS_TONE[v.status] ?? ''}`}
+                    className={`rounded-full px-2 py-0.5 font-medium text-xs capitalize ${STATUS_TONE[v.status] ?? ''}`}
                   >
                     {v.status}
                   </span>
@@ -260,14 +256,14 @@ export function ViewingsPanel({
                         if (!score) return null;
                         const tone =
                           score <= 2
-                            ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
+                            ? 'bg-bad-tint text-bad-ink'
                             : score === 3
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+                              ? 'bg-warn-tint text-warn-ink'
+                              : 'bg-good-tint text-good-ink';
                         return (
                           <span
                             key={area.key}
-                            className={`rounded px-1.5 py-0.5 font-medium text-[10px] ${tone}`}
+                            className={`rounded px-1.5 py-0.5 font-medium text-xs ${tone}`}
                           >
                             {area.label} {score}/5
                           </span>
@@ -302,7 +298,7 @@ export function ViewingsPanel({
                     <p className="whitespace-pre-wrap text-sm">{v.summary}</p>
                   )}
                   {v.redFlags && (
-                    <p className="rounded-md border border-red-200 bg-red-50 p-2 text-red-800 text-sm dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+                    <p className="rounded-md border border-bad-line bg-bad-soft p-2 text-bad-ink text-sm">
                       🚩 {v.redFlags}
                     </p>
                   )}

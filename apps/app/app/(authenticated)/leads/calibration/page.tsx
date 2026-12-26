@@ -205,7 +205,7 @@ const CalibrationPage = async () => {
       <Header pages={[{ title: 'Scout', url: '/leads' }]} page="Calibration" />
       <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
         <div>
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+          <p className="font-medium text-muted-foreground text-sm">
             Leads · Calibration
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">
@@ -221,21 +221,21 @@ const CalibrationPage = async () => {
             <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs">
               <span className="text-muted-foreground">Live scorer config:</span>
               {activeConfig ? (
-                <span className="font-mono font-semibold text-emerald-700">
+                <span className="font-semibold text-good-ink tabular-nums">
                   v{activeConfig.version}
                   {activeConfig.description
                     ? ` · ${activeConfig.description}`
                     : ''}
                 </span>
               ) : (
-                <span className="font-mono font-semibold text-slate-600">
+                <span className="font-semibold text-muted-foreground tabular-nums">
                   built-in defaults
                 </span>
               )}
             </span>
             <Link
               href="/leads/scorer-config"
-              className="rounded-full bg-foreground px-3 py-1 font-medium text-background text-xs hover:opacity-90"
+              className="rounded-full bg-primary px-3 py-1 font-medium text-primary-foreground text-xs hover:bg-primary/90"
             >
               Tune the scorer →
             </Link>
@@ -245,10 +245,10 @@ const CalibrationPage = async () => {
         {/* Headline accuracy */}
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border bg-card p-5">
-            <p className="text-muted-foreground text-xs uppercase tracking-wider">
+            <p className="font-medium text-muted-foreground text-sm">
               Agreement rate
             </p>
-            <p className="mt-2 font-bold font-mono text-3xl tabular-nums">
+            <p className="mt-2 font-bold text-3xl tabular-nums">
               {agreementPct}%
             </p>
             <p className="mt-1 text-muted-foreground text-xs">
@@ -256,15 +256,15 @@ const CalibrationPage = async () => {
             </p>
           </div>
           <div className="rounded-xl border bg-card p-5">
-            <p className="text-muted-foreground text-xs uppercase tracking-wider">
+            <p className="font-medium text-muted-foreground text-sm">
               Average bias
             </p>
             <p
-              className={`mt-2 font-bold font-mono text-3xl tabular-nums ${
+              className={`mt-2 font-bold text-3xl tabular-nums ${
                 avgDelta > 5
-                  ? 'text-emerald-700'
+                  ? 'text-good-ink'
                   : avgDelta < -5
-                    ? 'text-rose-700'
+                    ? 'text-bad-ink'
                     : ''
               }`}
             >
@@ -280,23 +280,23 @@ const CalibrationPage = async () => {
             </p>
           </div>
           <div className="rounded-xl border bg-card p-5">
-            <p className="text-muted-foreground text-xs uppercase tracking-wider">
+            <p className="font-medium text-muted-foreground text-sm">
               Disagreement split
             </p>
             <p className="mt-2 text-sm">
-              <span className="font-mono font-semibold text-emerald-700">
+              <span className="font-semibold text-good-ink tabular-nums">
                 {disagreeHigh}
               </span>{' '}
               <span className="text-muted-foreground">scorer too low</span>
             </p>
             <p className="text-sm">
-              <span className="font-mono font-semibold text-rose-700">
+              <span className="font-semibold text-bad-ink tabular-nums">
                 {disagreeLow}
               </span>{' '}
               <span className="text-muted-foreground">scorer too high</span>
             </p>
             <p className="text-sm">
-              <span className="font-mono font-semibold">{agree}</span>{' '}
+              <span className="font-semibold tabular-nums">{agree}</span>{' '}
               <span className="text-muted-foreground">aligned</span>
             </p>
           </div>
@@ -305,10 +305,10 @@ const CalibrationPage = async () => {
         {/* Per-factor bias table */}
         <div className="rounded-xl border bg-card">
           <div className="border-b p-5">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+            <p className="font-medium text-muted-foreground text-sm">
               Per-factor bias
             </p>
-            <p className="mt-1 text-slate-700 text-sm">
+            <p className="mt-1 text-muted-foreground text-sm">
               For each scoring factor: how often it fires, and how the founder
               rates leads where it appears. Factors at the top fire most often —
               they have the biggest impact on the model.
@@ -343,30 +343,28 @@ const CalibrationPage = async () => {
                   {factorRows.map((r) => (
                     <tr key={r.label} className="hover:bg-accent">
                       <td className="px-4 py-3 font-medium">{r.label}</td>
-                      <td className="px-4 py-3 text-right font-mono">
+                      <td className="px-4 py-3 text-right tabular-nums">
                         {r.appearances}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono">
+                      <td className="px-4 py-3 text-right tabular-nums">
                         {r.avgRating.toFixed(2)}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono">
-                        <span className="text-emerald-700">
-                          {r.highRatings}
-                        </span>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        <span className="text-good-ink">{r.highRatings}</span>
                         <span className="text-muted-foreground"> / </span>
-                        <span className="text-rose-700">{r.lowRatings}</span>
+                        <span className="text-bad-ink">{r.lowRatings}</span>
                       </td>
                       <td className="px-4 py-3 text-xs">
                         {r.bias === 'over-weighted' ? (
-                          <span className="rounded-full bg-rose-100 px-2 py-0.5 font-medium text-rose-800">
+                          <span className="rounded-full bg-bad-tint px-2 py-0.5 font-medium text-bad-ink">
                             Trim — over-weighted
                           </span>
                         ) : r.bias === 'under-weighted' ? (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
+                          <span className="rounded-full bg-good-tint px-2 py-0.5 font-medium text-good-ink">
                             Lean in — under-weighted
                           </span>
                         ) : (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                          <span className="rounded-full bg-muted/70 px-2 py-0.5 font-medium text-muted-foreground">
                             Aligned
                           </span>
                         )}
@@ -385,10 +383,10 @@ const CalibrationPage = async () => {
         {/* Taste profile — mined from notes + voice-note transcripts */}
         <div className="rounded-xl border bg-card">
           <div className="border-b p-5">
-            <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+            <p className="font-medium text-muted-foreground text-sm">
               Taste profile
             </p>
-            <p className="mt-1 text-slate-700 text-sm">
+            <p className="mt-1 text-muted-foreground text-sm">
               What you consistently <strong>like</strong> and{' '}
               <strong>dislike</strong> about properties, mined from your notes
               and voice notes ({insightCount} note
@@ -421,13 +419,13 @@ const CalibrationPage = async () => {
                   {themeRows.map((r) => (
                     <tr key={r.theme} className="hover:bg-accent">
                       <td className="px-4 py-3 font-medium">{r.label}</td>
-                      <td className="px-4 py-3 text-right font-mono text-emerald-700">
+                      <td className="px-4 py-3 text-right text-good-ink tabular-nums">
                         {r.liked}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-rose-700">
+                      <td className="px-4 py-3 text-right text-bad-ink tabular-nums">
                         {r.disliked}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground text-xs italic">
+                      <td className="px-4 py-3 text-muted-foreground text-xs">
                         {r.quote ? `“${r.quote}”` : '—'}
                       </td>
                     </tr>
@@ -438,13 +436,11 @@ const CalibrationPage = async () => {
           )}
           {dealbreakerRows.length > 0 && (
             <div className="border-t p-5">
-              <p className="font-medium text-rose-700 text-xs uppercase tracking-wider">
-                Dealbreakers
-              </p>
+              <p className="font-medium text-bad-ink text-sm">Dealbreakers</p>
               <ul className="mt-2 space-y-1 text-sm">
                 {dealbreakerRows.map(([rule, count]) => (
                   <li key={rule} className="flex items-start gap-2">
-                    <span className="mt-0.5 text-rose-500">✕</span>
+                    <span className="mt-0.5 text-bad-ink">✕</span>
                     <span>
                       {rule}
                       {count > 1 && (
@@ -460,8 +456,8 @@ const CalibrationPage = async () => {
           )}
         </div>
 
-        <div className="rounded-xl border border-dashed bg-slate-50 p-5 text-muted-foreground text-xs">
-          <p className="font-medium text-slate-700">How this works</p>
+        <div className="rounded-xl border border-dashed bg-muted/40 p-5 text-muted-foreground text-xs">
+          <p className="font-medium text-muted-foreground">How this works</p>
           <ul className="mt-2 space-y-1">
             <li>
               · Every time you rate a lead (1–5 stars), we snapshot the scoring
@@ -473,18 +469,16 @@ const CalibrationPage = async () => {
             </li>
             <li>
               · A factor is flagged{' '}
-              <span className="font-medium text-rose-700">over-weighted</span>{' '}
+              <span className="font-medium text-bad-ink">over-weighted</span>{' '}
               when leads with it average ≤2.5★ —{' '}
-              <span className="font-medium text-emerald-700">
-                under-weighted
-              </span>{' '}
+              <span className="font-medium text-good-ink">under-weighted</span>{' '}
               when they average ≥4★. Minimum 3 appearances before we flag
               anything.
             </li>
             <li>
               · Suggestions are a guide for human review — nothing auto-tunes.
               To apply new weights, activate an{' '}
-              <span className="font-medium text-slate-700">
+              <span className="font-medium text-muted-foreground">
                 EvalConfig (lead_scoring)
               </span>{' '}
               version: the next scout run scores with it and stamps that version

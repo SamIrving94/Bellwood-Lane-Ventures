@@ -39,7 +39,9 @@ const OutreachPage = async ({
   if (!userId) redirect('/sign-in');
 
   const { tab: rawTab, type } = await searchParams;
-  const tab: Tab = (TABS.some((t) => t.id === rawTab) ? rawTab : 'people') as Tab;
+  const tab: Tab = (
+    TABS.some((t) => t.id === rawTab) ? rawTab : 'people'
+  ) as Tab;
 
   // Counts for tab badges
   const [peopleCount, campaignCount, inboxCount, templateCount] =
@@ -89,7 +91,7 @@ const OutreachPage = async ({
               >
                 {t.label}
                 <span
-                  className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                  className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                     isActive
                       ? 'bg-foreground text-background'
                       : 'bg-muted text-muted-foreground'
@@ -98,7 +100,7 @@ const OutreachPage = async ({
                   {count}
                 </span>
                 {isActive && (
-                  <span className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-foreground" />
+                  <span className="absolute right-0 bottom-[-1px] left-0 h-[2px] bg-foreground" />
                 )}
               </Link>
             );
@@ -127,7 +129,10 @@ async function PeopleTab({ type }: { type?: string }) {
 
   // Counts for filter chips
   const counts = await Promise.all(
-    types.map(async (t) => ({ type: t, count: await database.contact.count({ where: { type: t } }) })),
+    types.map(async (t) => ({
+      type: t,
+      count: await database.contact.count({ where: { type: t } }),
+    }))
   );
 
   return (
@@ -137,9 +142,9 @@ async function PeopleTab({ type }: { type?: string }) {
         <Link
           href="/outreach?tab=people"
           className={`rounded-full px-3 py-1 text-xs transition ${
-            !filterType
-              ? 'bg-foreground text-background'
-              : 'border border-slate-300 text-slate-600 hover:border-slate-400'
+            filterType
+              ? 'border border-border text-muted-foreground hover:border-muted-foreground/40'
+              : 'bg-foreground text-background'
           }`}
         >
           All <span className="opacity-60">({contacts.length})</span>
@@ -151,18 +156,21 @@ async function PeopleTab({ type }: { type?: string }) {
             className={`rounded-full px-3 py-1 text-xs transition ${
               filterType === c.type
                 ? 'bg-foreground text-background'
-                : 'border border-slate-300 text-slate-600 hover:border-slate-400'
+                : 'border border-border text-muted-foreground hover:border-muted-foreground/40'
             }`}
           >
-            {TYPE_LABELS[c.type] ?? c.type} <span className="opacity-60">({c.count})</span>
+            {TYPE_LABELS[c.type] ?? c.type}{' '}
+            <span className="opacity-60">({c.count})</span>
           </Link>
         ))}
       </div>
 
       {/* Cards */}
       {contacts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center">
-          <p className="font-serif text-2xl text-slate-700">No contacts yet.</p>
+        <div className="rounded-2xl border border-border border-dashed bg-muted/50 p-12 text-center">
+          <p className="font-serif text-2xl text-muted-foreground">
+            No contacts yet.
+          </p>
           <p className="mt-2 text-muted-foreground text-sm">
             Add estate agents, solicitors, vendors, and investors here. The
             Monday prospecting cron also pushes new agents in automatically.
@@ -176,14 +184,16 @@ async function PeopleTab({ type }: { type?: string }) {
               <div
                 key={c.id}
                 className={`rounded-2xl border bg-card p-4 ${
-                  notContacted ? 'border-amber-300 bg-amber-50/30' : ''
+                  notContacted ? 'border-warn-line bg-warn-soft' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">{c.name}</p>
                     {c.company && (
-                      <p className="text-muted-foreground text-sm">{c.company}</p>
+                      <p className="text-muted-foreground text-sm">
+                        {c.company}
+                      </p>
                     )}
                   </div>
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
@@ -202,11 +212,14 @@ async function PeopleTab({ type }: { type?: string }) {
                         key={t}
                         className={`rounded px-1.5 py-0.5 text-xs ${
                           t === 'status:not_yet_contacted'
-                            ? 'bg-amber-200 text-amber-900'
+                            ? 'bg-warn-tint text-warn-ink'
                             : 'bg-muted'
                         }`}
                       >
-                        {t.replace(/^status:|^source:|^postcode:|^listings:/, '')}
+                        {t.replace(
+                          /^status:|^source:|^postcode:|^listings:/,
+                          ''
+                        )}
                       </span>
                     ))}
                   </div>
@@ -228,8 +241,10 @@ async function CampaignsTab() {
 
   if (campaigns.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center">
-        <p className="font-serif text-2xl text-slate-700">No campaigns yet.</p>
+      <div className="rounded-2xl border border-border border-dashed bg-muted/50 p-12 text-center">
+        <p className="font-serif text-2xl text-muted-foreground">
+          No campaigns yet.
+        </p>
         <p className="mt-2 text-muted-foreground text-sm">
           Create a campaign by selecting templates and assigning contacts.
         </p>
@@ -238,10 +253,10 @@ async function CampaignsTab() {
   }
 
   const STATUS_TONE: Record<string, string> = {
-    draft: 'bg-slate-100 text-slate-700',
-    active: 'bg-emerald-100 text-emerald-700',
-    paused: 'bg-amber-100 text-amber-700',
-    completed: 'bg-blue-100 text-blue-700',
+    draft: 'bg-muted/70 text-muted-foreground',
+    active: 'bg-good-tint text-good-ink',
+    paused: 'bg-warn-tint text-warn-ink',
+    completed: 'bg-info-tint text-info-ink',
   };
 
   return (
@@ -249,7 +264,9 @@ async function CampaignsTab() {
       {campaigns.map((c) => {
         const sent = c.recipients.filter((r) => r.status !== 'pending').length;
         const total = c.recipients.length;
-        const replied = c.recipients.filter((r) => r.status === 'replied').length;
+        const replied = c.recipients.filter(
+          (r) => r.status === 'replied'
+        ).length;
         return (
           <Link
             key={c.id}
@@ -264,7 +281,7 @@ async function CampaignsTab() {
               </p>
             </div>
             <span
-              className={`rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest ${
+              className={`rounded-full px-2.5 py-1 font-medium text-sm ${
                 STATUS_TONE[c.status] ?? 'bg-muted'
               }`}
             >
@@ -285,20 +302,23 @@ async function InboxTab() {
 
   if (intakes.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center">
-        <p className="font-serif text-2xl text-slate-700">Inbox empty.</p>
+      <div className="rounded-2xl border border-border border-dashed bg-muted/50 p-12 text-center">
+        <p className="font-serif text-2xl text-muted-foreground">
+          Inbox empty.
+        </p>
         <p className="mt-2 text-muted-foreground text-sm">
-          Inbound vendor messages, WhatsApp intakes and held drafts will appear here.
+          Inbound vendor messages, WhatsApp intakes and held drafts will appear
+          here.
         </p>
       </div>
     );
   }
 
   const STATUS_TONE: Record<string, string> = {
-    pending: 'bg-slate-100 text-slate-700',
-    parsed: 'bg-emerald-100 text-emerald-700',
-    failed: 'bg-rose-100 text-rose-700',
-    manual_review: 'bg-amber-100 text-amber-800',
+    pending: 'bg-muted/70 text-muted-foreground',
+    parsed: 'bg-good-tint text-good-ink',
+    failed: 'bg-bad-tint text-bad-ink',
+    manual_review: 'bg-warn-tint text-warn-ink',
   };
 
   return (
@@ -351,10 +371,13 @@ async function TemplatesTab() {
 
   if (templates.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center">
-        <p className="font-serif text-2xl text-slate-700">No templates yet.</p>
+      <div className="rounded-2xl border border-border border-dashed bg-muted/50 p-12 text-center">
+        <p className="font-serif text-2xl text-muted-foreground">
+          No templates yet.
+        </p>
         <p className="mt-2 text-muted-foreground text-sm">
-          Create email sequences for estate agents, probate solicitors and vendor outreach.
+          Create email sequences for estate agents, probate solicitors and
+          vendor outreach.
         </p>
       </div>
     );
@@ -366,14 +389,14 @@ async function TemplatesTab() {
       acc[t.type].push(t);
       return acc;
     },
-    {} as Record<string, typeof templates>,
+    {} as Record<string, typeof templates>
   );
 
   return (
     <div className="space-y-6">
       {Object.entries(grouped).map(([type, ts]) => (
         <section key={type}>
-          <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          <h3 className="mb-2 font-medium text-muted-foreground text-sm">
             {type.replace(/_/g, ' ')} · {ts.length} templates
           </h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

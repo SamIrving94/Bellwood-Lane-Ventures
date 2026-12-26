@@ -2,8 +2,8 @@ import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Header } from '../../components/header';
 import { getRoutingTable } from '../../../actions/ai-routing/update';
+import { Header } from '../../components/header';
 import { RoutingTable } from './routing-table';
 
 export const metadata: Metadata = {
@@ -58,11 +58,11 @@ const AiSettingsPage = async () => {
         <div>
           <h1 className="font-semibold text-2xl tracking-tight">AI models</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Choose which model runs each AI feature. <b>Blank = the code
-            default (Claude)</b>. A model id with a slash (e.g.{' '}
-            <span className="font-mono">moonshotai/kimi-k2.6</span>) routes via
-            OpenRouter. Set a <b>shadow model</b> to silently run the same
-            prompts on a challenger — compare cost and quality on the{' '}
+            Choose which model runs each AI feature.{' '}
+            <b>Blank = the code default (Claude)</b>. A model id with a slash
+            (e.g. <span className="tabular-nums">moonshotai/kimi-k2.6</span>)
+            routes via OpenRouter. Set a <b>shadow model</b> to silently run the
+            same prompts on a challenger — compare cost and quality on the{' '}
             <a href="/admin/llm-usage" className="text-primary underline">
               LLM usage
             </a>{' '}
@@ -73,8 +73,8 @@ const AiSettingsPage = async () => {
 
         {rows.length === 0 ? (
           <div className="rounded-xl border bg-card p-8 text-center text-muted-foreground text-sm">
-            No AI calls logged yet. Features appear here after the first
-            cron cycle runs with API keys set.
+            No AI calls logged yet. Features appear here after the first cron
+            cycle runs with API keys set.
           </div>
         ) : (
           <RoutingTable initialRows={rows} />

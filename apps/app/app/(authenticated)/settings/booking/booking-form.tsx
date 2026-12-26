@@ -125,14 +125,10 @@ export function BookingForm({ initial }: Props) {
           {saving ? 'Saving…' : 'Save'}
         </Button>
         {status.kind === 'saved' && (
-          <p className="text-emerald-700 text-sm dark:text-emerald-300">
-            {status.text}
-          </p>
+          <p className="text-good-ink text-sm">{status.text}</p>
         )}
         {status.kind === 'error' && (
-          <p className="text-red-700 text-sm dark:text-red-300">
-            {status.text}
-          </p>
+          <p className="text-bad-ink text-sm">{status.text}</p>
         )}
       </div>
     </div>

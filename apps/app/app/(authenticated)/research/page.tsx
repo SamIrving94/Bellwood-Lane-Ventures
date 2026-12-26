@@ -1,6 +1,6 @@
-import type { Metadata } from 'next';
 import { auth } from '@repo/auth/server';
 import { getAccountCredits } from '@repo/property-data';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Header } from '../components/header';
 import { ConciergeChat } from './concierge-chat';
@@ -64,45 +64,60 @@ export default async function ResearchPage() {
             </h1>
             <p className="max-w-2xl text-muted-foreground text-sm">
               Ask George anything about UK property — comps, demand, agents,
-              flood risk, planning history. Powered by PropertyData&rsquo;s
-              AI on top of 60+ live data feeds. Co-founders + Paperclip share
-              the same brain.
+              flood risk, planning history. Powered by PropertyData&rsquo;s AI
+              on top of 60+ live data feeds. Co-founders + Paperclip share the
+              same brain.
             </p>
           </div>
           {remaining !== null && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-700">
+            <div className="rounded-2xl border border-warn-line bg-warn-soft px-5 py-3">
+              <p className="font-medium text-sm text-warn-ink">
                 {plan ? `${plan} plan` : 'PropertyData credits'}
               </p>
-              <p className="mt-1 font-serif text-2xl font-semibold text-amber-900">
+              <p className="mt-1 font-semibold font-serif text-2xl text-warn-ink">
                 {remaining.toLocaleString('en-GB')}
                 {total !== null && (
-                  <span className="ml-1 text-base font-normal text-amber-700">
+                  <span className="ml-1 font-normal text-base text-warn-ink">
                     / {total.toLocaleString('en-GB')}
                   </span>
                 )}
               </p>
-              <p className="text-xs text-amber-700">remaining this period</p>
+              <p className="text-warn-ink text-xs">remaining this period</p>
             </div>
           )}
         </div>
 
         <ConciergeChat suggestedPrompts={SUGGESTED_PROMPTS} />
 
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500">
+        <div className="rounded-2xl border border-border bg-muted/40 p-5">
+          <p className="font-medium text-muted-foreground text-sm">
             What this is good for
           </p>
-          <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
-            <li>· <strong>Pre-offer underwriting</strong> — risk, comps, demand in one go</li>
-            <li>· <strong>Agent prospecting</strong> — find active firms in any postcode</li>
-            <li>· <strong>Resale strategy</strong> — yield, growth, demand for hold-vs-flip</li>
-            <li>· <strong>Market intel</strong> — weekly briefings to send to agent partners</li>
-            <li>· <strong>Investor packs</strong> — synthesise yield + comps + risk into a one-pager</li>
+          <ul className="mt-3 space-y-1.5 text-muted-foreground text-sm">
+            <li>
+              · <strong>Pre-offer underwriting</strong> — risk, comps, demand in
+              one go
+            </li>
+            <li>
+              · <strong>Agent prospecting</strong> — find active firms in any
+              postcode
+            </li>
+            <li>
+              · <strong>Resale strategy</strong> — yield, growth, demand for
+              hold-vs-flip
+            </li>
+            <li>
+              · <strong>Market intel</strong> — weekly briefings to send to
+              agent partners
+            </li>
+            <li>
+              · <strong>Investor packs</strong> — synthesise yield + comps +
+              risk into a one-pager
+            </li>
           </ul>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-muted-foreground text-xs">
             Heavy lifting is wired into the offer engine separately — see{' '}
-            <code className="rounded bg-white px-1 py-0.5">
+            <code className="rounded bg-card px-1 py-0.5">
               docs/setup/propertydata.md
             </code>
             . This is the chat surface for ad-hoc questions.

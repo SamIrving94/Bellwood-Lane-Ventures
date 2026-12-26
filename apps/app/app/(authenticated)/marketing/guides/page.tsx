@@ -18,11 +18,10 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const STATUS_STYLE: Record<string, string> = {
-  draft: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-  approved: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-  published:
-    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-  archived: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
+  draft: 'bg-warn-tint text-warn-ink',
+  approved: 'bg-info-tint text-info-ink',
+  published: 'bg-good-tint text-good-ink',
+  archived: 'bg-muted/70 text-muted-foreground',
 };
 
 /**
@@ -70,11 +69,11 @@ const GuidesPage = async () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-6 rounded-lg border bg-card px-4 py-3 text-sm">
         <span>
-          <span className="font-mono font-semibold">{published}</span> live
+          <span className="font-semibold tabular-nums">{published}</span> live
         </span>
         <span>
-          <span className="font-mono font-semibold">{waiting}</span> waiting for
-          review
+          <span className="font-semibold tabular-nums">{waiting}</span> waiting
+          for review
         </span>
         <span className="text-muted-foreground">
           One guide is drafted every Saturday from the evergreen question list.
@@ -85,7 +84,7 @@ const GuidesPage = async () => {
       <DraftNowButton />
 
       {loadError && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800 text-sm dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+        <div className="rounded-lg border border-bad-line bg-bad-soft p-4 text-bad-ink text-sm">
           {loadError}
         </div>
       )}
@@ -100,7 +99,7 @@ const GuidesPage = async () => {
       ) : (
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="border-b text-left text-muted-foreground text-xs uppercase tracking-wide">
+            <thead className="border-b text-left font-medium text-muted-foreground text-sm">
               <tr>
                 <th className="px-4 py-2">Guide</th>
                 <th className="px-4 py-2">Segment</th>
@@ -125,11 +124,11 @@ const GuidesPage = async () => {
                       >
                         {g.title}
                       </Link>
-                      <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 truncate text-muted-foreground text-xs tabular-nums">
                         {g.questionKey} · /guides/{g.slug}
                       </p>
                       {g.hook && (
-                        <p className="mt-1 line-clamp-2 text-muted-foreground text-xs italic">
+                        <p className="mt-1 line-clamp-2 text-muted-foreground text-xs">
                           {g.hook}
                         </p>
                       )}
@@ -137,7 +136,9 @@ const GuidesPage = async () => {
                     <td className="px-4 py-3 text-muted-foreground">
                       {g.segment.replace('_', ' ')}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs">{verdict}</td>
+                    <td className="px-4 py-3 text-xs tabular-nums">
+                      {verdict}
+                    </td>
                     <td className="px-4 py-3">
                       <span
                         className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATUS_STYLE[g.status] ?? ''}`}

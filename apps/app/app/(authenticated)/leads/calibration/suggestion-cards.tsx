@@ -47,10 +47,10 @@ export function SuggestionCards({
   return (
     <div className="rounded-xl border bg-card">
       <div className="border-b p-5">
-        <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.18em]">
+        <p className="font-medium text-muted-foreground text-sm">
           Suggested tweaks
         </p>
-        <p className="mt-1 text-slate-700 text-sm">
+        <p className="mt-1 text-muted-foreground text-sm">
           Specific weight changes the evidence supports. <strong>Apply</strong>{' '}
           activates a new scorer version with that one change — tomorrow&apos;s
           leads score with it. Reverting is one click on the version history.
@@ -67,9 +67,9 @@ export function SuggestionCards({
             >
               <div className="flex items-start gap-3">
                 {s.direction === 'trim' ? (
-                  <TrendingDownIcon className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <TrendingDownIcon className="mt-0.5 h-4 w-4 shrink-0 text-bad-ink" />
                 ) : (
-                  <TrendingUpIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <TrendingUpIcon className="mt-0.5 h-4 w-4 shrink-0 text-good-ink" />
                 )}
                 <div>
                   <p className="font-medium text-sm">{s.title}</p>
@@ -77,14 +77,14 @@ export function SuggestionCards({
                 </div>
               </div>
               {appliedVersion ? (
-                <span className="flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-700 text-xs dark:bg-emerald-900 dark:text-emerald-400">
+                <span className="flex items-center gap-1 rounded-full bg-good-tint px-3 py-1 font-medium text-good-ink text-xs">
                   <CheckIcon className="h-3 w-3" />
                   Applied — live as v{appliedVersion}
                 </span>
               ) : (
                 <button
                   type="button"
-                  className="rounded-full bg-foreground px-4 py-1.5 font-medium text-background text-xs hover:opacity-90 disabled:opacity-50"
+                  className="rounded-full bg-primary px-4 py-1.5 font-medium text-primary-foreground text-xs hover:bg-primary/90 disabled:opacity-50"
                   onClick={() => handleApply(s)}
                   disabled={pendingKey !== null}
                 >
@@ -95,11 +95,7 @@ export function SuggestionCards({
           );
         })}
       </div>
-      {error && (
-        <p className="border-t p-4 text-rose-600 text-xs dark:text-rose-400">
-          {error}
-        </p>
-      )}
+      {error && <p className="border-t p-4 text-bad-ink text-xs">{error}</p>}
     </div>
   );
 }

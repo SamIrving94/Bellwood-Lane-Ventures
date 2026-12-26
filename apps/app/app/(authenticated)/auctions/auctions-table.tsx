@@ -20,11 +20,11 @@ type Lot = {
 };
 
 const CONDITION_STYLES: Record<string, string> = {
-  pristine: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  fair: 'bg-sky-100 text-sky-800 border-sky-200',
-  tired: 'bg-amber-100 text-amber-800 border-amber-200',
-  distressed: 'bg-orange-100 text-orange-800 border-orange-200',
-  derelict: 'bg-rose-100 text-rose-800 border-rose-200',
+  pristine: 'bg-good-tint text-good-ink border-good-line',
+  fair: 'bg-info-tint text-info-ink border-info-line',
+  tired: 'bg-warn-tint text-warn-ink border-warn-line',
+  distressed: 'bg-warn-tint text-warn-ink border-warn-line',
+  derelict: 'bg-bad-tint text-bad-ink border-bad-line',
 };
 
 function flagLabel(flag: string): string {
@@ -84,17 +84,26 @@ export function AuctionsTable({ lots }: Props) {
 
   const filtered = useMemo(() => {
     return lots.filter((l) => {
-      if (postcode && !l.postcode.toUpperCase().startsWith(postcode.toUpperCase())) {
+      if (
+        postcode &&
+        !l.postcode.toUpperCase().startsWith(postcode.toUpperCase())
+      ) {
         return false;
       }
-      if (propertyType !== 'all' && l.propertyType !== propertyType) return false;
+      if (propertyType !== 'all' && l.propertyType !== propertyType)
+        return false;
       if (maxGuide) {
-        const max = parseInt(maxGuide, 10) * 100;
-        if (!Number.isNaN(max) && l.guidePriceMinPence != null && l.guidePriceMinPence > max) {
+        const max = Number.parseInt(maxGuide, 10) * 100;
+        if (
+          !Number.isNaN(max) &&
+          l.guidePriceMinPence != null &&
+          l.guidePriceMinPence > max
+        ) {
           return false;
         }
       }
-      if (fromDate && new Date(l.auctionDate) < new Date(fromDate)) return false;
+      if (fromDate && new Date(l.auctionDate) < new Date(fromDate))
+        return false;
       return true;
     });
   }, [lots, postcode, propertyType, maxGuide, fromDate]);
@@ -107,12 +116,12 @@ export function AuctionsTable({ lots }: Props) {
           placeholder="Postcode (e.g. M40)"
           value={postcode}
           onChange={(e) => setPostcode(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="rounded border border-border px-3 py-2 text-sm"
         />
         <select
           value={propertyType}
           onChange={(e) => setPropertyType(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="rounded border border-border px-3 py-2 text-sm"
         >
           <option value="all">All property types</option>
           {Object.entries(typeLabels).map(([value, label]) => (
@@ -126,22 +135,22 @@ export function AuctionsTable({ lots }: Props) {
           placeholder="Max guide (£)"
           value={maxGuide}
           onChange={(e) => setMaxGuide(e.target.value)}
-          className="w-40 rounded border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="w-40 rounded border border-border px-3 py-2 text-sm"
         />
         <input
           type="date"
           value={fromDate}
           onChange={(e) => setFromDate(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="rounded border border-border px-3 py-2 text-sm"
         />
-        <span className="ml-auto text-gray-600 text-sm dark:text-gray-400">
+        <span className="ml-auto text-muted-foreground text-sm">
           {filtered.length} of {lots.length} lots
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+      <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left dark:bg-gray-900">
+          <thead className="bg-muted/40 text-left">
             <tr>
               <th className="px-4 py-3 font-medium">Date</th>
               <th className="px-4 py-3 font-medium">Address</th>
@@ -153,26 +162,26 @@ export function AuctionsTable({ lots }: Props) {
               <th className="px-4 py-3 font-medium">Lot</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+          <tbody className="divide-y divide-border">
             {filtered.map((l) => (
-              <tr key={l.id} className="hover:bg-gray-50 dark:hover:bg-gray-900">
-                <td className="px-4 py-3 whitespace-nowrap">
+              <tr key={l.id} className="hover:bg-muted/40">
+                <td className="whitespace-nowrap px-4 py-3">
                   {formatDate(l.auctionDate)}
                 </td>
                 <td className="px-4 py-3">{l.address}</td>
-                <td className="px-4 py-3 font-mono text-xs">{l.postcode}</td>
+                <td className="px-4 py-3 text-xs tabular-nums">{l.postcode}</td>
                 <td className="px-4 py-3">
                   {typeLabels[l.propertyType] ?? l.propertyType}
                 </td>
-                <td className="px-4 py-3 whitespace-nowrap">
+                <td className="whitespace-nowrap px-4 py-3">
                   {formatGuide(l.guidePriceMinPence, l.guidePriceMaxPence)}
                 </td>
                 <td className="px-4 py-3">
                   {l.condition ? (
                     <span
-                      className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize ${
+                      className={`inline-flex rounded-full border px-2 py-0.5 font-medium text-xs capitalize ${
                         CONDITION_STYLES[l.condition] ??
-                        'border-gray-200 bg-gray-100 text-gray-700'
+                        'border-border bg-muted/70 text-muted-foreground'
                       }`}
                       title={
                         [
@@ -191,10 +200,10 @@ export function AuctionsTable({ lots }: Props) {
                         : ''}
                     </span>
                   ) : (
-                    <span className="text-gray-400 text-xs">—</span>
+                    <span className="text-muted-foreground text-xs">—</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-gray-600 text-xs dark:text-gray-400">
+                <td className="px-4 py-3 text-muted-foreground text-xs">
                   {sourceLabels[l.sourceHouse] ?? l.sourceHouse}
                 </td>
                 <td className="px-4 py-3">
@@ -203,12 +212,14 @@ export function AuctionsTable({ lots }: Props) {
                       href={l.lotUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline dark:text-blue-400"
+                      className="text-info-ink hover:underline"
                     >
                       {l.sourceLotRef}
                     </a>
                   ) : (
-                    <span className="text-gray-500">{l.sourceLotRef}</span>
+                    <span className="text-muted-foreground">
+                      {l.sourceLotRef}
+                    </span>
                   )}
                 </td>
               </tr>
@@ -217,7 +228,7 @@ export function AuctionsTable({ lots }: Props) {
               <tr>
                 <td
                   colSpan={7}
-                  className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  className="px-4 py-8 text-center text-muted-foreground"
                 >
                   No lots match your filters.
                 </td>

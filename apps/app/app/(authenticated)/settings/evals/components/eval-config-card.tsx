@@ -32,26 +32,30 @@ export function EvalConfigCard({
           <SettingsIcon className="mt-0.5 h-5 w-5 text-muted-foreground" />
           <div>
             <h3 className="font-medium">{label}</h3>
-            <p className="text-xs text-muted-foreground">{description}</p>
+            <p className="text-muted-foreground text-xs">{description}</p>
           </div>
         </div>
         {activeVersion !== null && (
-          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+          <span className="rounded-full bg-good-tint px-2 py-0.5 font-medium text-good-ink text-xs">
             v{activeVersion}
           </span>
         )}
       </div>
 
-      <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
+      <div className="mt-3 flex items-center gap-3 text-muted-foreground text-xs">
         {activeVersion !== null ? (
           <>
             <span>Active: v{activeVersion}</span>
             <span>&middot;</span>
-            <span>{totalVersions} version{totalVersions !== 1 ? 's' : ''}</span>
+            <span>
+              {totalVersions} version{totalVersions !== 1 ? 's' : ''}
+            </span>
             {activatedAt && (
               <>
                 <span>&middot;</span>
-                <span>Since {new Date(activatedAt).toLocaleDateString('en-GB')}</span>
+                <span>
+                  Since {new Date(activatedAt).toLocaleDateString('en-GB')}
+                </span>
               </>
             )}
           </>
@@ -79,7 +83,7 @@ export function EvalConfigCard({
 
           {expanded && (
             <div className="mt-2 rounded bg-muted p-3">
-              <pre className="text-xs overflow-auto whitespace-pre-wrap">
+              <pre className="overflow-auto whitespace-pre-wrap text-xs">
                 {JSON.stringify(config, null, 2)}
               </pre>
             </div>

@@ -114,7 +114,7 @@ function Field({
       />
       <p className="text-muted-foreground text-xs">{hint}</p>
       <p className="rounded-lg bg-muted/50 p-3 text-sm">
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+        <span className="font-medium text-muted-foreground text-sm">
           Example:{' '}
         </span>
         {example}
@@ -301,7 +301,7 @@ export function SmsForm({
         {stats && stats.some((v) => v.sent > 0) && (
           <div className="overflow-hidden rounded-lg border">
             <table className="min-w-full text-sm">
-              <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wide">
+              <thead className="bg-muted/50 font-medium text-muted-foreground text-sm">
                 <tr>
                   <th className="px-3 py-2 text-left">Version</th>
                   <th className="px-3 py-2 text-right">Sent</th>
@@ -376,14 +376,10 @@ export function SmsForm({
           {saving ? 'Saving…' : 'Save all'}
         </Button>
         {status.kind === 'saved' && (
-          <p className="text-emerald-700 text-sm dark:text-emerald-300">
-            {status.text}
-          </p>
+          <p className="text-good-ink text-sm">{status.text}</p>
         )}
         {status.kind === 'error' && (
-          <p className="text-red-700 text-sm dark:text-red-300">
-            {status.text}
-          </p>
+          <p className="text-bad-ink text-sm">{status.text}</p>
         )}
       </div>
     </div>

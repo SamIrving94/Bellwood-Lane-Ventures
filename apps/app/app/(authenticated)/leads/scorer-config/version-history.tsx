@@ -37,7 +37,7 @@ export function VersionHistory({
 
   if (versions.length === 0) {
     return (
-      <section className="rounded-xl border border-dashed bg-slate-50 p-5 text-muted-foreground text-xs">
+      <section className="rounded-xl border border-dashed bg-muted/40 p-5 text-muted-foreground text-xs">
         No saved versions yet. The scorer is running on built-in defaults. Save
         a config above to start a version history.
       </section>
@@ -62,9 +62,11 @@ export function VersionHistory({
             >
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-sm">
-                  <span className="font-mono font-semibold">v{v.version}</span>
+                  <span className="font-semibold tabular-nums">
+                    v{v.version}
+                  </span>
                   {isLive && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-[10px] text-emerald-700">
+                    <span className="rounded-full bg-good-tint px-2 py-0.5 font-medium text-good-ink text-xs">
                       LIVE
                     </span>
                   )}
@@ -72,7 +74,7 @@ export function VersionHistory({
                 <p className="truncate text-muted-foreground text-xs">
                   {v.description ?? 'No description'}
                 </p>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-muted-foreground text-xs">
                   {new Date(v.createdAt).toLocaleDateString('en-GB', {
                     day: 'numeric',
                     month: 'short',

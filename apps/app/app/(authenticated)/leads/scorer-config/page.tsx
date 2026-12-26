@@ -58,7 +58,7 @@ const ScorerConfigPage = async () => {
       />
       <main className="mx-auto w-full max-w-3xl space-y-6 p-6">
         <div>
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+          <p className="font-medium text-muted-foreground text-sm">
             Leads · Tune scorer
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">
@@ -73,11 +73,11 @@ const ScorerConfigPage = async () => {
           <p className="mt-2 text-xs">
             Live now:{' '}
             {liveVersion ? (
-              <span className="font-mono font-semibold text-emerald-700">
+              <span className="font-semibold text-good-ink tabular-nums">
                 v{liveVersion}
               </span>
             ) : (
-              <span className="font-mono font-semibold text-slate-600">
+              <span className="font-semibold text-muted-foreground tabular-nums">
                 built-in defaults
               </span>
             )}{' '}

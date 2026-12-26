@@ -51,9 +51,9 @@ const ROUTES: { value: AcquisitionRoute; label: string }[] = [
 ];
 
 const VERDICT_TONE: Record<string, string> = {
-  pass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  marginal: 'bg-amber-100 text-amber-800 border-amber-200',
-  fail: 'bg-rose-100 text-rose-800 border-rose-200',
+  pass: 'bg-good-tint text-good-ink border-good-line',
+  marginal: 'bg-warn-tint text-warn-ink border-warn-line',
+  fail: 'bg-bad-tint text-bad-ink border-bad-line',
 };
 
 const CONDITION_VALUES = new Set<ConditionLevel>([
@@ -168,48 +168,48 @@ export function DealModelPanel({
   const { gdv, appraisal, maxOfferPence, targetRoi } = result;
 
   return (
-    <section className="rounded-2xl border-2 border-slate-900/10 bg-white p-5">
-      <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
+    <section className="rounded-2xl border-2 border-foreground bg-card p-5">
+      <p className="font-medium text-muted-foreground text-sm">
         Deal model · bottom-up ROI
       </p>
 
       {/* Value ladder: AVM → as-is → GDV */}
       <div className="mt-3 grid gap-4 sm:grid-cols-3">
         <div>
-          <p className="text-[11px] text-muted-foreground">AVM market value</p>
-          <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+          <p className="text-muted-foreground text-xs">AVM market value</p>
+          <p className="font-bold text-2xl tabular-nums leading-none">
             {formatGBP(gdv.avmPointEstimatePence)}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-muted-foreground text-xs">
             comp-typical (done up)
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">As-is today</p>
-          <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+          <p className="text-muted-foreground text-xs">As-is today</p>
+          <p className="font-bold text-2xl tabular-nums leading-none">
             {formatGBP(gdv.asIsValuePence)}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-muted-foreground text-xs">
             current condition
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">GDV after refurb</p>
-          <p className="font-bold font-mono text-2xl text-emerald-700 tabular-nums leading-none">
+          <p className="text-muted-foreground text-xs">GDV after refurb</p>
+          <p className="font-bold text-2xl text-good-ink tabular-nums leading-none">
             {formatGBP(gdv.gdvPence)}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">end value</p>
+          <p className="mt-0.5 text-muted-foreground text-xs">end value</p>
         </div>
       </div>
 
       {/* Inputs */}
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             Condition
             {inferredCondition ? (
               <span
-                className="ml-1 text-emerald-700"
+                className="ml-1 text-good-ink"
                 title={
                   conditionRationale
                     ? `From photos: ${conditionRationale}${
@@ -237,17 +237,17 @@ export function DealModelPanel({
           </select>
         </label>
         <label className="block">
-          <span className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <span className="flex items-center justify-between text-muted-foreground text-xs">
             <span>
               Refurb (£)
               {refurbEstimatePence != null ? (
-                <span className="ml-1 text-emerald-700">· 📷 estimated</span>
+                <span className="ml-1 text-good-ink">· 📷 estimated</span>
               ) : null}
             </span>
             {refurbLines && refurbLines.length > 0 ? (
               <button
                 type="button"
-                className="text-[11px] text-sky-700 underline"
+                className="text-info-ink text-xs underline"
                 onClick={() => setShowRefurbWorking((v) => !v)}
               >
                 {showRefurbWorking ? 'hide' : 'show working'}
@@ -262,7 +262,7 @@ export function DealModelPanel({
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">Route</span>
+          <span className="text-muted-foreground text-xs">Route</span>
           <select
             className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-sm"
             value={route}
@@ -276,7 +276,7 @@ export function DealModelPanel({
           </select>
         </label>
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             Refurb uplift (%)
           </span>
           <input
@@ -288,7 +288,7 @@ export function DealModelPanel({
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             Target cash ROI (%)
           </span>
           <input
@@ -299,7 +299,7 @@ export function DealModelPanel({
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             Bridge term (months)
           </span>
           <input
@@ -311,9 +311,7 @@ export function DealModelPanel({
           />
         </label>
         <label className="block">
-          <span className="text-[11px] text-muted-foreground">
-            Our offer (£)
-          </span>
+          <span className="text-muted-foreground text-xs">Our offer (£)</span>
           <input
             className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-sm tabular-nums"
             inputMode="numeric"
@@ -327,31 +325,29 @@ export function DealModelPanel({
       {/* Transparent refurb breakdown — "show your working" so the founder can
           trust (and edit) the estimate rather than seeing a black-box number. */}
       {showRefurbWorking && refurbLines && refurbLines.length > 0 ? (
-        <div className="mt-3 rounded-lg border bg-amber-50/60 p-3 text-sm">
-          <p className="mb-1 font-medium text-[11px] text-amber-800 uppercase tracking-wide">
+        <div className="mt-3 rounded-lg border bg-warn-soft p-3 text-sm">
+          <p className="mb-1 font-medium text-sm text-warn-ink">
             How the refurb estimate was built
           </p>
-          <ul className="divide-y divide-amber-100">
+          <ul className="divide-y divide-warn-line">
             {refurbLines.map((line) => (
               <li
                 key={line.label}
                 className="flex items-center justify-between py-1"
               >
                 <span className="text-muted-foreground">{line.label}</span>
-                <span className="font-mono tabular-nums">
-                  {formatGBP(line.pence)}
-                </span>
+                <span className="tabular-nums">{formatGBP(line.pence)}</span>
               </li>
             ))}
             <li className="flex items-center justify-between py-1 font-semibold">
               <span>Total estimate</span>
-              <span className="font-mono tabular-nums">
+              <span className="tabular-nums">
                 {formatGBP(refurbLines.reduce((s, l) => s + l.pence, 0))}
               </span>
             </li>
           </ul>
           {refurbBasis ? (
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-muted-foreground text-xs">
               {refurbBasis} These are starting figures — edit the refurb box
               above to override.
             </p>
@@ -361,38 +357,38 @@ export function DealModelPanel({
 
       {/* Outputs */}
       <div className="mt-5 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border bg-slate-50 p-3">
-          <p className="text-[11px] text-muted-foreground">
+        <div className="rounded-lg border bg-muted/40 p-3">
+          <p className="text-muted-foreground text-xs">
             Max offer · {Math.round(targetRoi * 100)}% cash
           </p>
-          <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+          <p className="font-bold text-2xl tabular-nums leading-none">
             {maxOfferPence > 0 ? formatGBP(maxOfferPence) : '—'}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-muted-foreground text-xs">
             walk-away ceiling
           </p>
         </div>
-        <div className="rounded-lg border bg-slate-50 p-3">
-          <p className="text-[11px] text-muted-foreground">
+        <div className="rounded-lg border bg-muted/40 p-3">
+          <p className="text-muted-foreground text-xs">
             At our offer · cash ROI
           </p>
-          <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+          <p className="font-bold text-2xl tabular-nums leading-none">
             {appraisal ? `${Math.round(appraisal.cash.roi * 100)}%` : '—'}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-muted-foreground text-xs">
             {appraisal
               ? `${formatGBP(appraisal.cash.profitPence)} profit`
               : 'enter an offer'}
           </p>
         </div>
-        <div className="rounded-lg border bg-slate-50 p-3">
-          <p className="text-[11px] text-muted-foreground">
+        <div className="rounded-lg border bg-muted/40 p-3">
+          <p className="text-muted-foreground text-xs">
             At our offer · financed ROI
           </p>
-          <p className="font-bold font-mono text-2xl tabular-nums leading-none">
+          <p className="font-bold text-2xl tabular-nums leading-none">
             {appraisal ? `${Math.round(appraisal.financed.roi * 100)}%` : '—'}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-muted-foreground text-xs">
             bridging upside
           </p>
         </div>
@@ -405,14 +401,14 @@ export function DealModelPanel({
           >
             {appraisal.verdict}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-muted-foreground text-xs">
             All-in outlay {formatGBP(appraisal.cash.totalOutlayPence)} · hurdle{' '}
             {Math.round(appraisal.targetCashRoi * 100)}%
           </span>
         </div>
       )}
 
-      <p className="mt-4 text-[11px] text-muted-foreground">
+      <p className="mt-4 text-muted-foreground text-xs">
         {gdv.basis} The margin is made buying below the as-is value — not from
         the refurb alone.
       </p>

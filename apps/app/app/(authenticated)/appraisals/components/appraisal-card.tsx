@@ -1,9 +1,5 @@
 import Link from 'next/link';
-import type {
-  AppraisalMetadata,
-  Comparable,
-  EnvironmentalRisk,
-} from './types';
+import type { AppraisalMetadata, Comparable, EnvironmentalRisk } from './types';
 
 type Props = {
   actionId: string;
@@ -18,18 +14,18 @@ function poundsDisplay(pence: number): string {
 }
 
 const VERDICT_STYLE: Record<string, string> = {
-  bid: 'bg-emerald-100 text-emerald-900',
-  walk: 'bg-rose-100 text-rose-900',
-  bid_with_caveats: 'bg-amber-100 text-amber-900',
-  further_investigation: 'bg-slate-100 text-slate-900',
+  bid: 'bg-good-tint text-good-ink',
+  walk: 'bg-bad-tint text-bad-ink',
+  bid_with_caveats: 'bg-warn-tint text-warn-ink',
+  further_investigation: 'bg-muted/70 text-foreground',
 };
 
 const RISK_RATING_STYLE: Record<string, string> = {
-  high: 'bg-rose-100 text-rose-800 border-rose-200',
-  'medium-high': 'bg-amber-100 text-amber-800 border-amber-200',
-  medium: 'bg-amber-50 text-amber-800 border-amber-200',
-  'medium-low': 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  low: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  high: 'bg-bad-tint text-bad-ink border-bad-line',
+  'medium-high': 'bg-warn-tint text-warn-ink border-warn-line',
+  medium: 'bg-warn-soft text-warn-ink border-warn-line',
+  'medium-low': 'bg-good-soft text-good-ink border-good-line',
+  low: 'bg-good-tint text-good-ink border-good-line',
 };
 
 const RISK_LABEL: Record<EnvironmentalRisk['risk'], string> = {
@@ -53,24 +49,25 @@ export function AppraisalCard({
 
   if (!ap) {
     return (
-      <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+      <div className="rounded-lg border border-bad-line bg-bad-soft p-4 text-bad-ink text-sm">
         Action {actionId} has no appraisal payload — try regenerating.
       </div>
     );
   }
 
-  const verdictClass = VERDICT_STYLE[ap.recommendation.verdict] ?? 'bg-slate-100';
+  const verdictClass =
+    VERDICT_STYLE[ap.recommendation.verdict] ?? 'bg-muted/70';
 
   return (
-    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <article className="overflow-hidden rounded-lg border border-border bg-card">
       {/* Header banner */}
       <header
         data-tour="appraisal-header"
-        className="border-b border-slate-200 bg-slate-50/50 p-5"
+        className="border-border border-b bg-muted/50 p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-wide text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 font-medium text-muted-foreground text-sm">
               <span
                 className={`rounded px-2 py-0.5 font-semibold ${verdictClass}`}
               >
@@ -79,30 +76,34 @@ export function AppraisalCard({
               <span>{ap.property.propertyTypeDescribed}</span>
               <span>·</span>
               <span>
-                Created{' '}
-                {createdAt.toISOString().slice(0, 16).replace('T', ' ')}
+                Created {createdAt.toISOString().slice(0, 16).replace('T', ' ')}
               </span>
               <span>·</span>
               <span>Priority: {priority}</span>
             </div>
-            <h2 className="text-lg font-semibold">
+            <h2 className="font-semibold text-lg">
               {ap.property.address}, {ap.property.postcode}
             </h2>
-            <p className="text-sm text-slate-700">{ap.recommendation.headline}</p>
+            <p className="text-muted-foreground text-sm">
+              {ap.recommendation.headline}
+            </p>
           </div>
-          <div data-tour="appraisal-arv" className="space-y-1 text-right text-sm">
-            <div className="text-xs uppercase tracking-wide text-slate-500">
+          <div
+            data-tour="appraisal-arv"
+            className="space-y-1 text-right text-sm"
+          >
+            <div className="font-medium text-muted-foreground text-sm">
               ARV (point)
             </div>
-            <div className="text-xl font-semibold tabular-nums">
+            <div className="font-semibold text-xl tabular-nums">
               {poundsDisplay(ap.arv.pointEstimatePence)}
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-muted-foreground text-xs">
               80% CI {poundsDisplay(ap.arv.ci80LowPence)}–
               {poundsDisplay(ap.arv.ci80HighPence)}
             </div>
             {ap.bidCap && (
-              <div className="mt-2 rounded bg-slate-900 px-2 py-1 text-xs font-semibold uppercase text-white">
+              <div className="mt-2 rounded bg-foreground px-2 py-1 font-semibold text-background text-sm">
                 Hard cap {poundsDisplay(ap.bidCap.hardCapPence)}
               </div>
             )}
@@ -115,7 +116,10 @@ export function AppraisalCard({
         <Section title="Property">
           <Field label="Type" value={ap.property.propertyTypeDescribed} />
           {ap.property.floorAreaSqm && (
-            <Field label="Floor area" value={`${ap.property.floorAreaSqm} m²`} />
+            <Field
+              label="Floor area"
+              value={`${ap.property.floorAreaSqm} m²`}
+            />
           )}
           {ap.property.epcRating && (
             <Field label="EPC" value={ap.property.epcRating} />
@@ -125,10 +129,10 @@ export function AppraisalCard({
           )}
           {ap.property.refurbishmentSignals.length > 0 && (
             <div className="mt-2">
-              <div className="text-xs uppercase tracking-wide text-slate-500">
+              <div className="font-medium text-muted-foreground text-sm">
                 Refurbishment signals
               </div>
-              <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
+              <ul className="mt-1 list-disc pl-5 text-muted-foreground text-sm">
                 {ap.property.refurbishmentSignals.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}
@@ -151,12 +155,14 @@ export function AppraisalCard({
             label="80% CI"
             value={`${poundsDisplay(ap.arv.ci80LowPence)} – ${poundsDisplay(ap.arv.ci80HighPence)}`}
           />
-          <p className="mt-2 text-sm text-slate-700">{ap.arv.reasoning}</p>
+          <p className="mt-2 text-muted-foreground text-sm">
+            {ap.arv.reasoning}
+          </p>
           {ap.avmCrossCheck &&
             ap.avmCrossCheck.verdict !== 'no_avm' &&
             ap.avmCrossCheck.avmPointEstimatePence != null && (
-              <div className="mt-3 border-slate-200 border-t pt-3">
-                <p className="mb-1 font-semibold text-slate-700 text-xs uppercase tracking-wide">
+              <div className="mt-3 border-border border-t pt-3">
+                <p className="mb-1 font-semibold text-muted-foreground text-sm">
                   vs in-house AVM
                 </p>
                 <Field
@@ -171,7 +177,7 @@ export function AppraisalCard({
                       : ''
                   }`}
                 />
-                <p className="mt-2 text-slate-700 text-sm">
+                <p className="mt-2 text-muted-foreground text-sm">
                   {ap.avmCrossCheck.reasoning}
                 </p>
               </div>
@@ -181,13 +187,16 @@ export function AppraisalCard({
         {/* §2 Comparables */}
         <div data-tour="appraisal-comparables" className="md:col-span-2">
           <Section title="Comparables">
-            <p className="mb-2 text-xs text-slate-500">
+            <p className="mb-2 text-muted-foreground text-xs">
               {ap.comparables.methodology}
               {ap.comparables.postcodeAvgPence && (
                 <span>
                   {' '}
                   Postcode avg{' '}
-                  <strong>{poundsDisplay(ap.comparables.postcodeAvgPence)}</strong>.
+                  <strong>
+                    {poundsDisplay(ap.comparables.postcodeAvgPence)}
+                  </strong>
+                  .
                 </span>
               )}
             </p>
@@ -202,13 +211,13 @@ export function AppraisalCard({
               {ap.environment.map((risk, i) => (
                 <div
                   key={i}
-                  className={`rounded border p-3 text-sm ${RISK_RATING_STYLE[risk.rating] ?? 'border-slate-200'}`}
+                  className={`rounded border p-3 text-sm ${RISK_RATING_STYLE[risk.rating] ?? 'border-border'}`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">
                       {RISK_LABEL[risk.risk] ?? risk.risk}
                     </span>
-                    <span className="text-xs uppercase tracking-wide">
+                    <span className="font-medium text-sm">
                       {risk.rating}
                       {risk.material && ' · MATERIAL'}
                     </span>
@@ -222,8 +231,16 @@ export function AppraisalCard({
 
         {/* §4 Condition */}
         <Section title="Condition flags">
-          <FlagList label="Green" items={ap.condition.greenFlags} tone="emerald" />
-          <FlagList label="Amber" items={ap.condition.amberFlags} tone="amber" />
+          <FlagList
+            label="Green"
+            items={ap.condition.greenFlags}
+            tone="emerald"
+          />
+          <FlagList
+            label="Amber"
+            items={ap.condition.amberFlags}
+            tone="amber"
+          />
           <FlagList
             label="Unverified"
             items={ap.condition.unverified}
@@ -235,7 +252,7 @@ export function AppraisalCard({
         {ap.bidCap && (
           <Section title="Risk-adjusted bid cap">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-slate-500">
+              <thead className="text-left text-muted-foreground text-xs">
                 <tr>
                   <th className="py-1">Line</th>
                   <th className="py-1 text-right">% off ARV</th>
@@ -243,29 +260,30 @@ export function AppraisalCard({
               </thead>
               <tbody>
                 {ap.bidCap.discountStack.map((line, i) => (
-                  <tr key={i} className="border-t border-slate-100">
+                  <tr key={i} className="border-border border-t">
                     <td className="py-1">
                       <div>{line.label}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-muted-foreground text-xs">
                         {line.reasoning}
                       </div>
                     </td>
-                    <td className="py-1 text-right font-mono">
+                    <td className="py-1 text-right tabular-nums">
                       −{line.percent}%
                     </td>
                   </tr>
                 ))}
-                <tr className="border-t border-slate-200 font-semibold">
+                <tr className="border-border border-t font-semibold">
                   <td className="py-2">Total deduction</td>
-                  <td className="py-2 text-right font-mono">
+                  <td className="py-2 text-right tabular-nums">
                     −{ap.bidCap.totalDeductionPercent}%
                   </td>
                 </tr>
               </tbody>
             </table>
-            <div className="mt-3 rounded bg-slate-50 p-3 text-sm">
+            <div className="mt-3 rounded bg-muted/40 p-3 text-sm">
               <div>
-                <strong>Hard cap:</strong> {poundsDisplay(ap.bidCap.hardCapPence)}
+                <strong>Hard cap:</strong>{' '}
+                {poundsDisplay(ap.bidCap.hardCapPence)}
               </div>
               <div>
                 <strong>Soft target:</strong>{' '}
@@ -284,7 +302,9 @@ export function AppraisalCard({
         {/* §8 Pre-actions */}
         <Section title="Pre-action checklist">
           {ap.preAuctionActions.length === 0 ? (
-            <p className="text-xs text-slate-500">No pre-actions identified.</p>
+            <p className="text-muted-foreground text-xs">
+              No pre-actions identified.
+            </p>
           ) : (
             <ul className="space-y-1.5 text-sm">
               {ap.preAuctionActions.map((act, i) => (
@@ -298,14 +318,14 @@ export function AppraisalCard({
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
                       {act.blocking && (
-                        <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs text-rose-800">
+                        <span className="rounded bg-bad-tint px-1.5 py-0.5 text-bad-ink text-xs">
                           blocking
                         </span>
                       )}
                       <span>{act.action}</span>
                     </div>
                     {act.deadline && (
-                      <div className="text-xs text-slate-500">
+                      <div className="text-muted-foreground text-xs">
                         by {act.deadline}
                       </div>
                     )}
@@ -318,42 +338,42 @@ export function AppraisalCard({
 
         {/* §9 Confidence + escalations */}
         <div data-tour="appraisal-escalations">
-        <Section title="Confidence">
-          <Field
-            label="Estimated error"
-            value={`±${ap.confidence.estimatedErrorPercent.toFixed(1)}%`}
-          />
-          <Field label="Level" value={ap.confidence.level} />
-          {ap.confidence.drivers.length > 0 && (
-            <div className="mt-2">
-              <div className="text-xs uppercase tracking-wide text-slate-500">
-                Drivers
+          <Section title="Confidence">
+            <Field
+              label="Estimated error"
+              value={`±${ap.confidence.estimatedErrorPercent.toFixed(1)}%`}
+            />
+            <Field label="Level" value={ap.confidence.level} />
+            {ap.confidence.drivers.length > 0 && (
+              <div className="mt-2">
+                <div className="font-medium text-muted-foreground text-sm">
+                  Drivers
+                </div>
+                <ul className="mt-1 list-disc pl-5 text-muted-foreground text-sm">
+                  {ap.confidence.drivers.map((d, i) => (
+                    <li key={i}>{d}</li>
+                  ))}
+                </ul>
               </div>
-              <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
-                {ap.confidence.drivers.map((d, i) => (
-                  <li key={i}>{d}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {ap.escalations.length > 0 && (
-            <div className="mt-3 rounded border border-rose-200 bg-rose-50 p-2 text-sm">
-              <div className="text-xs font-semibold uppercase tracking-wide text-rose-800">
-                Escalations
+            )}
+            {ap.escalations.length > 0 && (
+              <div className="mt-3 rounded border border-bad-line bg-bad-soft p-2 text-sm">
+                <div className="font-semibold text-bad-ink text-sm">
+                  Escalations
+                </div>
+                <ul className="mt-1 list-disc pl-5 text-bad-ink">
+                  {ap.escalations.map((e, i) => (
+                    <li key={i}>{e}</li>
+                  ))}
+                </ul>
               </div>
-              <ul className="mt-1 list-disc pl-5 text-rose-900">
-                {ap.escalations.map((e, i) => (
-                  <li key={i}>{e}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Section>
+            )}
+          </Section>
         </div>
       </div>
 
       {/* Footer */}
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/50 px-5 py-3 text-xs text-slate-500">
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-border border-t bg-muted/50 px-5 py-3 text-muted-foreground text-xs">
         <div className="flex items-center gap-3">
           {meta?.listingUrl && (
             <a
@@ -373,10 +393,7 @@ export function AppraisalCard({
               View lead
             </Link>
           )}
-          <Link
-            href="/actions"
-            className="underline-offset-2 hover:underline"
-          >
+          <Link href="/actions" className="underline-offset-2 hover:underline">
             Action centre
           </Link>
         </div>
@@ -390,10 +407,15 @@ export function AppraisalCard({
 // Sub-components
 // ───────────────────────────────────────────────────────────────────────────
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded border border-slate-200 p-4">
-      <h3 className="mb-3 text-sm font-semibold text-slate-700">{title}</h3>
+    <section className="rounded border border-border p-4">
+      <h3 className="mb-3 font-semibold text-muted-foreground text-sm">
+        {title}
+      </h3>
       {children}
     </section>
   );
@@ -402,7 +424,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Field({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1 text-sm">
-      <span className="text-slate-500">{label}</span>
+      <span className="text-muted-foreground">{label}</span>
       <span className="font-medium tabular-nums">{value}</span>
     </div>
   );
@@ -419,15 +441,15 @@ function FlagList({
 }) {
   const accent =
     tone === 'emerald'
-      ? 'text-emerald-700'
+      ? 'text-good-ink'
       : tone === 'amber'
-        ? 'text-amber-700'
-        : 'text-slate-600';
+        ? 'text-warn-ink'
+        : 'text-muted-foreground';
   if (items.length === 0) return null;
   return (
     <div className="mt-2">
-      <div className={`text-xs uppercase tracking-wide ${accent}`}>{label}</div>
-      <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
+      <div className={`font-medium text-sm ${accent}`}>{label}</div>
+      <ul className="mt-1 list-disc pl-5 text-muted-foreground text-sm">
         {items.map((it, i) => (
           <li key={i}>{it}</li>
         ))}
@@ -438,12 +460,14 @@ function FlagList({
 
 function ComparablesTable({ rows }: { rows: Comparable[] }) {
   if (rows.length === 0) {
-    return <p className="text-xs text-slate-500">No comparables returned.</p>;
+    return (
+      <p className="text-muted-foreground text-xs">No comparables returned.</p>
+    );
   }
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full text-sm">
-        <thead className="text-left text-xs text-slate-500">
+        <thead className="text-left text-muted-foreground text-xs">
           <tr>
             <th className="py-1 pr-3">Address</th>
             <th className="py-1 pr-3">Date</th>
@@ -456,31 +480,33 @@ function ComparablesTable({ rows }: { rows: Comparable[] }) {
           {rows.map((c, i) => (
             <tr
               key={i}
-              className={`border-t border-slate-100 ${
+              className={`border-border border-t ${
                 c.excluded ? 'opacity-50' : ''
-              } ${c.cleanestMatch ? 'bg-emerald-50/50' : ''}`}
+              } ${c.cleanestMatch ? 'bg-good-soft' : ''}`}
             >
               <td className="py-1 pr-3">
                 {c.cleanestMatch && (
-                  <span className="mr-1 rounded bg-emerald-200 px-1 text-xs">
+                  <span className="mr-1 rounded bg-good-tint px-1 text-xs">
                     BEST
                   </span>
                 )}
                 {c.excluded && (
-                  <span className="mr-1 rounded bg-rose-100 px-1 text-xs">
+                  <span className="mr-1 rounded bg-bad-tint px-1 text-xs">
                     OUT
                   </span>
                 )}
                 {c.address}
               </td>
-              <td className="py-1 pr-3 whitespace-nowrap">{c.saleDate}</td>
-              <td className="py-1 pr-3 text-right font-mono">
+              <td className="whitespace-nowrap py-1 pr-3">{c.saleDate}</td>
+              <td className="py-1 pr-3 text-right tabular-nums">
                 {poundsDisplay(c.pricePence)}
               </td>
-              <td className="py-1 pr-3 text-right font-mono text-xs">
-                {c.pricePerSqm ? `£${c.pricePerSqm.toLocaleString('en-GB')}` : '—'}
+              <td className="py-1 pr-3 text-right text-xs tabular-nums">
+                {c.pricePerSqm
+                  ? `£${c.pricePerSqm.toLocaleString('en-GB')}`
+                  : '—'}
               </td>
-              <td className="py-1 text-xs text-slate-500">
+              <td className="py-1 text-muted-foreground text-xs">
                 {c.excluded && c.exclusionReason
                   ? `Excluded: ${c.exclusionReason}`
                   : c.notes}

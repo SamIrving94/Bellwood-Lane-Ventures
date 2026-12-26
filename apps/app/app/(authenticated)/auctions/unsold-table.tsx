@@ -245,12 +245,12 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
           placeholder="Postcode (e.g. M40)"
           value={postcode}
           onChange={(e) => setPostcode(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="rounded border border-border px-3 py-2 text-sm"
         />
         <select
           value={propertyType}
           onChange={(e) => setPropertyType(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="rounded border border-border px-3 py-2 text-sm"
         >
           <option value="all">All property types</option>
           {Object.entries(typeLabels).map(([value, label]) => (
@@ -264,29 +264,29 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
           placeholder="Max price (£)"
           value={maxPrice}
           onChange={(e) => setMaxPrice(e.target.value)}
-          className="w-40 rounded border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="w-40 rounded border border-border px-3 py-2 text-sm"
         />
-        <span className="ml-auto text-gray-600 text-sm dark:text-gray-400">
+        <span className="ml-auto text-muted-foreground text-sm">
           {filtered.length} of {lots.length} lots
         </span>
       </div>
 
       {areaCount === 0 && (
-        <p className="text-gray-600 text-sm dark:text-gray-400">
+        <p className="text-muted-foreground text-sm">
           No scan areas are set, so this shows every lot in the country. Add
           your areas in Settings → Scouting to see yours first.
         </p>
       )}
       {detailNote && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 text-sm">
+        <p className="rounded-lg border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-ink">
           {detailNote}
         </p>
       )}
-      {error && <p className="text-rose-600 text-sm">{error}</p>}
+      {error && <p className="text-bad-ink text-sm">{error}</p>}
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+      <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left dark:bg-gray-900">
+          <thead className="bg-muted/40 text-left">
             <tr>
               <th className="px-4 py-3 font-medium">Found</th>
               <th className="px-4 py-3 font-medium">Address and why</th>
@@ -297,26 +297,23 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
               <th className="px-4 py-3 font-medium">Ours</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+          <tbody className="divide-y divide-border">
             {filtered.map((l) => {
               const price = priceCell(l);
               const age = daysSince(l.firstSeenAt);
               return (
-                <tr
-                  key={l.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-900"
-                >
+                <tr key={l.id} className="hover:bg-muted/40">
                   <td className="whitespace-nowrap px-4 py-3">
                     {formatDate(l.firstSeenAt)}
                     {age < NEW_FOR_DAYS && (
-                      <span className="ml-2 rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 font-medium text-[11px] text-emerald-800">
+                      <span className="ml-2 rounded-full border border-good-line bg-good-tint px-2 py-0.5 font-medium text-good-ink text-xs">
                         New
                       </span>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-medium">{l.address}</div>
-                    <div className="text-gray-500 text-xs">
+                    <div className="text-muted-foreground text-xs">
                       {[
                         l.summary,
                         l.tenure,
@@ -333,7 +330,7 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                         {l.cautions.map((caution) => (
                           <span
                             key={caution}
-                            className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 font-medium text-[11px] text-amber-900"
+                            className="rounded-full border border-warn-line bg-warn-tint px-2 py-0.5 font-medium text-warn-ink text-xs"
                           >
                             Check: {caution}
                           </span>
@@ -341,7 +338,7 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                         {l.reasons.map((reason) => (
                           <span
                             key={reason}
-                            className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-900"
+                            className="rounded-full border border-good-line bg-good-soft px-2 py-0.5 text-good-ink text-xs"
                           >
                             {reason}
                           </span>
@@ -349,14 +346,14 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                       </div>
                     )}
                     {l.headline && (
-                      <div className="mt-1.5 max-w-xl text-gray-700 text-xs dark:text-gray-300">
+                      <div className="mt-1.5 max-w-xl text-muted-foreground text-xs">
                         {l.headline}
                       </div>
                     )}
                     {localLines(l).map((line) => (
                       <div
                         key={line}
-                        className="mt-0.5 text-gray-500 text-xs dark:text-gray-400"
+                        className="mt-0.5 text-muted-foreground text-xs"
                       >
                         {line}
                       </div>
@@ -367,28 +364,30 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
                     {price.label && (
-                      <div className="text-gray-500 text-xs">{price.label}</div>
+                      <div className="text-muted-foreground text-xs">
+                        {price.label}
+                      </div>
                     )}
                     {price.value}
                     {l.askHistoryPence.length > 1 &&
                       l.askHistoryPence[0] !== l.askHistoryPence.at(-1) && (
-                        <div className="text-gray-500 text-xs">
+                        <div className="text-muted-foreground text-xs">
                           was {formatGBP(l.askHistoryPence[0])}
                         </div>
                       )}
                     {l.rentPerYearPence != null && (
-                      <div className="text-gray-500 text-xs">
+                      <div className="text-muted-foreground text-xs">
                         Rent stated: {formatGBP(l.rentPerYearPence)} a year
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-gray-600 text-xs dark:text-gray-400">
+                  <td className="px-4 py-3 text-muted-foreground text-xs">
                     <div>{houseLabels[l.sourceHouse] ?? l.sourceHouse}</div>
                     {l.branch && <div>{l.branch}</div>}
                     {l.branchPhone && (
                       <a
                         href={`tel:${l.branchPhone.replace(/\s+/g, '')}`}
-                        className="whitespace-nowrap font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        className="whitespace-nowrap font-medium text-info-ink hover:underline"
                       >
                         {l.branchPhone}
                       </a>
@@ -399,7 +398,7 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                       href={l.lotUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-600 hover:underline dark:text-blue-400"
+                      className="text-info-ink hover:underline"
                     >
                       {l.lotNumber ? `Lot ${l.lotNumber}` : 'Open lot'}
                     </a>
@@ -411,7 +410,7 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                           type="button"
                           disabled={pending}
                           onClick={() => mark(l.id, 'contacted')}
-                          className="rounded border border-gray-300 px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
+                          className="rounded border border-border px-2 py-1 text-xs hover:bg-muted/70 disabled:opacity-50"
                         >
                           Contacted
                         </button>
@@ -419,7 +418,7 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                           type="button"
                           disabled={pending}
                           onClick={() => mark(l.id, 'passed')}
-                          className="rounded border border-gray-300 px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
+                          className="rounded border border-border px-2 py-1 text-xs hover:bg-muted/70 disabled:opacity-50"
                         >
                           Not for us
                         </button>
@@ -431,7 +430,7 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
                           type="button"
                           disabled={pending}
                           onClick={() => mark(l.id, 'new')}
-                          className="text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
+                          className="text-info-ink hover:underline disabled:opacity-50"
                         >
                           Undo
                         </button>
@@ -445,7 +444,7 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
               <tr>
                 <td
                   colSpan={7}
-                  className="px-4 py-8 text-center text-gray-500 dark:text-gray-400"
+                  className="px-4 py-8 text-center text-muted-foreground"
                 >
                   {lots.length === 0
                     ? 'No unsold lots stored yet. The check runs every morning.'
@@ -457,7 +456,7 @@ export function UnsoldTable({ lots, areaCount, detailNote }: Props) {
         </table>
       </div>
 
-      <p className="max-w-3xl text-gray-500 text-xs dark:text-gray-400">
+      <p className="max-w-3xl text-muted-foreground text-xs">
         How this is ordered: a seller under pressure, a freehold house, a guide
         that has already failed, and recorded sales nearby. Sold prices are Land
         Registry records for the same kind of home in the same postcode sector,

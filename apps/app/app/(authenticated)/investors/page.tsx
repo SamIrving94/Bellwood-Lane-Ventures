@@ -58,7 +58,7 @@ const InvestorFeedPage = async () => {
   const feeOwed = deals
     .filter(
       (d) =>
-        d.sourcingFeeStatus === 'agreed' || d.sourcingFeeStatus === 'invoiced',
+        d.sourcingFeeStatus === 'agreed' || d.sourcingFeeStatus === 'invoiced'
     )
     .reduce((s, d) => s + (d.sourcingFeePence ?? 0), 0);
   const feeProposed = deals
@@ -94,7 +94,10 @@ const InvestorFeedPage = async () => {
       sentCount: true,
       viewCount: true,
       deal: {
-        select: { postcode: true, _count: { select: { investorInterests: true } } },
+        select: {
+          postcode: true,
+          _count: { select: { investorInterests: true } },
+        },
       },
     },
   });
@@ -107,25 +110,28 @@ const InvestorFeedPage = async () => {
       />
       <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          <p className="font-medium text-muted-foreground text-sm">
             Deals · Investor feed
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">
             Investor feed
           </h1>
           <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Deals Kept has passed on for its own book and released to
-            investors. {deals.length} live{' '}
-            {deals.length === 1 ? 'deal' : 'deals'}. Seller contact details are
-            never shown here — release a deal from its page with{' '}
-            <span className="font-medium text-foreground">Pass &amp; release</span>.
+            Deals Kept has passed on for its own book and released to investors.{' '}
+            {deals.length} live {deals.length === 1 ? 'deal' : 'deals'}. Seller
+            contact details are never shown here — release a deal from its page
+            with{' '}
+            <span className="font-medium text-foreground">
+              Pass &amp; release
+            </span>
+            .
           </p>
         </div>
 
         {/* Back-to-back investment packs */}
         {packs.length > 0 && (
           <div className="rounded-xl border bg-card p-4">
-            <h2 className="mb-3 font-medium text-muted-foreground text-sm uppercase tracking-wide">
+            <h2 className="mb-3 font-medium text-muted-foreground text-sm">
               Investment packs
             </h2>
             <ul className="divide-y">
@@ -148,11 +154,11 @@ const InvestorFeedPage = async () => {
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       {p.deal._count.investorInterests > 0 && (
-                        <span className="rounded-full bg-blue-100 px-2 py-0.5 font-medium text-[10px] text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                        <span className="rounded-full bg-info-tint px-2 py-0.5 font-medium text-info-ink text-xs">
                           {p.deal._count.investorInterests} interested
                         </span>
                       )}
-                      <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-[10px] capitalize">
+                      <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-xs capitalize">
                         {p.status}
                       </span>
                     </span>
@@ -169,33 +175,33 @@ const InvestorFeedPage = async () => {
         {/* Line 2 — sourcing fee pipeline */}
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-xl border bg-card p-4">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <p className="font-medium text-muted-foreground text-sm">
               Fees paid
             </p>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+            <p className="mt-1 font-semibold text-good-ink text-xl tabular-nums">
               {formatGBP(feePaid)}
             </p>
           </div>
           <div className="rounded-xl border bg-card p-4">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <p className="font-medium text-muted-foreground text-sm">
               Agreed / invoiced
             </p>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
+            <p className="mt-1 font-semibold text-xl tabular-nums">
               {formatGBP(feeOwed)}
             </p>
           </div>
           <div className="rounded-xl border bg-card p-4">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <p className="font-medium text-muted-foreground text-sm">
               Proposed
             </p>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-muted-foreground">
+            <p className="mt-1 font-semibold text-muted-foreground text-xl tabular-nums">
               {formatGBP(feeProposed)}
             </p>
           </div>
         </div>
 
         {deals.length === 0 ? (
-          <div className="rounded-xl border border-dashed bg-slate-50 p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed bg-muted/40 p-8 text-center text-muted-foreground text-sm">
             Nothing on the feed yet. Open a deal you&apos;ve decided to pass on
             and use <span className="font-medium">Pass &amp; release</span> to
             add it here.
@@ -211,7 +217,7 @@ const InvestorFeedPage = async () => {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">{d.postcode}</p>
-                    <p className="text-xs text-muted-foreground capitalize">
+                    <p className="text-muted-foreground text-xs capitalize">
                       {d.propertyType}
                       {d.bedrooms ? ` · ${d.bedrooms} bed` : ''} ·{' '}
                       {d.sellerType.replace('_', ' ')}
@@ -219,21 +225,21 @@ const InvestorFeedPage = async () => {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     {d.verdict && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">
+                      <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-xs">
                         {d.verdict}
                       </span>
                     )}
                     {d._count.investorInterests > 0 && (
-                      <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                      <span className="rounded-full bg-info-tint px-2 py-0.5 font-medium text-info-ink text-xs">
                         {d._count.investorInterests} interested
                       </span>
                     )}
                     {d.sourcingFeeStatus !== 'none' && (
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                        className={`rounded-full px-2 py-0.5 font-medium text-xs ${
                           d.sourcingFeeStatus === 'paid'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? 'bg-good-tint text-good-ink'
+                            : 'bg-warn-tint text-warn-ink'
                         }`}
                       >
                         Fee {d.sourcingFeeStatus}
@@ -244,26 +250,26 @@ const InvestorFeedPage = async () => {
 
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <p className="font-medium text-muted-foreground text-sm">
                       EMV
                     </p>
-                    <p className="font-mono text-sm font-semibold tabular-nums">
+                    <p className="font-semibold text-sm tabular-nums">
                       {formatGBP(d.estimatedMarketValuePence)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <p className="font-medium text-muted-foreground text-sm">
                       Our offer
                     </p>
-                    <p className="font-mono text-sm font-semibold tabular-nums">
+                    <p className="font-semibold text-sm tabular-nums">
                       {formatGBP(d.ourOfferPence)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <p className="font-medium text-muted-foreground text-sm">
                       Margin
                     </p>
-                    <p className="font-mono text-sm font-semibold tabular-nums">
+                    <p className="font-semibold text-sm tabular-nums">
                       {d.marginPercent ? `${d.marginPercent.toFixed(1)}%` : '—'}
                     </p>
                   </div>
@@ -271,20 +277,22 @@ const InvestorFeedPage = async () => {
 
                 {d.resalePricePence ? (
                   <p className="mt-3 text-xs">
-                    <span className="text-muted-foreground">Referral price: </span>
-                    <span className="font-mono font-semibold">
+                    <span className="text-muted-foreground">
+                      Referral price:{' '}
+                    </span>
+                    <span className="font-semibold tabular-nums">
                       {formatGBP(d.resalePricePence)}
                     </span>
                   </p>
                 ) : null}
 
                 {d.resaleReason && (
-                  <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">
+                  <p className="mt-3 line-clamp-2 text-muted-foreground text-xs">
                     {d.resaleReason}
                   </p>
                 )}
 
-                <p className="mt-3 text-[10px] text-muted-foreground">
+                <p className="mt-3 text-muted-foreground text-xs">
                   Released{' '}
                   {d.releasedAt
                     ? new Date(d.releasedAt).toLocaleDateString('en-GB', {

@@ -45,7 +45,7 @@ const ActionsPage = async () => {
       status: { in: ['pending', 'in_progress'] },
     },
     orderBy: [
-      { priority: 'asc' },   // critical first (alphabetical: critical < high < low < medium)
+      { priority: 'asc' }, // critical first (alphabetical: critical < high < low < medium)
       { createdAt: 'desc' },
     ],
   });
@@ -74,7 +74,13 @@ const ActionsPage = async () => {
       where: { status: 'new' },
       orderBy: { leadScore: 'desc' },
       take: 20,
-      select: { id: true, address: true, postcode: true, leadScore: true, verdict: true },
+      select: {
+        id: true,
+        address: true,
+        postcode: true,
+        leadScore: true,
+        verdict: true,
+      },
     });
     const leadIds = topLeads.map((l) => l.id);
     const feedbackRecords = await database.founderFeedback.findMany({
@@ -107,32 +113,36 @@ const ActionsPage = async () => {
         {/* Summary bar */}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <div className="rounded-lg border bg-card p-4">
-            <p className="text-sm text-muted-foreground">Pending</p>
-            <p className="text-2xl font-bold">{sorted.length}</p>
+            <p className="text-muted-foreground text-sm">Pending</p>
+            <p className="font-bold text-2xl">{sorted.length}</p>
           </div>
           <div className="rounded-lg border bg-card p-4">
-            <p className="text-sm text-muted-foreground">Critical</p>
-            <p className={`text-2xl font-bold ${criticalCount > 0 ? 'text-red-600' : ''}`}>
+            <p className="text-muted-foreground text-sm">Critical</p>
+            <p
+              className={`font-bold text-2xl ${criticalCount > 0 ? 'text-bad-ink' : ''}`}
+            >
               {criticalCount}
             </p>
           </div>
           <div className="rounded-lg border bg-card p-4">
-            <p className="text-sm text-muted-foreground">High Priority</p>
-            <p className={`text-2xl font-bold ${highCount > 0 ? 'text-amber-600' : ''}`}>
+            <p className="text-muted-foreground text-sm">High Priority</p>
+            <p
+              className={`font-bold text-2xl ${highCount > 0 ? 'text-warn-ink' : ''}`}
+            >
               {highCount}
             </p>
           </div>
           <div className="rounded-lg border bg-card p-4">
-            <p className="text-sm text-muted-foreground">Resolved (7d)</p>
-            <p className="text-2xl font-bold text-emerald-600">{recentResolved}</p>
+            <p className="text-muted-foreground text-sm">Resolved (7d)</p>
+            <p className="font-bold text-2xl text-good-ink">{recentResolved}</p>
           </div>
         </div>
 
         {/* Action list */}
         {sorted.length === 0 ? (
           <div className="rounded-lg border bg-card p-12 text-center">
-            <p className="text-lg font-medium">All clear</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="font-medium text-lg">All clear</p>
+            <p className="mt-1 text-muted-foreground text-sm">
               No actions need your attention right now. The agents are working.
             </p>
           </div>
@@ -142,7 +152,9 @@ const ActionsPage = async () => {
               <ActionCard
                 key={action.id}
                 action={{ ...action, desk: deskFromMetadata(action.metadata) }}
-                reviewLeads={action.type === 'review_leads' ? inlineLeads : undefined}
+                reviewLeads={
+                  action.type === 'review_leads' ? inlineLeads : undefined
+                }
               />
             ))}
           </div>

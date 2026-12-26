@@ -1,7 +1,7 @@
 import { database } from '@repo/database';
 import Link from 'next/link';
-import { DocumentUploadForm } from './components/upload-form';
 import { ExtractList } from './components/extract-list';
+import { DocumentUploadForm } from './components/upload-form';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -52,13 +52,13 @@ export default async function DocumentsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Documents</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="font-semibold text-2xl">Documents</h1>
+        <p className="text-muted-foreground text-sm">
           Upload a probate grant, lease pack, or contract. Mistral OCR reads it,
           Claude extracts the structured facts with citations back to the source
           page. Optionally link to an active deal so it lives with the case.
         </p>
-        <p className="text-sm text-slate-500">
+        <p className="text-muted-foreground text-sm">
           Emails with a deal&rsquo;s seller or solicitor are on each deal.{' '}
           <Link className="underline" href="/deals/email-log">
             Open the email log
@@ -67,26 +67,26 @@ export default async function DocumentsPage() {
         </p>
       </header>
 
-      <section className="rounded-lg border border-slate-200 p-6">
-        <h2 className="mb-4 text-lg font-medium">Upload a document</h2>
+      <section className="rounded-lg border border-border p-6">
+        <h2 className="mb-4 font-medium text-lg">Upload a document</h2>
         <DocumentUploadForm recentDeals={recentDeals} />
       </section>
 
       <section className="space-y-2">
         <div className="flex items-end justify-between">
-          <h2 className="text-lg font-medium">Recent extracts</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="font-medium text-lg">Recent extracts</h2>
+          <p className="text-muted-foreground text-xs">
             Most recent {recent.length} of all time
           </p>
         </div>
         <ExtractList items={recent} />
       </section>
 
-      <footer className="border-t border-slate-200 pt-4 text-xs text-slate-500">
+      <footer className="border-border border-t pt-4 text-muted-foreground text-xs">
         Pipeline: <code>@repo/document-pipeline</code> →{' '}
         <code>/agents/scout/process-probate-pdf</code>. Source records:{' '}
-        <code>DocumentExtract</code>. PDF type taxonomy expands as new extractors
-        ship — see{' '}
+        <code>DocumentExtract</code>. PDF type taxonomy expands as new
+        extractors ship — see{' '}
         <Link href="/guide" className="underline">
           guide
         </Link>{' '}

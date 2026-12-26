@@ -1,9 +1,6 @@
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
-import {
-  DEFAULT_OFFER_CONFIG,
-  mergeOfferConfig,
-} from '@repo/valuation';
+import { DEFAULT_OFFER_CONFIG, mergeOfferConfig } from '@repo/valuation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -54,7 +51,7 @@ const OfferConfigPage = async () => {
       />
       <main className="mx-auto w-full max-w-3xl space-y-6 p-6">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+          <p className="font-medium text-muted-foreground text-sm">
             Deals · Offer policy
           </p>
           <h1 className="mt-1 font-semibold text-2xl tracking-tight">
@@ -72,11 +69,11 @@ const OfferConfigPage = async () => {
           <p className="mt-2 text-xs">
             Live now:{' '}
             {liveVersion ? (
-              <span className="font-mono font-semibold text-emerald-700">
+              <span className="font-semibold text-good-ink tabular-nums">
                 v{liveVersion}
               </span>
             ) : (
-              <span className="font-mono font-semibold text-slate-600">
+              <span className="font-semibold text-muted-foreground tabular-nums">
                 built-in defaults
               </span>
             )}{' '}

@@ -47,11 +47,11 @@ const MessagesSettingsPage = async () => {
           <h2 className="font-medium">Texts to sellers</h2>
           <p className="mt-1 text-sm">
             {textsReady ? (
-              <span className="text-emerald-700 dark:text-emerald-300">
+              <span className="text-good-ink">
                 ✅ Set up. Texts go from the Kept number.
               </span>
             ) : (
-              <span className="text-amber-700 dark:text-amber-300">
+              <span className="text-warn-ink">
                 ⏳ Not set up yet. Nothing is sent until the Twilio keys are
                 added (docs/SMS.md).
               </span>
