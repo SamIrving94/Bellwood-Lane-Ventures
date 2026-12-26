@@ -1,20 +1,29 @@
+import { ukOn } from '@/lib/uk-time';
 import { auth } from '@repo/auth/server';
-import { Button } from '@repo/design-system/components/ui/button';
+import { cn } from '@repo/design-system/lib/utils';
 import {
   getGoogleStatus,
   getPartnerSheetUrl,
   googleRedirectUri,
   listExtraMailboxes,
 } from '@repo/google';
+import {
+  CalendarIcon,
+  FolderIcon,
+  type LucideIcon,
+  MailIcon,
+  MailOpenIcon,
+  SunriseIcon,
+  TagIcon,
+} from 'lucide-react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import {
-  disconnectGoogleAccount,
-  removeGoogleMailbox,
-} from '../../../actions/google';
-import { Header } from '../../components/header';
-import { PartnerSheetButton } from './partner-sheet-button';
+import type { ReactNode } from 'react';
+import { CopyButton } from '../../components/copy-button';
+import { Page, Panel, Section } from '../../components/page-frame';
+import { buttonStyle } from '../../components/seller/button-style';
+import { Disconnect, PartnerSheet, RemoveMailbox } from './google-parts';
 
 export const metadata: Metadata = {
   title: 'Google — Kept',
@@ -23,56 +32,77 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
+/** Why Google sent us back without connecting (/api/google/callback). */
 const ERRORS: Record<string, string> = {
   not_configured:
-    'The Google keys are not in Vercel yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, redeploy, then try again.',
-  state: 'That sign-in link had expired. Press Connect again.',
+    'The Google keys are not in Vercel yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, deploy again, then try once more.',
+  state: 'That sign-in had run out of time. Tap Connect again.',
   cancelled: 'You cancelled on the Google screen. Nothing was connected.',
   exchange_failed:
-    'Google refused the sign-in. Check the redirect link below matches the one in Google Cloud exactly.',
-  no_refresh_token:
-    'Google did not give long-lived access. Press Connect again.',
-  no_email: 'Google did not say which account that was. Press Connect again.',
+    'Google said no. Check that the redirect link below is in Google Cloud, letter for letter.',
+  no_refresh_token: 'Google did not finish. Tap Connect again.',
+  no_email: 'Google did not say which account that was. Tap Connect again.',
   personal_account:
     'That was a personal Gmail account. Sign in with the Kept account instead. Nothing was connected.',
-  no_main:
-    'Connect the main Kept account first. Then you can add more mailboxes.',
-  is_main:
-    'That is the main account. It is already read, so nothing was added.',
+  no_main: 'Connect the main Kept account first. Then you can add more.',
+  is_main: 'That is the main account. We read it already.',
   other_domain:
-    'That account is not on the Kept domain. Only Kept mailboxes can be added. Nothing was added.',
+    'Only Kept mailboxes can be added, and that is not one. Nothing was added.',
 };
 
-const WHAT_IT_DOES = [
-  [
-    'Gmail drafts',
-    'Reviewed emails can go to your Gmail drafts. You press send.',
-  ],
-  [
-    'Calendar',
-    'Booked viewings appear in your calendar, with an "Offer due" marker two working days later.',
-  ],
-  [
-    'Drive',
-    'Each deal gets a folder at valuation: Photos, Legal, Offer, Comps.',
-  ],
-  [
-    'Email log',
-    'Emails with a deal’s seller or solicitor are stored on that deal. Read from every connected mailbox.',
-  ],
-  [
-    'Labels',
-    'Mail from sellers, solicitors and agents on your deals is labelled. Solicitor mail is starred.',
-  ],
-  [
-    'Morning brief',
-    'One short email each morning: viewings, offers due, emails to review.',
-  ],
-  [
-    'Partner sheet',
-    'A pipeline Sheet with no addresses, names or prices. Private until you share it.',
-  ],
-] as const;
+const WHAT_IT_DOES: { icon: LucideIcon; title: string; about: string }[] = [
+  {
+    icon: MailIcon,
+    title: 'Drafts in Gmail',
+    about: 'An email you have checked can go to your drafts. You press send.',
+  },
+  {
+    icon: CalendarIcon,
+    title: 'Your calendar',
+    about:
+      'Viewings go in it, with a reminder of when the offer is due: two working days later.',
+  },
+  {
+    icon: MailOpenIcon,
+    title: 'The email log',
+    about:
+      'Emails with a deal’s seller or solicitor are kept on that deal. We store nothing else.',
+  },
+  {
+    icon: FolderIcon,
+    title: 'A Drive folder for each deal',
+    about: 'Made when a home is valued: photos, legal, offer and sold prices.',
+  },
+  {
+    icon: TagIcon,
+    title: 'Labels',
+    about:
+      'Mail about your deals is labelled, and mail from solicitors gets a star.',
+  },
+  {
+    icon: SunriseIcon,
+    title: 'A morning email',
+    about: 'One short email with the day’s viewings, offers due and drafts.',
+  },
+];
+
+function Note({ good, children }: { good: boolean; children: ReactNode }) {
+  return (
+    <Panel
+      className={cn(
+        'animate-rise py-4 font-medium',
+        good
+          ? 'border-good-line bg-good-soft text-good-ink'
+          : 'border-bad-line bg-bad-soft text-bad-ink'
+      )}
+    >
+      <p role="status">{children}</p>
+    </Panel>
+  );
+}
+
+const since = (iso: string | null | undefined) =>
+  iso ? `Connected ${ukOn(new Date(iso))}` : 'Connected a while ago';
 
 const GoogleSettingsPage = async ({
   searchParams,
@@ -80,15 +110,10 @@ const GoogleSettingsPage = async ({
   searchParams: Promise<{ error?: string; connected?: string; added?: string }>;
 }) => {
   const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
-
-  const [
-    { error, connected, added },
-    status,
-    extras,
-    sheetUrl,
-    requestHeaders,
-  ] = await Promise.all([
+  if (!userId) {
+    redirect('/sign-in');
+  }
+  const [came, status, extras, sheetUrl, asked] = await Promise.all([
     searchParams,
     getGoogleStatus(),
     listExtraMailboxes(),
@@ -98,175 +123,152 @@ const GoogleSettingsPage = async ({
 
   // Built from the address this page was opened on, because that is the
   // address the Connect button will send Google back to.
-  const host =
-    requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
-  const proto = requestHeaders.get('x-forwarded-proto') ?? 'https';
-  const redirectUri = googleRedirectUri(`${proto}://${host}`);
+  const host = asked.get('x-forwarded-host') ?? asked.get('host');
+  const proto = asked.get('x-forwarded-proto') ?? 'https';
+  const backTo = googleRedirectUri(`${proto}://${host}`);
 
   return (
-    <>
-      <Header pages={[{ title: 'Settings', url: '/settings' }]} page="Google" />
-      <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">Google</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            The main Kept account, plus any other Kept mailboxes you want in the
-            email log. Nothing is ever sent to a seller from here: emails only
-            reach your drafts.
-          </p>
-        </div>
+    <Page
+      title="Google"
+      intro="Your drafts, calendar and email log use the Kept Google account. Nothing is ever sent to a seller from here."
+      back={{ title: 'Settings', url: '/settings' }}
+      width="text"
+      className="gap-8"
+    >
+      {came.error && (
+        <Note good={false}>
+          {ERRORS[came.error] ?? 'Something went wrong. Tap Connect again.'}
+        </Note>
+      )}
+      {came.connected && status.connected && (
+        <Note good>Connected. Everything on this page is now on.</Note>
+      )}
+      {came.added && (
+        <Note good>
+          Added. Its emails about deals reach the log within 30 minutes.
+        </Note>
+      )}
 
-        {error && (
-          <div className="rounded-xl border border-bad-line bg-bad-soft p-4 text-bad-ink text-sm">
-            {ERRORS[error] ?? 'Something went wrong. Press Connect again.'}
+      {status.connected ? (
+        <Panel className="flex flex-wrap items-center justify-between gap-x-4 py-4 pr-3">
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <p className="font-semibold text-base">{status.email}</p>
+            <p className="text-muted-foreground text-sm">
+              {since(status.connectedAt)}
+            </p>
           </div>
-        )}
-        {connected && status.connected && (
-          <div className="rounded-xl border border-good-line bg-good-soft p-4 text-good-ink text-sm">
-            Connected. Everything below is now switched on.
+          <Disconnect email={status.email ?? 'the account'} />
+        </Panel>
+      ) : (
+        <Panel className="flex flex-col gap-4">
+          <div>
+            <p className="font-semibold text-base">
+              {status.broken
+                ? `Google has stopped letting us in to ${status.email}.`
+                : 'Google is not connected yet.'}
+            </p>
+            <p className="text-muted-foreground">
+              {status.configured
+                ? 'Sign in with the Kept account, not a personal one.'
+                : 'First add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel, on both projects, and deploy again.'}
+            </p>
           </div>
-        )}
-        {added && (
-          <div className="rounded-xl border border-good-line bg-good-soft p-4 text-good-ink text-sm">
-            Mailbox added. Its deal emails reach the log at the next check,
-            within 30 minutes.
-          </div>
-        )}
-
-        <section className="space-y-4 rounded-xl border p-5">
-          {status.connected ? (
-            <>
-              <div>
-                <p className="font-medium">Connected as {status.email}</p>
-                <p className="text-muted-foreground text-sm">
-                  Since{' '}
-                  {status.connectedAt
-                    ? new Date(status.connectedAt).toLocaleDateString('en-GB')
-                    : 'recently'}
-                  .
-                </p>
-              </div>
-              <form action={disconnectGoogleAccount}>
-                <Button type="submit" variant="outline" size="sm">
-                  Disconnect
-                </Button>
-              </form>
-            </>
-          ) : (
-            <>
-              <div>
-                <p className="font-medium">
-                  {status.broken
-                    ? `Google stopped accepting the connection for ${status.email}.`
-                    : 'Not connected yet.'}
-                </p>
-                <p className="text-muted-foreground text-sm">
-                  {status.configured
-                    ? 'Press Connect and sign in with the Kept account, not a personal one.'
-                    : 'First add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel (both projects) and redeploy.'}
-                </p>
-              </div>
-              {status.configured && (
-                <Button asChild size="sm">
-                  <a href="/api/google/connect">
-                    {status.broken ? 'Reconnect Google' : 'Connect Google'}
-                  </a>
-                </Button>
-              )}
-              <div className="rounded-lg bg-muted p-3 text-sm">
-                <p className="text-muted-foreground">
-                  Redirect link for Google Cloud (copy it exactly):
-                </p>
-                <code className="break-all">{redirectUri}</code>
-              </div>
-            </>
-          )}
-        </section>
-
-        {status.connected && (
-          <section className="space-y-4 rounded-xl border p-5">
-            <div>
-              <h2 className="font-semibold text-base">Other Kept mailboxes</h2>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                <li>
-                  Add a colleague&rsquo;s or a shared Kept mailbox, and its{' '}
-                  <strong>deal emails</strong> go in the email log too.
-                </li>
-                <li>
-                  It is used for <strong>nothing else</strong>: no drafts,
-                  calendar or Drive. Those stay on {status.email}.
-                </li>
-                <li>
-                  Only <strong>Kept accounts</strong> can be added. Whoever adds
-                  one signs in to it on the Google screen.
-                </li>
-                <li>
-                  The same email in two mailboxes is stored{' '}
-                  <strong>once</strong>.
-                </li>
-              </ul>
+          {status.configured && (
+            <div className="flex">
+              <a href="/api/google/connect" className={buttonStyle(true)}>
+                {status.broken ? 'Connect it again' : 'Connect Google'}
+              </a>
             </div>
+          )}
+          <div className="border-t pt-4 text-sm">
+            <p className="text-muted-foreground">
+              Google Cloud needs this redirect link, letter for letter:
+            </p>
+            <p className="flex flex-wrap items-center gap-x-2">
+              <span className="min-w-0 break-all">{backTo}</span>
+              <CopyButton text={backTo} />
+            </p>
+          </div>
+        </Panel>
+      )}
 
+      {status.connected && (
+        <Section
+          title="Other Kept mailboxes"
+          intro="Their emails about deals go in the email log too. We use them for nothing else, and only Kept accounts can be added."
+        >
+          <Panel flush>
             {extras.length > 0 && (
-              <ul className="divide-y rounded-lg border">
+              <ul className="border-b">
                 {extras.map((m) => (
                   <li
-                    className="flex flex-wrap items-center justify-between gap-3 p-3"
                     key={m.email}
+                    className="flex min-h-[4.25rem] items-center gap-3 border-t py-3 pr-3 pl-5 first:border-t-0"
                   >
-                    <div className="min-w-0">
-                      <p className="break-all font-medium text-sm">{m.email}</p>
-                      <p className="text-muted-foreground text-xs">
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      <p className="font-semibold text-base leading-snug">
+                        {m.email}
+                      </p>
+                      <p
+                        className={cn(
+                          'text-sm',
+                          m.broken
+                            ? 'font-medium text-warn-ink'
+                            : 'text-muted-foreground'
+                        )}
+                      >
                         {m.broken
-                          ? 'Google stopped accepting it. Remove it, then add it again.'
-                          : `Added ${new Date(m.connectedAt).toLocaleDateString('en-GB')}.`}
+                          ? 'Google has stopped letting us in. Remove it, then add it again.'
+                          : since(m.connectedAt)}
                       </p>
                     </div>
-                    <form action={removeGoogleMailbox}>
-                      <input name="email" type="hidden" value={m.email} />
-                      <Button size="sm" type="submit" variant="outline">
-                        Remove
-                      </Button>
-                    </form>
+                    <RemoveMailbox email={m.email} />
                   </li>
                 ))}
               </ul>
             )}
+            <div className="flex p-5">
+              <a
+                href="/api/google/connect?mailbox=1"
+                className={buttonStyle(false)}
+              >
+                Add a mailbox
+              </a>
+            </div>
+          </Panel>
+        </Section>
+      )}
 
-            <Button asChild size="sm">
-              <a href="/api/google/connect?mailbox=1">Add a mailbox</a>
-            </Button>
-            <p className="text-muted-foreground text-xs">
-              Removing one stops it being read. Emails already in the log stay.
-            </p>
-          </section>
-        )}
+      {status.connected && (
+        <Section
+          title="Partner sheet"
+          intro="A Google Sheet of the Pipeline with no names, addresses or prices. It is updated each morning, and nobody sees it until you share it."
+        >
+          <Panel>
+            <PartnerSheet sheetUrl={sheetUrl} />
+          </Panel>
+        </Section>
+      )}
 
-        <section className="space-y-3">
-          <h2 className="font-semibold text-base">What it does</h2>
-          <ul className="divide-y rounded-xl border">
-            {WHAT_IT_DOES.map(([title, detail]) => (
-              <li key={title} className="p-4">
-                <p className="font-medium text-sm">{title}</p>
-                <p className="text-muted-foreground text-sm">{detail}</p>
+      <Section title="What it does for you">
+        <Panel>
+          <ul className="flex flex-col gap-5">
+            {WHAT_IT_DOES.map(({ icon: Icon, title, about }) => (
+              <li key={title} className="flex gap-4">
+                <Icon
+                  aria-hidden
+                  className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+                />
+                <div className="min-w-0">
+                  <p className="font-semibold">{title}</p>
+                  <p className="text-muted-foreground">{about}</p>
+                </div>
               </li>
             ))}
           </ul>
-        </section>
-
-        {status.connected && (
-          <section className="space-y-3 rounded-xl border p-5">
-            <h2 className="font-semibold text-base">Partner sheet</h2>
-            <p className="text-muted-foreground text-sm">
-              Stage, area (first half of the postcode only), property type,
-              bedrooms, days in stage. It refreshes each morning. Share it from
-              Google Drive when you choose to.
-            </p>
-            <PartnerSheetButton sheetUrl={sheetUrl} />
-          </section>
-        )}
-      </div>
-    </>
+        </Panel>
+      </Section>
+    </Page>
   );
 };
 

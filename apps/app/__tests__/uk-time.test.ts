@@ -7,6 +7,7 @@ import {
   ukGreeting,
   ukInputValue,
   ukMonthsAt,
+  ukOn,
   ukPast,
   ukWorkingAt,
 } from '../lib/uk-time';
@@ -69,6 +70,17 @@ describe('UK clock times', () => {
   it('greets by the UK clock', () => {
     expect(ukGreeting(new Date('2027-07-01T11:30:00Z'))).toBe('Good afternoon');
     expect(ukGreeting(new Date('2027-01-04T08:00:00Z'))).toBe('Good morning');
+  });
+});
+
+describe('when something happened, in a sentence', () => {
+  it('reads as people say it', () => {
+    const now = new Date('2027-01-08T15:30:00Z');
+    const said = (at: string) => `We looked ${ukOn(new Date(at), now)}.`;
+    expect(said('2027-01-08T10:00:00Z')).toBe('We looked today at 10am.');
+    expect(said('2027-01-07T10:00:00Z')).toBe('We looked yesterday.');
+    expect(said('2027-01-04T10:00:00Z')).toBe('We looked on Monday.');
+    expect(said('2026-12-20T10:00:00Z')).toBe('We looked on 20 Dec.');
   });
 });
 

@@ -33,14 +33,12 @@ export const SIDEBAR_TITLES = [
   'Outreach',
   'Keyhole',
   'Documents',
-  'Valuation method',
   'AVM accuracy',
   'Launch',
   'Strategy',
   'Guide',
   'Changelog',
   'Settings',
-  'LLM usage',
 ] as const;
 
 const ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;

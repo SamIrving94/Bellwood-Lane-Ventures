@@ -4,7 +4,6 @@ import {
   CompassIcon,
   CrosshairIcon,
   FileTextIcon,
-  GaugeIcon,
   GavelIcon,
   HammerIcon,
   HistoryIcon,
@@ -23,7 +22,6 @@ import {
   SearchIcon,
   Settings2Icon,
   SheetIcon,
-  SlidersHorizontalIcon,
   TargetIcon,
   UsersIcon,
 } from 'lucide-react';
@@ -40,6 +38,7 @@ import {
  *   - /actions (Home shows them, under "When you have time")
  *   - /contacts and /intake (now tabs of Outreach)
  *   - /partners (agent referrals, parked)
+ *   - every page of Settings (settings/pages.ts). The Find box knows them.
  */
 
 export type NavItem = {
@@ -245,23 +244,10 @@ export const NAV_GROUPS: NavGroup[] = [
         hint: 'What is new, with a guide to each',
       },
       {
-        title: 'Valuation method',
-        url: '/settings/valuation',
-        icon: SlidersHorizontalIcon,
-        hint: 'How we work out what a home is worth',
-      },
-      {
         title: 'AVM accuracy',
         url: '/appraisals/backtest',
         icon: CrosshairIcon,
         hint: 'How close our valuations were to real sales',
-      },
-      {
-        title: 'LLM usage',
-        url: '/admin/llm-usage',
-        icon: GaugeIcon,
-        hint: 'What the AI costs us',
-        tour: 'llm-usage',
       },
       {
         title: 'Launch',
@@ -281,12 +267,21 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+/** Opened from Settings, though the address says Scout or a seller. */
+const SETTINGS_ELSEWHERE = new Set([
+  '/leads/scorer-config',
+  '/deals/offer-config',
+]);
+
 /**
  * The page a path belongs to: the longest match wins, so /appraisals/backtest
  * lights up "AVM accuracy" and not "Deep appraisals" as well.
  */
 export function activeUrl(pathname: string): string | null {
   const all = [...MAIN_NAV, ...NAV_GROUPS.flatMap((g) => g.items)];
+  if (SETTINGS_ELSEWHERE.has(pathname)) {
+    return '/settings';
+  }
   let best: string | null = null;
   for (const { url, external } of all) {
     const hit =

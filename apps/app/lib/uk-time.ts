@@ -127,6 +127,18 @@ export function ukPast(d: Date, now: Date = new Date()): string {
   return days < 7 ? ukWeekday(d) : shortDay(d, now);
 }
 
+/**
+ * The same, for the middle of a sentence: "today at 10am", "yesterday", "on
+ * Monday", "on 4 Jan".
+ */
+export function ukOn(d: Date, now: Date = new Date()): string {
+  const days = daysApart(now, d);
+  if (days <= 0) {
+    return `today at ${ukClock(d)}`;
+  }
+  return days === 1 ? 'yesterday' : `on ${ukPast(d, now)}`;
+}
+
 /** The date and the time, for beside the name of the day: "4 Jan, 10am". */
 export const ukDateTime = (d: Date, now: Date = new Date()): string =>
   `${shortDay(d, now)}, ${ukClock(d)}`;

@@ -406,6 +406,50 @@
   }
 }
 
+/* An on/off switch. It is a real tick box underneath, so a keyboard and a
+   screen reader know what it is. `<input type="checkbox" role="switch">`. */
+@utility switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 2rem;
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--foreground) 24%, transparent);
+  cursor: pointer;
+  transition: background-color 180ms;
+  &::before {
+    position: absolute;
+    top: 50%;
+    left: 0.1875rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background-color: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+    content: "";
+    translate: 0 -50%;
+    transition: translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  &:checked {
+    background-color: var(--primary);
+  }
+  &:checked::before {
+    translate: 1.25rem -50%;
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  @media (forced-colors: active) {
+    border-color: ButtonText;
+    &::before {
+      background-color: ButtonText;
+    }
+  }
+}
+
 /* Everything you type in or choose from: 44px tall, words big enough to read,
    and a ring you can see. A width goes beside it: `field w-28`. */
 @utility field {
@@ -572,10 +616,29 @@
   animation-duration: 180ms;
 }
 
+/* Two messages at once: the one behind is only an edge, with no words. */
+[data-sonner-toast] > * {
+  transition: opacity 200ms;
+}
+[data-sonner-toast][data-expanded="false"][data-front="false"] > * {
+  opacity: 0;
+}
+
 /* Phones: messages like "Saved. Undo" sit above the tab bar, not on it. */
 @media (max-width: 767px) {
   [data-sonner-toaster] {
     --mobile-offset-bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+  }
+  /* A pop-up comes up from the same edge. The message moves to the top, so it
+     never covers a question. It hangs up from this line by its own height. */
+  body:has([data-slot="dialog-content"][data-state="open"])
+    [data-sonner-toaster][data-y-position="bottom"] {
+    top: calc(
+      var(--front-toast-height, 3.5rem) +
+      1.75rem +
+      env(safe-area-inset-top)
+    ) !important;
+    bottom: auto !important;
   }
 }
 

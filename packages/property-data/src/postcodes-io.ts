@@ -318,3 +318,64 @@ export function distanceMiles(a: LatLng, b: LatLng): number {
     Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
+
+/** A town, city or village, and the postcode district it is in. */
+export type Town = {
+  name: string;
+  /** "Kent": tells two Newports apart. */
+  county: string | null;
+  outcode: string;
+  /** A town or a city, and not a village or a part of one. */
+  large: boolean;
+};
+
+const LARGE = new Set(['City', 'Town', 'Capital City']);
+const SMALL = new Set(['Village', 'Suburban Area']);
+
+/**
+ * Towns with a name like the one typed, the big ones first. Null when
+ * postcodes.io did not answer, which is not the same as "no such town".
+ *
+ * Its own order is by spelling alone: a search for London brings a hamlet
+ * called Little London second. Hamlets are left out: they have the same
+ * district as the village beside them.
+ */
+export async function findTowns(typed: string): Promise<Town[] | null> {
+  try {
+    const res = await withTimeout(
+      `${BASE}/places?q=${encodeURIComponent(typed.trim())}&limit=30`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (res.status === 404) {
+      return [];
+    }
+    if (!res.ok) {
+      return null;
+    }
+    const json = (await res.json()) as {
+      result?: Array<{
+        name_1?: string | null;
+        local_type?: string | null;
+        outcode?: string | null;
+        county_unitary?: string | null;
+        district_borough?: string | null;
+      }> | null;
+    };
+    const towns = (json.result ?? []).flatMap((p): Town[] => {
+      const large = LARGE.has(p.local_type ?? '');
+      return p.name_1 && p.outcode && (large || SMALL.has(p.local_type ?? ''))
+        ? [
+            {
+              name: p.name_1,
+              county: p.county_unitary ?? p.district_borough ?? null,
+              outcode: p.outcode,
+              large,
+            },
+          ]
+        : [];
+    });
+    return [...towns.filter((t) => t.large), ...towns.filter((t) => !t.large)];
+  } catch {
+    return null;
+  }
+}

@@ -219,7 +219,7 @@ export const EXTRA: ChangelogEntry[] = [
       {
         title: 'Open **Valuation method**',
         surface: 'dashboard',
-        nav: 'Valuation method',
+        nav: 'Settings',
         path: '/settings/valuation',
         action: 'look',
         screen: [
@@ -235,7 +235,7 @@ export const EXTRA: ChangelogEntry[] = [
       {
         title: 'Change a lever under **Tune the levers**',
         surface: 'dashboard',
-        nav: 'Valuation method',
+        nav: 'Settings',
         path: '/settings/valuation',
         action: 'type',
         screen: [
@@ -253,7 +253,7 @@ export const EXTRA: ChangelogEntry[] = [
       {
         title: 'Press **Save valuation settings**',
         surface: 'dashboard',
-        nav: 'Valuation method',
+        nav: 'Settings',
         path: '/settings/valuation',
         action: 'click',
         screen: [

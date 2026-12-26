@@ -595,8 +595,8 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Compare on **LLM usage**',
         surface: 'dashboard',
-        nav: 'LLM usage',
-        path: '/admin/llm-usage',
+        nav: 'Settings',
+        path: '/settings/ai',
         action: 'look',
         screen: [
           { kind: 'heading', text: 'LLM usage — last 7 days' },

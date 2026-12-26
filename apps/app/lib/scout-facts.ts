@@ -1,4 +1,5 @@
 import { pounds } from './money';
+import { noteWords } from './score-words';
 import {
   type Bag,
   type OutsideLink,
@@ -53,6 +54,10 @@ export type ScorePart = {
   most: number | null;
 };
 export type ScoreWhy = {
+  /**
+   * A model's sentence or two, on the strong ones. The scorer's own line
+   * ("Strong lead (82/100) — leading indicator: …") only says the rest again.
+   */
   summary: string | null;
   biggest: string | null;
   up: ScoreLine[];
@@ -76,16 +81,17 @@ export function scoreWhy(rawPayload: unknown): ScoreWhy {
   const all = (Array.isArray(raw.scoreFactors) ? raw.scoreFactors : [])
     .map(bag)
     .map((f) => ({
-      label: text(f.label) ?? '',
+      label: noteWords(text(f.label) ?? ''),
       points: number(f.points) ?? 0,
       neutral: f.tone === 'neutral',
     }))
     .filter((f) => f.label);
   const marks = bag(raw.scoreBreakdown);
+  const biggest = text(bag(raw.leadingIndicator).label);
   const line = ({ label, points }: ScoreLine) => ({ label, points });
   return {
-    summary: text(raw.rationale),
-    biggest: text(bag(raw.leadingIndicator).label),
+    summary: text(raw.rationaleLlm),
+    biggest: biggest && noteWords(biggest),
     up: all
       .filter((f) => f.points > 0)
       .sort((a, b) => b.points - a.points)

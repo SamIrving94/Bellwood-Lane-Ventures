@@ -53,7 +53,19 @@ export async function getRoutingTable(): Promise<Record<string, RouteInput>> {
   const row = await database.setting.findUnique({
     where: { key: SETTING_KEY },
   });
-  return (row?.value as Record<string, RouteInput>) ?? {};
+  const table = (row?.value ?? {}) as Record<
+    string,
+    RouteInput & { zdr?: boolean }
+  >;
+  // Private is stored as three rules for OpenRouter, not as `piiSafe`. Read
+  // back as it was, the switch always looked off, and saving anything else
+  // about that job took the privacy away with it (26 Dec 2026).
+  return Object.fromEntries(
+    Object.entries(table).map(([feature, route]) => [
+      feature,
+      { ...route, piiSafe: route.zdr === true },
+    ])
+  );
 }
 
 export async function saveRoute(feature: string, input: RouteInput) {

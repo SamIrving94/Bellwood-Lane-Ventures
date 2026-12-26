@@ -1,500 +1,273 @@
+import { THEME_LABELS } from '@/lib/feedback/insight-schema';
 import {
-  type FeedbackInsights,
-  type InsightTheme,
-  THEME_LABELS,
-} from '@/lib/feedback/insight-schema';
+  type ScoreCheck,
+  type Signal,
+  type Taste,
+  checkScores,
+} from '@/lib/score-check';
+import { signalWords } from '@/lib/score-words';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
+import { cn } from '@repo/design-system/lib/utils';
 import { buildScorerSuggestions, mergeScorerConfig } from '@repo/scouting';
+import { GaugeIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Header } from '../../components/header';
-import { SuggestionCards } from './suggestion-cards';
+import { LinkRow } from '../../components/link-row';
+import { Page, Panel, Section } from '../../components/page-frame';
+import { buttonStyle } from '../../components/seller/button-style';
+import { Suggestions } from './suggestions';
 
 export const metadata: Metadata = {
-  title: 'Scorer calibration — Kept',
-  description:
-    'How well the lead scorer matches founder judgement, and where to tune.',
+  title: 'How good are the scores? — Kept',
+  description: 'What you thought of each home, beside what the scout said',
 };
 
 export const dynamic = 'force-dynamic';
 
-type FactorRow = {
-  label: string;
-  appearances: number;
-  avgRating: number;
-  highRatings: number;
-  lowRatings: number;
-  bias: 'over-weighted' | 'under-weighted' | 'aligned';
+const DAYS = 90;
+const DAY_MS = 86_400_000;
+
+const homes = (n: number) => `${n} ${n === 1 ? 'home' : 'homes'}`;
+const times = (n: number) => {
+  if (n < 3) {
+    return ['never', 'once', 'twice'][n];
+  }
+  return `${n} times`;
 };
+
+/** What the sums behind the suggestions call each view. */
+const BIAS = {
+  'too much': 'over-weighted',
+  'too little': 'under-weighted',
+  right: 'aligned',
+} as const;
 
 const CalibrationPage = async () => {
   const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
-
-  const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-  const feedback = await database.founderFeedback.findMany({
-    where: {
-      targetType: 'scout_lead',
-      createdAt: { gte: since },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
-
-  // Which scorer config is live? The cron loads the highest active
-  // lead_scoring EvalConfig and stamps its version on every lead it scores.
-  const activeConfig = await database.evalConfig.findFirst({
-    where: { evalType: 'lead_scoring', activatedAt: { not: null } },
-    orderBy: { version: 'desc' },
-    select: {
-      version: true,
-      description: true,
-      activatedAt: true,
-      config: true,
-    },
-  });
-
-  // Aggregate: scorer vs founder agreement
-  let agree = 0;
-  let disagreeHigh = 0; // founder rated higher than scorer
-  let disagreeLow = 0; // founder rated lower than scorer
-  let deltaSum = 0; // founder-implied score - scorer total
-  let deltaCount = 0;
-
-  // Per-factor stats
-  const factorStats = new Map<
-    string,
-    {
-      appearances: number;
-      ratingSum: number;
-      highCount: number;
-      lowCount: number;
-    }
-  >();
-
-  type ContextSnapshot = {
-    scorerScore?: number;
-    scorerVerdict?: string;
-    source?: string;
-    listingType?: string | null;
-    scoreFactors?: Array<{ label: string; points: number; dimension?: string }>;
-  };
-
-  for (const f of feedback) {
-    const overrides = (f.overrides ?? {}) as Record<string, unknown>;
-    const ctx = (overrides._context ?? null) as ContextSnapshot | null;
-    if (!ctx?.scorerScore && !Array.isArray(ctx?.scoreFactors)) continue;
-
-    // Map 1-5 star rating to a notional 0-100 scale for delta
-    const founderImplied = ((f.rating - 1) / 4) * 100;
-    const scorerScore = ctx.scorerScore ?? 0;
-    const delta = founderImplied - scorerScore;
-    deltaSum += delta;
-    deltaCount += 1;
-
-    if (Math.abs(delta) < 15) agree += 1;
-    else if (delta > 0) disagreeHigh += 1;
-    else disagreeLow += 1;
-
-    for (const factor of ctx.scoreFactors ?? []) {
-      const slot = factorStats.get(factor.label) ?? {
-        appearances: 0,
-        ratingSum: 0,
-        highCount: 0,
-        lowCount: 0,
-      };
-      slot.appearances += 1;
-      slot.ratingSum += f.rating;
-      if (f.rating >= 4) slot.highCount += 1;
-      if (f.rating <= 2) slot.lowCount += 1;
-      factorStats.set(factor.label, slot);
-    }
+  if (!userId) {
+    redirect('/sign-in');
   }
-
-  const factorRows: FactorRow[] = Array.from(factorStats.entries())
-    .map(([label, s]) => {
-      const avg = s.appearances ? s.ratingSum / s.appearances : 0;
-      const bias =
-        avg <= 2.5
-          ? 'over-weighted' // scorer trusts this factor but founders rate the leads low
-          : avg >= 4
-            ? 'under-weighted' // scorer trusts this but founders rate even higher — could lean in
-            : 'aligned';
-      return {
-        label,
-        appearances: s.appearances,
-        avgRating: avg,
-        highRatings: s.highCount,
-        lowRatings: s.lowCount,
-        bias,
-      } satisfies FactorRow;
-    })
-    .filter((r) => r.appearances >= 3) // statistical noise floor
-    .sort((a, b) => b.appearances - a.appearances);
-
-  const total = agree + disagreeHigh + disagreeLow;
-  const agreementPct = total > 0 ? Math.round((agree / total) * 100) : 0;
-  const avgDelta = deltaCount > 0 ? deltaSum / deltaCount : 0;
-
-  // One-click tuning: map biased factors back to their config knobs and
-  // propose specific new values (evidence + Apply button, never automatic).
+  const [feedback, inUse] = await Promise.all([
+    database.founderFeedback.findMany({
+      where: {
+        targetType: 'scout_lead',
+        createdAt: { gte: new Date(Date.now() - DAYS * DAY_MS) },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { rating: true, overrides: true },
+    }),
+    database.evalConfig.findFirst({
+      where: { evalType: 'lead_scoring', activatedAt: { not: null } },
+      orderBy: { version: 'desc' },
+      select: { config: true },
+    }),
+  ]);
+  const check = checkScores(feedback);
   const suggestions = buildScorerSuggestions(
-    factorRows,
-    mergeScorerConfig(activeConfig?.config ?? null)
+    check.signals.map((s) => ({
+      label: s.label,
+      appearances: s.homes,
+      avgRating: s.stars,
+      bias: BIAS[s.weight],
+    })),
+    mergeScorerConfig(inUse?.config ?? null)
   );
-
-  // ── Taste profile — aggregate the structured insights mined from notes
-  // and voice-note transcripts (overrides._insights). Per theme: how often
-  // it was liked vs disliked, with the freshest supporting quote. This is
-  // the "why" behind the star ratings.
-  const themeTally = new Map<
-    InsightTheme,
-    { liked: number; disliked: number; quote: string | null }
-  >();
-  const dealbreakers = new Map<string, number>();
-  let insightCount = 0;
-  let voiceNoteCount = 0;
-
-  for (const f of feedback) {
-    const overrides = (f.overrides ?? {}) as Record<string, unknown>;
-    if (overrides._voice === true) voiceNoteCount += 1;
-    const insights = overrides._insights as FeedbackInsights | undefined;
-    if (!insights) continue;
-    insightCount += 1;
-    for (const like of insights.likes ?? []) {
-      const slot = themeTally.get(like.theme) ?? {
-        liked: 0,
-        disliked: 0,
-        quote: null,
-      };
-      slot.liked += 1;
-      slot.quote ??= like.quote || null;
-      themeTally.set(like.theme, slot);
-    }
-    for (const dislike of insights.dislikes ?? []) {
-      const slot = themeTally.get(dislike.theme) ?? {
-        liked: 0,
-        disliked: 0,
-        quote: null,
-      };
-      slot.disliked += 1;
-      slot.quote ??= dislike.quote || null;
-      themeTally.set(dislike.theme, slot);
-    }
-    for (const rule of insights.dealbreakers ?? []) {
-      const key = rule.trim().toLowerCase();
-      dealbreakers.set(key, (dealbreakers.get(key) ?? 0) + 1);
-    }
-  }
-
-  const themeRows = Array.from(themeTally.entries())
-    .map(([theme, t]) => ({
-      theme,
-      label: THEME_LABELS[theme] ?? theme,
-      ...t,
-      mentions: t.liked + t.disliked,
-    }))
-    .sort((a, b) => b.mentions - a.mentions);
-  const dealbreakerRows = Array.from(dealbreakers.entries()).sort(
-    (a, b) => b[1] - a[1]
-  );
+  const byLabel = new Map(check.signals.map((s) => [s.label, s]));
 
   return (
-    <>
-      <Header pages={[{ title: 'Scout', url: '/leads' }]} page="Calibration" />
-      <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
-        <div>
-          <p className="font-medium text-muted-foreground text-sm">
-            Leads · Calibration
-          </p>
-          <h1 className="mt-1 font-semibold text-2xl tracking-tight">
-            Scorer calibration
-          </h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            How well the automated lead score matches your judgement, drawn from{' '}
-            {feedback.length} rating
-            {feedback.length === 1 ? '' : 's'} in the last 90 days. Use this to
-            spot which scoring factors are pulling the model off-target.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs">
-              <span className="text-muted-foreground">Live scorer config:</span>
-              {activeConfig ? (
-                <span className="font-semibold text-good-ink tabular-nums">
-                  v{activeConfig.version}
-                  {activeConfig.description
-                    ? ` · ${activeConfig.description}`
-                    : ''}
-                </span>
-              ) : (
-                <span className="font-semibold text-muted-foreground tabular-nums">
-                  built-in defaults
-                </span>
-              )}
-            </span>
-            <Link
-              href="/leads/scorer-config"
-              className="rounded-full bg-primary px-3 py-1 font-medium text-primary-foreground text-xs hover:bg-primary/90"
-            >
-              Tune the scorer →
-            </Link>
-          </div>
-        </div>
+    <Page
+      title="How good are the scores?"
+      intro={`What you thought of each home, beside what the scout said. From your stars in the last ${DAYS} days.`}
+      back={{ title: 'Scout', url: '/leads' }}
+      width="text"
+      className="gap-8"
+    >
+      {check.rated === 0 ? <NoneYet /> : <Agreement check={check} />}
 
-        {/* Headline accuracy */}
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border bg-card p-5">
-            <p className="font-medium text-muted-foreground text-sm">
-              Agreement rate
-            </p>
-            <p className="mt-2 font-bold text-3xl tabular-nums">
-              {agreementPct}%
-            </p>
-            <p className="mt-1 text-muted-foreground text-xs">
-              founder rating within 15pts of scorer score
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-5">
-            <p className="font-medium text-muted-foreground text-sm">
-              Average bias
-            </p>
-            <p
-              className={`mt-2 font-bold text-3xl tabular-nums ${
-                avgDelta > 5
-                  ? 'text-good-ink'
-                  : avgDelta < -5
-                    ? 'text-bad-ink'
-                    : ''
-              }`}
-            >
-              {avgDelta > 0 ? '+' : ''}
-              {Math.round(avgDelta)}
-            </p>
-            <p className="mt-1 text-muted-foreground text-xs">
-              {avgDelta > 5
-                ? 'Scorer is under-rating leads — consider raising key factors.'
-                : avgDelta < -5
-                  ? 'Scorer is over-rating leads — consider trimming.'
-                  : 'Scorer roughly tracks founder judgement.'}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-5">
-            <p className="font-medium text-muted-foreground text-sm">
-              Disagreement split
-            </p>
-            <p className="mt-2 text-sm">
-              <span className="font-semibold text-good-ink tabular-nums">
-                {disagreeHigh}
-              </span>{' '}
-              <span className="text-muted-foreground">scorer too low</span>
-            </p>
-            <p className="text-sm">
-              <span className="font-semibold text-bad-ink tabular-nums">
-                {disagreeLow}
-              </span>{' '}
-              <span className="text-muted-foreground">scorer too high</span>
-            </p>
-            <p className="text-sm">
-              <span className="font-semibold tabular-nums">{agree}</span>{' '}
-              <span className="text-muted-foreground">aligned</span>
-            </p>
-          </div>
-        </div>
+      {suggestions.length > 0 && (
+        <Section
+          title="Worth changing"
+          intro="Small changes your stars point to. Nothing changes until you tap."
+        >
+          <Suggestions
+            suggestions={suggestions.map((suggestion) => {
+              // The note it came from is in its title, in quotes.
+              const label = suggestion.title.split('"')[1] ?? '';
+              const signal = byLabel.get(label);
+              return {
+                name: signalWords(label),
+                because: signal
+                  ? `You gave homes like that ${signal.stars.toFixed(1)} stars, over ${homes(signal.homes)}.`
+                  : '',
+                suggestion,
+              };
+            })}
+          />
+        </Section>
+      )}
 
-        {/* Per-factor bias table */}
-        <div className="rounded-xl border bg-card">
-          <div className="border-b p-5">
-            <p className="font-medium text-muted-foreground text-sm">
-              Per-factor bias
-            </p>
-            <p className="mt-1 text-muted-foreground text-sm">
-              For each scoring factor: how often it fires, and how the founder
-              rates leads where it appears. Factors at the top fire most often —
-              they have the biggest impact on the model.
-            </p>
-          </div>
-          {factorRows.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground text-sm">
-              Not enough feedback yet. Rate ≥3 leads where each factor appears
-              to surface bias signals.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b bg-muted/40">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-medium">Factor</th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Appearances
-                    </th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Avg rating
-                    </th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      ≥4★ / ≤2★
-                    </th>
-                    <th className="px-4 py-3 text-left font-medium">
-                      Suggested action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {factorRows.map((r) => (
-                    <tr key={r.label} className="hover:bg-accent">
-                      <td className="px-4 py-3 font-medium">{r.label}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {r.appearances}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {r.avgRating.toFixed(2)}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        <span className="text-good-ink">{r.highRatings}</span>
-                        <span className="text-muted-foreground"> / </span>
-                        <span className="text-bad-ink">{r.lowRatings}</span>
-                      </td>
-                      <td className="px-4 py-3 text-xs">
-                        {r.bias === 'over-weighted' ? (
-                          <span className="rounded-full bg-bad-tint px-2 py-0.5 font-medium text-bad-ink">
-                            Trim — over-weighted
-                          </span>
-                        ) : r.bias === 'under-weighted' ? (
-                          <span className="rounded-full bg-good-tint px-2 py-0.5 font-medium text-good-ink">
-                            Lean in — under-weighted
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-muted/70 px-2 py-0.5 font-medium text-muted-foreground">
-                            Aligned
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+      {check.signals.length > 0 && (
+        <Section
+          title="What the scout looks for"
+          intro="And what you thought of the homes that had it. The ones it finds most often come first."
+        >
+          <Panel flush>
+            <ul>
+              {check.signals.map((s) => (
+                <SignalRow key={s.label} signal={s} />
+              ))}
+            </ul>
+          </Panel>
+        </Section>
+      )}
 
-        {/* One-click weight suggestions from the bias table */}
-        <SuggestionCards suggestions={suggestions} />
+      {check.tastes.length > 0 && (
+        <Section
+          title="What you like and do not like"
+          intro="Picked out of your notes on homes."
+        >
+          <Panel flush>
+            <ul>
+              {check.tastes.map((t) => (
+                <TasteRow key={t.theme} taste={t} />
+              ))}
+            </ul>
+          </Panel>
+        </Section>
+      )}
 
-        {/* Taste profile — mined from notes + voice-note transcripts */}
-        <div className="rounded-xl border bg-card">
-          <div className="border-b p-5">
-            <p className="font-medium text-muted-foreground text-sm">
-              Taste profile
-            </p>
-            <p className="mt-1 text-muted-foreground text-sm">
-              What you consistently <strong>like</strong> and{' '}
-              <strong>dislike</strong> about properties, mined from your notes
-              and voice notes ({insightCount} note
-              {insightCount === 1 ? '' : 's'} analysed
-              {voiceNoteCount > 0 ? `, ${voiceNoteCount} by voice` : ''}
-              ). Every note makes this sharper.
-            </p>
-          </div>
-          {themeRows.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground text-sm">
-              No notes analysed yet. Add a note — or tap the mic and say what
-              you like or dislike — when rating a lead.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b bg-muted/40">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-medium">Theme</th>
-                    <th className="px-4 py-3 text-right font-medium">Liked</th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Disliked
-                    </th>
-                    <th className="px-4 py-3 text-left font-medium">
-                      In your words
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {themeRows.map((r) => (
-                    <tr key={r.theme} className="hover:bg-accent">
-                      <td className="px-4 py-3 font-medium">{r.label}</td>
-                      <td className="px-4 py-3 text-right text-good-ink tabular-nums">
-                        {r.liked}
-                      </td>
-                      <td className="px-4 py-3 text-right text-bad-ink tabular-nums">
-                        {r.disliked}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground text-xs">
-                        {r.quote ? `“${r.quote}”` : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {dealbreakerRows.length > 0 && (
-            <div className="border-t p-5">
-              <p className="font-medium text-bad-ink text-sm">Dealbreakers</p>
-              <ul className="mt-2 space-y-1 text-sm">
-                {dealbreakerRows.map(([rule, count]) => (
-                  <li key={rule} className="flex items-start gap-2">
-                    <span className="mt-0.5 text-bad-ink">✕</span>
-                    <span>
-                      {rule}
-                      {count > 1 && (
-                        <span className="ml-1 text-muted-foreground text-xs">
-                          (said {count}×)
-                        </span>
-                      )}
+      {check.never.length > 0 && (
+        <Section title="What you never buy">
+          <Panel>
+            <ul className="flex list-disc flex-col gap-2 pl-5">
+              {check.never.map(({ rule, times: said }) => (
+                <li key={rule}>
+                  {rule.replace(/^./, (c) => c.toUpperCase())}
+                  {said > 1 && (
+                    <span className="text-muted-foreground">
+                      {' '}
+                      (you said this {times(said)})
                     </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </Section>
+      )}
 
-        <div className="rounded-xl border border-dashed bg-muted/40 p-5 text-muted-foreground text-xs">
-          <p className="font-medium text-muted-foreground">How this works</p>
-          <ul className="mt-2 space-y-1">
-            <li>
-              · Every time you rate a lead (1–5 stars), we snapshot the scoring
-              factors that were active when it was scored.
-            </li>
-            <li>
-              · The star rating is mapped to a 0–100 implied score for the delta
-              comparison.
-            </li>
-            <li>
-              · A factor is flagged{' '}
-              <span className="font-medium text-bad-ink">over-weighted</span>{' '}
-              when leads with it average ≤2.5★ —{' '}
-              <span className="font-medium text-good-ink">under-weighted</span>{' '}
-              when they average ≥4★. Minimum 3 appearances before we flag
-              anything.
-            </li>
-            <li>
-              · Suggestions are a guide for human review — nothing auto-tunes.
-              To apply new weights, activate an{' '}
-              <span className="font-medium text-muted-foreground">
-                EvalConfig (lead_scoring)
-              </span>{' '}
-              version: the next scout run scores with it and stamps that version
-              on each lead, so the numbers above always reflect the live config.
-            </li>
-          </ul>
-        </div>
-
-        <p className="text-center text-muted-foreground text-xs">
-          <Link href="/leads" className="hover:underline">
-            ← Back to leads
-          </Link>
-        </p>
-      </main>
-    </>
+      <Panel flush>
+        <LinkRow
+          href="/leads/scorer-config"
+          icon={GaugeIcon}
+          title="How a home is scored"
+        >
+          Change what counts for how much
+        </LinkRow>
+      </Panel>
+    </Page>
   );
 };
+
+function NoneYet() {
+  return (
+    <Panel className="flex flex-col items-start gap-4">
+      <div>
+        <p className="font-semibold text-base">Nothing to compare yet.</p>
+        <p className="text-muted-foreground">
+          Open a home on Scout and give it stars. After a few, this page shows
+          how often the two of you agree with the scout.
+        </p>
+      </div>
+      <Link href="/leads" className={buttonStyle(true)}>
+        Go to Scout
+      </Link>
+    </Panel>
+  );
+}
+
+function Agreement({ check }: { check: ScoreCheck }) {
+  const parts = [
+    { name: 'It scored too low', n: check.tooLow, look: 'bg-info' },
+    { name: 'You agreed', n: check.agreed, look: 'bg-good' },
+    { name: 'It scored too high', n: check.tooHigh, look: 'bg-warn' },
+  ];
+  return (
+    <Panel>
+      <p className="font-semibold text-xl leading-snug">
+        You agreed on {check.agreed} of {homes(check.rated)}.
+      </p>
+      <div aria-hidden className="mt-4 flex h-3 gap-0.5">
+        {parts
+          .filter((p) => p.n > 0)
+          .map((p) => (
+            <span
+              key={p.name}
+              className={cn('min-w-1.5 rounded-full', p.look)}
+              style={{ flexGrow: p.n }}
+            />
+          ))}
+      </div>
+      <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+        {parts.map((p) => (
+          <li key={p.name} className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className={cn('size-2.5 shrink-0 rounded-full', p.look)}
+            />
+            {p.name} <strong className="font-semibold">{p.n}</strong>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+const WEIGHT: Record<Signal['weight'], { words: string; look: string }> = {
+  'too much': { words: 'Counts for too much', look: 'text-warn-ink' },
+  'too little': { words: 'Could count for more', look: 'text-info-ink' },
+  right: { words: 'About right', look: 'text-muted-foreground' },
+};
+
+function SignalRow({ signal: s }: { signal: Signal }) {
+  const { words, look } = WEIGHT[s.weight];
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 border-t px-5 py-3.5 first:border-t-0">
+      <div className="min-w-0 flex-1 basis-52">
+        <p className="font-medium">{signalWords(s.label)}</p>
+        <p className="text-muted-foreground text-sm">
+          {s.stars.toFixed(1)} stars, over {homes(s.homes)}
+        </p>
+      </div>
+      <p className={cn('font-medium text-sm', look)}>{words}</p>
+    </li>
+  );
+}
+
+function TasteRow({ taste: t }: { taste: Taste }) {
+  return (
+    <li className="border-t px-5 py-3.5 first:border-t-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <p className="font-medium">{THEME_LABELS[t.theme] ?? t.theme}</p>
+        <p className="text-sm">
+          <span className={t.liked ? 'text-good-ink' : 'text-muted-foreground'}>
+            Liked {times(t.liked)}
+          </span>
+          <span className="text-muted-foreground">, </span>
+          <span
+            className={t.disliked ? 'text-bad-ink' : 'text-muted-foreground'}
+          >
+            disliked {times(t.disliked)}
+          </span>
+        </p>
+      </div>
+      {t.quote && (
+        <p className="mt-0.5 text-muted-foreground text-sm">“{t.quote}”</p>
+      )}
+    </li>
+  );
+}
 
 export default CalibrationPage;

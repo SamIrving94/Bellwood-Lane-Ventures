@@ -29,6 +29,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { SETTINGS } from '../../settings/pages';
 import { askNext } from '../home/ask-next';
 import { remember } from '../person/remember';
 import { MAIN_NAV, NAV_GROUPS, type NavItem } from '../shell/nav';
@@ -46,7 +47,11 @@ const FindContext = createContext<() => void>(() => undefined);
 /** Opens the Find box. */
 export const useFind = () => useContext(FindContext);
 
-const PAGES: NavItem[] = [...MAIN_NAV, ...NAV_GROUPS.flatMap((g) => g.items)];
+const PAGES: NavItem[] = [
+  ...MAIN_NAV,
+  ...NAV_GROUPS.flatMap((g) => g.items),
+  ...SETTINGS.flatMap((g) => g.pages),
+];
 
 /** A page matches when every word typed starts a word in its name or its job. */
 export function matchPages(q: string, pages: NavItem[] = PAGES): NavItem[] {

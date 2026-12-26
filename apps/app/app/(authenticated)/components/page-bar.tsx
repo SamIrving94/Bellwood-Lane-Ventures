@@ -2,7 +2,7 @@
 
 import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
 import { cn } from '@repo/design-system/lib/utils';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
 import { FindButton } from './find/find';
@@ -95,21 +95,20 @@ export function PageBar({
           <Link
             href={back.url}
             aria-label={`Back to ${back.title}`}
-            className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pr-2 pl-1 text-base text-link hover:bg-accent md:min-h-10 md:pl-2 md:text-muted-foreground md:text-sm md:hover:text-foreground"
+            className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pr-2 pl-1 text-base text-link hover:bg-accent md:min-h-10 md:pr-2.5 md:pl-1.5 md:text-muted-foreground md:text-sm md:hover:text-foreground"
           >
-            <ChevronLeftIcon aria-hidden className="size-[24px] md:hidden" />
-            {back.title}
-            <ChevronRightIcon
+            <ChevronLeftIcon
               aria-hidden
-              className="ml-1 hidden size-4 opacity-60 md:block"
+              className="size-[24px] md:mr-0.5 md:size-[18px]"
             />
+            {back.title}
           </Link>
         )}
         <p
           aria-hidden={!past}
           className={cn(
             'min-w-0 flex-1 truncate font-semibold text-base transition-[opacity,translate] duration-200',
-            back ? 'pl-1 md:pl-0' : 'pl-2 md:pl-1',
+            back ? 'pl-1 md:ml-1 md:border-l md:pl-3' : 'pl-2 md:pl-1',
             // With large text there is no room for it beside the buttons.
             (back || children) && '@max-[17rem]/bar:hidden',
             past ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'

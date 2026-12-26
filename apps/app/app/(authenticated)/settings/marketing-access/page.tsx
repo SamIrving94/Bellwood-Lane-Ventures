@@ -2,10 +2,15 @@ import { env } from '@/env';
 import { loadMarketingViewers } from '@/lib/dashboard-role';
 import type { MarketingViewer } from '@/lib/marketing-access';
 import { clerkClient, isFounder } from '@repo/auth/server';
+import { CheckIcon, XIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Header } from '../../components/header';
+import { CopyButton } from '../../components/copy-button';
+import { FoldRow } from '../../components/fold-row';
+import { Page, Panel, Section } from '../../components/page-frame';
+import { QUIET_BUTTON } from '../../components/seller/button-style';
+import { Steps } from '../../components/steps';
 import { AccessForm, type SignUpState } from './access-form';
 
 export const metadata: Metadata = {
@@ -16,16 +21,16 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 const CAN_SEE = [
-  'Every enquiry: name, phone, email, address',
-  'Which advert, campaign and keyword it came from',
-  'Its stage now: new, talking, viewing, offer, agreed, lost',
-  'A spreadsheet download of the same list',
+  'Every enquiry: name, phone, email and address',
+  'Which advert, campaign and search word it came from',
+  'How far it has got, from new to agreed or lost',
+  'The same list as a spreadsheet',
 ];
 
 const CANNOT_SEE = [
   'Offers, valuations and asking prices',
-  'Sellers’ notes, chats and the deal email log',
-  'Scout leads, auctions, investors and the Book',
+  'Notes, messages and emails with sellers',
+  'Scout, auctions, investors and the book',
   'Settings, or any button that changes or sends anything',
 ];
 
@@ -84,123 +89,95 @@ const MarketingAccessPage = async () => {
   // Sign-ups are invite-only in Clerk (13 Dec 2026: the freelancer was sent
   // the sign-up link and got "Sign ups are currently disabled"). So the
   // account is made from a Clerk invitation, never from our sign-up page.
-  const steps: { title: string; text: string; copy?: string }[] = [
+  const steps = [
     {
       title: 'Add their email above',
-      text: 'Use the address you will invite. Access starts on their next page load.',
+      text: 'Use the same address you will invite. It must match exactly.',
     },
     {
       title: 'Invite them in Clerk',
-      text: 'In the Clerk dashboard: Users, then Invitations, then Invite, with the same email. They make their account from the invitation email. Our sign-up page will not let them in without it.',
+      text: 'Clerk is what we sign in with. Open its dashboard, then Users, Invitations, Invite. They make their account from that email. Without it they cannot sign up.',
     },
     {
       title: 'After that, they sign in here',
-      copy: signInUrl,
-      text: 'If they forget the password, "Forgot password?" on that page emails them a code.',
+      text: (
+        <span className="flex flex-wrap items-center gap-x-2">
+          <span className="break-all text-foreground">{signInUrl}</span>
+          <CopyButton text={signInUrl} />
+        </span>
+      ),
     },
     {
-      title: 'They land on the Marketing report',
-      text: 'It is the only page they can open. Any other address in the dashboard sends them back to it.',
-    },
-    {
-      title: 'When the work ends, press Remove',
-      text: 'It works straight away. Their account still exists but opens nothing.',
+      title: 'When the work ends, tap Remove',
+      text: 'It works straight away. Their account still exists, but opens nothing.',
     },
   ];
 
   return (
-    <>
-      <Header
-        pages={[{ title: 'Settings', url: '/settings' }]}
-        page="Marketing access"
-      />
-      <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">
-            Marketing access
-          </h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            For the person running your ads. They get <strong>one page</strong>:
-            the Marketing report. They cannot change anything.
-          </p>
-          <p className="mt-2 text-sm">
-            <Link
-              href="/reports/marketing"
-              className="font-medium underline underline-offset-2"
-            >
-              See exactly what they see →
-            </Link>
-          </p>
-        </div>
-
-        <section className="rounded-xl border p-5">
-          <AccessForm initial={viewers} signUps={signUps} />
-        </section>
-
-        <section className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border p-5">
-            <h2 className="font-medium">They can see</h2>
-            <ul className="mt-3 space-y-2 text-sm">
-              {CAN_SEE.map((line) => (
-                <li key={line} className="flex gap-2">
-                  <span aria-hidden className="text-good-ink">
-                    ✓
-                  </span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-xl border p-5">
-            <h2 className="font-medium">They cannot see</h2>
-            <ul className="mt-3 space-y-2 text-sm">
-              {CANNOT_SEE.map((line) => (
-                <li key={line} className="flex gap-2">
-                  <span aria-hidden className="text-bad-ink">
-                    ✕
-                  </span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-warn-line bg-warn-soft p-5 text-sm text-warn-ink">
-          <h2 className="font-medium">Before you add anyone</h2>
-          <p className="mt-2">
-            This page shows sellers’ contact details to someone outside Kept.
-            Have a signed agreement with them first (an NDA and data processing
-            terms), and remove them the day the work ends.
-          </p>
-        </section>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">How they get in</h2>
-          <ol className="mt-3 space-y-3">
-            {steps.map((step, i) => (
-              <li key={step.title} className="flex gap-3 text-sm">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-xs">
-                  {i + 1}
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-medium">{step.title}</span>
-                  {step.copy && (
-                    <code className="my-1 block select-all break-all rounded-md bg-muted px-2 py-1 text-xs">
-                      {step.copy}
-                    </code>
-                  )}
-                  <span className="block text-muted-foreground">
-                    {step.text}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+    <Page
+      title="Marketing access"
+      intro="For the person running your adverts. They get one page, the marketing report, and they cannot change anything."
+      back={{ title: 'Settings', url: '/settings' }}
+      width="text"
+      className="gap-8"
+    >
+      <Section
+        title="Who has access"
+        side={
+          <Link href="/reports/marketing" className={QUIET_BUTTON}>
+            See what they see
+          </Link>
+        }
+      >
+        <AccessForm initial={viewers} signUps={signUps} />
+      </Section>
+      <Panel className="border-warn-line bg-warn-soft text-warn-ink">
+        <h2 className="font-semibold text-base">Before you add anyone</h2>
+        <p className="mt-1">
+          This shows sellers’ contact details to someone outside Kept. Have a
+          signed agreement with them first, about keeping it private and how
+          they use it. Remove them the day the work ends.
+        </p>
+      </Panel>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Lines title="They can see" lines={CAN_SEE} good />
+        <Lines title="They cannot see" lines={CANNOT_SEE} />
       </div>
-    </>
+      <Panel flush>
+        <FoldRow
+          title="How they get in"
+          status="Four steps"
+          open={viewers.length === 0}
+        >
+          <Steps steps={steps} />
+        </FoldRow>
+      </Panel>
+    </Page>
   );
 };
+
+function Lines({
+  title,
+  lines,
+  good = false,
+}: { title: string; lines: string[]; good?: boolean }) {
+  const Icon = good ? CheckIcon : XIcon;
+  return (
+    <Panel>
+      <h2 className="mb-3 font-semibold text-base">{title}</h2>
+      <ul className="flex flex-col gap-2.5">
+        {lines.map((line) => (
+          <li key={line} className="flex gap-3">
+            <Icon
+              aria-hidden
+              className={`mt-0.5 size-5 shrink-0 ${good ? 'text-good-ink' : 'text-muted-foreground'}`}
+            />
+            {line}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
 
 export default MarketingAccessPage;

@@ -3,11 +3,15 @@ import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { getSmsSettings, loadVariantStats, smsConfigured } from '@repo/sms';
 import { SMS_RULES } from '@repo/sms/rules';
+import { CheckIcon } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Header } from '../../components/header';
-import { SmsForm } from './sms-form';
-import { WhatsappForm } from './whatsapp-form';
+import { FoldRow } from '../../components/fold-row';
+import { Page, Panel, Section } from '../../components/page-frame';
+import { QUIET_BUTTON } from '../../components/seller/button-style';
+import { Texts } from './texts';
+import { WhatsappRow } from './whatsapp-row';
 
 export const metadata: Metadata = {
   title: 'Messages — Kept',
@@ -24,70 +28,49 @@ const MessagesSettingsPage = async () => {
   const [whatsapp, sms, stats] = await Promise.all([
     getWhatsappTemplate(),
     getSmsSettings(database),
-    // Null until the text tables are migrated.
     loadVariantStats(database).catch(() => null),
   ]);
-  const textsReady = smsConfigured();
-
   return (
-    <>
-      <Header
-        pages={[{ title: 'Settings', url: '/settings' }]}
-        page="Messages"
-      />
-      <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">Messages</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            What we say to a seller first. Short and friendly. Never a price.
+    <Page
+      title="Messages"
+      intro="What we say to a seller first. Short, friendly, and never a price."
+      back={{ title: 'Settings', url: '/settings' }}
+      width="text"
+      className="gap-8"
+    >
+      {!smsConfigured() && (
+        <Panel className="flex flex-wrap items-center justify-between gap-x-4 border-warn-line bg-warn-soft py-3 text-warn-ink">
+          <p className="font-medium">
+            The text number is not set up, so no texts go out yet.
           </p>
-        </div>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">Texts to sellers</h2>
-          <p className="mt-1 text-sm">
-            {textsReady ? (
-              <span className="text-good-ink">
-                ✅ Set up. Texts go from the Kept number.
-              </span>
-            ) : (
-              <span className="text-warn-ink">
-                ⏳ Not set up yet. Nothing is sent until the Twilio keys are
-                added (docs/SMS.md).
-              </span>
-            )}
-          </p>
-          <p className="mt-1 mb-4 text-muted-foreground text-sm">
-            Every text in and out shows on the seller’s card, under Messages.
-            You can reply from there.
-          </p>
-          <SmsForm initial={sms} stats={stats} />
-        </section>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">The rules every text follows</h2>
-          <p className="mt-1 text-muted-foreground text-sm">
-            Checked by code on every change, so they cannot drift. The assistant
-            is also tested every Monday; a failure puts a card on your desk.
-          </p>
-          <ul className="mt-3 space-y-1 text-sm">
-            {SMS_RULES.map((r) => (
-              <li key={r.id}>✅ {r.text}</li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">WhatsApp button</h2>
-          <p className="mt-1 mb-4 text-muted-foreground text-sm">
-            The 💬 WhatsApp button on each pipeline card opens WhatsApp with
-            this message ready. You can still change it there before you press
-            Send.
-          </p>
-          <WhatsappForm initial={whatsapp} />
-        </section>
-      </div>
-    </>
+          <Link href="/settings/text-number" className={QUIET_BUTTON}>
+            Set it up
+          </Link>
+        </Panel>
+      )}
+      <Texts initial={sms} stats={stats} />
+      <Section title="The rest">
+        <Panel flush>
+          <WhatsappRow initial={whatsapp} />
+          <FoldRow
+            title="The rules every text follows"
+            status="Checked each time you save, and tested every Monday"
+          >
+            <ul className="flex flex-col gap-2.5">
+              {SMS_RULES.map((r) => (
+                <li key={r.id} className="flex gap-3">
+                  <CheckIcon
+                    aria-hidden
+                    className="mt-0.5 size-5 shrink-0 text-good-ink"
+                  />
+                  {r.text}
+                </li>
+              ))}
+            </ul>
+          </FoldRow>
+        </Panel>
+      </Section>
+    </Page>
   );
 };
 

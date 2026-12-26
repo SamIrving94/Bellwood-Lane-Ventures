@@ -23,10 +23,10 @@ export const ALERT_CHOICES: {
   kind: Exclude<AlertKind, 'test'>;
   label: string;
 }[] = [
-  { kind: 'new_lead', label: 'New leads' },
-  { kind: 'seller_text', label: 'Texts from sellers' },
-  { kind: 'seller_email', label: 'Emails on a card' },
-  { kind: 'call_booked', label: 'Calls booked' },
+  { kind: 'new_lead', label: 'A new seller' },
+  { kind: 'seller_text', label: 'A text from a seller' },
+  { kind: 'seller_email', label: 'An email from a seller' },
+  { kind: 'call_booked', label: 'A seller books a call' },
 ];
 
 /** Setting key holding one founder's switched-off kinds. */
