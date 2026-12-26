@@ -309,6 +309,17 @@
   --plum-ink: #e6d4e0;
 }
 
+/* The space the phone keeps for its clock, and the strip that says there is no
+   internet (components/shell/offline-strip.tsx). A bar stands under both. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --strip: 0px;
+}
+html[data-strip] {
+  --strip: calc(2.5rem + env(safe-area-inset-top, 0px));
+  --safe-top: 0px;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -404,7 +415,7 @@
    the bar at the top, the tabs at the bottom of a phone, or a bar with Save
    in it (`data-save-bar`). */
 html {
-  scroll-padding-block: 4.75rem 6rem;
+  scroll-padding-block: calc(4.75rem + var(--strip)) 6rem;
 }
 html:has([data-save-bar]) {
   scroll-padding-bottom: 11rem;

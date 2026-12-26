@@ -1,9 +1,9 @@
 'use client';
 
 import { setTodo } from '@/app/actions/founder-actions/set-todos';
-import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { decider } from '../../components/decide';
+import { openPage } from '../../components/layers';
 import { BAR_BUTTON } from '../../components/seller/button-style';
 
 type Status = 'open' | 'completed';
@@ -18,7 +18,6 @@ const ONE_TAP_MS = 600;
 
 /** Ticks the to-do off, and goes on to what is left. */
 export function ReadIt({ id, status }: { id: string; status: Status }) {
-  const router = useRouter();
   const [at, setAt] = useState<Status>(status);
   const lastTap = useRef(0);
   const isRead = at === 'completed';
@@ -32,7 +31,7 @@ export function ReadIt({ id, status }: { id: string; status: Status }) {
       setAt(where ?? status)
     );
     if (!isRead) {
-      router.push('/appraisals');
+      openPage('/appraisals');
     }
   };
   return (

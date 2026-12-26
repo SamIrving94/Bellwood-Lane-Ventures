@@ -4,7 +4,7 @@ import { type AskResult, askKept } from '@/app/actions/ask/ask';
 import { cn } from '@repo/design-system/lib/utils';
 import { BellRingIcon, ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   type ReactNode,
   useCallback,
@@ -12,7 +12,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { openPage } from '../layers';
 import { PageBar } from '../page-bar';
+import { HOME_GRID, MARGINS, WIDTHS } from '../page-widths';
 import { buttonStyle } from '../seller/button-style';
 import { KeptAnswer, KeptMark } from './ask-answer';
 import { AskBox } from './ask-box';
@@ -78,8 +80,15 @@ export function HomeShell({
           title="Ask Kept"
           back={{ title: 'Your list', url: '/' }}
           pinned
+          width="text"
         />
-        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-2 pb-4">
+        <div
+          className={cn(
+            MARGINS,
+            WIDTHS.text,
+            'flex flex-1 flex-col gap-6 pt-2 pb-4'
+          )}
+        >
           <Chat {...chat} />
           <AskBox
             onAsk={chat.ask}
@@ -96,12 +105,7 @@ export function HomeShell({
     <>
       <PageBar title={title} brand />
       <div className="@container w-full flex-1">
-        <div
-          className={cn(
-            'mx-auto flex w-full max-w-2xl flex-col px-4 pt-1 pb-10',
-            '@4xl:grid @4xl:max-w-[66rem] @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-12 @4xl:px-8'
-          )}
-        >
+        <div className={HOME_GRID}>
           <div className="flex min-w-0 flex-col gap-6">
             <HomeHeading
               greeting={greeting}
@@ -116,7 +120,7 @@ export function HomeShell({
             />
             {children}
           </div>
-          <aside className="flex min-w-0 flex-col gap-7 @4xl:pt-3">
+          <aside className="flex min-w-0 flex-col gap-7 @4xl:pt-[2.375rem]">
             {side}
             <AlertsHint />
           </aside>
@@ -127,7 +131,6 @@ export function HomeShell({
 }
 
 function useChat(inChat: boolean) {
-  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   // Plain state, not a transition: a transition would hold back every tap on
   // a link until the answer was in.
@@ -190,12 +193,12 @@ function useChat(inChat: boolean) {
           setOpening(true);
           setTimeout(() => {
             setOpening(false);
-            router.push(path);
+            openPage(path);
           }, 650);
         }
       }
     },
-    [inChat, messages, thinking, router]
+    [inChat, messages, thinking]
   );
 
   // A question typed into the Find box, on this page or another.

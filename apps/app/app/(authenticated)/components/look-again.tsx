@@ -19,14 +19,19 @@ let refresh: (() => void) | null = null;
 
 type Visit = { page: string };
 let visit: Visit = { page: '' };
+let before: string | null = null;
 
 /** The page on screen. A new one each time, also for one they come back to. */
 export const thisVisit = () => visit;
 
+/** Where they were before this page. Null for the first one they opened. */
+export const lastPage = () => before;
+
 /** Lends the page's own refresh to what is not on a page: a notice's button. */
 export function LookAgain() {
   const look = useLookAgain();
-  const page = `${usePathname()}?${useSearchParams()}`;
+  const path = usePathname();
+  const page = `${path}?${useSearchParams()}`;
   useEffect(() => {
     refresh = look;
     return () => {
@@ -36,6 +41,12 @@ export function LookAgain() {
   useEffect(() => {
     visit = { page };
   }, [page]);
+  useEffect(
+    () => () => {
+      before = path;
+    },
+    [path]
+  );
   return null;
 }
 

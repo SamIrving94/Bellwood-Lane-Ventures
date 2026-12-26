@@ -27,7 +27,7 @@ function BigRow({
   return (
     <Link
       href={href}
-      className="flex items-center gap-3 px-4 py-3.5 outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
+      className="md:-mx-4 -mx-2.5 flex items-center gap-3 rounded-2xl px-2.5 py-3.5 outline-offset-[-3px] hover:bg-card/70 active:bg-card md:px-4"
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <Icon aria-hidden className="size-[1.125rem]" />
@@ -47,8 +47,6 @@ function BigRow({
     </Link>
   );
 }
-
-const PANEL = 'overflow-hidden rounded-2xl border bg-card shadow-xs';
 
 export async function SellerList({
   needs,
@@ -120,21 +118,19 @@ export async function SellerList({
       />
       {quiet > 0 && (
         <section className="pb-7">
-          <h2 className="pb-2.5 font-semibold text-base">Catch up</h2>
-          <div className={PANEL}>
-            <BigRow
-              href="/catch-up"
-              icon={HourglassIcon}
-              title={`${quiet} sellers went quiet`}
-              hint="Go through them one at a time"
-            />
-          </div>
+          <h2 className="pb-1.5 font-semibold text-lg">Catch up</h2>
+          <BigRow
+            href="/catch-up"
+            icon={HourglassIcon}
+            title={`${quiet} sellers went quiet`}
+            hint="Go through them one at a time"
+          />
         </section>
       )}
       {offers.length > 0 && (
         <section className="pb-7">
-          <h2 className="pb-2.5 font-semibold text-base">Offers to send</h2>
-          <div className={`${PANEL} divide-y`}>
+          <h2 className="pb-1.5 font-semibold text-lg">Offers to send</h2>
+          <div>
             {offers.map((o) => (
               <BigRow
                 key={o.quoteId}

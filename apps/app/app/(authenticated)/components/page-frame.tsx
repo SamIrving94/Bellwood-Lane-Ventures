@@ -1,24 +1,37 @@
 import { cn } from '@repo/design-system/lib/utils';
 import { Children, type ReactNode } from 'react';
+import { BackLink } from './back-link';
 import { PAGE_TITLE_ID, PageBar } from './page-bar';
+import { MARGINS, type PageWidth, WIDTHS } from './page-widths';
 
 /**
  * The one frame every page sits in, so the bar, the heading, the margins and
  * the gaps are the same wherever you go.
  */
 
-const WIDTHS = {
-  /** Something to read, or one column of settings. */
-  text: 'max-w-2xl',
-  normal: 'max-w-5xl',
-  wide: 'max-w-7xl',
-  /** The board: as wide as the screen. */
-  full: 'max-w-none',
-} as const;
-
-/** Under the bar, down to the bottom of the screen, and no further. */
+/** As tall as the screen, and no further. */
 const FILL =
-  'board:h-[calc(100dvh-4.5rem)] board:min-h-[30rem] board:flex-none board:pb-4 md:px-6';
+  'board:h-[calc(100dvh-var(--strip))] board:min-h-[36rem] board:flex-none board:pb-5';
+
+/** The column a page stands in. */
+export const pageColumn = (width: PageWidth, fill = false) =>
+  cn(
+    MARGINS,
+    'relative flex flex-1 flex-col pt-1 split:pr-5 pb-10 split:pb-6 md:pt-12 md:pb-14',
+    WIDTHS[width],
+    fill && FILL
+  );
+
+/** A page's name. */
+export const HEADING =
+  'font-serif text-3xl leading-tight tracking-[-0.01em] outline-none [overflow-wrap:anywhere] md:text-4xl md:leading-12';
+
+/** The way back, in the space over the name. A phone has it in the bar. */
+export const OVER_THE_HEADING =
+  '-ml-2.5 absolute top-1.5 hidden text-sm md:flex';
+
+/** The name and the line under it, and the gap after them. */
+export const UNDER_THE_HEADING = 'pb-5 md:pb-6';
 
 export function Page({
   title,
@@ -37,7 +50,7 @@ export function Page({
   back?: { title: string; url: string };
   /** The page's own buttons, in the bar so they stay in reach. */
   actions?: ReactNode;
-  width?: keyof typeof WIDTHS;
+  width?: PageWidth;
   /** As tall as the screen where there is room, so its parts scroll alone. */
   fill?: boolean;
   /** For the column under the heading. */
@@ -46,29 +59,25 @@ export function Page({
 }) {
   return (
     <>
-      <PageBar title={title} back={back}>
+      <PageBar title={title} back={back} width={width}>
         {actions}
       </PageBar>
       <div
         className={cn('flex w-full flex-1 flex-col', fill && '@container/page')}
       >
-        <div
-          className={cn(
-            'mx-auto flex w-full flex-1 flex-col px-4 split:px-6 pt-1 pb-10 split:pb-6 md:px-8 md:pb-14',
-            WIDTHS[width],
-            fill && FILL
-          )}
-        >
-          <div className="pb-5 md:pb-6">
+        <div className={pageColumn(width, fill)}>
+          {back && <BackLink to={back} className={OVER_THE_HEADING} />}
+          <div className={UNDER_THE_HEADING}>
             <h1
               id={PAGE_TITLE_ID}
               tabIndex={-1}
-              className="font-serif text-3xl leading-tight tracking-[-0.01em] outline-none [overflow-wrap:anywhere] md:text-4xl"
+              // Clear of the page's own buttons, on the same line.
+              className={cn(HEADING, actions && 'md:pr-44')}
             >
               {title}
             </h1>
             {intro && (
-              <div className="mt-1.5 max-w-2xl text-pretty text-base text-muted-foreground">
+              <div className="mt-1.5 max-w-2xl text-pretty text-base text-muted-foreground md:mt-1">
                 {intro}
               </div>
             )}

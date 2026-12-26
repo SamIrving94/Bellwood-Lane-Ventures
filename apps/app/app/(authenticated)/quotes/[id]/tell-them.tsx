@@ -7,7 +7,6 @@ import {
   sellerSaidYes,
 } from '@/app/actions/quotes/update';
 import { TOLD } from '@/lib/enquiry-words';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useConfirm } from '../../components/confirm';
 import { AreaField } from '../../components/form';
@@ -16,6 +15,7 @@ import {
   PopUpButton,
   type PopUpState,
 } from '../../components/form-pop-up';
+import { openPage } from '../../components/layers';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
 
@@ -37,7 +37,6 @@ type Props = {
 };
 
 export function TellThem({ quoteId, who, canSayYes, canSayNo }: Props) {
-  const router = useRouter();
   const confirm = useConfirm();
   const { busy, save } = useSave();
 
@@ -56,7 +55,7 @@ export function TellThem({ quoteId, who, canSayYes, canSayNo }: Props) {
     if (yes) {
       save(() => sellerSaidYes(quoteId), {
         say: said,
-        after: ({ dealId }) => router.push(`/deals/${dealId}`),
+        after: ({ dealId }) => openPage(`/deals/${dealId}`),
       });
     }
   };

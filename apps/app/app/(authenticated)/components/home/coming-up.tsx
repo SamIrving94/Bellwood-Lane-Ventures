@@ -18,15 +18,15 @@ export function ComingUp({ booked, now }: { booked: Booked[]; now: Date }) {
   }
   return (
     <section>
-      <h2 className="pb-2.5 font-semibold text-base">Coming up</h2>
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
+      <h2 className="pb-2.5 font-semibold text-lg">Coming up</h2>
+      <div className="border-y">
         <ul className="divide-y">
           {booked.slice(0, SHOW).map(({ card, at }) => (
             <li key={card.id}>
               <SellerLink
                 dealId={card.id}
                 name={cardName(card)}
-                className="flex items-center gap-3 px-4 py-3 outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
+                className="flex items-center gap-3 py-3 outline-offset-[-3px] hover:text-link active:text-link"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-base leading-snug">
@@ -48,7 +48,7 @@ export function ComingUp({ booked, now }: { booked: Booked[]; now: Date }) {
         {booked.length > SHOW && (
           <Link
             href="/coming-up"
-            className="flex min-h-12 items-center justify-center border-t font-medium text-base text-link outline-offset-[-3px] hover:bg-accent/60"
+            className="flex min-h-12 items-center border-t font-medium text-base text-link outline-offset-[-3px] hover:underline"
           >
             See all {booked.length}
           </Link>

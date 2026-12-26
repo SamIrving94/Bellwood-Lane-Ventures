@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useLayer } from './layers';
 
 /**
  * A question or a short form over the page: a sheet from the bottom on a
@@ -44,6 +45,7 @@ export function PopUp({
 }) {
   const sheet = useRef<HTMLDivElement>(null);
   const pull = usePullDown(sheet, onClose);
+  useLayer(open, onClose);
   useAboveKeyboard(sheet, open);
 
   return (
@@ -310,6 +312,9 @@ function useAboveKeyboard(
 const CHOICE =
   'flex min-h-16 w-full items-center gap-4 rounded-2xl border bg-card px-4 py-2.5 text-left hover:bg-accent/60 active:bg-accent aria-expanded:border-link aria-expanded:ring-1 aria-expanded:ring-link';
 
+/** An answer with an address of ours is a file. Our pages open in code. */
+export const isFile = (href: string) => href.startsWith('/') || undefined;
+
 /** One answer to tap: big, with words, never an icon alone. */
 export function Choice({
   icon: Icon,
@@ -322,7 +327,7 @@ export function Choice({
   icon?: typeof XIcon;
   title: string;
   hint?: string;
-  /** For an answer the phone opens: a number to ring. */
+  /** For an answer the phone does by itself: ring a number, get a file. */
   href?: string;
   onClick: () => void;
   /** For an answer that opens something under it: is it open now? */
@@ -344,7 +349,13 @@ export function Choice({
     </>
   );
   return href ? (
-    <a href={href} data-press onClick={onClick} className={CHOICE}>
+    <a
+      href={href}
+      download={isFile(href)}
+      data-press
+      onClick={onClick}
+      className={CHOICE}
+    >
       {words}
     </a>
   ) : (

@@ -17,8 +17,8 @@ import {
   XIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { openPage } from '../../components/layers';
 import { MoreButton, type MoreItem } from '../../components/more-button';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -205,7 +205,6 @@ export function HomeCard({
   /** It is in the Pipeline now. */
   onGone: () => void;
 }) {
-  const router = useRouter();
   const { busy, save } = useSave();
   const { buttons, main, more } = NEXT[at];
 
@@ -217,7 +216,7 @@ export function HomeCard({
         toast('In the Pipeline.', {
           action: {
             label: 'Open it',
-            onClick: () => router.push(`/deals/${id}`),
+            onClick: () => openPage(`/deals/${id}`),
           },
         });
       },

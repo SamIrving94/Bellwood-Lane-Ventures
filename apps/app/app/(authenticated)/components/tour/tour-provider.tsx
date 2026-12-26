@@ -1,8 +1,7 @@
 'use client';
 
 import type { Tour, TourId } from '@/app/(authenticated)/guide/tours';
-import { useSidebar } from '@repo/design-system/components/ui/sidebar';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   type ComponentType,
   type ReactNode,
@@ -14,6 +13,8 @@ import {
   useState,
 } from 'react';
 import { toast } from 'sonner';
+import { openPage } from '../layers';
+import { useFrame } from '../shell/frame';
 import { inSight } from './in-sight';
 
 /**
@@ -36,9 +37,8 @@ const LONGEST_WAIT_MS = 12_000;
 const SETTLE_MS = 350;
 
 export function TourProvider({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const path = usePathname();
-  const { isMobile, setOpen } = useSidebar();
+  const { wide, setWide } = useFrame();
   const [on, setOn] = useState<{
     tour: Tour;
     path: string;
@@ -65,11 +65,11 @@ export function TourProvider({ children }: { children: ReactNode }) {
         const which = id === 'this page' ? tourFor(from) : id;
         const tour = TOURS[which];
         const url = id === 'this page' ? from : (at ?? tour.url ?? from);
-        if (which === 'menu' && !isMobile) {
-          setOpen(true);
+        if (which === 'menu' && !wide) {
+          setWide(true);
         }
         if (url !== from) {
-          router.push(url);
+          openPage(url);
         }
         const until = Date.now() + LONGEST_WAIT_MS;
         while (
@@ -93,7 +93,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
         toast.error('That tour did not load. Try again.');
       }
     },
-    [router, isMobile, setOpen]
+    [wide, setWide]
   );
 
   const end = useCallback(() => setOn(null), []);

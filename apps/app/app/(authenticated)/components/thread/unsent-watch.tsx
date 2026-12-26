@@ -1,9 +1,10 @@
 'use client';
 
 import { VIA_WORD } from '@/lib/seller-people';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
+import { openPage } from '../layers';
 import { firstUnsent, watchOutbox } from './outbox';
 
 const nothing = () => null;
@@ -16,7 +17,6 @@ const nothing = () => null;
 export function UnsentWatch() {
   const unsent = useSyncExternalStore(watchOutbox, firstUnsent, nothing);
   const here = usePathname();
-  const router = useRouter();
 
   useEffect(() => {
     // On that page the message itself says so.
@@ -34,13 +34,13 @@ export function UnsentWatch() {
         : `Your ${what} to ${message.to} did not go.`,
       {
         duration: Number.POSITIVE_INFINITY,
-        action: { label: 'Open', onClick: () => router.push(path) },
+        action: { label: 'Open', onClick: () => openPage(path) },
       }
     );
     return () => {
       toast.dismiss(id);
     };
-  }, [unsent, here, router]);
+  }, [unsent, here]);
 
   return null;
 }

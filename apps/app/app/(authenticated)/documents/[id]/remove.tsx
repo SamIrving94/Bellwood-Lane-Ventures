@@ -1,14 +1,13 @@
 'use client';
 
 import { TrashIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useConfirm } from '../../components/confirm';
+import { openPage } from '../../components/layers';
 import { useSave } from '../../components/saving';
 import { QUIET_BUTTON } from '../../components/seller/button-style';
 import { removeDocument } from '../actions';
 
 export function Remove({ id }: { id: string }) {
-  const router = useRouter();
   const confirm = useConfirm();
   const { busy, save } = useSave();
   const remove = async () => {
@@ -20,7 +19,7 @@ export function Remove({ id }: { id: string }) {
     if (sure) {
       save(() => removeDocument(id), {
         say: 'Removed.',
-        after: () => router.replace('/documents'),
+        after: () => openPage('/documents', { instead: true }),
       });
     }
   };

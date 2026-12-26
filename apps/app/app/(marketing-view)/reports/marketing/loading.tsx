@@ -1,17 +1,27 @@
+import { cn } from '@repo/design-system/lib/utils';
+import {
+  UNDER_THE_HEADING,
+  pageColumn,
+} from '../../../(authenticated)/components/page-frame';
 import {
   Bone,
   Loading,
   RowBones,
 } from '../../../(authenticated)/components/shell/bones';
 
-/** No bar of its own, because a marketer's frame has nothing to put in one. */
+/** A founder's phone has a bar over the page. A marketer's frame has its own. */
 const ReportLoading = () => (
   <>
     <Loading />
-    <div aria-hidden className="in-data-plain:hidden h-14 shrink-0" />
-    <div className="mx-auto w-full max-w-7xl animate-late px-4 in-data-plain:pt-6 pt-2 md:px-8">
-      <Bone className="h-9 w-56" />
-      <Bone className="mt-3 mb-8 h-4 w-72 max-w-full" />
+    <div
+      aria-hidden
+      className="in-data-plain:hidden h-[calc(3.5rem+var(--safe-top))] shrink-0 md:hidden"
+    />
+    <div className={cn(pageColumn('wide'), 'animate-late')}>
+      <div className={UNDER_THE_HEADING}>
+        <Bone className="my-0.5 h-8 w-64 max-w-full md:my-1.5 md:h-9" />
+        <Bone className="mt-3 mb-1 h-4 w-80 max-w-[85%]" />
+      </div>
       <RowBones rows={5} />
     </div>
   </>

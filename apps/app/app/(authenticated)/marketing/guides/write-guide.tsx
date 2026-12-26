@@ -3,6 +3,7 @@
 import { LoaderCircleIcon, PenLineIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { openPage } from '../../components/layers';
 import { longJob } from '../../components/long-job';
 import { BAR_BUTTON } from '../../components/seller/button-style';
 
@@ -39,7 +40,7 @@ export function WriteGuide() {
       action: id
         ? {
             label: 'Read it',
-            onClick: () => router.push(`/marketing/guides/${id}`),
+            onClick: () => openPage(`/marketing/guides/${id}`),
           }
         : undefined,
     });

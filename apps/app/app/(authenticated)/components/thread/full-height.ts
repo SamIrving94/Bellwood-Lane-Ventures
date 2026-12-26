@@ -1,2 +1,2 @@
-/** As tall as the screen: on a computer, less the edge round the page. */
-export const FULL_HEIGHT = 'h-dvh md:h-[calc(100dvh-1rem)]';
+/** As tall as the screen, less the strip that says there is no internet. */
+export const FULL_HEIGHT = 'h-[calc(100dvh-var(--strip))]';

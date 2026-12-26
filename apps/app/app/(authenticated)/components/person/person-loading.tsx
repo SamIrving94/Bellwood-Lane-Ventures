@@ -3,6 +3,7 @@
 import type { SellerTab } from '@/lib/seller-people';
 import { cn } from '@repo/design-system/lib/utils';
 import { Panel } from '../page-frame';
+import { MARGINS, WIDTHS } from '../page-widths';
 import { Bone, Loading } from '../shell/bones';
 import { FULL_HEIGHT } from '../thread/full-height';
 import { PersonBar } from './person-bar';
@@ -43,7 +44,13 @@ const ROWS = ['w-2/5', 'w-1/2', 'w-3/5', 'w-1/3'];
 
 function DetailBones() {
   return (
-    <div className="mx-auto grid w-full max-w-5xl animate-late gap-5 px-4 py-5 md:px-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div
+      className={cn(
+        MARGINS,
+        WIDTHS.normal,
+        'grid animate-late gap-4 py-4 md:py-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6'
+      )}
+    >
       <Panel className="h-fit space-y-4">
         <Bone className="h-5 w-3/5" />
         <Bone className="h-12 w-full rounded-xl" />

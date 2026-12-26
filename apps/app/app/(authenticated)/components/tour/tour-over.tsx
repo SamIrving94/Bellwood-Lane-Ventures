@@ -10,6 +10,7 @@ import {
 import { cn } from '@repo/design-system/lib/utils';
 import { XIcon } from 'lucide-react';
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useLayer } from '../layers';
 import { QUIET_BUTTON, buttonStyle } from '../seller/button-style';
 import { inSight } from './in-sight';
 
@@ -52,6 +53,7 @@ function stepsInSight(tour: Tour): TourStep[] {
 
 /** The page goes dark but for one thing, with a few words beside it. */
 export function TourOver({ tour, onEnd }: { tour: Tour; onEnd: () => void }) {
+  useLayer(true, onEnd);
   // Settled once, so "2 of 5" stays true.
   const [steps] = useState(() => stepsInSight(tour));
   const [at, setAt] = useState(0);

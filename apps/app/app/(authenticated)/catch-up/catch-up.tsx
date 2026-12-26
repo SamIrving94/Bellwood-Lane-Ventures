@@ -1,12 +1,14 @@
 'use client';
 
 import type { SellerCardData } from '@/lib/seller-people';
+import { cn } from '@repo/design-system/lib/utils';
 import { CalendarIcon, ClockIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { DidNotLoad } from '../components/did-not-load';
 import { Tick } from '../components/home/all-done';
 import { PageBar } from '../components/page-bar';
+import { MARGINS, WIDTHS } from '../components/page-widths';
 import { Choice } from '../components/pop-up';
 import { buttonStyle } from '../components/seller/button-style';
 import { useNeeds } from '../components/seller/needs-context';
@@ -158,14 +160,25 @@ export function CatchUp({
 
   return (
     <>
-      <PageBar title="Catch up" back={{ title: 'Home', url: '/' }} pinned>
+      <PageBar
+        title="Catch up"
+        back={{ title: 'Home', url: '/' }}
+        pinned
+        width="text"
+      >
         {seller && (
           <p className="px-2 text-base text-muted-foreground tabular-nums">
             {done + 1} of {total}
           </p>
         )}
       </PageBar>
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-1 pb-10">
+      <div
+        className={cn(
+          MARGINS,
+          WIDTHS.text,
+          'flex flex-1 flex-col gap-6 pt-1 pb-10'
+        )}
+      >
         {total > 0 && (
           // The words above say the same thing, so a screen reader skips this.
           <div

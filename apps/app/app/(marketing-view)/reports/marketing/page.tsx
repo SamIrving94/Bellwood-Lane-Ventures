@@ -8,6 +8,7 @@ import {
 } from '@/lib/marketing-report';
 import { REPORT_MAX_ROWS, loadReport } from '@/lib/marketing-report-queries';
 import { LEAD_CHANNEL_LABELS } from '@repo/analytics/lead-source';
+import { cn } from '@repo/design-system/lib/utils';
 import { DownloadIcon, XIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -16,9 +17,11 @@ import type { ReactNode } from 'react';
 import { DidNotLoad } from '../../../(authenticated)/components/did-not-load';
 import { Nothing } from '../../../(authenticated)/components/nothing';
 import {
+  HEADING,
   Page,
   Panel,
   Section,
+  pageColumn,
 } from '../../../(authenticated)/components/page-frame';
 import {
   BAR_BUTTON,
@@ -87,12 +90,10 @@ function Frame({
     );
   }
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-6 pb-14 md:px-8">
+    <main className={cn(pageColumn('wide'), 'gap-6 max-md:pt-5')}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl leading-tight md:text-4xl">
-            {TITLE}
-          </h1>
+          <h1 className={HEADING}>{TITLE}</h1>
           <p className="mt-1.5 text-base text-muted-foreground">{INTRO}</p>
         </div>
         {download}

@@ -1,7 +1,6 @@
 'use client';
 
 import { type SellerTab, detailsPath, threadPath } from '@/lib/seller-people';
-import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
 import { cn } from '@repo/design-system/lib/utils';
 import { ChevronLeftIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -79,13 +78,10 @@ export function PersonBar({
   }, [dealId, name, under]);
 
   return (
-    <header className="@container/bar sticky top-0 z-30 shrink-0 split:rounded-tl-none border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg md:rounded-t-xl">
-      <div className="flex min-h-16 flex-wrap items-center gap-x-1 px-2 split:pl-6 md:flex-nowrap md:gap-x-2 md:px-4">
-        <SidebarTrigger
-          aria-label="Show or hide the menu"
-          className="hidden split:hidden size-10 rounded-lg text-muted-foreground md:inline-flex"
-        />
-        <BackButton className="split:hidden" />
+    <header className="@container/bar sticky top-(--strip) z-30 shrink-0 border-b bg-background/95 pt-(--safe-top) backdrop-blur-lg">
+      <div className="flex min-h-16 flex-wrap items-center gap-x-1 px-2 split:pl-6 md:flex-nowrap md:gap-x-2 md:pr-6 md:pl-1">
+        {/* On a computer the name starts where every other page does. */}
+        <BackButton className="md:-mr-1.5 split:hidden md:w-9" />
         <div className="min-w-0 flex-1 py-2.5">
           {name ? (
             <h1 className="truncate font-semibold text-lg leading-snug">

@@ -36,11 +36,11 @@ export function HomeHeading({
   const done = doneToday + leaving;
   return (
     <div data-tour="home-count">
-      <p className="text-lg text-muted-foreground">{greeting}</p>
+      <p className="text-lg text-muted-foreground leading-7">{greeting}</p>
       <h1
         id={PAGE_TITLE_ID}
         tabIndex={-1}
-        className="font-serif text-3xl leading-tight tracking-[-0.01em] outline-none md:text-4xl"
+        className="font-serif text-3xl leading-tight tracking-[-0.01em] outline-none md:text-4xl md:leading-12"
       >
         {/* The new number slides in. The first one is just there. */}
         <span

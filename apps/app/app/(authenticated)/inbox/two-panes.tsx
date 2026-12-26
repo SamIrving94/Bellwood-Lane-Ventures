@@ -16,11 +16,11 @@ export function TwoPanes({
   const open = usePathname() !== '/inbox';
   return (
     <div className="@container/inbox flex w-full flex-1 flex-col">
-      <div className="split:flex split:h-[calc(100dvh-1rem)]">
+      <div className="split:flex split:h-[calc(100dvh-var(--strip))]">
         <section
           aria-label="Conversations"
           className={cn(
-            'split:block split:w-[22.5rem] split:shrink-0 split:overflow-y-auto split:overscroll-contain split:rounded-l-xl split:border-r split:bg-well dark:split:bg-background',
+            'split:block split:w-[24rem] split:shrink-0 split:overflow-y-auto split:overscroll-contain split:border-r split:bg-well dark:split:bg-background',
             open && 'hidden'
           )}
         >

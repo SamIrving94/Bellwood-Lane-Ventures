@@ -233,7 +233,7 @@ export function Composer({
 
 function Foot({ children }: { children: ReactNode }) {
   return (
-    <div className="relative z-20 shrink-0 bg-background px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:rounded-b-xl md:px-6">
+    <div className="relative z-20 shrink-0 bg-background px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
       {/* What scrolls past fades out here instead of being cut. */}
       <div
         aria-hidden

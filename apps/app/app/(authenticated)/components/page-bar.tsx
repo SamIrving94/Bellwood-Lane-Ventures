@@ -1,11 +1,10 @@
 'use client';
 
-import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
 import { cn } from '@repo/design-system/lib/utils';
-import { ChevronLeftIcon } from 'lucide-react';
-import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { BackLink } from './back-link';
 import { FindButton } from './find/find';
+import { type PageWidth, WIDTHS } from './page-widths';
 
 /** The page's big heading. The bar watches for it leaving the screen. */
 export const PAGE_TITLE_ID = 'page-title';
@@ -28,9 +27,13 @@ function startHere(heading: HTMLElement) {
 }
 
 /**
- * The strip at the top of every page. The page's name is written large below
- * it, so the bar stays quiet and only says the name once that heading has
- * scrolled away. Nobody should read the same words twice.
+ * The top of a page. On a phone it is a strip: our name or the way back, the
+ * page's own buttons, and Find. The page's name is written large below it, so
+ * the strip only says the name once that heading has scrolled away. Nobody
+ * should read the same words twice.
+ *
+ * A computer has no strip. The page's buttons stand on the heading's own line,
+ * and the bar draws itself round them once that line has scrolled away.
  *
  * Buttons in a bar are measured in pixels, the size of a thumb: with large
  * text the words grow and the bar still fits across a phone.
@@ -40,6 +43,8 @@ export function PageBar({
   back,
   brand = false,
   pinned = false,
+  waiting = false,
+  width = 'normal',
   children,
 }: {
   title: string;
@@ -48,12 +53,16 @@ export function PageBar({
   brand?: boolean;
   /** No heading below, so the bar's own name is always there, and is it. */
   pinned?: boolean;
+  /** Its page is still on the way, so it is not a heading to start at yet. */
+  waiting?: boolean;
+  /** The page's own width, so the buttons end where the page does. */
+  width?: PageWidth;
   /** The page's own buttons. */
   children?: ReactNode;
 }) {
   const [scrolled, setPast] = useState(false);
   const past = scrolled || pinned;
-  const Name = pinned && !brand ? 'h1' : 'p';
+  const Name = pinned && !waiting ? 'h1' : 'p';
   const name = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new title means a new heading to watch
@@ -77,10 +86,22 @@ export function PageBar({
 
   return (
     <header
-      data-past={scrolled || undefined}
-      className="group/bar sticky top-0 z-30 split:rounded-tr-none border-transparent border-b bg-background/95 split:bg-well/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg transition-colors data-past:border-border md:rounded-t-xl dark:split:bg-background/95"
+      data-past={past || undefined}
+      className={cn(
+        'group/bar sticky top-(--strip) z-30 border-transparent border-b bg-background/95 pt-(--safe-top) backdrop-blur-lg transition-colors data-past:border-border',
+        pinned && 'border-transparent!',
+        // Its middle is the middle of the heading's first line, and it takes
+        // up no room of its own.
+        !pinned &&
+          'split:data-past:bg-well/95 md:pointer-events-none md:mt-11 md:mb-[-6.3125rem] md:bg-transparent md:backdrop-blur-none md:data-past:bg-background/95 md:data-past:backdrop-blur-lg dark:split:data-past:bg-background/95'
+      )}
     >
-      <div className="@container/bar relative flex h-14 items-center gap-1 px-2 md:px-4">
+      <div
+        className={cn(
+          '@container/bar relative mx-auto flex h-14 items-center gap-1 px-2 md:mx-0 md:px-10',
+          WIDTHS[width]
+        )}
+      >
         {brand && (
           <span
             aria-hidden={past}
@@ -92,26 +113,15 @@ export function PageBar({
             kept<span className="text-wax">.</span>
           </span>
         )}
-        <SidebarTrigger
-          aria-label="Show or hide the menu"
-          className="hidden size-10 rounded-lg text-muted-foreground md:inline-flex"
-        />
         {back && (
-          <Link
-            href={back.url}
-            aria-label={`Back to ${back.title}`}
-            // With no room for both, its words drop to a second line that is
-            // cut off, and the arrow stays.
-            className="flex h-[44px] min-w-[36px] flex-wrap content-start gap-x-0.5 overflow-hidden rounded-lg pr-2 pl-1 text-base text-link *:flex *:h-[44px] *:items-center hover:bg-accent md:h-[40px] md:pr-2.5 md:pl-1.5 md:text-muted-foreground md:text-sm md:hover:text-foreground md:*:h-[40px]"
-          >
-            <span>
-              <ChevronLeftIcon
-                aria-hidden
-                className="size-[24px] md:mr-0.5 md:size-[18px]"
-              />
-            </span>
-            <span className="whitespace-nowrap">{back.title}</span>
-          </Link>
+          <BackLink
+            to={back}
+            className={cn(
+              'md:-ml-2.5 transition-opacity duration-200 md:pointer-events-auto',
+              // At rest a computer has it above the heading (page-frame.tsx).
+              !past && 'md:invisible md:opacity-0'
+            )}
+          />
         )}
         <Name
           ref={name}
@@ -119,7 +129,7 @@ export function PageBar({
           aria-hidden={!past}
           className={cn(
             'min-w-0 flex-1 truncate font-semibold text-base outline-none transition-[opacity,translate] duration-200',
-            back ? 'pl-1 md:ml-1 md:border-l md:pl-3' : 'pl-2 md:pl-1',
+            back ? 'pl-1 md:ml-1 md:border-l md:pl-3' : 'pl-2 md:pl-0',
             // With large text there is no room for it beside the buttons. When
             // it is the page's only heading, a screen reader still hears it.
             (back || children) &&
@@ -129,7 +139,7 @@ export function PageBar({
         >
           {title}
         </Name>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1 md:pointer-events-auto">
           {children}
           <FindButton className="md:hidden" />
         </div>

@@ -5,13 +5,13 @@ import { NO_SELLER, someoneToFind } from '@/lib/seller-form';
 import { detailsPath } from '@/lib/seller-people';
 import { PlusIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   FormPopUp,
   NOT_YET,
   type PopUpState,
 } from '../../components/form-pop-up';
+import { openPage } from '../../components/layers';
 import { BAR_BUTTON } from '../../components/seller/button-style';
 import {
   SellerFields,
@@ -23,7 +23,6 @@ import {
 type Same = Extract<Added, { same: unknown }>['same'];
 
 function Form(popUp: PopUpState) {
-  const router = useRouter();
   const state = useSellerForm(NO_SELLER);
   const [same, setSame] = useState<Same | null>(null);
   const { form } = state;
@@ -42,7 +41,7 @@ function Form(popUp: PopUpState) {
       return NOT_YET;
     }
     // Their page, with "Pick a date" on it: the next thing to do.
-    router.push(detailsPath(r.id));
+    openPage(detailsPath(r.id));
   };
 
   return (

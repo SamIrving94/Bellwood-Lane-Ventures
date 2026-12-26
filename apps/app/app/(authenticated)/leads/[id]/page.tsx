@@ -175,7 +175,7 @@ const ScoutedHomePage = async ({
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
           {/* On a phone the buttons are at the bottom, so with no photo there
               is nothing here. */}
-          <aside className="hidden gap-4 has-[img]:grid md:grid md:grid-cols-2 lg:sticky lg:top-20 lg:order-last lg:grid-cols-1 lg:self-start">
+          <aside className="hidden gap-4 has-[img]:grid md:grid md:grid-cols-2 lg:sticky lg:top-[calc(var(--strip)+4.5rem)] lg:order-last lg:grid-cols-1 lg:self-start">
             <Photo
               src={text(bag(bag(raw).propertyData).imageUrl)}
               alt={`The listing's photo of ${address}`}

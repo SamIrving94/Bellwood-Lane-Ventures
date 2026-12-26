@@ -1,9 +1,9 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { FilePick, fileProblem } from '../../components/file-pick';
+import { openPage } from '../../components/layers';
 import { Panel } from '../../components/page-frame';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -17,7 +17,6 @@ import { uploadBatch } from '../actions/upload';
 const SHEET = { ends: /\.xlsx?$/i, what: 'an Excel spreadsheet', mostMb: 4 };
 
 export function UploadForm() {
-  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const { busy, save } = useSave();
@@ -44,7 +43,7 @@ export function UploadForm() {
               : `${warnings.length} prices on the sheet could not be right, so they are left out.`
           );
         }
-        router.push(`/batch/${batchId}`);
+        openPage(`/batch/${batchId}`);
       },
     });
   };

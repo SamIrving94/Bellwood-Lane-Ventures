@@ -181,9 +181,10 @@ export function AskBox({
         </div>
       </form>
 
-      {/* Things to ask, once the box is tapped: out of the way till then. */}
+      {/* Things to ask, once the box is tapped: out of the way till then, and
+          one line that slides, so the list under it hardly moves. */}
       {asking && !lifted && !text.trim() && (
-        <div className="-mt-3 flex animate-rise flex-wrap gap-2">
+        <div className="scrollbar-none -mx-4 md:-mx-10 -mt-3 flex animate-rise gap-2 overflow-x-auto px-4 md:px-10">
           {suggestions.map((q) => (
             <button
               key={q}
@@ -192,7 +193,7 @@ export function AskBox({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => send(q)}
               data-press
-              className="min-h-11 rounded-full border bg-card px-4 py-2 text-left text-sm hover:bg-accent"
+              className="min-h-11 shrink-0 whitespace-nowrap rounded-full border bg-card px-4 text-sm hover:bg-accent"
             >
               {q}
             </button>

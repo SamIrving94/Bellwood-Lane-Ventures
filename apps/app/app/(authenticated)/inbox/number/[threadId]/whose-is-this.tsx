@@ -13,9 +13,9 @@ import {
   SearchIcon,
   UserPlusIcon,
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { openPage } from '../../../components/layers';
 import { thenLookAgain } from '../../../components/look-again';
 import { Choice, PopUp } from '../../../components/pop-up';
 import { useSave } from '../../../components/saving';
@@ -74,7 +74,6 @@ export function WhoseIsThis({
   /** The name they gave the text assistant, if they gave one. */
   theirName: string | null;
 }) {
-  const router = useRouter();
   const [step, setStep] = useState<Step>(null);
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<SellerOption | null>(null);
@@ -85,13 +84,14 @@ export function WhoseIsThis({
     save(work, {
       say: null,
       // Their own page now, with these texts on it.
-      after: (r) => r.ok && r.dealId && router.replace(threadPath(r.dealId)),
+      after: (r) =>
+        r.ok && r.dealId && openPage(threadPath(r.dealId), { instead: true }),
     });
   const hide = () =>
     save(() => notASeller(threadId), {
       say: null,
       after: () => {
-        router.push('/');
+        openPage('/');
         toast('Hidden. It comes back if they text again.', {
           duration: 8000,
           action: {

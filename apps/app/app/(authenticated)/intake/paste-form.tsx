@@ -1,10 +1,10 @@
 'use client';
 
 import { pasteWhatsAppMessage } from '@/app/actions/intake/paste';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { AreaField, TextField } from '../components/form';
+import { openPage } from '../components/layers';
 import { Panel } from '../components/page-frame';
 import { useSave } from '../components/saving';
 import { buttonStyle } from '../components/seller/button-style';
@@ -12,7 +12,6 @@ import { buttonStyle } from '../components/seller/button-style';
 const LONG_MS = 12_000;
 
 export function PasteForm() {
-  const router = useRouter();
   const [message, setMessage] = useState('');
   const [sender, setSender] = useState('');
   const [group, setGroup] = useState('');
@@ -34,7 +33,7 @@ export function PasteForm() {
           setGroup('');
           const open = (href: string, label: string) => ({
             duration: LONG_MS,
-            action: { label, onClick: () => router.push(href) },
+            action: { label, onClick: () => openPage(href) },
           });
           if (scoutLeadId) {
             toast('It is on Scout.', open(`/leads/${scoutLeadId}`, 'Open it'));

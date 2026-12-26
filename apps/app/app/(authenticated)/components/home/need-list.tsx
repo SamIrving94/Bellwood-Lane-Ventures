@@ -41,6 +41,9 @@ import { type Picked, openRow } from './open-row';
  * Everyone who needs a person now, as one calm list. One seller is open, with
  * what they said and what to do about it. The rest are a line each. Deal with
  * one and their row folds away, and the next one opens.
+ *
+ * The lines lie on the page itself. Only the open one is a card, lifted off
+ * it, so there is never a doubt which seller the buttons are for.
  */
 
 export type ListRow =
@@ -48,6 +51,9 @@ export type ListRow =
   | { type: 'number'; id: string; number: UnknownCardData };
 
 export type ListGroup = { key: string; label: string; rows: ListRow[] };
+
+/** Every row's margin, open or not. */
+const INSET = 'px-2.5 md:px-4';
 
 /** This many of a group show. The rest are one tap away. */
 const SHOW = 8;
@@ -191,7 +197,12 @@ export function NeedList({
   };
 
   return (
-    <div onKeyDown={onArrows} className="[overflow-anchor:none]">
+    <div
+      onKeyDown={onArrows}
+      // Wider than the page's column by the card's own margin, so the open
+      // one's words stay in line with everybody else's.
+      className="md:-mx-4 -mx-2.5 [overflow-anchor:none]"
+    >
       {groups.map((g) => (
         <Fold key={g.key} open={g.rows.some(here)}>
           <Group group={g} open={open} onToggle={onToggle} going={going} />
@@ -223,34 +234,40 @@ function Group({
   const count = group.rows.filter((r) => going.get(r.id) !== 'leaving').length;
   return (
     <section className="pb-7">
-      <h2 className="flex items-baseline gap-2 pb-2.5 font-semibold text-base">
+      <h2
+        className={cn(
+          INSET,
+          'flex items-baseline gap-2 pb-1.5 font-semibold text-lg'
+        )}
+      >
         {group.label}
         <span className="font-normal text-muted-foreground tabular-nums">
           {count}
         </span>
       </h2>
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
-        <ul>
-          {rows.map((row) => (
-            <Row
-              key={row.id}
-              row={row}
-              open={open === row.id}
-              going={going.get(row.id)}
-              onToggle={() => onToggle(row.id)}
-            />
-          ))}
-        </ul>
-        {!showAll && (
-          <button
-            type="button"
-            onClick={() => setAll(true)}
-            className="flex min-h-12 w-full items-center justify-center border-t font-medium text-base text-link hover:bg-accent/60"
-          >
-            Show {group.rows.length - SHOW} more
-          </button>
-        )}
-      </div>
+      <ul>
+        {rows.map((row) => (
+          <Row
+            key={row.id}
+            row={row}
+            open={open === row.id}
+            going={going.get(row.id)}
+            onToggle={() => onToggle(row.id)}
+          />
+        ))}
+      </ul>
+      {!showAll && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className={cn(
+            INSET,
+            'flex min-h-12 w-full items-center rounded-2xl font-medium text-base text-link hover:bg-card/70 active:bg-card'
+          )}
+        >
+          Show {group.rows.length - SHOW} more
+        </button>
+      )}
     </section>
   );
 }
@@ -330,15 +347,20 @@ function Row({
   return (
     <li
       data-seller={row.id}
+      data-open={open || undefined}
       data-tour={open ? 'home-first' : undefined}
       aria-busy={going === 'busy' || undefined}
+      className="group/row"
     >
       <Fold open={going !== 'leaving'}>
         <div
           inert={going === 'busy'}
           className={cn(
-            'before:absolute before:top-0 before:right-0 before:left-[4.25rem] in-[li:first-child]:before:hidden before:h-px before:bg-border',
-            'relative transition-opacity',
+            // The line between two names, which neither side of a card needs.
+            'before:-top-px before:absolute before:right-2.5 before:left-[3.875rem] before:h-px before:bg-border before:transition-opacity md:before:right-4 md:before:left-17',
+            'in-[[data-open]+li]:before:opacity-0 group-first/row:before:hidden',
+            'relative rounded-2xl border border-transparent transition-[margin,background-color,border-color,box-shadow,opacity] duration-[220ms]',
+            open && 'my-1.5 border-border bg-card shadow-md before:opacity-0',
             going === 'busy' && 'opacity-60'
           )}
         >
@@ -349,8 +371,9 @@ function Row({
             aria-controls={id}
             onClick={onToggle}
             className={cn(
-              'flex w-full items-center gap-3 px-4 py-3.5 text-left outline-offset-[-3px]',
-              !open && 'hover:bg-accent/50 active:bg-accent'
+              INSET,
+              'flex w-full items-center gap-3 rounded-2xl py-3.5 text-left outline-offset-[-3px]',
+              !open && 'hover:bg-card/70 active:bg-card'
             )}
           >
             <span
@@ -432,7 +455,7 @@ const Said = ({ children }: { children: ReactNode }) => (
 function SellerInside({ seller }: { seller: SellerCardData }) {
   const wrote = seller.kind === 'wrote' && seller.by !== 'call';
   return (
-    <div className="px-4 pb-4">
+    <div className={cn(INSET, 'pb-3 md:pb-4')}>
       <SellerLink
         dealId={seller.dealId}
         name={seller.name}
@@ -472,7 +495,7 @@ function SellerInside({ seller }: { seller: SellerCardData }) {
 function NumberInside({ number }: { number: UnknownCardData }) {
   const tel = dialable(number.phone);
   return (
-    <div className="px-4 pb-4">
+    <div className={cn(INSET, 'pb-3 md:pb-4')}>
       <Said>{number.line}</Said>
       <div className="mt-3.5 flex flex-wrap gap-2">
         <Link

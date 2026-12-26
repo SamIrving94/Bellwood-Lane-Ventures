@@ -16,7 +16,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Choice, PopUp } from './pop-up';
+import { Choice, PopUp, isFile } from './pop-up';
 
 /**
  * The three dots: what else can be done with this one. For what is needed now
@@ -29,7 +29,7 @@ export type MoreItem = {
   title: string;
   /** Only on the sheet, where there is room. */
   hint?: string;
-  /** For something the phone opens: a call. */
+  /** For what the phone does by itself: a call, or a file to download. */
   href?: string;
   onPick: () => void;
   /** Starts a new part of the menu. */
@@ -97,7 +97,7 @@ function Menu({ label, className, items }: Props) {
               className="min-h-10 gap-3 rounded-lg px-3 text-base"
             >
               {item.href ? (
-                <a href={item.href}>
+                <a href={item.href} download={isFile(item.href)}>
                   <item.icon aria-hidden className="size-[1.125rem]" />
                   {item.title}
                 </a>

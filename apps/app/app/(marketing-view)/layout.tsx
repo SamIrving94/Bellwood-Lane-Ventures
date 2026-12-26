@@ -53,7 +53,7 @@ const MarketingViewLayout = async ({
 
   return (
     <div data-plain className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-lg md:px-8">
+      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-lg md:px-10">
         <span className="font-bold text-[1.375rem] tracking-[-0.045em]">
           kept<span className="text-wax">.</span>
         </span>

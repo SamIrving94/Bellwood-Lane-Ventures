@@ -2,20 +2,29 @@
 
 import { askHref, readAsk } from '@/lib/scout-ask';
 import { useSearchParams } from 'next/navigation';
+import { BackLink } from '../../components/back-link';
 import { PageBar } from '../../components/page-bar';
-import { Panel } from '../../components/page-frame';
+import {
+  OVER_THE_HEADING,
+  Panel,
+  pageColumn,
+} from '../../components/page-frame';
 import { Bone, Loading } from '../../components/shell/bones';
 
 /** One scouted home on its way: its photo, its price, then what it is worth. */
 export function ScoutedHomeLoading() {
-  const list = askHref(readAsk(Object.fromEntries(useSearchParams())));
+  const back = {
+    title: 'Scout',
+    url: askHref(readAsk(Object.fromEntries(useSearchParams()))),
+  };
   return (
     <>
-      <PageBar title="" back={{ title: 'Scout', url: list }} />
-      <div className="mx-auto w-full max-w-5xl px-4 pt-1 md:px-8">
+      <PageBar title="" back={back} />
+      <div className={pageColumn('normal')}>
         <Loading />
+        <BackLink to={back} className={OVER_THE_HEADING} />
         <div className="animate-late">
-          <Bone className="h-9 w-72 max-w-full" />
+          <Bone className="my-0.5 h-8 w-72 max-w-full md:my-1.5 md:h-9" />
           <Bone className="mt-3 mb-6 h-5 w-24" />
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
             <div className="grid gap-4 md:grid-cols-2 lg:order-last lg:grid-cols-1 lg:self-start">

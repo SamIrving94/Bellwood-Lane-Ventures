@@ -17,9 +17,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { type ReactNode, createContext, useContext, useState } from 'react';
 import { toast } from 'sonner';
+import { openPage } from '../../components/layers';
 import { MoreButton, type MoreItem } from '../../components/more-button';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -76,7 +76,6 @@ export function DecideOn({
   after: string | null;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const { busy, save } = useSave();
   const [shown, setShown] = useState<ScoutStatus | null>(null);
   const at = shown ?? home.status;
@@ -86,14 +85,14 @@ export function DecideOn({
       say: null,
       after: ({ id }) => {
         setShown('converted');
-        router.push(`/deals/${id}`);
+        openPage(`/deals/${id}`);
         toast.success('In the Pipeline.');
       },
     });
 
   const comeBack = () => {
     if (window.location.pathname.startsWith('/leads')) {
-      router.replace(homeHref(home.id, ask));
+      openPage(homeHref(home.id, ask), { instead: true });
     }
   };
 
@@ -112,7 +111,7 @@ export function DecideOn({
     );
     // With no internet it was not saved, and there is nowhere to go.
     if (leaving && navigator.onLine) {
-      router.replace(after ? homeHref(after, ask) : askHref(ask));
+      openPage(after ? homeHref(after, ask) : askHref(ask), { instead: true });
     }
   };
 

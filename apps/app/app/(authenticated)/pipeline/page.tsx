@@ -103,7 +103,6 @@ const PipelinePage = async ({
   }
   const tab = PIPELINE_TABS.find((t) => t.key === asked)?.key ?? 'deals';
   const open = tab === 'deals';
-  const tabs = { label: 'Pipeline', tabs: PIPELINE_TABS, now: tab };
 
   return (
     <Page
@@ -111,17 +110,14 @@ const PipelinePage = async ({
       width={open ? 'full' : 'normal'}
       fill={open}
       intro={INTRO[tab]}
-      actions={
-        <>
-          <Tabs
-            {...tabs}
-            className="mr-1 hidden self-end md:flex lg:mr-3 lg:gap-6"
-          />
-          <AddSeller start={add === '1'} />
-        </>
-      }
+      actions={<AddSeller start={add === '1'} />}
     >
-      <Tabs {...tabs} className="-mt-2 border-b md:hidden" />
+      <Tabs
+        label="Pipeline"
+        tabs={PIPELINE_TABS}
+        now={tab}
+        className="-mt-2 shrink-0 border-b md:gap-6"
+      />
       <Suspense key={tab} fallback={open ? <BoardBones /> : <RowBones />}>
         {open && <Open />}
         {tab === 'notnow' && <NotNow />}

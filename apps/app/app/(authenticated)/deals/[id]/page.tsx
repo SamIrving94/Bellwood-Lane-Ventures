@@ -2,9 +2,11 @@ import { cardStage, isClosed, nextWords } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { loadSellerDetails } from '@/lib/seller-details';
 import { auth } from '@repo/auth/server';
+import { cn } from '@repo/design-system/lib/utils';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
+import { MARGINS, WIDTHS } from '../../components/page-widths';
 import { PersonBar } from '../../components/person/person-bar';
 import { CallButton } from '../../components/seller/seller-buttons';
 import { RowBones } from '../../components/shell/bones';
@@ -46,7 +48,13 @@ const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
         under={`${cardStage(card)} · ${card.address}`}
         action={<CallButton seller={person} main inBar />}
       />
-      <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 pt-4 pb-10 md:px-8 md:pt-6 md:pb-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
+      <div
+        className={cn(
+          MARGINS,
+          WIDTHS.normal,
+          'grid gap-4 pt-4 pb-10 md:pt-6 md:pb-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6'
+        )}
+      >
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <NextCard
             seller={person}

@@ -1,22 +1,25 @@
 import { loadBackOn } from '@/lib/away';
 import { timesTaken } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
-import { SidebarProvider } from '@repo/design-system/components/ui/sidebar';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { ConfirmProvider } from '../confirm';
 import { FindProvider } from '../find/find';
+import { Layers } from '../layers';
 import { LookAgain } from '../look-again';
 import { NeedsProvider } from '../seller/needs-context';
 import { SellerSheetProvider } from '../seller/seller-sheet';
 import { TapsProvider } from '../seller/taps';
 import { ServiceWorker } from '../service-worker';
-import { GlobalSidebar } from '../sidebar';
 import { UnsentWatch } from '../thread/unsent-watch';
 import { TourProvider } from '../tour/tour-provider';
 import { SpeechProvider } from '../voice-note-recorder';
 import { WhatsNewPopup } from '../whats-new-popup';
+import { Frame } from './frame';
+import { RAIL_COOKIE } from './nav';
 import { OfflineBar } from './offline-bar';
+import { PageArea } from './page-area';
+import { Rail } from './rail';
 
 /**
  * The menu, the bars and everything that follows a founder from page to page.
@@ -27,11 +30,11 @@ export async function FounderShell({ children }: { children: ReactNode }) {
   // same list as Home (founder, 24 Dec 2026). A failed read shows no badge.
   const [needs, backOn] = await Promise.all([loadNeedsYou(), loadBackOn()]);
 
-  // Hidden on purpose stays hidden: the menu remembers across a refresh.
-  const menuOpen = (await cookies()).get('sidebar_state')?.value !== 'false';
+  // Made small on purpose stays small: the menu remembers across a refresh.
+  const wide = (await cookies()).get(RAIL_COOKIE)?.value !== 'false';
 
   return (
-    <SidebarProvider defaultOpen={menuOpen}>
+    <Frame wideAtStart={wide}>
       <a
         href="#main"
         className="sr-only z-[70] rounded-lg bg-foreground px-4 py-3 font-semibold text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -51,7 +54,8 @@ export async function FounderShell({ children }: { children: ReactNode }) {
               <SellerSheetProvider>
                 <SpeechProvider ready={Boolean(process.env.OPENAI_API_KEY)}>
                   <TourProvider>
-                    <GlobalSidebar>{children}</GlobalSidebar>
+                    <Rail />
+                    <PageArea>{children}</PageArea>
                   </TourProvider>
                 </SpeechProvider>
               </SellerSheetProvider>
@@ -59,11 +63,12 @@ export async function FounderShell({ children }: { children: ReactNode }) {
           </ConfirmProvider>
         </TapsProvider>
       </NeedsProvider>
+      <Layers />
       <LookAgain />
       <UnsentWatch />
       <WhatsNewPopup />
       <OfflineBar />
       <ServiceWorker />
-    </SidebarProvider>
+    </Frame>
   );
 }

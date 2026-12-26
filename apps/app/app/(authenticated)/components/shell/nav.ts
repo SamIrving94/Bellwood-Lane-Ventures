@@ -28,8 +28,8 @@ import {
 } from 'lucide-react';
 
 /**
- * Every page in the menu, once. The sidebar, the phone's Menu and the Find
- * box all read this list.
+ * Every page in the menu, once. The rail, the phone's Menu and the Find box
+ * all read this list.
  *
  * Four pages do the day's work and are always in view. The rest sit in
  * folded groups (Dec 2026): 26 links in one column was the first thing that
@@ -259,6 +259,11 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+/** Whether the rail was left wide (frame.tsx). Read on the server too. */
+export const RAIL_COOKIE = 'sidebar_state';
+
+export const badgeText = (n: number): string => (n > 99 ? '99+' : String(n));
 
 /** Opened from Settings, though the address says Scout or a seller. */
 const SETTINGS_ELSEWHERE = new Set([

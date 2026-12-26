@@ -2,8 +2,8 @@
 
 import { clearNewLeadsInbox } from '@/app/actions/leads/clear-inbox';
 import { DownloadIcon, GaugeIcon, SearchIcon, Trash2Icon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useConfirm } from '../../components/confirm';
+import { openPage } from '../../components/layers';
 import { MoreButton } from '../../components/more-button';
 import { useSave } from '../../components/saving';
 
@@ -11,7 +11,6 @@ const homes = (n: number) => (n === 1 ? '1 home' : `${n} homes`);
 
 /** What is needed now and then on Scout, and not on every visit. */
 export function ScoutMenu({ fresh = 0 }: { fresh?: number }) {
-  const router = useRouter();
   const confirm = useConfirm();
   const { save } = useSave();
 
@@ -38,13 +37,13 @@ export function ScoutMenu({ fresh = 0 }: { fresh?: number }) {
           icon: SearchIcon,
           title: 'Look for new homes',
           hint: 'Choose the areas and start the scout',
-          onPick: () => router.push('/settings/scouting'),
+          onPick: () => openPage('/settings/scouting'),
         },
         {
           icon: GaugeIcon,
           title: 'How good are the scores?',
           hint: 'What you thought, beside what it said',
-          onPick: () => router.push('/leads/calibration'),
+          onPick: () => openPage('/leads/calibration'),
         },
         {
           icon: DownloadIcon,

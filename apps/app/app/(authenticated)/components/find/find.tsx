@@ -18,7 +18,6 @@ import {
   SparklesIcon,
   UserRoundIcon,
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import {
   type ReactNode,
   createContext,
@@ -31,6 +30,7 @@ import {
 } from 'react';
 import { SETTINGS } from '../../settings/pages';
 import { askNext } from '../home/ask-next';
+import { onceClosed, openPage, useLayer } from '../layers';
 import { freshPass } from '../pass';
 import { remember } from '../person/remember';
 import { MAIN_NAV, NAV_GROUPS, type NavItem } from '../shell/nav';
@@ -84,6 +84,7 @@ const isTyping = (target: EventTarget | null): boolean =>
 export function FindProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const show = useCallback(() => setOpen(true), []);
+  useLayer(open, () => setOpen(false));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -123,7 +124,6 @@ export function FindProvider({ children }: { children: ReactNode }) {
 }
 
 function FindBody({ close }: { close: () => void }) {
-  const router = useRouter();
   const [text, setText] = useState('');
   const [search, setSearch] = useState<Search>({
     state: 'loading',
@@ -176,16 +176,26 @@ function FindBody({ close }: { close: () => void }) {
   const go = (href: string) => {
     close();
     if (!cannotOpen()) {
-      router.push(href);
+      openPage(href);
     }
   };
-  const openPage = (page: NavItem) => {
+  const openIt = (page: NavItem) => {
     if (page.external) {
       close();
       window.open(page.url, '_blank', 'noreferrer');
       return;
     }
     go(page.url);
+  };
+  const ask = () => {
+    // Home may be the page under this box, and then it only needs the question.
+    if (window.location.pathname === '/') {
+      close();
+      onceClosed(() => askNext(q));
+    } else {
+      askNext(q);
+      go('/');
+    }
   };
   const nobody =
     q.length >= 2 && search.state === 'ready' && search.sellers.length === 0;
@@ -280,7 +290,7 @@ function FindBody({ close }: { close: () => void }) {
                     />
                   ) : null
                 }
-                onSelect={() => openPage(p)}
+                onSelect={() => openIt(p)}
               />
             ))}
           </Command.Group>
@@ -292,10 +302,7 @@ function FindBody({ close }: { close: () => void }) {
               icon={<SparklesIcon className="text-link!" />}
               title={`“${q}”`}
               under="Ask it as a question"
-              onSelect={() => {
-                askNext(q);
-                go('/');
-              }}
+              onSelect={ask}
             />
           </Command.Group>
         )}

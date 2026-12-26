@@ -2,13 +2,13 @@
 
 import { homeAt } from '@/lib/scout-ask';
 import { sellerAt } from '@/lib/seller-people';
-import { useSidebar } from '@repo/design-system/components/ui/sidebar';
 import { cn } from '@repo/design-system/lib/utils';
 import { type LucideIcon, MenuIcon } from 'lucide-react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useNeeds } from './seller/needs-context';
-import { MAIN_NAV, activeUrl, menuTour } from './shell/nav';
+import { useFrame } from './shell/frame';
+import { MAIN_NAV, activeUrl, badgeText, menuTour } from './shell/nav';
 
 /**
  * The phone app's tab bar (founders, 20 Dec 2026). Phones only: on a computer
@@ -50,7 +50,7 @@ function Tab({
         />
         {count > 0 && (
           <span className="-top-1 absolute left-[54%] flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 font-semibold text-destructive-foreground text-xs tabular-nums leading-none ring-2 ring-background">
-            {count > 99 ? '99+' : count}
+            {badgeText(count)}
             <span className="sr-only"> need you</span>
           </span>
         )}
@@ -74,7 +74,7 @@ const CELL =
 export function MobileTabBar() {
   const { count: needsCount } = useNeeds();
   const current = activeUrl(usePathname());
-  const { openMobile, setOpenMobile } = useSidebar();
+  const { menu, setMenu } = useFrame();
   const inMain = MAIN_NAV.some((t) => t.url === current);
 
   return (
@@ -110,8 +110,9 @@ export function MobileTabBar() {
         <li data-tour="menu">
           <button
             type="button"
-            aria-expanded={openMobile}
-            onClick={() => setOpenMobile(true)}
+            aria-haspopup="dialog"
+            aria-expanded={menu}
+            onClick={() => setMenu(true)}
             className={cn(
               CELL,
               inMain

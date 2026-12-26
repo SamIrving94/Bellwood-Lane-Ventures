@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '../../components/confirm';
 import { FoldRow } from '../../components/fold-row';
+import { openPage } from '../../components/layers';
 import { thenLookAgain } from '../../components/look-again';
 import { Panel, Section } from '../../components/page-frame';
 import { sayNotSaved, tried, useSave } from '../../components/saving';
@@ -135,7 +136,7 @@ export function Areas({
             disabled={out || areas.length === 0}
             onClick={() =>
               sendScout(
-                () => router.push('/leads'),
+                () => openPage('/leads'),
                 () => router.refresh()
               )
             }

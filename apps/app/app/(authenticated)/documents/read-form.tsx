@@ -1,10 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { FilePick, fileProblem } from '../components/file-pick';
 import { SelectField } from '../components/form';
+import { openPage } from '../components/layers';
 import { longJob } from '../components/long-job';
 import { Panel } from '../components/page-frame';
 import { buttonStyle } from '../components/seller/button-style';
@@ -23,7 +23,6 @@ const LONG_MS = 20_000;
 export function ReadForm({
   sellers,
 }: { sellers: [id: string, name: string][] }) {
-  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [dealId, setDealId] = useState('');
@@ -45,12 +44,12 @@ export function ReadForm({
     }
     const url = `${HERE}/${done.id}`;
     if (window.location.pathname === HERE) {
-      router.push(url);
+      openPage(url);
       return;
     }
     toast('The grant has been read.', {
       duration: LONG_MS,
-      action: { label: 'See it', onClick: () => router.push(url) },
+      action: { label: 'See it', onClick: () => openPage(url) },
     });
   };
 

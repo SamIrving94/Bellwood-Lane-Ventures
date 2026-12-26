@@ -29,5 +29,28 @@ export function RowBones({ rows = 6 }: { rows?: number }) {
   );
 }
 
+/** Lines on the page itself, as on Home: a picture, a name, what is new. */
+export function LineBones({
+  rows = 6,
+  pictures = true,
+}: { rows?: number; pictures?: boolean }) {
+  return (
+    <ul className={cn('divide-y', !pictures && 'border-y')}>
+      {WIDTHS.concat(WIDTHS)
+        .slice(0, rows)
+        .map((width, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of shapes
+          <li key={i} className="flex items-center gap-3 py-3.5">
+            {pictures && <Bone className="size-10 shrink-0 rounded-full" />}
+            <span className="flex-1 space-y-2">
+              <Bone className={cn('h-4', width)} />
+              {pictures && <Bone className="h-3.5 w-4/5" />}
+            </span>
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 /** The same, said out loud. */
 export const Loading = () => <output className="sr-only">Loading</output>;

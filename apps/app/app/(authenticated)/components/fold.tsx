@@ -5,7 +5,9 @@ import { type ReactNode, useState } from 'react';
 
 /**
  * Opens and closes by its height, whatever is inside. What is inside only
- * exists while it can be seen, so a long list of closed rows stays light.
+ * exists while it can be seen, so a long list of closed rows stays light. It
+ * is cut off at the edges only while it moves, so a card in it can have a
+ * shadow.
  */
 export function Fold({
   open,
@@ -19,16 +21,26 @@ export function Fold({
   children: ReactNode;
 }) {
   const [here, setHere] = useState(open);
-  if (open && !here) {
-    setHere(true);
+  const [still, setStill] = useState(true);
+  const [was, setWas] = useState(open);
+  if (open !== was) {
+    setWas(open);
+    setStill(false);
+    if (open) {
+      setHere(true);
+    }
   }
   return (
     <div
       id={id}
       inert={!open}
       onTransitionEnd={(e) => {
-        if (!open && e.target === e.currentTarget) {
-          setHere(false);
+        if (
+          e.target === e.currentTarget &&
+          e.propertyName === 'grid-template-rows'
+        ) {
+          setHere(open);
+          setStill(true);
         }
       }}
       className={cn(
@@ -37,7 +49,11 @@ export function Fold({
         className
       )}
     >
-      <div className="min-h-0 overflow-hidden">{here && children}</div>
+      <div
+        className={cn('min-h-0 min-w-0', !(open && still) && 'overflow-hidden')}
+      >
+        {here && children}
+      </div>
     </div>
   );
 }
