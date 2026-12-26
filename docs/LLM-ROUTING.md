@@ -77,11 +77,11 @@ Two tools, use them in this order.
    checked against OpenRouter's live model list first, so a typo cannot be
    "tested". `--list qwen/,deepseek/` prints current ids and prices.
 
-2. **Shadow eval (live traffic, silent).** In **Settings → AI models** set
+2. **Shadow eval (live traffic, silent).** In **Settings → AI** set
    the shortlisted model as the **shadow model** for a feature. Every
    primary call is re-run on the challenger and logged to `LlmCallLog`
-   under `<feature>__shadow`; nothing reaches a user. Compare on
-   **/admin/llm-usage** for a week, then move it to **Model** to switch.
+   under `<feature>__shadow`; nothing reaches a user. Compare what each
+   costs on that same page for a week, then move it to **Model** to switch.
 
 Rules of thumb:
 
@@ -107,7 +107,7 @@ Rules of thumb:
 | `LLM_PRIMARY_PROVIDER` | `openrouter` (default when keyed) or `anthropic`. |
 | `LLM_FALLBACK_CHAIN` | Optional comma list of OpenRouter ids to try after the primary. |
 
-Prices in `/admin/llm-usage` are a hardcoded table (`PRICING`) — refresh
+The costs on Settings → AI come from a hardcoded table (`PRICING`) — refresh
 it when a new model enters the routing table; unknown ids are costed as
 Sonnet.
 
@@ -141,10 +141,10 @@ Cost is no longer the lever; the sources are.
    any id that is not on OpenRouter's live list, so run
    `--list anthropic/,tencent/` first to confirm the Sonnet 5 and Hunyuan
    slugs — neither could be verified from the build sandbox.
-2. Settings → AI models: set the shadow column per the table. Tick
+2. Settings → AI: set the shadow column per the table. Tick
    PII-safe pinning on `whatsapp_parse`, `vendor_reply_triage` and the
    outreach drafts.
-3. After two weeks on /admin/llm-usage: flip primaries where the shadow
+3. After two weeks (costs on Settings → AI): flip primaries where the shadow
    held (contract pass rate at or near the Claude baseline, no `__shadow`
    failure streaks).
 4. Once the Claude 5 slugs are verified, flip `ANTHROPIC_SONNET` /
@@ -153,4 +153,4 @@ Cost is no longer the lever; the sources are.
 
 Ids in this section: `minimax/minimax-m3` and `qwen/qwen3.8-27b` are
 taken from their openrouter.ai model pages (13 Sep 2026); the rest are
-the 12 Sep verified set. Prices in `/admin/llm-usage` updated the same day.
+the 12 Sep verified set. The price table was updated the same day.

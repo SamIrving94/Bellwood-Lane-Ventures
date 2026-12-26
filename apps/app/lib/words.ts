@@ -44,6 +44,10 @@ export const calmAddress = (address: string): string =>
     )
     .join(',');
 
+/** A name with a slip of the thumb in it, as "Jo Bright" and not "Jo  Bright ". */
+export const oneSpaced = (text: string): string =>
+  text.trim().replace(/\s+/g, ' ');
+
 /** Could this be an email address? Two in one box is not one. */
 export const isEmail = (text: string): boolean =>
   /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(text.trim());

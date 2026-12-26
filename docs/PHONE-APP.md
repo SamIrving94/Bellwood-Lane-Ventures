@@ -1,6 +1,6 @@
 # Phone app, push alerts and Ask Kept
 
-_Last verified against the code: 2026-12-24_
+_Last verified against the code: 2026-12-26_
 
 Founders, 20 Dec 2026: "live push notifications and a mobile friendly
 app/site without overhead that Ant and I can use", and "ask it anything
@@ -11,10 +11,9 @@ notification/action showing as well".
 
 - **The dashboard installs as a home-screen app** (a PWA). No app store,
   no second codebase, no monthly cost. `apps/app/app/manifest.ts` opens
-  it on Home (`/`). `apps/app/public/sw.js` handles push alerts only and
-  **caches nothing** (every page is live data behind sign-in). The
-  manifest's `id` is still `/ask`, where the app used to open: changing it
-  would make phones that have the app see a different one.
+  it on Home (`/`). The manifest's `id` is still `/ask`, where the app used
+  to open: changing it would make phones that have the app see a different
+  one.
 - **Home** is the first screen: the **Ask Kept** box (type, or the mic where
   the browser has speech), then the sellers who need a person now. See
   "Home" below. `/ask` redirects here.
@@ -22,10 +21,16 @@ notification/action showing as well".
   form), a text in, an email in on a card (under a day old), a booked call
   (Calendly and Ant's Google booking page). A text or an email opens the
   thread with that seller; the rest open the card.
-- **Phones**: a bottom tab bar (Home, Pipeline, Inbox, Scout, Menu), the
-  pipeline swipes one stage per screen, and a seller card shows the
-  contact buttons straight after the title. A conversation has no tab bar:
-  it has a Back button and the box to type in.
+- **Phones**: a bottom tab bar (Home, Pipeline, Inbox, Scout, Menu). The
+  Pipeline shows one stage at a time, picked from six tiles; on a computer it
+  is a board you drag cards on. A conversation has no tab bar: it has a Back
+  button and the box to type in.
+- **The menu** is those four pages, and the rest folded into five groups
+  (`components/shell/nav.ts`). **Find** (the magnifying glass, or Ctrl K)
+  finds a seller, a home, a page or a setting.
+- **A seller is two tabs**: Messages (the thread) and Details (everything
+  else: the home, money, legal steps, viewings, investors, history). Their
+  name, number, email and address can be put right on Details.
 
 ## Home: one list that empties
 
@@ -64,10 +69,26 @@ it's not overwhelming for Ant". Ask and Today are one page now.
   the number.
 - Opening WhatsApp counts as a message sent: the app cannot see WhatsApp.
 
+- **After a call the app asks "How did it go?"**, even when the phone closed
+  the app during it (`components/seller/unfinished-call.ts`).
+
+## No signal, or a slow one
+
+- **The page you are reading stays.** A bar says there is no internet, and a
+  tap on a link says it cannot open yet.
+- **Opening the app with no signal** shows a plain "No internet" page that
+  opens Kept by itself when the signal is back. It is the only thing `sw.js`
+  keeps on the phone: no page of the app, and nothing about a seller. The
+  same file handles the alerts.
+- **A message shows the moment you press Send.** If it did not go it says so,
+  stays on the phone, and every page tells you until it is sent or thrown
+  away. Half-written words are kept too (`thread/outbox.ts`, `drafts.ts`).
+- **A save that failed says why**, with "Try again".
+
 ## Rules
 
 - **An alert shows the least that still helps**: what happened, the
-  seller's first name and the postcode's first half ("New lead · Margaret,
+  seller's first name and the postcode's first half ("New seller · Margaret,
   SE9"). Never a phone number, email, full address, price or message text:
   a locked phone can be read by anyone nearby. `packages/push/message.ts`,
   tested.
@@ -87,7 +108,7 @@ it's not overwhelming for Ant". Ask and Today are one page now.
 - **The model never sees contact details or prices.** It gets card names,
   addresses, stages, next steps and the card's one-line read; phone numbers
   and emails are scrubbed from every line (`lib/ask/prompt.ts`, tested).
-  Feature tag `ask_kept` (Settings → AI models). Simple asks like
+  Feature tag `ask_kept` (Settings → AI). Simple asks like
   "pipeline" or "open settings" skip the model (`lib/ask/quick.ts`).
 
 ## Charts in Ask Kept (20 Dec 2026)

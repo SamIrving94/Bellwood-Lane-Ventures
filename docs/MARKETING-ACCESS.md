@@ -1,6 +1,6 @@
 # Marketing access
 
-_Written: 2026-12-13. Updated 2026-12-13: invite through Clerk; founder pages checked in the middleware._
+_Written: 2026-12-13. Updated 2026-12-26: new page names; a founder keeps the menu on this page._
 
 A login for the person running the Google and Meta ads. They see **one
 page**, the Marketing report. They cannot open the rest of the dashboard
@@ -38,10 +38,11 @@ The list shows whether each person has signed up yet.
 |:---|:---|
 | Every enquiry: name, phone, email, address | Offers, valuations, asking prices |
 | The advert, campaign and keyword it came from | Sellers' notes and chats, the deal email log |
-| Its stage now (new, talking, viewing, offer, agreed, lost) | Scout leads, auctions, investors, the Book |
+| Its stage now (New, Talking, Viewing, Offer sent, Agreed, Lost, Spam) | Scouted homes, auctions, investors, homes we bought |
 | A spreadsheet of the same list | Settings, or any button that changes or sends anything |
 
-To see exactly what they see: **Marketing report** in the sidebar.
+To see the same page: **Marketing report** in the menu, under Marketing. You
+keep the menu down the side; they get the page on its own.
 
 ### Things to know
 

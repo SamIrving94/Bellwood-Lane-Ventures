@@ -71,7 +71,7 @@ export type ViewSpec =
   | { type: 'call_list' };
 
 const MEASURE_LABEL: Record<Measure, string> = {
-  new_leads: 'New leads',
+  new_leads: 'New sellers',
   calls: 'Calls made',
   conversations: 'Calls answered',
   viewings: 'Viewings booked',
@@ -507,11 +507,11 @@ export function buildDropoff(
   const total = steps[0].count;
   let summary: string;
   if (total === 0) {
-    summary = `No leads in the last ${days} days yet.`;
+    summary = `No new sellers in the last ${days} days yet.`;
   } else if (biggestDrop) {
-    summary = `Of ${total} leads in the last ${days} days, the most stop between ${biggestDrop.from} and ${biggestDrop.to}: ${biggestDrop.lost} of them.`;
+    summary = `Of ${total} new sellers in the last ${days} days, the most stop between ${biggestDrop.from} and ${biggestDrop.to}: ${biggestDrop.lost} of them.`;
   } else {
-    summary = `${total} leads in the last ${days} days, none lost yet.`;
+    summary = `${total} new sellers in the last ${days} days, none lost yet.`;
   }
   if (lostReasons[0]) {
     summary += ` Top reason lost: ${lostReasons[0].reason}.`;
@@ -566,7 +566,7 @@ function whyNow(n: CallNeed, now: Date): string {
     case 'wrote':
       return `${n.by === 'call' ? 'Rang' : 'Wrote to'} us ${howLong(at, now)} ago`;
     case 'new':
-      return `New lead, came in ${howLong(at, now)} ago`;
+      return `New, came in ${howLong(at, now)} ago`;
     case 'today':
       return `Booked for ${ukClock(at)}${note}`;
     case 'late':
@@ -658,7 +658,7 @@ export function specForQuestion(question: string): ViewSpec | null {
     };
   }
   if (
-    /\b(leads?|enquir(y|ies))\b.*\b(by week|per week|weekly|each week|a week|this week|trend|doing|coming in)\b|\bhow (many|are)\b.*\b(leads?|enquir(y|ies))\b/.test(
+    /\b(leads?|enquir(y|ies)|new sellers?)\b.*\b(by week|per week|weekly|each week|a week|this week|trend|doing|coming in)\b|\bhow (many|are)\b.*\b(leads?|enquir(y|ies)|new sellers)\b/.test(
       q
     )
   ) {

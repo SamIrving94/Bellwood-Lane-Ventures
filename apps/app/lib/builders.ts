@@ -1,5 +1,5 @@
 import { wholePhone } from './seller-people';
-import { isEmail } from './words';
+import { isEmail, oneSpaced } from './words';
 
 /**
  * Builders and retired contractors who view homes for us and do the work.
@@ -88,7 +88,7 @@ export function checkBuilder(form: BuilderForm): BuilderWrong {
 export function builderRow(form: BuilderForm) {
   const words = (text: string) => text.trim() || null;
   return {
-    name: form.name.trim(),
+    name: oneSpaced(form.name),
     email: form.email.trim().toLowerCase(),
     phone: wholePhone(form.phone),
     background: words(form.background),

@@ -49,8 +49,8 @@ export default async function HomePage() {
   const suggestions = [
     'Who should I call today?',
     ...(name ? [`Tell me about ${name}`] : []),
-    'Leads by week',
-    'Where do leads drop out?',
+    'New sellers by week',
+    'Where do we lose sellers?',
     'Calls this month',
   ];
 

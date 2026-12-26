@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { calmAddress, together } from '../lib/words';
+import { calmAddress, oneSpaced, together } from '../lib/words';
 
 describe('words on a line', () => {
   it('keeps a number with the word it counts', () => {
     expect(together('4 days late, 883 sq ft')).toBe(
       '4\u00a0days late, 883\u00a0sq\u00a0ft'
     );
+  });
+});
+
+describe('a name typed in a hurry', () => {
+  it('loses its doubled and stray spaces', () => {
+    expect(oneSpaced('  Jo  Bright-Okafor ')).toBe('Jo Bright-Okafor');
+    expect(oneSpaced('   ')).toBe('');
   });
 });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 import { freshPass } from './pass';
 
@@ -17,17 +17,30 @@ export function useLookAgain() {
 
 let refresh: (() => void) | null = null;
 
+type Visit = { page: string };
+let visit: Visit = { page: '' };
+
+/** The page on screen. A new one each time, also for one they come back to. */
+export const thisVisit = () => visit;
+
 /** Lends the page's own refresh to what is not on a page: a notice's button. */
 export function LookAgain() {
-  const lookAgain = useLookAgain();
+  const look = useLookAgain();
+  const page = `${usePathname()}?${useSearchParams()}`;
   useEffect(() => {
-    refresh = lookAgain;
+    refresh = look;
     return () => {
       refresh = null;
     };
-  }, [lookAgain]);
+  }, [look]);
+  useEffect(() => {
+    visit = { page };
+  }, [page]);
   return null;
 }
+
+/** The same, for code that is not on a page either. */
+export const lookAgain = () => refresh?.();
 
 /**
  * For Undo and "Try again" in a notice, which can outlive the page it came
@@ -36,5 +49,5 @@ export function LookAgain() {
  */
 export const thenLookAgain = (work: () => unknown) => async () => {
   await work();
-  refresh?.();
+  lookAgain();
 };

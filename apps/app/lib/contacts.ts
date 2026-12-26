@@ -1,5 +1,5 @@
 import { readablePhone, wholePhone } from './seller-people';
-import { hasWords, isEmail } from './words';
+import { hasWords, isEmail, oneSpaced } from './words';
 
 /**
  * People we work with who are not sellers: estate agents, solicitors and
@@ -68,8 +68,8 @@ export function contactRow(form: ContactForm, tags: string[]) {
   const words = (text: string) => text.trim() || null;
   return {
     type: form.type,
-    name: form.name.trim() || form.company.trim(),
-    company: words(form.company),
+    name: oneSpaced(form.name) || oneSpaced(form.company),
+    company: oneSpaced(form.company) || null,
     phone: wholePhone(form.phone),
     email: words(form.email)?.toLowerCase() ?? null,
     location: words(form.location),

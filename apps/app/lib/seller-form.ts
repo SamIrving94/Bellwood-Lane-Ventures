@@ -6,7 +6,7 @@ import {
 import { penceFrom, poundsText } from './money';
 import { REASONS } from './seller-facts';
 import { readablePhone, wholePhone } from './seller-people';
-import { isEmail } from './words';
+import { isEmail, oneSpaced } from './words';
 
 /**
  * The form that changes who a seller is and what their home is like. The
@@ -83,8 +83,7 @@ export type Checked = {
 
 export function checkSeller(form: SellerForm): Checked {
   const wrong: Checked['wrong'] = {};
-  const tidy = (text: string, most: number) =>
-    text.replace(SPACES, ' ').trim().slice(0, most);
+  const tidy = (text: string, most: number) => oneSpaced(text).slice(0, most);
 
   const phone = wholePhone(form.phone);
   if (form.phone.trim() && !phone) {

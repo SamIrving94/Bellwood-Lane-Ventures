@@ -163,7 +163,7 @@ export async function askKept(input: {
     return {
       ...EMPTY,
       reply:
-        'The AI is not set up right now, so I can only open pages and charts. Try “leads by week” or “who should I call”.',
+        'The AI is not set up right now, so I can only open pages and charts. Try “new sellers by week” or “who should I call”.',
     };
   }
 

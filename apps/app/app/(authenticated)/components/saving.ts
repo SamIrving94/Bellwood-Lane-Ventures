@@ -4,7 +4,7 @@ import { saidBy } from '@/lib/say';
 import { unstable_isUnrecognizedActionError } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { type ExternalToast, toast } from 'sonner';
-import { thenLookAgain } from './look-again';
+import { lookAgain, thenLookAgain, thisVisit } from './look-again';
 import { freshPass } from './pass';
 
 /**
@@ -38,14 +38,36 @@ const wentWrong = (err: unknown, words = NOT_SAVED): NotSaved => {
   return { ok: false, error: navigator.onLine ? words.lost : words.offline };
 };
 
+/** On a quick line a save can land just before the next page comes up. */
+const A_MOMENT_MS = 400;
+
+/**
+ * Sends a save, with a sign-in that is still good. By the time it lands they
+ * can be on another page, or back on this one: read before the save, and Next
+ * does not read it again for one that was left behind. So it is asked to.
+ */
+async function send<T>(save: () => Promise<T>): Promise<T> {
+  const from = thisVisit();
+  await freshPass();
+  const answer = await save();
+  const lookIfMoved = () => {
+    const moved = thisVisit() !== from;
+    if (moved) {
+      lookAgain();
+    }
+    return moved;
+  };
+  if (!lookIfMoved()) {
+    setTimeout(lookIfMoved, A_MOMENT_MS);
+  }
+  return answer;
+}
+
 /** Runs a save. What goes wrong on the way comes back, it is never thrown. */
 export const attempt = <T extends { ok: boolean }>(
   save: () => Promise<T>,
   words?: LostWords
-): Promise<T | NotSaved> =>
-  freshPass()
-    .then(save)
-    .catch((err) => wentWrong(err, words));
+): Promise<T | NotSaved> => send(save).catch((err) => wentWrong(err, words));
 
 /** A save that failed is still theirs to do, so this stays up for longer. */
 const SHOW_MS = 20_000;
@@ -79,9 +101,7 @@ export type Good<T> = Exclude<T, { ok: false }>;
 export async function tried<T>(
   work: () => Promise<T>
 ): Promise<{ ok: true; answer: Good<T> } | NotSaved> {
-  const answer = await freshPass()
-    .then(work)
-    .catch((err) => wentWrong(err));
+  const answer = await send(work).catch((err) => wentWrong(err));
   return refused(answer) ? answer : { ok: true, answer: answer as Good<T> };
 }
 

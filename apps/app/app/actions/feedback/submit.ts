@@ -148,7 +148,7 @@ async function applyOverrides(
         where: { id: targetId },
         select: { id: true },
       });
-      if (!lead) throw new Say('That lead is gone.');
+      if (!lead) throw new Say('That home is not on the list any more.');
 
       const updateData: Record<string, unknown> = {};
       if ('leadScore' in overrides && typeof overrides.leadScore === 'number') {

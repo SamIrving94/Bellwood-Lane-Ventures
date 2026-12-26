@@ -6,6 +6,73 @@ the scout, the AVM, or any PropertyData call.
 
 ---
 
+## 2026-12-26 — Going over every page: what was broken, and nobody had said
+
+Every page of the dashboard was used by hand on a finished build, with
+made-up sellers: a slow signal, no signal, fast taps, a full database and an
+empty one. None of what follows had raised an alarm.
+
+**The wrong seller's messages.** Tap one seller in the Inbox, then another
+before the first has loaded: the first one's messages came up under the
+second one's address. 32 times in 40 on a slow signal. Next 15.5 puts a late
+answer on screen even after you have left that page.
+- Mended when the app is built (`apps/app/next-late-answer.cjs`). A wrong
+  reply to a seller is a privacy problem, so this is the one to check first
+  after any change of Next.
+
+**No signal, no page.** An open conversation looks for new messages every 20
+seconds. With no signal that look failed, and Next answers a failed look by
+opening the page afresh: "No internet", with what you were reading gone.
+- Mended the same way (`apps/app/next-lost-signal.cjs`).
+
+**Pages drawn twice.** On a busy computer 1 load in 5 was quietly drawn a
+second time, one copy under the other, and taps on one did nothing.
+- When part of a page is still to come, React starts its parent again and
+  looks for `<main>` among `<main>`'s own children. The page now sits one
+  step inside it (`Inside`, in `components/sidebar.tsx`). Do not remove it.
+
+**Saved, but nothing moved.** Press Undo in a notice after moving to another
+page: it was saved, and the screen stayed as it was. Next redraws a page
+after a save only when that page holds the action.
+- A button in a notice goes through `thenLookAgain`
+  (`components/look-again.tsx`).
+
+**The first tap after a phone call.** Being signed in is a pass that lasts a
+minute and is renewed by a timer, and a phone stops timers while you talk.
+So "How did it go?" could answer "That did not save".
+- Every save waits for a fresh pass first (`freshPass`, in
+  `components/pass.ts`).
+
+**Names in web addresses.** What was typed in Find went into the address of
+the request, so sellers' names were in the server's log.
+- What a person types goes in the body of a request, never the address.
+
+**Things that said yes and did nothing.**
+- A grant of probate could not be read at all: that code still called the
+  closed Anthropic account. It goes through `@repo/ai/claude` now.
+- A signed offer whose email failed was marked as sent. A held email that
+  failed vanished from the list.
+- "Convert to deal" wrote our own estimate over the offer on the card.
+- The AI page's privacy switch never showed as on, though it was saved.
+- Marketing drafts showed as empty boxes, and "Approve" changed nothing.
+- Viewing times were an hour out in summer.
+- The tours pointed at buttons that had gone. `tours.test.ts` checks every
+  step now.
+- **Rule:** after a save, show what the database or the email service
+  answered, not what was asked for. And press the button.
+
+**Two limits worth knowing.**
+- Vercel turns away anything over **4.5 MB**, before our code sees it. Upload
+  boxes check for 4 MB and say so.
+- `redirect()` in a page that has a loading screen is not instant: the
+  loading screen shows first, then it moves. A page that has moved for good
+  goes in `MOVED`, in `apps/app/next.config.ts`.
+
+**Rule for testing.** `pnpm dev` hides all of the first four. Test taps on
+`next build` and `next start`, with the network slowed down and then off.
+
+---
+
 ## 2026-12-25 — A mobile without its first 0 got no text
 
 **What broke.** A seller sent the website form at 08:50 and typed their

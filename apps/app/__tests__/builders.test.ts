@@ -58,7 +58,12 @@ describe('the builders who view homes for us', () => {
 
   it('stores it tidy, and an empty box as nothing', () => {
     expect(
-      builderRow({ ...LEN, phone: '07700 900301', areas: 'br1 br1' })
+      builderRow({
+        ...LEN,
+        name: ` ${LEN.name.replace(' ', '  ')} `,
+        phone: '07700 900301',
+        areas: 'br1 br1',
+      })
     ).toEqual({
       name: 'Len Hartley',
       email: 'len@partners.example.com',

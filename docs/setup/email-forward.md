@@ -14,8 +14,8 @@ This doc covers the one-time setup with Postmark + Vercel.
   Postmark's inbound webhook
 - **Basic Auth** validation
 - **Sender allowlist** so spammers can't probe the address
-- **PDF extraction** via `@repo/document-pipeline` (Mistral OCR + Claude
-  Citations)
+- **PDF reading** via `@repo/document-pipeline`, through OpenRouter (feature
+  `probate_pdf_extract`). It reads grants of probate only
 - **Deal matching** by postcode found in subject + body
 - **Persistence** as `DocumentExtract` rows with
   `sourceType='email_forward'`
@@ -66,7 +66,7 @@ Set these in **Vercel → bellwood-api → Settings → Environment Variables**:
 | `POSTMARK_INBOUND_USER` | The Basic Auth username you set in Postmark |
 | `POSTMARK_INBOUND_PASS` | The Basic Auth password you set in Postmark |
 | `EMAIL_FORWARD_ALLOWLIST` | Comma-separated: `samjlirving@gmail.com,cofounder@gmail.com,you@bellwoodslane.co.uk` |
-| `ANTHROPIC_API_KEY` *(already set)* | Required — drives the extraction |
+| `OPENROUTER_API_KEY` *(already set)* | Reads the PDF |
 | `RESEND_TOKEN` + `RESEND_FROM` *(already set)* | Required for the acknowledgement email |
 
 **Redeploy** after setting the vars.
@@ -114,20 +114,10 @@ extractor which produces looser field coverage on non-probate documents.
 
 ---
 
-## Spend per inbound email
+## Cost
 
-(Verify against current Anthropic / Mistral pricing — these are
-early-2026 estimates.)
-
-| Pipeline step | Cost band |
-|---|---|
-| Mistral OCR (~10 pages typical) | ~£0.01 |
-| Claude Sonnet extraction with Citations API | ~£0.04 |
-| Resend acknowledgement | free tier |
-| **Per email with one PDF** | **~£0.05** |
-
-At 200 emails/month: **~£10/month inference spend**. Trivial vs the time
-saved.
+One model call for each PDF, on the model picked for `probate_pdf_extract` in
+Settings → AI. What it has cost so far is on that same page.
 
 ---
 
