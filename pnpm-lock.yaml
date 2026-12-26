@@ -1100,15 +1100,9 @@ importers:
       '@repo/ai':
         specifier: workspace:*
         version: link:../ai
-      '@t3-oss/env-nextjs':
-        specifier: ^0.12.0
-        version: 0.12.0(typescript@5.8.2)(zod@3.25.76)
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
-      zod:
-        specifier: ^3.25.76
-        version: 3.25.76
     devDependencies:
       '@repo/typescript-config':
         specifier: workspace:*

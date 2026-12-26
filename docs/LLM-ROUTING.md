@@ -50,18 +50,20 @@ hyphen form on OpenRouter, which is not a model there.
 - **404 is recoverable.** A model OpenRouter cannot serve as asked hands
   the call to the next model in the chain.
 
-## Web search and the one remaining Anthropic-direct dependency
+## Web search and PDFs
 
 - **Web search** runs through OpenRouter's web plugin (`plugins: [{ id: 'web' }]`),
   requested with `webSearch` on `callClaude*`. The overnight analyst
   (`/cron/overnight-research`) moved to it on 3 Oct 2026 after failing daily
   since 9 Sep on Anthropic's server tool with an empty balance.
 - **Probate PDF extraction** (`packages/document-pipeline/src/probate-extract.ts`)
-  still calls Anthropic's Files + Citations beta directly. It returns an
-  empty extract with `no_api_key` when the key is absent and is otherwise
-  dark while the account is unfunded. Moving it to OpenRouter means sending
-  the PDF as a file part to a Sonnet-class model and dropping citation
-  spans; that is a product decision, so it is flagged here rather than done.
+  runs through OpenRouter too, since 26 Dec 2026: the PDF goes as a file part
+  (`files` on `callClaude*`) to a Sonnet-class model. It used Anthropic's
+  Files + Citations beta before, so it had read nothing since that account was
+  closed. The quotes under each value are now the model's own and not checked
+  by the provider, so the page tells people to check them against the paper. A
+  value with no quote is still dropped. Mistral OCR went with it
+  (`MISTRAL_API_KEY` is not used any more).
 
 ## Testing open-weight models
 

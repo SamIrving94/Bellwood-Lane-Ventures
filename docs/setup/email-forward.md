@@ -66,7 +66,6 @@ Set these in **Vercel → bellwood-api → Settings → Environment Variables**:
 | `POSTMARK_INBOUND_USER` | The Basic Auth username you set in Postmark |
 | `POSTMARK_INBOUND_PASS` | The Basic Auth password you set in Postmark |
 | `EMAIL_FORWARD_ALLOWLIST` | Comma-separated: `samjlirving@gmail.com,cofounder@gmail.com,you@bellwoodslane.co.uk` |
-| `MISTRAL_API_KEY` *(optional)* | Unlocks the OCR layer; Claude reads the PDF directly without it |
 | `ANTHROPIC_API_KEY` *(already set)* | Required — drives the extraction |
 | `RESEND_TOKEN` + `RESEND_FROM` *(already set)* | Required for the acknowledgement email |
 

@@ -255,10 +255,7 @@ export const POST = async (request: Request) => {
     let extract: ProbateExtract;
     try {
       const buf = Buffer.from(att.Content, 'base64');
-      extract = await extractProbateFromPdf({
-        pdfBytes: new Uint8Array(buf),
-        filename: att.Name,
-      });
+      extract = await extractProbateFromPdf({ pdfBytes: buf });
     } catch (err) {
       summaries.push({
         filename: att.Name,
