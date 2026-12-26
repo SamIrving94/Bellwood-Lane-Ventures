@@ -1,6 +1,7 @@
 import { ukOn } from '@/lib/uk-time';
 import { parseWorstMisses } from '@/lib/worst-misses-view';
 import { database } from '@repo/database';
+import { cn } from '@repo/design-system/lib/utils';
 import type { Metadata } from 'next';
 import { Facts } from '../../components/facts';
 import { Page, Panel, Section, Stat, Stats } from '../../components/page-frame';
@@ -157,6 +158,8 @@ const AccuracyPage = async () => {
     (sum, status) => sum + count(status),
     0
   );
+  // Before the first check there is only the one column to show.
+  const checked = Boolean(at) || recent.length > 0;
   return (
     <Page
       title="Valuation accuracy"
@@ -165,25 +168,32 @@ const AccuracyPage = async () => {
       <Verdict overall={overall} />
       {overall && overall.n > 0 && <Numbers overall={overall} />}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-6">
-          {at && (
-            <Section title="The worst ones">
-              <Worst view={worst} homes={worstHomes} />
-            </Section>
-          )}
-          {recent.length > 0 && (
-            <Section title="Latest sales">
-              <Panel className="py-1.5">
-                <ShowMore first={FIRST} what="sales">
-                  {recent.map((home) => (
-                    <Sold key={home.id} home={home} />
-                  ))}
-                </ShowMore>
-              </Panel>
-            </Section>
-          )}
-        </div>
+      <div
+        className={cn(
+          'grid gap-6 lg:gap-8',
+          checked && 'lg:grid-cols-[minmax(0,1fr)_21rem]'
+        )}
+      >
+        {checked && (
+          <div className="flex min-w-0 flex-col gap-6">
+            {at && (
+              <Section title="The worst ones">
+                <Worst view={worst} homes={worstHomes} />
+              </Section>
+            )}
+            {recent.length > 0 && (
+              <Section title="Latest sales">
+                <Panel className="py-1.5">
+                  <ShowMore first={FIRST} what="sales">
+                    {recent.map((home) => (
+                      <Sold key={home.id} home={home} />
+                    ))}
+                  </ShowMore>
+                </Panel>
+              </Section>
+            )}
+          </div>
+        )}
         <div className="flex min-w-0 flex-col gap-6">
           <Section title="What we keep">
             <Panel>

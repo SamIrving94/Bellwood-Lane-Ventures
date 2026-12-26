@@ -9,7 +9,7 @@ page is finished before you have thought about spacing. Paths are under
 
 ## Who it is for
 
-Ant, on a phone, between calls. Sam, who is very dyslexic. So:
+Ant, on a phone, between calls. Sam, who wants it short and plain. So:
 
 - **One job at a time.** The next thing to do is open, the rest is a line.
 - **Plain words.** Say what happened and what to do about it. No jargon, no
@@ -37,8 +37,8 @@ Ant, on a phone, between calls. Sam, who is very dyslexic. So:
 | A menu or a short list over the page | `PopUp` |
 | A long page of settings | `SaveBar` |
 | A label | `Pill`. A warning or an answer: `Note` |
-| Buttons | `buttonStyle(main)`, `QUIET_BUTTON`, `BAR_BUTTON` (`seller/button-style.ts`) |
-| Written text with headings | `Prose` |
+| Buttons | `buttonStyle(main)`, `QUIET_BUTTON`, `BAR_BUTTON` (`seller/button-style.ts`). A quiet button on the edge of a page or a card is an `EDGE_BUTTON`, so that its words line up |
+| Written text with headings | `Prose`. `wholePage` when nothing else on the page has a heading |
 
 **Colours** are named by what they mean: `good`, `info`, `warn`, `bad`, each
 with `-ink`, `-tint`, `-soft` and `-line`. Never a Tailwind colour: it has no
@@ -57,6 +57,9 @@ red of the dot (`wax`) is only for the promise.
   `new Say('…')` (`lib/say.ts`).
 - **A button in a notice** (Undo, Try again) goes through `thenLookAgain`:
   you may be on another page by then.
+- **They may have left before it lands.** `attempt` and `tried`
+  (`saving.ts`) then ask the page on screen to look again, so a list never
+  shows somebody who has been dealt with. Do not call an action without them.
 - **Every tap on a seller** goes through `lib/seller-outcome.ts`.
 - **Two people share it.** For a long text, send what it started from and
   refuse when that is not the newest (`strategy/actions.ts`).
@@ -66,7 +69,11 @@ red of the dot (`wax`) is only for the promise.
 - **Test taps on a finished build** (`next build`, `next start`), with the
   network slow and then off. `pnpm dev` hides the worst faults: see
   `docs/LEARNINGS.md`, 2026-12-26.
-- **A person's name never goes in a web address**, not even a search.
+- **A person's name never goes in a web address**, not even a search, and not
+  in the tab's title: visitor counters can send both on.
+- **A fade ends with `backwards`, never `both`.** Chrome can lose one that is
+  held at its end, and that part of the page stays blank. `look.test.ts`
+  looks for it.
 - **`min-w-48` runs off a phone** at large text. `min-w-[min(100%,12rem)]`
   does not.
 - **A page for the ads person** has no founder menu, so `Page` cannot be used

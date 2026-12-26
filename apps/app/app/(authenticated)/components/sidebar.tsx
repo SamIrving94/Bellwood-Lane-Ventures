@@ -204,9 +204,7 @@ function FindBox() {
     >
       <SearchIcon aria-hidden className="size-4.5 shrink-0" />
       <span className="flex-1 text-left">Find anything</span>
-      <kbd className="whitespace-nowrap font-sans text-sidebar-foreground/60 text-xs">
-        {keys}
-      </kbd>
+      <kbd className="whitespace-nowrap font-sans text-xs">{keys}</kbd>
     </button>
   );
 }
@@ -228,7 +226,7 @@ function Menu() {
   }, [home]);
 
   return (
-    <>
+    <nav aria-label="Menu" className="flex min-h-0 flex-1 flex-col">
       <SidebarHeader className="gap-3 px-3 pt-[max(env(safe-area-inset-top),1rem)] pb-1">
         <Link
           href="/"
@@ -241,34 +239,32 @@ function Menu() {
         <FindBox />
       </SidebarHeader>
       <SidebarContent className="gap-0 px-3 py-2 [scrollbar-color:var(--sidebar-accent)_transparent] [scrollbar-width:thin]">
-        <nav aria-label="Menu">
-          <ul className="flex flex-col gap-0.5">
-            {MAIN_NAV.map((item) => (
-              <NavRow
-                key={item.title}
-                item={item}
-                active={item.url === current}
-                count={item.hasBadge ? needsCount : undefined}
-              />
-            ))}
-          </ul>
-          <ul
-            data-tour="menu-more"
-            className="mt-4 flex flex-col gap-0.5 border-sidebar-border border-t pt-4"
-          >
-            {NAV_GROUPS.map((group) => (
-              <NavFold
-                key={group.label}
-                group={group}
-                current={current}
-                open={open === group.label}
-                onToggle={() =>
-                  setOpen((now) => (now === group.label ? null : group.label))
-                }
-              />
-            ))}
-          </ul>
-        </nav>
+        <ul className="flex flex-col gap-0.5">
+          {MAIN_NAV.map((item) => (
+            <NavRow
+              key={item.title}
+              item={item}
+              active={item.url === current}
+              count={item.hasBadge ? needsCount : undefined}
+            />
+          ))}
+        </ul>
+        <ul
+          data-tour="menu-more"
+          className="mt-4 flex flex-col gap-0.5 border-sidebar-border border-t pt-4"
+        >
+          {NAV_GROUPS.map((group) => (
+            <NavFold
+              key={group.label}
+              group={group}
+              current={current}
+              open={open === group.label}
+              onToggle={() =>
+                setOpen((now) => (now === group.label ? null : group.label))
+              }
+            />
+          ))}
+        </ul>
       </SidebarContent>
       <SidebarFooter className="gap-1 border-sidebar-border border-t px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
         <button
@@ -302,7 +298,7 @@ function Menu() {
           <ThemeButton />
         </div>
       </SidebarFooter>
-    </>
+    </nav>
   );
 }
 

@@ -14,10 +14,7 @@ import { useState } from 'react';
 import { TextField } from '../../components/form';
 import { FilterButton, Pick, PickGroup } from '../../components/picks';
 import { PopUp } from '../../components/pop-up';
-import {
-  QUIET_BUTTON,
-  buttonStyle,
-} from '../../components/seller/button-style';
+import { EDGE_BUTTON, buttonStyle } from '../../components/seller/button-style';
 
 /** Everything the lots can be sorted or cut down by, in one place. */
 export function LotFilter({
@@ -113,7 +110,7 @@ export function LotFilter({
                 My areas
               </Pick>
             ) : (
-              <Link href="/settings/scouting" className={QUIET_BUTTON}>
+              <Link href="/settings/scouting" className={EDGE_BUTTON}>
                 Tell us where you buy
               </Link>
             )}

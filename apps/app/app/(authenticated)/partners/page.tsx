@@ -48,7 +48,7 @@ export default async function PartnersPage() {
     >
       {agents.length === 0 ? (
         <Nothing
-          title="No agents yet"
+          title="No agents yet."
           hint="When an estate agent fills in the form on our website, they show here."
         />
       ) : (

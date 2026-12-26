@@ -141,18 +141,20 @@ const MarketingReportPage = async ({
     <Frame
       founder={founder}
       download={
-        // A plain link, not next/link: it is a file to download.
-        <a
-          href={`/reports/marketing/export?${file.toString()}`}
-          className={
-            founder ? BAR_BUTTON : `${buttonStyle(false)} flex-none px-4`
-          }
-        >
-          <DownloadIcon aria-hidden className="size-[1.125rem]" />
-          <span>
-            Download<span className="sr-only"> as a spreadsheet</span>
-          </span>
-        </a>
+        listed.length > 0 && (
+          // A plain link, not next/link: it is a file to download.
+          <a
+            href={`/reports/marketing/export?${file.toString()}`}
+            className={
+              founder ? BAR_BUTTON : `${buttonStyle(false)} flex-none px-4`
+            }
+          >
+            <DownloadIcon aria-hidden className="size-[1.125rem]" />
+            <span>
+              Download<span className="sr-only"> as a spreadsheet</span>
+            </span>
+          </a>
+        )
       }
     >
       <Tabs

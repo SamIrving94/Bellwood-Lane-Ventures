@@ -74,7 +74,7 @@ function LinkLine({ link }: { link: InvestorLink }) {
             .join('. ')}
         </p>
       </div>
-      <div className="-ml-3 flex sm:ml-0">
+      <div className="-ml-2 flex sm:ml-0">
         {!link.off && <CopyButton text={link.url} />}
         <button
           type="button"

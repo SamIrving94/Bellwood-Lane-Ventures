@@ -4,7 +4,7 @@ import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
 import { cn } from '@repo/design-system/lib/utils';
 import { ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { FindButton } from './find/find';
 
 /** The page's big heading. The bar watches for it leaving the screen. */
@@ -46,18 +46,23 @@ export function PageBar({
   back?: { title: string; url: string };
   /** Home on a phone: our name stands where the title comes in. */
   brand?: boolean;
-  /** No heading below, so the name is always in the bar. */
+  /** No heading below, so the bar's own name is always there, and is it. */
   pinned?: boolean;
   /** The page's own buttons. */
   children?: ReactNode;
 }) {
   const [scrolled, setPast] = useState(false);
   const past = scrolled || pinned;
+  const Name = pinned && !brand ? 'h1' : 'p';
+  const name = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new title means a new heading to watch
   useEffect(() => {
     const heading = document.getElementById(PAGE_TITLE_ID);
     if (!heading) {
+      if (name.current?.tagName === 'H1') {
+        startHere(name.current);
+      }
       return;
     }
     startHere(heading);
@@ -108,10 +113,12 @@ export function PageBar({
             <span className="whitespace-nowrap">{back.title}</span>
           </Link>
         )}
-        <p
+        <Name
+          ref={name}
+          tabIndex={pinned ? -1 : undefined}
           aria-hidden={!past}
           className={cn(
-            'min-w-0 flex-1 truncate font-semibold text-base transition-[opacity,translate] duration-200',
+            'min-w-0 flex-1 truncate font-semibold text-base outline-none transition-[opacity,translate] duration-200',
             back ? 'pl-1 md:ml-1 md:border-l md:pl-3' : 'pl-2 md:pl-1',
             // With large text there is no room for it beside the buttons.
             (back || children) && '@max-[17rem]/bar:hidden',
@@ -119,7 +126,7 @@ export function PageBar({
           )}
         >
           {title}
-        </p>
+        </Name>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {children}
           <FindButton className="md:hidden" />

@@ -11,7 +11,8 @@ const COPIED_MS = 2000;
 export function CopyButton({
   text,
   label = 'Copy link',
-}: { text: string; label?: string }) {
+  className = QUIET_BUTTON,
+}: { text: string; label?: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   const copy = () =>
     navigator.clipboard.writeText(text).then(
@@ -23,7 +24,7 @@ export function CopyButton({
       () => toast(text)
     );
   return (
-    <button type="button" onClick={copy} className={QUIET_BUTTON}>
+    <button type="button" onClick={copy} className={className}>
       {copied ? (
         <CheckIcon aria-hidden className="size-4" />
       ) : (

@@ -37,6 +37,18 @@ after a save only when that page holds the action.
 - A button in a notice goes through `thenLookAgain`
   (`components/look-again.tsx`).
 
+**Dealt with, and still on the list.** On a slow signal: tap Done, open
+another page, come back before the save lands. The seller was still there,
+because the list had been read a moment too early and nothing read it again.
+- A save now notices that you have moved, and asks the page you are on to
+  look again once it lands (`send`, in `components/saving.ts`).
+
+**A list that stayed blank.** On a very busy computer, 1 page in 13 opened
+with nothing in it: the words were there, and Chrome never drew them. It
+loses a fade that is held at its end (`animation-fill-mode: both`) when the
+page is busy as the fade finishes. 11 times in 144 before, 0 in 220 after.
+- Our fades end with `backwards` (`styles.css`). `look.test.ts` checks.
+
 **The first tap after a phone call.** Being signed in is a pass that lasts a
 minute and is renewed by a timer, and a phone stops timers while you talk.
 So "How did it go?" could answer "That did not save".

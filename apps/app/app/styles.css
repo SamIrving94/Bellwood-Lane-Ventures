@@ -83,15 +83,17 @@
   --shadow-xl: 0 8px 16px rgb(31 51 43 / 0.06), 0 28px 64px rgb(31 51 43 / 0.18);
 
   /* Motion. One curve that starts fast and settles, and short times: a tap
-     should feel answered at once, and nothing may make a person wait. */
+     should feel answered at once, and nothing may make a person wait.
+     `backwards`, never `both`: Chrome can lose a fade that is held at its
+     end, and leave that part of the page blank (docs/LEARNINGS.md). */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-rise: rise 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-appear: appear 0.2s ease-out both;
+  --animate-rise: rise 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-appear: appear 0.2s ease-out backwards;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   /* For "still working": says nothing at all when the answer is quick. */
-  --animate-late: appear 0.2s ease-out 0.25s both;
+  --animate-late: appear 0.2s ease-out 0.25s backwards;
   /* A bar for a wait of about half a minute. It slows down and never quite
      gets there: only the answer finishes it. */
   --animate-fill: fill 45s cubic-bezier(0.1, 0.6, 0.3, 1) both;

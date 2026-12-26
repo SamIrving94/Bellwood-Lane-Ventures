@@ -19,10 +19,7 @@ import {
   type PopUpState,
 } from '../../components/form-pop-up';
 import { useSave } from '../../components/saving';
-import {
-  QUIET_BUTTON,
-  buttonStyle,
-} from '../../components/seller/button-style';
+import { EDGE_BUTTON, buttonStyle } from '../../components/seller/button-style';
 
 /**
  * The legal work, as a list to tick off. When a step runs late, a job writes
@@ -277,7 +274,7 @@ export function Legal({
             )}
           </p>
         </div>
-        <PopUpButton label={known ? 'Change' : 'Add'} className={QUIET_BUTTON}>
+        <PopUpButton label={known ? 'Change' : 'Add'} className={EDGE_BUTTON}>
           {(popUp) => (
             <SolicitorForm {...popUp} dealId={dealId} saved={solicitor} />
           )}

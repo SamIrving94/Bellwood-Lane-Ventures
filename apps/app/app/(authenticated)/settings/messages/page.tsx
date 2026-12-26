@@ -9,12 +9,12 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FoldRow } from '../../components/fold-row';
 import { Page, Panel, Section } from '../../components/page-frame';
-import { QUIET_BUTTON } from '../../components/seller/button-style';
+import { EDGE_BUTTON } from '../../components/seller/button-style';
 import { Texts } from './texts';
 import { WhatsappRow } from './whatsapp-row';
 
 export const metadata: Metadata = {
-  title: 'Messages — Kept',
+  title: 'What we text sellers — Kept',
   description: 'What we say to sellers first',
 };
 
@@ -43,7 +43,7 @@ const MessagesSettingsPage = async () => {
           <p className="font-medium">
             The text number is not set up, so no texts go out yet.
           </p>
-          <Link href="/settings/text-number" className={QUIET_BUTTON}>
+          <Link href="/settings/text-number" className={EDGE_BUTTON}>
             Set it up
           </Link>
         </Panel>

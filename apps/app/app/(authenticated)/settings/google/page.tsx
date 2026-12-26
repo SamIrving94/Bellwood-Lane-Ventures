@@ -22,7 +22,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { CopyButton } from '../../components/copy-button';
 import { Page, Panel, Section } from '../../components/page-frame';
-import { buttonStyle } from '../../components/seller/button-style';
+import { EDGE_BUTTON, buttonStyle } from '../../components/seller/button-style';
 import { Disconnect, PartnerSheet, RemoveMailbox } from './google-parts';
 
 export const metadata: Metadata = {
@@ -186,7 +186,7 @@ const GoogleSettingsPage = async ({
             </p>
             <p className="flex flex-wrap items-center gap-x-2">
               <span className="min-w-0 break-all">{backTo}</span>
-              <CopyButton text={backTo} />
+              <CopyButton text={backTo} className={EDGE_BUTTON} />
             </p>
           </div>
         </Panel>

@@ -6,7 +6,7 @@ import { Panel, Section } from '../components/page-frame';
 import { Prose } from '../components/prose';
 import { SaveBar } from '../components/save-bar';
 import { useSave } from '../components/saving';
-import { QUIET_BUTTON, buttonStyle } from '../components/seller/button-style';
+import { EDGE_BUTTON, buttonStyle } from '../components/seller/button-style';
 import { savePlan } from './actions';
 
 /** The plan, to read. "Change the words" turns it into a box to type in. */
@@ -34,7 +34,7 @@ export function Plan({
         <button
           type="button"
           onClick={() => setWriting((w) => !w)}
-          className={QUIET_BUTTON}
+          className={EDGE_BUTTON}
         >
           {writing ? 'Read it' : 'Change the words'}
         </button>

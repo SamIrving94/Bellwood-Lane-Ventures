@@ -24,7 +24,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Facts } from '../../components/facts';
 import { OutsideLink } from '../../components/outside-link';
 import { Page, Panel, Section } from '../../components/page-frame';
-import { QUIET_BUTTON } from '../../components/seller/button-style';
+import { EDGE_BUTTON } from '../../components/seller/button-style';
 import { Photo } from '../components/photo';
 import { ContactSection } from './contact';
 import { DecideBar, DecideHere, DecideOn, Standing, Steps } from './decision';
@@ -54,7 +54,7 @@ function Register({ home }: { home: ScoutLead }) {
       title={planning ? 'The planning application' : 'The shared house licence'}
       side={
         council?.startsWith('http') && (
-          <OutsideLink href={council} className={`${QUIET_BUTTON} -mx-2`}>
+          <OutsideLink href={council} className={EDGE_BUTTON}>
             The council's page
           </OutsideLink>
         )

@@ -26,6 +26,11 @@ const NEVER: { what: string; find: RegExp }[] = [
     what: 'text sized in px, which ignores the size somebody has asked for',
     find: /\btext-\[\d+(?:\.\d+)?px\]/,
   },
+  {
+    // The confetti ends out of sight, and must stay there.
+    what: 'a fade held at its end, which Chrome can lose and leave a blank',
+    find: /animate-\[(?!confetti_)[^\]]*_(?:both|forwards)\b/,
+  },
 ];
 
 describe('the look of the app', () => {
@@ -38,5 +43,12 @@ describe('the look of the app', () => {
         .map(({ line, at }) => `${at}  ${line.trim().slice(0, 100)}`)
     );
     expect(found).toEqual([]);
+  });
+
+  it('never holds one of our own fades at its end', () => {
+    const styles = readFileSync(join(APP, 'styles.css'), 'utf8');
+    const ours = styles.match(/--animate-(?:rise|appear|late):.*/g) ?? [];
+    expect(ours).toHaveLength(3);
+    expect(ours.filter((line) => !line.endsWith(' backwards;'))).toEqual([]);
   });
 });

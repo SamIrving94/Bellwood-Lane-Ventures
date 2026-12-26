@@ -216,7 +216,7 @@ export default async function EmailLogPage() {
                           <SellerLink
                             dealId={e.dealId}
                             name={name}
-                            className="min-w-0 flex-1 truncate font-semibold text-base text-link hover:underline"
+                            className="-my-2 min-w-0 flex-1 truncate py-2 font-semibold text-base text-link hover:underline"
                           >
                             {name}
                           </SellerLink>

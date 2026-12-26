@@ -3,28 +3,13 @@ import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { cache } from 'react';
 import { Page } from '../../../components/page-frame';
 import { type Check, Guide } from './guide';
 
-export const metadata: Metadata = {
-  title: 'Guide — Kept',
-};
-
-export const dynamic = 'force-dynamic';
-
-/**
- * One guide, whole: read it, change the words with the checker's notes beside
- * them, then put it on the website. Drawn here and not framed from the public
- * site: the framed version (Nov 2026) was refused by the browser in
- * production.
- */
-const GuidePage = async ({ params }: { params: Promise<{ id: string }> }) => {
-  const { userId } = await auth();
-  if (!userId) {
-    redirect('/sign-in');
-  }
-  const { id } = await params;
-  const guide = await database.guidePost.findUnique({
+/** Once for the page and its name in the tab. */
+const loadGuide = cache((id: string) =>
+  database.guidePost.findUnique({
     where: { id },
     select: {
       id: true,
@@ -40,7 +25,31 @@ const GuidePage = async ({ params }: { params: Promise<{ id: string }> }) => {
       createdAt: true,
       publishedAt: true,
     },
-  });
+  })
+);
+
+export async function generateMetadata({
+  params,
+}: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const guide = await loadGuide((await params).id);
+  return { title: `${guide?.title ?? 'A guide'} — Kept` };
+}
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * One guide, whole: read it, change the words with the checker's notes beside
+ * them, then put it on the website. Drawn here and not framed from the public
+ * site: the framed version (Nov 2026) was refused by the browser in
+ * production.
+ */
+const GuidePage = async ({ params }: { params: Promise<{ id: string }> }) => {
+  const { userId } = await auth();
+  if (!userId) {
+    redirect('/sign-in');
+  }
+  const { id } = await params;
+  const guide = await loadGuide(id);
   if (!guide) {
     notFound();
   }

@@ -268,7 +268,7 @@ function TheirPage({
       intro="Where they can see how it is going, with no password."
       side={
         link && (
-          <span className="-mr-2 flex flex-wrap">
+          <span className="-mx-2 flex flex-wrap">
             <CopyButton text={link} />
             <OutsideLink href={link}>Open it</OutsideLink>
           </span>

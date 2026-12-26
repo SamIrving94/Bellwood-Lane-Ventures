@@ -23,7 +23,7 @@ import {
 import { PopUp } from '../../components/pop-up';
 import { RateForm, VIEWS } from '../../components/rate-form';
 import { useSave } from '../../components/saving';
-import { buttonStyle } from '../../components/seller/button-style';
+import { EDGE_BUTTON, buttonStyle } from '../../components/seller/button-style';
 
 /**
  * What the home might be worth, what we would pay, and, once it is ours,
@@ -367,13 +367,10 @@ export function Money(m: MoneyFacts) {
             )}
           </PopUpButton>
         )}
-        <Link
-          href="/deals/offer-config"
-          className="flex min-h-11 items-center px-2 font-semibold text-link text-sm"
-        >
-          How Kept works it out
-        </Link>
       </div>
+      <Link href="/deals/offer-config" className={`${EDGE_BUTTON} mt-1`}>
+        How Kept works it out
+      </Link>
       {m.showActuals && <ActualsBlock dealId={m.dealId} actuals={m.actuals} />}
     </>
   );

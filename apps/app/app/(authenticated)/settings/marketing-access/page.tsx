@@ -9,7 +9,7 @@ import { notFound } from 'next/navigation';
 import { CopyButton } from '../../components/copy-button';
 import { FoldRow } from '../../components/fold-row';
 import { Page, Panel, Section } from '../../components/page-frame';
-import { QUIET_BUTTON } from '../../components/seller/button-style';
+import { EDGE_BUTTON } from '../../components/seller/button-style';
 import { Steps } from '../../components/steps';
 import { AccessForm, type SignUpState } from './access-form';
 
@@ -103,7 +103,7 @@ const MarketingAccessPage = async () => {
       text: (
         <span className="flex flex-wrap items-center gap-x-2">
           <span className="break-all text-foreground">{signInUrl}</span>
-          <CopyButton text={signInUrl} />
+          <CopyButton text={signInUrl} className={EDGE_BUTTON} />
         </span>
       ),
     },
@@ -124,7 +124,7 @@ const MarketingAccessPage = async () => {
       <Section
         title="Who has access"
         side={
-          <Link href="/reports/marketing" className={QUIET_BUTTON}>
+          <Link href="/reports/marketing" className={EDGE_BUTTON}>
             See what they see
           </Link>
         }

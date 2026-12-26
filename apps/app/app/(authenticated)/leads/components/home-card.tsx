@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useId } from 'react';
 import { toast } from 'sonner';
 import { MoreButton, type MoreItem } from '../../components/more-button';
 import { useSave } from '../../components/saving';
@@ -109,12 +108,10 @@ function About({
   tag?: string;
   showDay: boolean;
 }) {
-  const id = useId();
   const small = [tag, showDay && `Found ${card.day.short}`].filter(Boolean);
   return (
     <Link
       href={href}
-      aria-labelledby={id}
       data-tour="scout-card"
       className="flex flex-1 flex-col gap-3 rounded-t-2xl px-4 pt-4 pb-3 outline-offset-[-3px]"
     >
@@ -126,7 +123,7 @@ function About({
           className="@min-[17rem]:size-[5.5rem] h-28 w-full shrink-0 rounded-xl"
         />
         <span className="min-w-0 flex-1 pr-9">
-          <span id={id} className="block break-words">
+          <span className="block break-words">
             {card.price && (
               <span className="block whitespace-nowrap font-semibold text-lg tabular-nums leading-tight">
                 {card.price}

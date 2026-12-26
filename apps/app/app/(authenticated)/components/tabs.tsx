@@ -24,7 +24,7 @@ function TabText({ tab, active }: { tab: Tab; active: boolean }) {
   return (
     <span
       className={cn(
-        'relative flex h-11 items-center justify-center whitespace-nowrap px-1 text-base transition-colors',
+        'relative flex h-11 min-w-11 items-center justify-center whitespace-nowrap px-1 text-base transition-colors',
         'after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primary after:transition-[opacity,scale] after:duration-200',
         on
           ? 'font-semibold text-foreground'

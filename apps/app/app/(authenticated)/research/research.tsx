@@ -8,7 +8,7 @@ import { CopyButton } from '../components/copy-button';
 import { AreaField, TextField } from '../components/form';
 import { Panel, Section } from '../components/page-frame';
 import { Prose } from '../components/prose';
-import { QUIET_BUTTON, buttonStyle } from '../components/seller/button-style';
+import { EDGE_BUTTON, buttonStyle } from '../components/seller/button-style';
 import { Bone } from '../components/shell/bones';
 import { type Asked, ask, askAgain, forgetAll, useAsked } from './asked';
 
@@ -188,11 +188,7 @@ export function Research() {
           title="Answers"
           side={
             !busy && (
-              <button
-                type="button"
-                onClick={forgetAll}
-                className={QUIET_BUTTON}
-              >
+              <button type="button" onClick={forgetAll} className={EDGE_BUTTON}>
                 Clear them
               </button>
             )

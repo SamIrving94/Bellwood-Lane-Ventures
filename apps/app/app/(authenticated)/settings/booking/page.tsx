@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FoldRow } from '../../components/fold-row';
 import { Page, Panel, Section } from '../../components/page-frame';
-import { QUIET_BUTTON } from '../../components/seller/button-style';
+import { EDGE_BUTTON } from '../../components/seller/button-style';
 import { Steps } from '../../components/steps';
 import { BookingForm } from './booking-form';
 
@@ -67,7 +67,7 @@ function Working({
     return (
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <p className="font-medium text-warn-ink">Google is not connected.</p>
-        <Link href="/settings/google" className={QUIET_BUTTON}>
+        <Link href="/settings/google" className={EDGE_BUTTON}>
           Connect it
         </Link>
       </div>

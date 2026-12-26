@@ -50,9 +50,9 @@ export function EmailCard({
       <p className="text-muted-foreground text-sm">
         From {who} · {ukWhen(new Date(email.sentAt))}
       </p>
-      <h4 className="font-semibold [overflow-wrap:anywhere]">
+      <h3 className="font-semibold [overflow-wrap:anywhere]">
         {email.subject || 'No subject'}
-      </h4>
+      </h3>
       {email.waitingOnUs && (
         <p className="font-medium text-warn-ink">They are waiting for us.</p>
       )}

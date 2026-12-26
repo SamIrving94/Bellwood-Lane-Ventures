@@ -12,7 +12,7 @@ import { TextField } from '../../components/form';
 import { OutsideLink } from '../../components/outside-link';
 import { Panel, Section } from '../../components/page-frame';
 import { useSave } from '../../components/saving';
-import { buttonStyle } from '../../components/seller/button-style';
+import { EDGE_BUTTON, buttonStyle } from '../../components/seller/button-style';
 
 /**
  * "Which home is this?", for one on the shortlist whose listing never gave a
@@ -99,7 +99,7 @@ export function WhichHome({
               {busy ? 'Getting them…' : `Show the homes in ${postcode}`}
             </button>
             {listing && (
-              <OutsideLink href={listing.href}>
+              <OutsideLink href={listing.href} className={EDGE_BUTTON}>
                 Open {listing.title}
               </OutsideLink>
             )}

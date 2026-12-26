@@ -13,7 +13,7 @@ import { FoldRow } from './fold-row';
 import { glide } from './glide';
 import { OutsideLink } from './outside-link';
 import { Panel } from './page-frame';
-import { QUIET_BUTTON, buttonStyle } from './seller/button-style';
+import { EDGE_BUTTON, QUIET_BUTTON, buttonStyle } from './seller/button-style';
 
 /**
  * The words the app has drafted, to copy and post, or to open in an email.
@@ -231,7 +231,7 @@ function Words({ piece: { label, text, hint } }: { piece: Piece }) {
           {label}
           {hint && `: ${hint}`}
         </p>
-        <CopyButton text={text} label="Copy" />
+        <CopyButton text={text} label="Copy" className={EDGE_BUTTON} />
       </div>
       <p className="max-w-[38rem] whitespace-pre-line pr-2 pb-3 text-base leading-relaxed [overflow-wrap:anywhere]">
         {text}

@@ -90,7 +90,7 @@ function Bars({ view }: { view: ChartView }) {
               {r.total > 0 ? r.total : ''}
             </span>
             <div
-              className="flex w-full max-w-10 origin-bottom flex-col-reverse overflow-hidden rounded-t-md motion-safe:animate-[growUp_.5s_ease-out_both]"
+              className="flex w-full max-w-10 origin-bottom flex-col-reverse overflow-hidden rounded-t-md motion-safe:animate-[growUp_.5s_ease-out_backwards]"
               style={{
                 height: `${(r.total / max) * 100}%`,
                 animationDelay: `${i * 35}ms`,
@@ -158,7 +158,7 @@ function Line({ view }: { view: ChartView }) {
           strokeLinecap="round"
           pathLength={1}
           strokeDasharray="1"
-          className="motion-safe:animate-[draw_.8s_ease-out_both]"
+          className="motion-safe:animate-[draw_.8s_ease-out_backwards]"
         />
         {pts.length > 0 && (
           <>
@@ -195,7 +195,7 @@ function Table({ view }: { view: ChartView }) {
       {view.rows.map((r, i) => (
         <li key={r.label} className="relative overflow-hidden rounded-lg">
           <span
-            className="absolute inset-y-0 left-0 origin-left rounded-lg bg-accent motion-safe:animate-[grow_.5s_ease-out_both]"
+            className="absolute inset-y-0 left-0 origin-left rounded-lg bg-accent motion-safe:animate-[grow_.5s_ease-out_backwards]"
             style={{
               width: `${(r.total / max) * 100}%`,
               animationDelay: `${i * 40}ms`,
@@ -235,7 +235,7 @@ function Funnel({ view }: { view: DropoffView }) {
                 </span>
                 <span className="relative h-8 flex-1">
                   <span
-                    className="absolute inset-y-0 left-0 flex origin-left items-center justify-end rounded-md bg-foreground px-2 font-semibold text-background text-xs tabular-nums motion-safe:animate-[grow_.5s_ease-out_both]"
+                    className="absolute inset-y-0 left-0 flex origin-left items-center justify-end rounded-md bg-foreground px-2 font-semibold text-background text-xs tabular-nums motion-safe:animate-[grow_.5s_ease-out_backwards]"
                     style={{
                       width: `${Math.max(9, (s.count / start) * 100)}%`,
                       opacity: 1 - i * 0.12,

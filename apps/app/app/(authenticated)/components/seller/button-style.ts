@@ -17,6 +17,12 @@ export const buttonStyle = (main: boolean) => `${BASE} ${main ? MAIN : PLAIN}`;
 export const QUIET_BUTTON =
   'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 font-semibold text-sm text-link hover:bg-accent disabled:opacity-50';
 
+/**
+ * The same button where it stands on the edge its page or card starts or
+ * ends on. Its shape hangs over that edge, so that its words line up.
+ */
+export const EDGE_BUTTON = `${QUIET_BUTTON} -mx-2`;
+
 /** The one thing to do on a page, at the end of its bar. */
 export const BAR_BUTTON =
   'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 font-semibold text-base text-link hover:bg-accent disabled:opacity-60 md:min-h-10 md:border md:border-primary md:bg-primary md:text-primary-foreground md:text-sm md:hover:bg-primary/90';

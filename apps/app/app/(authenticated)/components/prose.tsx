@@ -12,10 +12,6 @@ import remarkGfm from 'remark-gfm';
 const LINK = 'font-medium text-link underline underline-offset-4';
 
 const PARTS: Components = {
-  // A page has one main heading already.
-  h1: ({ children }) => <h3>{children}</h3>,
-  h2: ({ children }) => <h3>{children}</h3>,
-  h3: ({ children }) => <h4>{children}</h4>,
   // Slanted letters are hard to read.
   em: ({ children }) => <strong>{children}</strong>,
   a: ({ href = '', children }) =>
@@ -35,17 +31,33 @@ const PARTS: Components = {
   ),
 };
 
+/** A page has one main heading already, so theirs start further down. */
+const headings = (Big: 'h2' | 'h3', Small: 'h3' | 'h4'): Components => ({
+  h1: ({ children }) => <Big>{children}</Big>,
+  h2: ({ children }) => <Big>{children}</Big>,
+  h3: ({ children }) => <Small>{children}</Small>,
+});
+const IN_A_SECTION = { ...PARTS, ...headings('h3', 'h4') };
+const THE_WHOLE_PAGE = { ...PARTS, ...headings('h2', 'h3') };
+
 export function Prose({
+  wholePage = false,
   className,
   children,
-}: { className?: string; children: string }) {
+}: {
+  /** Straight under the page's name, with no heading of its own before it. */
+  wholePage?: boolean;
+  className?: string;
+  children: string;
+}) {
   return (
     <div
       className={cn(
         'max-w-[38rem] space-y-3 text-base leading-relaxed [overflow-wrap:anywhere]',
-        '[&>:first-child]:pt-0 [&_:is(h3,h4)]:pt-2 [&_:is(h3,h4)]:font-semibold [&_:is(h3,h4)]:text-lg [&_:is(h3,h4)]:leading-snug',
+        '[&>:first-child]:pt-0 [&_:is(h2,h3,h4)]:pt-2 [&_:is(h2,h3,h4)]:font-semibold [&_:is(h2,h3,h4)]:text-lg [&_:is(h2,h3,h4)]:leading-snug',
         // Two sizes only where the words really have two kinds of heading.
         '[&:has(h3):has(h4)_h3]:pt-5 [&:has(h3):has(h4)_h3]:text-xl [&_hr]:my-6',
+        '[&:has(h2):has(h3)_h2]:pt-5 [&:has(h2):has(h3)_h2]:text-xl',
         '[&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6',
         '[&_li::marker]:text-muted-foreground [&_strong]:font-semibold',
         '[&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground',
@@ -53,7 +65,10 @@ export function Prose({
         className
       )}
     >
-      <ReactMarkdown components={PARTS} remarkPlugins={[remarkGfm]}>
+      <ReactMarkdown
+        components={wholePage ? THE_WHOLE_PAGE : IN_A_SECTION}
+        remarkPlugins={[remarkGfm]}
+      >
         {children}
       </ReactMarkdown>
     </div>

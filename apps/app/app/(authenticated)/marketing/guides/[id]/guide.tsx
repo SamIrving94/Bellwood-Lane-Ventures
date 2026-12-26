@@ -409,7 +409,7 @@ function GuideText({
           )}
         </header>
       )}
-      <Prose>{text.bodyMarkdown}</Prose>
+      <Prose wholePage={!heading}>{text.bodyMarkdown}</Prose>
       {text.ctaLine && (
         <p className="max-w-[38rem] rounded-xl bg-well px-4 py-3.5 font-medium">
           {text.ctaLine}

@@ -413,7 +413,7 @@ function AreaRow({ home }: { home: ScoutLead }) {
                   {a.phone && (
                     <a
                       href={`tel:${a.phone.replace(/[^\d+]/g, '')}`}
-                      className="font-medium text-link tabular-nums"
+                      className="-my-2.5 py-2.5 font-medium text-link tabular-nums"
                     >
                       {a.phone}
                     </a>

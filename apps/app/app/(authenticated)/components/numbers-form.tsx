@@ -8,7 +8,7 @@ import { FormPopUp } from './form-pop-up';
 import { Panel } from './page-frame';
 import { SaveBar } from './save-bar';
 import { type SavedWords, useSave } from './saving';
-import { buttonStyle } from './seller/button-style';
+import { EDGE_BUTTON, buttonStyle } from './seller/button-style';
 
 /**
  * Numbers that Kept works with, to look at and to change. Each group is one
@@ -210,7 +210,7 @@ export function NumbersForm({
               Object.fromEntries(rows.map((r) => [r.key, shown(r.first)]))
             )
           }
-          className="min-h-11 self-start rounded-lg px-2 font-semibold text-link text-sm"
+          className={`${EDGE_BUTTON} self-start`}
         >
           Go back to the numbers we started with
         </button>

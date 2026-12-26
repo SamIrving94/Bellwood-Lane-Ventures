@@ -48,7 +48,7 @@ function Words({ row, here }: { row: InboxRow; here: boolean }) {
           {row.name}
         </span>
         {row.tag && (
-          <span className="@min-[18rem]:inline hidden shrink-0 text-muted-foreground text-sm">
+          <span className="@min-[20rem]:inline hidden shrink-0 text-muted-foreground text-sm">
             {row.tag}
           </span>
         )}

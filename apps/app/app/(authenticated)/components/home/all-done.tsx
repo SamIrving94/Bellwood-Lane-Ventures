@@ -20,7 +20,7 @@ export const Tick = () => (
       strokeWidth={4}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="[stroke-dasharray:1] motion-safe:animate-[draw_.45s_.12s_ease-out_both]"
+      className="[stroke-dasharray:1] motion-safe:animate-[draw_.45s_.12s_ease-out_backwards]"
     />
   </svg>
 );

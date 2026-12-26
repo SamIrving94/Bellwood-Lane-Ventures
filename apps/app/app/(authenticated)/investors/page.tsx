@@ -12,6 +12,7 @@ import { ukOn } from '@/lib/uk-time';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { LinkRow } from '../components/link-row';
 import { Nothing } from '../components/nothing';
 import { Page, Panel, Section, Stat, Stats } from '../components/page-frame';
@@ -67,22 +68,18 @@ const readPacks = () =>
 type Home = Awaited<ReturnType<typeof readHomes>>[number];
 type Pack = Awaited<ReturnType<typeof readPacks>>[number];
 
-const Interested = ({ n }: { n: number }) =>
-  n > 0 && (
-    <Pill tone="good" className="ml-2 align-middle">
-      {interested(n)}
-    </Pill>
-  );
+/** What it is, and how many investors want it. */
+const Name = ({ n, children }: { n: number; children: ReactNode }) => (
+  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span>{children}</span>
+    {n > 0 && <Pill tone="good">{interested(n)}</Pill>}
+  </span>
+);
 
 const PackRow = ({ p, now }: { p: Pack; now: Date }) => (
   <LinkRow
     href={`/deals/${p.dealId}/pack`}
-    title={
-      <>
-        {p.headline}
-        <Interested n={p.deal._count.investorInterests} />
-      </>
-    }
+    title={<Name n={p.deal._count.investorInterests}>{p.headline}</Name>}
   >
     <span className="block">
       {packState(p, now)}. {p.deal.postcode}
@@ -95,10 +92,9 @@ const HomeRow = ({ h, now }: { h: Home; now: Date }) => (
   <LinkRow
     href={`/deals/${h.id}#investors`}
     title={
-      <>
+      <Name n={h._count.investorInterests}>
         {homeKind(h.propertyType, h.bedrooms)}, {h.postcode}
-        <Interested n={h._count.investorInterests} />
-      </>
+      </Name>
     }
   >
     <span className="block tabular-nums">

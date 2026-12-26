@@ -31,15 +31,17 @@ function Fact({
   children,
 }: { label: string; side?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 border-t px-5 py-2.5 first:border-t-0">
-      <div className="min-w-0 flex-1 py-0.5">
-        <dt className="text-muted-foreground text-sm">{label}</dt>
-        <dd className="text-base leading-snug [overflow-wrap:anywhere]">
-          {children}
-        </dd>
-      </div>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t px-5 py-3 first:border-t-0">
+      <dt className="text-muted-foreground text-sm">{label}</dt>
+      <dd className="col-start-1 text-base leading-snug [overflow-wrap:anywhere]">
+        {children}
+      </dd>
       {/* The words line up with "Edit", not the edge of the button. */}
-      {side && <span className="-mr-2 shrink-0">{side}</span>}
+      {side && (
+        <dd className="-my-1 -mr-2 col-start-2 row-span-2 row-start-1">
+          {side}
+        </dd>
+      )}
     </div>
   );
 }
@@ -47,7 +49,7 @@ function Fact({
 const LINK = 'font-medium text-link underline-offset-4 hover:underline';
 
 /** Tall enough for a thumb without pushing the lines apart. */
-const TALL = '-my-2 inline-block py-2';
+const TALL = '-my-2.5 inline-block py-2.5';
 
 const mapLink = (place: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
@@ -232,23 +234,25 @@ export function AboutPanel({
         {about.special && <Fact label="Special">{about.special}</Fact>}
         {(about.enquiries.length > 0 || about.scoutLeadId) && (
           <Fact label="Came from">
-            {about.enquiries.map((e) => (
-              <Link
-                key={e.id}
-                href={`/quotes/${e.id}`}
-                className={`${LINK} block w-fit py-1`}
-              >
-                {e.title}, {e.when}
-              </Link>
-            ))}
-            {about.scoutLeadId && (
-              <Link
-                href={`/leads/${about.scoutLeadId}`}
-                className={`${LINK} block w-fit py-1`}
-              >
-                A home the scout found
-              </Link>
-            )}
+            <div className="-my-2.5">
+              {about.enquiries.map((e) => (
+                <Link
+                  key={e.id}
+                  href={`/quotes/${e.id}`}
+                  className={`${LINK} block w-fit py-2.5`}
+                >
+                  {e.title}, {e.when}
+                </Link>
+              ))}
+              {about.scoutLeadId && (
+                <Link
+                  href={`/leads/${about.scoutLeadId}`}
+                  className={`${LINK} block w-fit py-2.5`}
+                >
+                  A home the scout found
+                </Link>
+              )}
+            </div>
           </Fact>
         )}
       </dl>
