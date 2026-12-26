@@ -40,7 +40,7 @@ export function GuidePlayer({ steps }: { steps: GuideStep[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div ref={root} className="scroll-mt-20">
+      <div ref={root}>
         <MockWindow key={take} steps={steps} at={at} playing={seen} />
       </div>
       <div className="flex items-center gap-3">

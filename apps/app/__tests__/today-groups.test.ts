@@ -48,10 +48,10 @@ describe('groupTodayActions', () => {
       action({ type: 'approve_blog_draft' }),
       action({}),
     ]);
-    expect(groups.map((g) => [g.key, g.items.length, g.urgent])).toEqual([
-      ['leads', 2, 1],
-      ['marketing', 1, 0],
-      ['app', 1, 0],
+    expect(groups.map((g) => [g.key, g.items.length])).toEqual([
+      ['leads', 2],
+      ['marketing', 1],
+      ['app', 1],
     ]);
     expect(groups[0]?.items[0]?.priority).toBe('critical');
   });

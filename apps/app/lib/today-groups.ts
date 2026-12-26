@@ -107,11 +107,7 @@ export function groupTodayActions<T extends TodayAction>(actions: T[]) {
           PRIORITY[a.priority] - PRIORITY[b.priority] ||
           b.createdAt.getTime() - a.createdAt.getTime()
       );
-    return {
-      ...g,
-      items,
-      urgent: items.filter((a) => a.priority === 'critical').length,
-    };
+    return { ...g, items };
   }).filter((g) => g.items.length > 0);
 }
 

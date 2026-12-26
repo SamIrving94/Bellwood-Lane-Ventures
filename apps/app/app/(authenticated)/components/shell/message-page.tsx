@@ -21,7 +21,9 @@ export function MessagePage({
         <Icon aria-hidden className="size-7" />
       </span>
       <h1 className="mt-5 font-serif text-3xl leading-tight">{title}</h1>
-      <div className="mt-2 text-base text-muted-foreground">{children}</div>
+      <div className="mt-2 text-balance text-base text-muted-foreground">
+        {children}
+      </div>
       <div className="mt-6 flex flex-wrap justify-center gap-3">{actions}</div>
       {small && (
         <p className="mt-8 text-muted-foreground text-sm tabular-nums">

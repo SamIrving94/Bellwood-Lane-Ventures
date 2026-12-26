@@ -108,7 +108,7 @@ export default async function ChangePage({ params }: Params) {
         </div>
       </Section>
 
-      <Section id="comments" title="Comments" className="scroll-mt-20">
+      <Section id="comments" title="Comments">
         {comments.on ? (
           <Comments
             entryId={entry.id}

@@ -575,7 +575,10 @@ export function PackEditor({
       </Section>
 
       {(changed || !pack) && (
-        <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex animate-rise items-center gap-3 rounded-2xl border bg-card py-2 pr-2 pl-4 shadow-lg md:bottom-4">
+        <div
+          data-save-bar
+          className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex animate-rise items-center gap-3 rounded-2xl border bg-card py-2 pr-2 pl-4 shadow-lg md:bottom-4"
+        >
           <p className="min-w-0 flex-1 text-base">
             {pack ? 'Not saved yet' : 'Save it as a draft'}
           </p>

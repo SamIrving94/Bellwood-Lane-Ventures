@@ -154,28 +154,29 @@ const PARTS: { title: string; lines: Line[] }[] = [
   },
 ];
 
-const FIGURE =
-  'py-2.5 pr-4 pl-3 text-right align-top tabular-nums leading-snug';
+/** Closer together where large text leaves little room. */
+const COLUMN = '@max-[20rem]:pr-2.5 @max-[20rem]:pl-1.5 pr-4 pl-3 text-right';
+const FIGURE = `${COLUMN} py-2.5 align-top tabular-nums leading-snug`;
 
 function Table({
   week,
   month,
 }: Record<'week' | 'month', PipelineNumbersResult>) {
   return (
-    <Panel flush>
+    <Panel flush className="@container">
       <table className="w-full text-base">
         <thead>
           <tr className="text-muted-foreground text-sm">
             <td />
             <th
               scope="col"
-              className="whitespace-nowrap pt-4 pr-4 pb-2.5 pl-3 text-right font-medium"
+              className={`${COLUMN} @max-[14rem]:whitespace-normal whitespace-nowrap pt-4 pb-2.5 font-medium`}
             >
               7 days
             </th>
             <th
               scope="col"
-              className="whitespace-nowrap pt-4 pr-4 pb-2.5 pl-3 text-right font-medium"
+              className={`${COLUMN} @max-[14rem]:whitespace-normal whitespace-nowrap pt-4 pb-2.5 font-medium`}
             >
               4 weeks
             </th>

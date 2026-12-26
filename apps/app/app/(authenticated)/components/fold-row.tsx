@@ -33,7 +33,7 @@ export function FoldRow({
       id={id}
       data-fold
       open={open}
-      className="group/fold scroll-mt-32 border-t first:border-t-0"
+      className="group/fold scroll-mt-14 border-t first:border-t-0"
     >
       <summary className="flex min-h-[4.25rem] cursor-pointer list-none items-center gap-4 px-5 py-3 outline-offset-[-3px] hover:bg-accent/50 active:bg-accent [&::-webkit-details-marker]:hidden">
         {Icon && (

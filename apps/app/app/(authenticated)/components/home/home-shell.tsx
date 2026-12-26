@@ -286,7 +286,7 @@ function Chat({
           <div className="h-1 w-full origin-left animate-[grow_.65s_ease-out_backwards] bg-primary" />
         </div>
       )}
-      <div ref={end} className="scroll-mb-44" />
+      <div ref={end} className="scroll-mb-20 md:scroll-mb-36" />
     </div>
   );
 }

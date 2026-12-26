@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useFind } from './find/find';
 import { MobileTabBar, hasTabBar } from './mobile-tab-bar';
 import { useNeeds } from './seller/needs-context';
@@ -209,7 +209,27 @@ function FindBox() {
   );
 }
 
+/** How long a group takes to open (`duration-200`), and a frame. */
+const OPENED_MS = 220;
+
+/** Scrolls the menu, only if it must, until this page's own row is in sight. */
+function showHere(menu: HTMLElement | null) {
+  const row = menu?.querySelector('[aria-current=page]');
+  const box = row?.closest('[data-sidebar=content]');
+  if (!(row && box)) {
+    return;
+  }
+  const at = row.getBoundingClientRect();
+  const edge = box.getBoundingClientRect();
+  if (at.bottom > edge.bottom) {
+    box.scrollTop += at.bottom - edge.bottom + 8;
+  } else if (at.top < edge.top) {
+    box.scrollTop -= edge.top - at.top + 8;
+  }
+}
+
 function Menu() {
+  const menu = useRef<HTMLElement>(null);
   const { count: needsCount } = useNeeds();
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
@@ -219,14 +239,18 @@ function Menu() {
   const [open, setOpen] = useState<string | null>(home?.label ?? null);
 
   // Arriving on a page by a link or the Find box opens its group.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page of the same group is another row to show
   useEffect(() => {
     if (home) {
       setOpen(home.label);
     }
-  }, [home]);
+    showHere(menu.current);
+    const later = setTimeout(() => showHere(menu.current), OPENED_MS);
+    return () => clearTimeout(later);
+  }, [home, current]);
 
   return (
-    <nav aria-label="Menu" className="flex min-h-0 flex-1 flex-col">
+    <nav ref={menu} aria-label="Menu" className="flex min-h-0 flex-1 flex-col">
       <SidebarHeader className="gap-3 px-3 pt-[max(env(safe-area-inset-top),1rem)] pb-1">
         <Link
           href="/"

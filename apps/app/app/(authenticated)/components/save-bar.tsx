@@ -21,7 +21,10 @@ export function SaveBar({
     return () => window.removeEventListener('beforeunload', hold);
   }, []);
   return (
-    <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex animate-rise flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 shadow-lg md:bottom-4">
+    <div
+      data-save-bar
+      className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex animate-rise flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 shadow-lg md:bottom-4"
+    >
       <p
         className="min-w-[min(100%,10rem)] flex-1 pl-2 font-medium"
         role="status"

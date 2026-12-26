@@ -40,9 +40,10 @@ function SellerRow({
         dealId={dealId}
         name={name}
         tab="details"
-        className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-1 pl-4 outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
+        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 py-3 pr-1 pl-4 outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
       >
-        <span className="min-w-0 flex-1">
+        {/* With large text the day goes under the name, not over it. */}
+        <span className="min-w-[min(100%,9rem)] flex-1">
           <span className="flex items-baseline gap-2">
             <span className="truncate font-semibold text-base leading-snug">
               {name}

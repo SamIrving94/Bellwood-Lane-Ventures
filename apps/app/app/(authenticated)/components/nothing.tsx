@@ -24,7 +24,9 @@ export function Nothing({
     >
       <p className="font-semibold text-lg">{title}</p>
       {hint && (
-        <p className="max-w-md text-base text-muted-foreground">{hint}</p>
+        <p className="max-w-md text-balance text-base text-muted-foreground">
+          {hint}
+        </p>
       )}
       {children && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">

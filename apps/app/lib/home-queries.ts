@@ -135,7 +135,8 @@ export async function loadToReview(offerQuoteIds: string[]) {
       key: g.key,
       label: g.label,
       rows,
-      urgent: g.urgent,
+      // Counted in lines, like the number beside it.
+      urgent: rows.filter((r) => r.urgent).length,
       /** The ones "Clear all" would take off, so nothing goes unseen. */
       ids: g.items.map((t) => ({ id: t.id, type: t.type })),
     };

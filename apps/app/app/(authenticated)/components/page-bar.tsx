@@ -120,8 +120,10 @@ export function PageBar({
           className={cn(
             'min-w-0 flex-1 truncate font-semibold text-base outline-none transition-[opacity,translate] duration-200',
             back ? 'pl-1 md:ml-1 md:border-l md:pl-3' : 'pl-2 md:pl-1',
-            // With large text there is no room for it beside the buttons.
-            (back || children) && '@max-[17rem]/bar:hidden',
+            // With large text there is no room for it beside the buttons. When
+            // it is the page's only heading, a screen reader still hears it.
+            (back || children) &&
+              (pinned ? '@max-[17rem]/bar:sr-only' : '@max-[17rem]/bar:hidden'),
             past ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
           )}
         >

@@ -316,7 +316,7 @@ function CheckNotes({
   const missing = missingFrom(check);
   const verdict = CHECKED[check.overallVerdict ?? ''];
   return (
-    <Panel id="check" className="scroll-mt-20">
+    <Panel id="check">
       <h2 className="font-semibold">What the check found</h2>
       <p
         className={cn(

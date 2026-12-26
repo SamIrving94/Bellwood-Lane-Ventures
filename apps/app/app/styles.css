@@ -400,6 +400,24 @@
   cursor: grabbing !important;
 }
 
+/* What the keyboard moves to, and what a link jumps to, must not stop under
+   the bar at the top, the tabs at the bottom of a phone, or a bar with Save
+   in it (`data-save-bar`). */
+html {
+  scroll-padding-block: 4.75rem 6rem;
+}
+html:has([data-save-bar]) {
+  scroll-padding-bottom: 11rem;
+}
+@media (min-width: 48rem) {
+  html {
+    scroll-padding-bottom: 1.5rem;
+  }
+  html:has([data-save-bar]) {
+    scroll-padding-bottom: 7rem;
+  }
+}
+
 /* A row that scrolls sideways under a thumb, with no bar across it. */
 @utility scrollbar-none {
   scrollbar-width: none;
