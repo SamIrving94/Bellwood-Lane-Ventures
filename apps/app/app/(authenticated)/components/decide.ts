@@ -1,0 +1,101 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { sayNotSaved, tried } from './saving';
+
+/**
+ * Saying what we are doing with something on a list: keep it, watch it, pass.
+ * It shows on the tap, is saved behind it, and can be undone.
+ */
+
+/** Null: where the database has it. */
+export type Show<S> = (at: S | null) => void;
+
+const SHOW_MS = 8000;
+/** One at a time: going down a list quickly must not stack them up. */
+const TOAST = 'decision';
+
+export function decider<S extends string>(
+  save: (id: string, to: S) => Promise<unknown>,
+  said: Record<S, string>
+) {
+  return async function decide(
+    item: { id: string; status: S },
+    to: S,
+    show: Show<S>,
+    onSaved?: () => void,
+    onUndone?: () => void
+  ): Promise<void> {
+    const undo = async () => {
+      show(item.status);
+      const r = await tried(() => save(item.id, item.status));
+      if (r.ok) {
+        onSaved?.();
+        onUndone?.();
+        toast('Put back as it was.', { id: TOAST });
+      } else {
+        show(to);
+        sayNotSaved(r, undo);
+      }
+    };
+    show(to);
+    const r = await tried(() => save(item.id, to));
+    if (!r.ok) {
+      show(null);
+      sayNotSaved(r, () => decide(item, to, show, onSaved, onUndone));
+      return;
+    }
+    onSaved?.();
+    toast(said[to], {
+      id: TOAST,
+      duration: SHOW_MS,
+      action: { label: 'Undo', onClick: undo },
+    });
+  };
+}
+
+/** Where each one was put, until the database says the same. */
+export function useMoved<S extends string>(
+  items: readonly { id: string; status: S }[]
+) {
+  const [moved, setMoved] = useState<ReadonlyMap<string, S>>(() => new Map());
+  const saved = useRef(new Set<string>());
+  const [list, setList] = useState(items);
+  if (list !== items) {
+    setList(items);
+    const left = new Map(moved);
+    for (const id of saved.current) {
+      left.delete(id);
+    }
+    saved.current.clear();
+    setMoved(left);
+  }
+  return {
+    at: (item: { id: string; status: S }): S =>
+      moved.get(item.id) ?? item.status,
+    put: (id: string, to: S | null) => {
+      saved.current.delete(id);
+      setMoved((was) => {
+        const next = new Map(was);
+        if (to) {
+          next.set(id, to);
+        } else {
+          next.delete(id);
+        }
+        return next;
+      });
+    },
+    onSaved: (id: string) => {
+      saved.current.add(id);
+    },
+  };
+}
+
+/** A keyboard goes on from where the last card was, not back to the top. */
+export function focusCard(root: HTMLElement | null, index: number) {
+  const cards = root?.querySelectorAll<HTMLElement>(
+    'li[data-card] > :is(a, button):first-child'
+  );
+  cards?.[Math.min(index, cards.length - 1)]?.focus();
+}

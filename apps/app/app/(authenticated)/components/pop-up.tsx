@@ -64,7 +64,16 @@ export function PopUp({
           // The question is read out first, and Tab goes to the first answer.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            sheet.current?.focus();
+            if (sheet.current) {
+              openedBy.set(sheet.current, opener());
+              sheet.current.focus();
+            }
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            // By now it has left the page, and `sheet` with it.
+            const from = openedBy.get(e.target as Element);
+            from?.focus({ preventScroll: true });
           }}
           className={cn(
             'group/sheet fixed inset-x-0 bottom-[var(--keyboard,0px)] z-50 flex max-h-[calc(92dvh-var(--keyboard,0px))] flex-col rounded-t-3xl bg-background text-foreground shadow-xl outline-none data-tight:overflow-y-auto',
@@ -113,7 +122,7 @@ export function PopUp({
           {footer && (
             <div
               className={cn(
-                'flex shrink-0 flex-wrap gap-2 bg-background px-5 group-data-tight/sheet:sticky group-data-tight/sheet:bottom-0',
+                'flex shrink-0 flex-wrap gap-2 bg-background px-5 group-data-tight/sheet:sticky group-data-tight/sheet:bottom-0 sm:rounded-b-3xl',
                 children ? 'border-t pt-3' : 'pt-5',
                 SAFE_BOTTOM
               )}
@@ -125,6 +134,23 @@ export function PopUp({
       </DialogPortal>
     </Dialog>
   );
+}
+
+/** What had the keyboard when each one opened, to give it back at the end. */
+const openedBy = new WeakMap<Element, HTMLElement | null>();
+
+/**
+ * The button that is opening a pop-up. When an answer in a menu, or in a
+ * pop-up that is closing, opens the next one, it is the button before that.
+ */
+function opener(): HTMLElement | null {
+  const el = document.activeElement as HTMLElement | null;
+  const menu = el?.closest('[role="menu"]')?.getAttribute('aria-labelledby');
+  if (menu) {
+    return document.getElementById(menu);
+  }
+  const last = el?.closest('[data-slot="dialog-content"][data-state="closed"]');
+  return last ? (openedBy.get(last) ?? null) : el;
 }
 
 /** Clear of the line at the foot of an iPhone. */

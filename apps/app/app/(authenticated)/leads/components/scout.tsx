@@ -17,13 +17,15 @@ import { cn } from '@repo/design-system/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useRef, useState, useTransition } from 'react';
+import { focusCard, useMoved } from '../../components/decide';
 import { glide } from '../../components/glide';
 import { Panel } from '../../components/page-frame';
+import { PickedRow } from '../../components/picks';
 import { buttonStyle } from '../../components/seller/button-style';
 import { Tabs } from '../../components/tabs';
 import { decide } from './decide';
 import { HomeCard } from './home-card';
-import { PickedRow, SortAndFilter } from './sort-and-filter';
+import { SortAndFilter } from './sort-and-filter';
 
 /**
  * The homes the scout found, and what we are doing about each. Say what you
@@ -50,48 +52,6 @@ function byDay(cards: ScoutCard[], best: boolean) {
 /** The status a list shows. Null: all of them. */
 const statusOf = (ask: ScoutAsk) =>
   SCOUT_LISTS.find((l) => l.key === ask.list)?.status ?? null;
-
-/** Where each card was put, until the database says the same. */
-function useMoved(cards: ScoutCard[]) {
-  const [moved, setMoved] = useState<ReadonlyMap<string, ScoutStatus>>(
-    () => new Map()
-  );
-  const saved = useRef(new Set<string>());
-  const [list, setList] = useState(cards);
-  if (list !== cards) {
-    setList(cards);
-    const left = new Map(moved);
-    for (const id of saved.current) {
-      left.delete(id);
-    }
-    saved.current.clear();
-    setMoved(left);
-  }
-  return {
-    at: (card: ScoutCard) => moved.get(card.id) ?? card.status,
-    put: (id: string, to: ScoutStatus | null) => {
-      saved.current.delete(id);
-      setMoved((was) => {
-        const next = new Map(was);
-        if (to) {
-          next.set(id, to);
-        } else {
-          next.delete(id);
-        }
-        return next;
-      });
-    },
-    onSaved: (id: string) => {
-      saved.current.add(id);
-    },
-  };
-}
-
-/** A keyboard goes on from where the last card was, not back to the top. */
-function focusCard(root: HTMLElement | null, index: number) {
-  const links = root?.querySelectorAll<HTMLElement>('li[data-card] > a');
-  links?.[Math.min(index, links.length - 1)]?.focus();
-}
 
 export function Scout({
   ask,
@@ -172,7 +132,12 @@ export function Scout({
           <SortAndFilter ask={ask} cells={cells} onGo={go} />
         )}
       </div>
-      <PickedRow ask={now} onGo={go} />
+      <PickedRow
+        picked={picked(now).map((p) => ({
+          title: p.title,
+          onOff: () => go(p.off),
+        }))}
+      />
       <div
         ref={root}
         aria-busy={waiting || undefined}
