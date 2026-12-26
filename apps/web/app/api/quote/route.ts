@@ -1,3 +1,4 @@
+import { notifyDeal } from '@repo/push';
 import { generateReferralCode } from '@/app/partners/_lib/auth';
 import { SAVE_LIMIT_MS, rescueEnquiry } from '@/lib/enquiry-rescue';
 import { HOLIDAY_ACK_DETAIL, isHolidayNoticeOn } from '@/lib/holiday';
@@ -13,12 +14,7 @@ import {
   sanitizeLeadSource,
 } from '@repo/analytics/lead-source';
 import { brand } from '@repo/brand';
-import {
-  type SellerBookingLink,
-  getSellerBookingLink,
-} from '@repo/calendly/settings';
 import { database } from '@repo/database';
-import { greetingName } from '@repo/database/person-name';
 import { withFirstZero } from '@repo/database/phone';
 import {
   ADDRESS_NOT_GIVEN,
@@ -27,6 +23,10 @@ import {
 } from '@repo/database/pipeline';
 import { withinTime } from '@repo/database/within-time';
 import { recordDealUpdate } from '@repo/deal-updates';
+import {
+  getSellerBookingLink,
+  type SellerBookingLink,
+} from '@repo/calendly/settings';
 import { sendEmail } from '@repo/email';
 import {
   type InstantOfferSituation,
@@ -34,7 +34,6 @@ import {
   generateInstantOffer,
 } from '@repo/instant-offer';
 import { runPreflightChecks } from '@repo/property-data/src/propertydata';
-import { notifyDeal } from '@repo/push';
 import {
   type PropertyType,
   isInsufficientEvidence,
@@ -513,7 +512,7 @@ async function priceQuote(
         to: input.contactEmail,
         subject: `We have your referral: ${input.address}`,
         text: [
-          `Hi ${greetingName(input.contactName) ?? 'there'},`,
+          `Hi ${input.contactName.split(' ')[0]},`,
           '',
           `Thanks for sending us ${input.address}, ${input.postcode}.`,
           '',
