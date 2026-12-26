@@ -118,3 +118,65 @@ export const dollars = (amount: number): string => {
   }
   return DOLLARS.format(amount);
 };
+
+/**
+ * Why a call did not work, in words that say what to do about it. What the AI
+ * company itself wrote is for a developer. First one that fits wins.
+ */
+const WHY: [RegExp, string][] = [
+  [/no_api_key/i, 'The key for OpenRouter is not set.'],
+  [
+    /\b402\b|credit|insufficient/i,
+    'OpenRouter has run out of credit. It needs topping up.',
+  ],
+  [
+    /not a valid model|model[^.]*not found|no endpoints/i,
+    'There is no AI by that name any more. Pick another one for this job.',
+  ],
+  [/\b40[13]\b|unauthori[sz]ed|forbidden/i, 'OpenRouter turned our key away.'],
+  [/\b429\b|rate.?limit|too many/i, 'Too much was asked of it at once.'],
+  [/time.?out|timed out|abort/i, 'It took too long to answer.'],
+  [/empty_response|no output/i, 'It answered with nothing.'],
+  [
+    /schema|pars(e|ing)|json|no object/i,
+    'Its answer came back in the wrong shape.',
+  ],
+  [
+    /\b5\d\d\b|overloaded|unavailable|internal server/i,
+    'The AI company had a fault of its own.',
+  ],
+];
+
+export const whyItFailed = (reason: string | null): string => {
+  if (!reason) {
+    return 'It did not say why.';
+  }
+  return WHY.find(([words]) => words.test(reason))?.[1] ?? reason;
+};
+
+export type Failure = { job: string; why: string; times: number; last: Date };
+
+/** The same trouble with the same job is one line, the newest first. */
+export function sortFailures(
+  rows: { feature: string; errorReason: string | null; createdAt: Date }[]
+): Failure[] {
+  const found = new Map<string, Failure>();
+  for (const row of rows) {
+    const { job, tried } = jobOf(row.feature);
+    if (tried) {
+      continue;
+    }
+    const why = whyItFailed(row.errorReason);
+    const key = `${job}|${why}`;
+    const same = found.get(key);
+    if (same) {
+      same.times += 1;
+      same.last = same.last > row.createdAt ? same.last : row.createdAt;
+    } else {
+      found.set(key, { job, why, times: 1, last: row.createdAt });
+    }
+  }
+  return [...found.values()].sort(
+    (a, b) => b.last.getTime() - a.last.getTime()
+  );
+}

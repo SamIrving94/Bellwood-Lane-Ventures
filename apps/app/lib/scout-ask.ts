@@ -64,8 +64,8 @@ export type ScoutAsk = {
   place: PlaceKey | null;
   /** Only prime homes and whole blocks: our own book. */
   prime: boolean;
-  /** Only the ones we have put a figure on. */
-  valued: boolean;
+  /** Only the ones we have put a figure on, or only the ones we have not. */
+  valued: boolean | null;
   /** How many to show. Grows by STEP. */
   show: number;
 };
@@ -88,6 +88,8 @@ const keyIn = <T extends { key: string }>(
   value: string | undefined
 ): T['key'] | null => list.find((x) => x.key === value)?.key ?? null;
 
+const VALUED: Record<string, boolean> = { '1': true, '0': false };
+
 /** The address, read. Anything it does not know is left out. */
 export function readAsk(params: Params): ScoutAsk {
   const one = (name: string) => {
@@ -101,7 +103,7 @@ export function readAsk(params: Params): ScoutAsk {
     score: keyIn(SCORES, one('score')),
     place: keyIn(PLACES, one('from')),
     prime: one('prime') === '1',
-    valued: one('valued') === '1',
+    valued: VALUED[one('valued') ?? ''] ?? null,
     show:
       Number.isInteger(show) && show > STEP
         ? Math.min(Math.ceil(show / STEP) * STEP, MOST)
@@ -123,7 +125,7 @@ function askWords(ask: ScoutAsk): string {
   put('score', ask.score);
   put('from', ask.place);
   put('prime', ask.prime && '1');
-  put('valued', ask.valued && '1');
+  put('valued', ask.valued !== null && (ask.valued ? '1' : '0'));
   put('show', ask.show > STEP && String(ask.show));
   const words = q.toString();
   return words ? `?${words}` : '';
@@ -149,8 +151,12 @@ export const PLAIN = {
   score: null,
   place: null,
   prime: false,
-  valued: false,
+  valued: null,
 } satisfies Partial<ScoutAsk>;
+
+/** How the two are said, in the picker and on the chip that takes it off. */
+export const valuedWords = (valued: boolean): string =>
+  valued ? 'Already valued' : 'Not valued yet';
 
 /** What is picked, each with the way to take it off again. */
 export function picked(ask: ScoutAsk): { title: string; off: ScoutAsk }[] {
@@ -174,8 +180,11 @@ export function picked(ask: ScoutAsk): { title: string; off: ScoutAsk }[] {
   if (ask.prime) {
     out.push({ title: 'Prime and blocks', off: without({ prime: false }) });
   }
-  if (ask.valued) {
-    out.push({ title: 'We have valued', off: without({ valued: false }) });
+  if (ask.valued !== null) {
+    out.push({
+      title: valuedWords(ask.valued),
+      off: without({ valued: null }),
+    });
   }
   return out;
 }
@@ -199,7 +208,7 @@ const fits = (cell: Cell, ask: ScoutAsk): boolean => {
     (!verdict || cell.verdict === verdict) &&
     (!place || place.is(cell.source)) &&
     (!ask.prime || cell.prime) &&
-    (!ask.valued || cell.valued)
+    (ask.valued === null || cell.valued === ask.valued)
   );
 };
 

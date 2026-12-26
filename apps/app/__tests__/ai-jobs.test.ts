@@ -1,4 +1,12 @@
-import { costOf, dollars, jobName, jobOf, modelName } from '@/lib/ai-jobs';
+import {
+  costOf,
+  dollars,
+  jobName,
+  jobOf,
+  modelName,
+  sortFailures,
+  whyItFailed,
+} from '@/lib/ai-jobs';
 import { describe, expect, it } from 'vitest';
 
 describe('the names of AI jobs and models', () => {
@@ -40,5 +48,56 @@ describe('what AI costs', () => {
     expect(dollars(0.002)).toBe('under 1 cent');
     expect(dollars(1.2)).toBe('$1.20');
     expect(dollars(0)).toBe('$0.00');
+  });
+});
+
+describe('why a job did not work', () => {
+  it.each([
+    ['no_api_key', 'The key for OpenRouter is not set.'],
+    [
+      'all_providers_failed: 402 Insufficient credits',
+      'OpenRouter has run out of credit. It needs topping up.',
+    ],
+    [
+      'moonshotai/kimi-k9 is not a valid model ID',
+      'There is no AI by that name any more. Pick another one for this job.',
+    ],
+    ['The operation was aborted', 'It took too long to answer.'],
+    ['empty_response', 'It answered with nothing.'],
+    [
+      'No object generated: response did not match schema.',
+      'Its answer came back in the wrong shape.',
+    ],
+    ['503 Service Unavailable', 'The AI company had a fault of its own.'],
+    ['Something nobody has seen', 'Something nobody has seen'],
+    [null, 'It did not say why.'],
+  ])('says "%s" in plain words', (reason, words) => {
+    expect(whyItFailed(reason)).toBe(words);
+  });
+
+  it('makes one line of the same trouble, the newest first', () => {
+    const at = (hour: number) => new Date(Date.UTC(2026, 11, 26, hour));
+    const row = (feature: string, errorReason: string, hour: number) => ({
+      feature,
+      errorReason,
+      createdAt: at(hour),
+    });
+    expect(
+      sortFailures([
+        row('ask_kept', 'Request timed out', 9),
+        row('blog_draft', '402 credits', 8),
+        row('ask_kept_via_fallback', 'timeout', 7),
+        // The model being tried beside it: nobody was waiting for that one.
+        row('ask_kept__shadow', '402', 10),
+      ])
+    ).toEqual([
+      {
+        job: 'ask_kept',
+        why: 'It took too long to answer.',
+        times: 2,
+        last: at(9),
+      },
+      expect.objectContaining({ job: 'blog_draft', times: 1 }),
+    ]);
   });
 });

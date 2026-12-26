@@ -35,6 +35,7 @@ const MOVED = {
   '/marketing/calendar': '/marketing/done',
   '/marketing/performance': '/reports/marketing',
   '/admin/llm-usage': '/settings/ai',
+  '/settings/evals': '/settings',
 };
 nextConfig.redirects = async () =>
   Object.entries(MOVED).map(([source, destination]) => ({

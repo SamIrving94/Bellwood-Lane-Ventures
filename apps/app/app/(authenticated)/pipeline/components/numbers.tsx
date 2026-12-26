@@ -1,8 +1,11 @@
+import { pounds } from '@/lib/money';
 import {
   type PipelineNumbersResult,
+  type StageMoney,
   computeNumbers,
+  stageMoney,
 } from '@/lib/pipeline-numbers';
-import { NOT_NOW, cardSourceLabel } from '@/lib/pipeline-stages';
+import { NOT_NOW, STAGES, cardSourceLabel } from '@/lib/pipeline-stages';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
 import { database } from '@repo/database';
 import { Panel, Section } from '../../components/page-frame';
@@ -253,12 +256,67 @@ function Ranked({
   );
 }
 
+const loadMoney = async (): Promise<StageMoney[]> =>
+  stageMoney(
+    await database.deal.findMany({
+      where: { status: { in: STAGES.map((s) => s.key) } },
+      select: { status: true, askingPricePence: true, ourOfferPence: true },
+    })
+  );
+
+/** "12 sellers, 9 with a price", so a total never looks like all of them. */
+function whoIsIn({ sellers, priced }: StageMoney): string {
+  if (sellers === 0) {
+    return 'Nobody here';
+  }
+  const who = sellers === 1 ? '1 seller' : `${sellers} sellers`;
+  return priced === sellers ? who : `${who}, ${priced || 'none'} with a price`;
+}
+
+function OnTheBoard({ stages }: { stages: StageMoney[] }) {
+  return (
+    <Panel flush>
+      <ul className="divide-y">
+        {stages.map((stage) => (
+          <li
+            key={stage.key}
+            className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-3"
+          >
+            <span className="text-base leading-snug">
+              {stage.label}
+              <span className="block text-muted-foreground text-sm">
+                {whoIsIn(stage)}
+              </span>
+            </span>
+            {stage.priced > 0 && (
+              <span className="font-semibold text-base tabular-nums">
+                {pounds(stage.pence)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 export async function PipelineNumbers() {
-  const { week, month } = await load(new Date(Date.now() - 28 * DAY));
+  const [{ week, month }, stages] = await Promise.all([
+    load(new Date(Date.now() - 28 * DAY)),
+    loadMoney(),
+  ]);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <Table week={week} month={month} />
       <div className="flex flex-col gap-6">
+        {stages.some((stage) => stage.sellers > 0) && (
+          <Section
+            title="On the board now"
+            intro="What sellers hope for, then what we offered."
+          >
+            <OnTheBoard stages={stages} />
+          </Section>
+        )}
         <Section title="Where they came from" intro="In the last 4 weeks.">
           <Ranked rows={month.bySource} none="No new sellers yet." />
         </Section>

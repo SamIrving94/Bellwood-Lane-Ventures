@@ -45,6 +45,14 @@ describe('readAsk', () => {
     expect(ask.show).toBe(90);
   });
 
+  it('tells "not valued yet" from not asking', () => {
+    const not = readAsk({ valued: '0' });
+    expect(not.valued).toBe(false);
+    expect(askHref(not)).toBe('/leads?valued=0');
+    expect(picked(not)).toEqual([{ title: 'Not valued yet', off: plain }]);
+    expect(plain.valued).toBeNull();
+  });
+
   it('still opens the links from before', () => {
     expect(readAsk({ filter: 'STRONG' })).toMatchObject({
       list: 'new',
@@ -89,6 +97,7 @@ describe('countFor', () => {
     expect(count({ score: 'thin' })).toBe(4);
     expect(count({ prime: '1' })).toBe(1);
     expect(count({ filter: 'all', valued: '1' })).toBe(2);
+    expect(count({ filter: 'all', valued: '0' })).toBe(13);
   });
 
   it('keeps receivers out of the probate notices', () => {

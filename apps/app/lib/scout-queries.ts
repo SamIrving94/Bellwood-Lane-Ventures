@@ -1,5 +1,4 @@
-import { database } from '@repo/database';
-import type { Prisma } from '@repo/database/generated/client';
+import { Prisma, database } from '@repo/database';
 import { cache } from 'react';
 import { pounds } from './money';
 import {
@@ -99,8 +98,12 @@ function whereFor(ask: ScoutAsk, cells: Cell[]): Prisma.ScoutLeadWhereInput {
     ...(verdict && { verdict }),
     ...(ask.place && { source: { in: sourcesFor(cells, ask.place) } }),
     ...(ask.prime && { track: { not: 'volume' } }),
-    ...(ask.valued && {
-      rawPayload: { path: ['avmFull', 'pointEstimatePence'], gt: 0 },
+    ...(ask.valued !== null && {
+      rawPayload: {
+        path: ['avmFull', 'pointEstimatePence'],
+        // Never `NOT gt`: a home with no figure at all answers neither.
+        ...(ask.valued ? { gt: 0 } : { equals: Prisma.AnyNull }),
+      },
     }),
   };
 }

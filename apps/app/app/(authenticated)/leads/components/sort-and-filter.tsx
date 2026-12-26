@@ -9,6 +9,7 @@ import {
   type ScoutAsk,
   countFor,
   picked,
+  valuedWords,
 } from '@/lib/scout-ask';
 import { useState } from 'react';
 import { FilterButton, Pick, PickGroup } from '../../components/picks';
@@ -117,13 +118,18 @@ export function SortAndFilter({
             ))}
           </PickGroup>
           <PickGroup title="Only these">
-            <Pick
-              on={want.valued}
-              count={withIt({ valued: true })}
-              onPick={() => set({ valued: !want.valued })}
-            >
-              We have valued
-            </Pick>
+            {[true, false].map((valued) => (
+              <Pick
+                key={String(valued)}
+                on={want.valued === valued}
+                count={withIt({ valued })}
+                onPick={() =>
+                  set({ valued: want.valued === valued ? null : valued })
+                }
+              >
+                {valuedWords(valued)}
+              </Pick>
+            ))}
             <Pick
               on={want.prime}
               count={withIt({ prime: true })}

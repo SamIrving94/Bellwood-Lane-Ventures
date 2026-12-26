@@ -1,12 +1,15 @@
 import { getRoutingTable } from '@/app/actions/ai-routing/update';
 import {
+  type Failure,
   type Used,
   costOf,
   dollars,
   jobName,
   jobOf,
   modelName,
+  sortFailures,
 } from '@/lib/ai-jobs';
+import { longAgo } from '@/lib/uk-time';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
@@ -71,6 +74,24 @@ async function readJobs() {
   return jobs;
 }
 
+/** Enough to see what keeps going wrong. */
+const LOOK_AT = 300;
+const SHOW = 6;
+
+/** What did not work, and why. Its own read: it is only words on a page. */
+const readFailures = async (): Promise<Failure[]> => {
+  const rows = await database.llmCallLog.findMany({
+    where: {
+      success: false,
+      createdAt: { gte: new Date(Date.now() - DAYS * DAY_MS) },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: LOOK_AT,
+    select: { feature: true, errorReason: true, createdAt: true },
+  });
+  return sortFailures(rows).slice(0, SHOW);
+};
+
 const times = (n: number) =>
   n === 1 ? 'once' : `${n.toLocaleString('en-GB')} times`;
 
@@ -99,7 +120,11 @@ const AiSettingsPage = async () => {
   if (!userId) {
     redirect('/sign-in');
   }
-  const [tallies, routes] = await Promise.all([readJobs(), getRoutingTable()]);
+  const [tallies, routes, failures] = await Promise.all([
+    readJobs(),
+    getRoutingTable(),
+    readFailures(),
+  ]);
   for (const feature of Object.keys(routes)) {
     if (!tallies.has(feature)) {
       tallies.set(feature, tally());
@@ -155,6 +180,30 @@ const AiSettingsPage = async () => {
               />
             </Stats>
           </Section>
+          {failures.length > 0 && (
+            <Section title="Why some did not work" intro="The newest first.">
+              <Panel flush>
+                <ul className="divide-y">
+                  {failures.map((f) => (
+                    <li key={`${f.job}|${f.why}`} className="px-4 py-3.5">
+                      <p className="font-semibold text-base leading-snug">
+                        {jobName(f.job)}
+                      </p>
+                      <p className="mt-0.5 text-base leading-snug [overflow-wrap:anywhere]">
+                        {f.why}
+                      </p>
+                      <p className="mt-0.5 text-muted-foreground text-sm">
+                        {f.times === 1
+                          ? 'Once, '
+                          : `${f.times} times, the last one `}
+                        {longAgo(f.last)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            </Section>
+          )}
           <Section
             title="The jobs it does"
             intro="The dearest first. You should not need to change these."

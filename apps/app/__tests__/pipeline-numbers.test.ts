@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeNumbers } from '../lib/pipeline-numbers';
+import { computeNumbers, stageMoney } from '../lib/pipeline-numbers';
 
 const t = (h: number) => new Date(Date.UTC(2026, 11, 1, 0) + h * 3_600_000);
 
@@ -76,5 +76,45 @@ describe('computeNumbers', () => {
     expect(r.medianHours).toBe(16);
     expect(r.lost[0]).toEqual({ reason: 'Spam or test', count: 2 });
     expect(r.parked).toBe(1);
+  });
+});
+
+describe('stageMoney', () => {
+  const card = (
+    status: Parameters<typeof stageMoney>[0][number]['status'],
+    askingPricePence: number | null,
+    ourOfferPence: number | null
+  ) => ({ status, askingPricePence, ourOfferPence });
+
+  it('adds up what they hope for, and never our own estimate', () => {
+    const talking = stageMoney([
+      card('contacted', 30_000_000, 21_000_000),
+      card('contacted', null, 18_000_000),
+      card('contacted', 20_000_000, null),
+    ]).find((s) => s.key === 'contacted');
+    expect(talking).toMatchObject({
+      sellers: 3,
+      priced: 2,
+      pence: 50_000_000,
+    });
+  });
+
+  it('counts our own price once there is an offer', () => {
+    const [agreed] = stageMoney([
+      card('under_offer', 30_000_000, 21_000_000),
+      card('withdrawn', 99_000_000, 99_000_000),
+    ]).filter((s) => s.sellers > 0);
+    expect(agreed).toMatchObject({ label: 'Agreed', pence: 21_000_000 });
+  });
+
+  it('keeps every stage, in the order of the board', () => {
+    expect(stageMoney([]).map((s) => s.label)).toEqual([
+      'New',
+      'Talking',
+      'Viewing',
+      'Offer sent',
+      'Agreed',
+      'Exchanged',
+    ]);
   });
 });
