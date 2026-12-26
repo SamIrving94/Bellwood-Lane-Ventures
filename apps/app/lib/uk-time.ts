@@ -45,24 +45,6 @@ export function ukAt(now: Date, days: number, hour: number): Date {
   return readUkTime(`${day}T${pad(hour)}:00:00`) as Date;
 }
 
-/** The same, counting Monday to Friday only. Bank holidays are not skipped. */
-export function ukWorkingAt(
-  now: Date,
-  workingDays: number,
-  hour: number
-): Date {
-  let days = 0;
-  let left = workingDays;
-  while (left > 0) {
-    days += 1;
-    const weekday = ukWeekday(ukAt(now, days, 12));
-    if (weekday !== 'Saturday' && weekday !== 'Sunday') {
-      left -= 1;
-    }
-  }
-  return ukAt(now, days, hour);
-}
-
 /** The same day some months on, or that month's last day if it is shorter. */
 export function ukMonthsAt(now: Date, months: number, hour: number): Date {
   const [y, m, d] = ukDay(now).split('-').map(Number);
@@ -159,6 +141,17 @@ export function ukFuture(d: Date, now: Date = new Date()): string {
   return ukWhen(d, now);
 }
 
+/** The same with no clock, for a thing to do some time that day. */
+export function ukFutureDay(d: Date, now: Date = new Date()): string {
+  const days = daysApart(d, now);
+  if (days === 0) {
+    return 'today';
+  }
+  return days === 1
+    ? 'tomorrow'
+    : `${ukWeekday(d).slice(0, 3)} ${shortDay(d, now)}`;
+}
+
 /** The heading over everything from today, here and in a conversation. */
 export const TODAY = 'Today';
 
@@ -206,6 +199,12 @@ export function howLong(from: Date, now: Date = new Date()): string {
   const days = Math.max(1, daysApart(now, from));
   return `${days} day${days === 1 ? '' : 's'}`;
 }
+
+/** "3 days ago", and "just now" for the last minute. */
+export const longAgo = (from: Date, now: Date = new Date()): string =>
+  now.getTime() - from.getTime() < 60_000
+    ? 'just now'
+    : `${howLong(from, now)} ago`;
 
 /** Good morning, by the UK clock. */
 export function ukGreeting(now: Date = new Date()): string {

@@ -16,7 +16,7 @@ import {
   WhatsAppButton,
 } from '../components/seller/seller-buttons';
 import { useSellerSheet } from '../components/seller/seller-sheet';
-import { useSellerTap } from '../components/seller/use-seller-tap';
+import { useSellerTap } from '../components/seller/taps';
 
 /**
  * Sellers who went quiet, one at a time: ring them, give them a date, or let
@@ -36,7 +36,7 @@ function OneSeller({
   onSkip,
 }: { seller: QuietSeller; onSkip: () => void }) {
   const ask = useSellerSheet();
-  const { tap } = useSellerTap(seller.dealId);
+  const { tap } = useSellerTap(seller);
   const gaveUp = seller.kind === 'letgo';
   return (
     <div className="flex animate-rise flex-col gap-7">

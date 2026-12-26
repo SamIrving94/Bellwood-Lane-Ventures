@@ -1,8 +1,9 @@
 'use client';
 
+import { askAgainOn } from '@/lib/days-off';
 import { nextStepChoices } from '@/lib/next-step-choices';
 import { LOST_REASONS, NOT_NOW_CHOICES } from '@/lib/pipeline-stages';
-import type { OutcomeInput } from '@/lib/seller-outcome';
+import type { OutcomeInput, UndoToken } from '@/lib/seller-outcome';
 import { type SellerPerson, readablePhone } from '@/lib/seller-people';
 import {
   readUkTime,
@@ -10,7 +11,6 @@ import {
   ukClock,
   ukDayTitle,
   ukInputValue,
-  ukMonthsAt,
 } from '@/lib/uk-time';
 import {
   CheckIcon,
@@ -32,8 +32,9 @@ import {
 import { toast } from 'sonner';
 import { Choice, PopUp } from '../pop-up';
 import { buttonStyle } from './button-style';
+import { useNeeds } from './needs-context';
+import { useSellerTap } from './taps';
 import { forgetCall, rememberCall, unfinishedCall } from './unfinished-call';
-import { useSellerTap } from './use-seller-tap';
 
 /**
  * "How did it go with Fiona?" then "When do you talk next?".
@@ -49,7 +50,7 @@ type Step = 'how' | 'when' | 'later' | 'why';
 
 export type SheetSeller = Pick<
   SellerPerson,
-  'dealId' | 'first' | 'phone' | 'keep' | 'waiting'
+  'dealId' | 'first' | 'phone' | 'keep' | 'waiting' | 'tries' | 'laterToday'
 >;
 
 export type SheetRequest = {
@@ -62,6 +63,10 @@ export type SheetRequest = {
   rangAt?: number;
   /** Only a date is wanted, no call: after a stage move, say. */
   book?: { title: string; note: string };
+  /** The move that asked for a date. One Undo takes both back. */
+  move?: UndoToken;
+  /** They put the question away without an answer. */
+  onSkip?: () => void;
 };
 
 const SheetContext = createContext<(request: SheetRequest) => void>(
@@ -169,14 +174,20 @@ function Steps({
   const { seller, called = false } = ask;
   const start = ask.step ?? 'how';
   const [step, setStep] = useState<Step>(start);
-  const { tap } = useSellerTap(seller.dealId);
+  const { tap } = useSellerTap(seller);
   // The sheet goes at once. A save that fails says so, with "Try again".
-  const save = (outcome: OutcomeInput) => tap(outcome, onDone);
+  const save = (outcome: OutcomeInput) => {
+    onDone();
+    tap(outcome, ask.move);
+  };
 
   return (
     <PopUp
       open={open}
-      onClose={onDone}
+      onClose={() => {
+        onDone();
+        ask.onSkip?.();
+      }}
       testId="seller-sheet"
       {...wordsFor(step, ask)}
     >
@@ -266,12 +277,13 @@ const FIELD =
 const PICKED_IN_TWO_DAYS = 2;
 
 function WhenNext({
-  ask: { seller, book },
+  ask: { seller, book, move },
   save,
 }: {
   ask: SheetRequest;
   save: (outcome: OutcomeInput) => void;
 }) {
+  const { diary } = useNeeds();
   const [now] = useState(() => new Date());
   const [note, setNote] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -282,7 +294,12 @@ function WhenNext({
     if (!book) {
       save({ kind: 'spoke', at: at?.toISOString() ?? null, note: said });
     } else if (at) {
-      save({ kind: 'book', at: at.toISOString(), note: said ?? book.note });
+      save({
+        kind: 'book',
+        at: at.toISOString(),
+        note: said ?? book.note,
+        moved: Boolean(move),
+      });
     }
   };
   const { keep } = seller;
@@ -325,7 +342,7 @@ function WhenNext({
             onClick={() => choose(said ? new Date(keep.at) : null)}
           />
         )}
-        {nextStepChoices(now).map((c) => (
+        {nextStepChoices(now, diary).map((c) => (
           <Choice
             key={c.label}
             title={c.label}
@@ -379,7 +396,7 @@ function AskLater({ pick }: { pick: (months: 1 | 3 | 6) => void }) {
           key={months}
           icon={ClockIcon}
           title={`In ${label}`}
-          hint={ukDayTitle(ukMonthsAt(now, months, 10), now)}
+          hint={ukDayTitle(askAgainOn(now, months), now)}
           onClick={() => pick(months)}
         />
       ))}

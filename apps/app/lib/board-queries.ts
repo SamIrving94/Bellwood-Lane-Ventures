@@ -1,4 +1,5 @@
 import { database } from '@repo/database';
+import { loadBackOn } from './away';
 import { type BoardCard, boardLine, boardOrder, underName } from './board-card';
 import { NO_CONTACT, needFor } from './needs-you';
 import { NEED_CARD, loadNeedsYou, toNeedCard } from './needs-you-queries';
@@ -17,9 +18,10 @@ export async function loadBoard(now: Date = new Date()): Promise<BoardCard[]> {
   const byId = new Map(deals.map((d) => [d.id, d]));
   const needOf = new Map(needs.items.map((n) => [n.card.id, n]));
   const cards = boardOrder(deals.map(toNeedCard), needs.items);
-  const [{ people }, summaries] = await Promise.all([
-    loadPeople(cards, (id) => needOf.get(id)?.kind === 'wrote', now),
+  const [{ people }, summaries, backOn] = await Promise.all([
+    loadPeople(cards, (id) => needOf.get(id), now),
     loadCardSummaries(cards.map((c) => c.id)),
+    loadBackOn(),
   ]);
   return cards.flatMap((card) => {
     const deal = byId.get(card.id);
@@ -38,7 +40,7 @@ export async function loadBoard(now: Date = new Date()): Promise<BoardCard[]> {
         status: card.status,
         under: underName(person.place, deal),
         about: summaries.get(card.id) ?? null,
-        line: boardLine(card, need, now),
+        line: boardLine(card, need, now, backOn),
         person,
       },
     ];

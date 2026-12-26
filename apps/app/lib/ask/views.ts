@@ -24,8 +24,14 @@
  * outward code, the same as an alert.
  */
 
-import { type NeedKind, type WroteBy, needsYouLine } from '../needs-you';
-import { howLong, ukClock } from '../uk-time';
+import {
+  type NeedKind,
+  type WroteBy,
+  isLate,
+  needsYouLine,
+} from '../needs-you';
+import { isAnyTime } from '../pipeline-stages';
+import { howLong, longAgo, ukClock } from '../uk-time';
 
 export const MEASURES = [
   'new_leads',
@@ -539,6 +545,8 @@ export type CallNeed = {
   by: WroteBy | null;
   tries: number;
   note: string | null;
+  /** The time somebody agreed, once it is here. */
+  due: Date | null;
 };
 
 export type CallNeeds = {
@@ -562,13 +570,19 @@ const TONES: Record<NeedKind, CallListView['items'][number]['tone']> = {
 function whyNow(n: CallNeed, now: Date): string {
   const note = n.note ? `: ${n.note.slice(0, 50)}` : '';
   const at = n.at ?? now;
+  if (n.due) {
+    const late = isLate(n.due, now) ? `, ${howLong(n.due, now)} late` : '';
+    return `Booked for ${ukClock(n.due)}${late}${note}`;
+  }
   switch (n.kind) {
     case 'wrote':
-      return `${n.by === 'call' ? 'Rang' : 'Wrote to'} us ${howLong(at, now)} ago`;
+      return `${n.by === 'call' ? 'Rang' : 'Wrote to'} us ${longAgo(at, now)}`;
     case 'new':
-      return `New, came in ${howLong(at, now)} ago`;
+      return `New, came in ${longAgo(at, now)}`;
     case 'today':
-      return `Booked for ${ukClock(at)}${note}`;
+      return isAnyTime(n.note)
+        ? `For today${note}`
+        : `Booked for ${ukClock(at)}${note}`;
     case 'late':
       return n.at ? `${howLong(at, now)} late${note}` : 'Nothing is booked';
     default:
@@ -606,7 +620,7 @@ export function buildCallList(
       name: n.name,
       stageName: n.stageName,
       why: whyNow(n, now),
-      tone: TONES[n.kind],
+      tone: n.due ? 'red' : TONES[n.kind],
     })),
     more: Math.max(0, items.length - MAX_CALLS),
     summary: bits.join(' '),

@@ -289,10 +289,10 @@ export function activeUrl(pathname: string): string | null {
   if (best) {
     return best;
   }
-  // A seller's own card is part of the pipeline, though its address is /deals,
-  // and catching up is the end of the list on Home.
+  // A seller's own card is part of the pipeline, though its address is /deals.
   if (pathname.startsWith('/deals/')) {
     return '/pipeline';
   }
-  return pathname === '/catch-up' ? '/' : null;
+  // Both are more of the list on Home.
+  return pathname === '/catch-up' || pathname === '/coming-up' ? '/' : null;
 }

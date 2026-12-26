@@ -6,7 +6,7 @@ import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
 import { splitNotes } from './card-notes';
 import { formAnswers, homeWords } from './form-answers';
 import { pounds } from './money';
-import type { NeedCard } from './needs-you';
+import type { Need, NeedCard } from './needs-you';
 import { NEED_CARD, toNeedCard } from './needs-you-queries';
 import { loadCardSummaries } from './pipeline-queries';
 import { chaseTries } from './pipeline-stages';
@@ -146,7 +146,8 @@ const answered = (
 
 export async function loadSellerDetails(
   dealId: string,
-  waiting: (dealId: string) => boolean,
+  /** Why they need a person now, if they do. */
+  need: Need | null,
   now: Date
 ): Promise<SellerDetailsPage | null> {
   const deal = await database.deal.findUnique({
@@ -159,7 +160,7 @@ export async function loadSellerDetails(
   const card = toNeedCard(deal);
   const [{ people, agents }, summaries, texts, booking, tries] =
     await Promise.all([
-      loadPeople([card], waiting, now),
+      loadPeople([card], () => need, now),
       loadCardSummaries([dealId]),
       loadTexts(dealId),
       getBookingSettings().catch(() => null),

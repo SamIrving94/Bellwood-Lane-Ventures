@@ -1,5 +1,6 @@
 'use client';
 
+import { type Diary, EMPTY_DIARY } from '@/lib/next-step-choices';
 import {
   type ReactNode,
   createContext,
@@ -36,6 +37,8 @@ type Needs = {
   putBack: (dealId: string) => void;
   /** The last one put back. A new object each time. */
   back: { dealId: string } | null;
+  /** What a new date has to fit round. */
+  diary: Diary;
 };
 
 const NOBODY: ReadonlyMap<string, Going> = new Map();
@@ -48,6 +51,7 @@ const NeedsContext = createContext<Needs>({
   saved: () => undefined,
   putBack: () => undefined,
   back: null,
+  diary: EMPTY_DIARY,
 });
 
 export const useNeeds = () => useContext(NeedsContext);
@@ -69,11 +73,13 @@ const without = (
 export function NeedsProvider({
   count,
   ids,
+  diary,
   children,
 }: {
   count: number;
   /** Who is on the list. A new array means the server has read it again. */
   ids: string[];
+  diary: Diary;
   children: ReactNode;
 }) {
   const [going, setGoing] = useState(NOBODY);
@@ -127,8 +133,9 @@ export function NeedsProvider({
       saved,
       putBack,
       back,
+      diary,
     };
-  }, [count, ids, going, start, saved, putBack, back]);
+  }, [count, ids, going, start, saved, putBack, back, diary]);
 
   return (
     <NeedsContext.Provider value={value}>{children}</NeedsContext.Provider>

@@ -6,11 +6,13 @@ import {
 } from '@/lib/pipeline-queries';
 import { cardName } from '@/lib/seller-people';
 import { shortDay, ukDay, ukDayTitle, ukMonth } from '@/lib/uk-time';
-import { firstName, outwardCode } from '@repo/push/message';
+import { firstName } from '@repo/database/person-name';
+import { outwardCode } from '@repo/push/message';
 import { ChevronRightIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Panel, Section } from '../../components/page-frame';
 import { SellerLink } from '../../components/person/seller-link';
+import type { SheetSeller } from '../../components/seller/seller-sheet';
 import { ShowMore } from '../../components/show-more';
 import { OffBoardMenu } from './closed-menu';
 
@@ -99,6 +101,20 @@ const Nobody = ({ title, children }: { title: string; children: string }) => (
 
 const LIST = 'overflow-hidden rounded-2xl border bg-card shadow-xs';
 
+/** For the menu on a row. Nobody rings them from here, so there is no number. */
+const offBoard = (card: {
+  id: string;
+  sellerName: string | null;
+}): SheetSeller => ({
+  dealId: card.id,
+  first: firstName(card.sellerName),
+  phone: null,
+  keep: null,
+  waiting: false,
+  tries: null,
+  laterToday: false,
+});
+
 /** Not ready yet. Soonest first, each with the day we ask again. */
 export async function NotNow() {
   const now = new Date();
@@ -129,19 +145,7 @@ export async function NotNow() {
                 ? `We ask again on ${ukDayTitle(c.nextStepAt, now)}`
                 : 'Time to ask again'
             }
-            menu={
-              <OffBoardMenu
-                parked
-                name={name}
-                seller={{
-                  dealId: c.id,
-                  first: firstName(c.sellerName),
-                  phone: null,
-                  keep: null,
-                  waiting: false,
-                }}
-              />
-            }
+            menu={<OffBoardMenu parked name={name} seller={offBoard(c)} />}
           />
         );
       })}
@@ -202,13 +206,7 @@ export async function LostAndDone() {
                       <OffBoardMenu
                         name={name}
                         reason={c.lostReason}
-                        seller={{
-                          dealId: c.id,
-                          first: firstName(c.sellerName),
-                          phone: null,
-                          keep: null,
-                          waiting: false,
-                        }}
+                        seller={offBoard(c)}
                       />
                     )
                   }

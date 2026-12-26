@@ -1,3 +1,4 @@
+import { tidyName } from '@repo/database/person-name';
 import { withFirstZero } from '@repo/database/phone';
 import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
 import { outwardCode } from '@repo/push/message';
@@ -13,7 +14,7 @@ import type { NeedCard, NeedKind, WroteBy } from './needs-you';
 export const cardName = (
   card: Pick<NeedCard, 'sellerName' | 'address'>
 ): string =>
-  card.sellerName?.trim() ||
+  tidyName(card.sellerName ?? '') ||
   (card.address === ADDRESS_NOT_GIVEN ? 'Name not known' : card.address);
 
 /**
@@ -49,6 +50,12 @@ export type SellerPerson = {
   keep: { at: string; label: string } | null;
   /** They wrote and nobody has answered: "No reply needed" is offered. */
   waiting: boolean;
+  /** "They said STOP to texts yesterday." Then: a call or an email, only. */
+  stopped: string | null;
+  /** Tries so far, while nobody has spoken to them. */
+  tries: number | null;
+  /** A call or a visit is agreed for later today. */
+  laterToday: boolean;
 };
 
 export type SellerCardData = SellerPerson & {
@@ -136,5 +143,6 @@ export type UnknownCardData = {
   threadId: string;
   phone: string;
   when: string;
+  late: boolean;
   line: string;
 };

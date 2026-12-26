@@ -64,6 +64,14 @@ describe('what a card on the board says', () => {
     expect(lead(days(-10)).text).toBe('Waiting 10 days');
   });
 
+  it('puts a time that is due over a message', () => {
+    const due = card({ nextStepAt: hours(-0.5), nextStepNote: 'Viewing' });
+    expect(line(due, got(hours(-2), 'text'))).toEqual({
+      text: 'Viewing. 30 min late',
+      tone: 'bad',
+    });
+  });
+
   it('is louder about a date that went by than about no date', () => {
     expect(line(card({ nextStepAt: days(-3) }))).toEqual({
       text: 'Call. 3 days late',

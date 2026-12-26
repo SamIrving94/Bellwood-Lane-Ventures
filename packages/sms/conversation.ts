@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@repo/database/generated/client';
+import { firstName, greetingName } from '@repo/database/person-name';
 import {
   ADDRESS_NOT_GIVEN,
   moveNewCardToTalking,
@@ -13,21 +14,21 @@ import { phoneKey, ukMobileE164 } from './phone';
 import {
   DEFAULT_SMS_SETTINGS,
   MAX_ASSISTANT_TURNS,
+  NUDGE_AFTER_MS,
+  NUDGE_UNTIL_MS,
   SMS_SETTINGS_KEY,
   type SmsFacts,
   type SmsSettings,
-  NUDGE_AFTER_MS,
-  NUDGE_UNTIL_MS,
   abWinner,
   callChoice,
   checkAssistantReply,
   closingText,
   fillTemplate,
   firstTextFor,
+  hasAddress,
   holidayFirstTemplate,
   holidayTextFor,
   inSendingHours,
-  hasAddress,
   isAskingIfBot,
   isHolidayOn,
   isInheritedEnquiry,
@@ -88,7 +89,7 @@ export async function getCallerName(db: Db): Promise<string | null> {
     .findUnique({ where: { key: CALL_SETTINGS_KEY } })
     .catch(() => null);
   const name = row ? parseCallSettings(row.value).forwardName : null;
-  return name?.split(/\s+/)[0] ?? null;
+  return firstName(name);
 }
 
 /** Whether this thread has ever sent a text from this founder message. */
@@ -695,7 +696,7 @@ export async function handleInbound(
   }
 
   if (hasAddress(facts)) {
-    const first = facts.fullName?.split(/\s+/)[0] ?? null;
+    const first = greetingName(facts.fullName);
     // While we are away: no call time and no booking link, just the day we
     // are back.
     const away = isHolidayOn(settings, deps.now);
@@ -847,7 +848,7 @@ export async function sendNudges(
       });
       continue;
     }
-    const first = deal.sellerName?.trim().split(/\s+/)[0] ?? null;
+    const first = greetingName(deal.sellerName);
     const body = nudgeFor(settings, { name: first, caller }, now);
     let claim: { id: string };
     try {

@@ -21,6 +21,11 @@ export const APP_PAGES: AppPage[] = [
     what: 'Sellers who went quiet, one at a time: book a date, or close them',
   },
   {
+    path: '/coming-up',
+    name: 'Coming up',
+    what: 'The diary: every booked call and follow-up, day by day',
+  },
+  {
     path: '/pipeline',
     name: 'Pipeline',
     what: 'Every seller card by stage: New, Talking, Viewing, Offer sent, Agreed, Exchanged',

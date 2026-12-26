@@ -3,22 +3,20 @@ import type {
   Prisma,
   PrismaClient,
 } from '@repo/database/generated/client';
+import { firstName } from '@repo/database/person-name';
 import { z } from 'zod';
+import { type BackOn, askAgainOn, workdayFrom, workdaysOn } from './days-off';
 import {
   LOST_REASONS,
   NOT_NOW,
+  OWN_STEPS,
   chaseTries,
+  isAnyTime,
   nextChaseStep,
+  stepWhen,
 } from './pipeline-stages';
 import { openSellerTodos } from './seller-todos';
-import {
-  ukAt,
-  ukDay,
-  ukDayTitle,
-  ukFuture,
-  ukMonthsAt,
-  ukWorkingAt,
-} from './uk-time';
+import { longAgo, ukDay, ukDayTitle } from './uk-time';
 
 /**
  * What one tap does to a seller's card.
@@ -49,7 +47,13 @@ export const outcomeSchema = z.discriminatedUnion('kind', [
   /** Their message needs no answer. */
   z.object({ kind: z.literal('seen'), at, note }),
   /** A date and nothing else: no call was made. */
-  z.object({ kind: z.literal('book'), at: z.string().datetime(), note }),
+  z.object({
+    kind: z.literal('book'),
+    at: z.string().datetime(),
+    note,
+    /** It goes with moving the card to another stage. */
+    moved: z.boolean().default(false),
+  }),
   z.object({
     kind: z.literal('not_now'),
     months: z.union([z.literal(1), z.literal(3), z.literal(6)]),
@@ -99,9 +103,19 @@ const CONTACT_LOG: Partial<Record<Outcome['kind'], string>> = {
 };
 
 /** A chase step the app booked. Anything else is a person's own date. */
-const CHASE_NOTE = /^(2nd|3rd) try$/;
+const isChase = (stepNote: string | null | undefined): boolean =>
+  stepNote === OWN_STEPS.secondTry || stepNote === OWN_STEPS.thirdTry;
+
+/**
+ * The log line for a date picked while moving a card. Its own name, because
+ * a date like that is not an answer to somebody who wrote (needs-you).
+ */
+export const MOVE_DATE = 'stage_date';
 
 const HOUR = 60 * 60 * 1000;
+const TWO_WORKDAYS = 2;
+const WEEK = 7;
+const TEN = 10;
 
 /**
  * Whether a card has no date worth keeping: none, one that has passed, or a
@@ -111,9 +125,7 @@ export const nothingBooked = (
   plan: { nextStepAt: Date | null; nextStepNote: string | null } | null,
   now: Date = new Date()
 ): boolean =>
-  !plan?.nextStepAt ||
-  plan.nextStepAt <= now ||
-  CHASE_NOTE.test(plan.nextStepNote ?? '');
+  !plan?.nextStepAt || plan.nextStepAt <= now || isChase(plan.nextStepNote);
 
 /** "Next step 5 Jan 2027, 10:00: Call". */
 export function stepLog(date: Date | null, stepNote: string | null): string {
@@ -139,7 +151,9 @@ const isParked = (s: SellerState) =>
 export function decide(
   state: SellerState,
   outcome: Outcome,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** While we are away: no step the app picks comes before this day. */
+  backOn: BackOn = null
 ): Change {
   const logs: Change['logs'] = [];
   const contact = CONTACT_LOG[outcome.kind];
@@ -182,7 +196,7 @@ export function decide(
   }
 
   if (outcome.kind === 'not_now') {
-    const back = ukMonthsAt(now, outcome.months, 10);
+    const back = askAgainOn(now, outcome.months);
     logs.push({
       action: 'not_now',
       detail: `Not now. Check in ${back.toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'Europe/London' })}`,
@@ -191,7 +205,7 @@ export function decide(
       status: 'withdrawn',
       plan: {
         nextStepAt: back,
-        nextStepNote: 'Check in: still thinking of selling?',
+        nextStepNote: OWN_STEPS.stillSelling,
         lostReason: NOT_NOW,
       },
       logs,
@@ -249,7 +263,11 @@ export function decide(
     return null;
   };
   const book = (date: Date, text: string, status: DealStatus | null) => {
-    logs.push({ action: 'next_step', detail: stepLog(date, text) });
+    const moved = outcome.kind === 'book' && outcome.moved;
+    logs.push({
+      action: moved ? MOVE_DATE : 'next_step',
+      detail: stepLog(date, text),
+    });
     return step(date, text, status);
   };
 
@@ -265,7 +283,8 @@ export function decide(
     if (booked && ukDay(booked) > ukDay(now) && !closed) {
       return step(booked, state.nextStepNote || 'Call', status);
     }
-    return book(ukWorkingAt(now, 2, 10), 'Follow up after your call', status);
+    const followUp = workdaysOn(now, TWO_WORKDAYS, TEN, backOn);
+    return book(followUp, OWN_STEPS.followUp, status);
   }
 
   if (outcome.kind === 'seen') {
@@ -278,7 +297,7 @@ export function decide(
     if (closed || (booked && booked > now)) {
       return keep;
     }
-    return book(ukAt(now, 7, 10), 'Check how they are getting on', null);
+    return book(workdayFrom(now, WEEK, TEN, backOn), OWN_STEPS.checkOn, null);
   }
 
   // A try: a call with no answer, or a message from us.
@@ -287,25 +306,30 @@ export function decide(
       [...state.activities, ...logs.map((l) => ({ ...l, createdAt: now }))],
       state.stageEnteredAt
     );
-    const next = nextChaseStep(tries, now);
-    const agreed =
-      booked && booked > next.at && !CHASE_NOTE.test(state.nextStepNote ?? '');
+    const next = nextChaseStep(tries, now, backOn);
+    const agreed = booked && booked > next.at && !isChase(state.nextStepNote);
     return agreed ? keep : step(next.at, next.note);
   }
   if (outcome.kind === 'no_answer') {
+    const again = workdayFrom(now, 1, TEN, backOn);
     if (closed) {
-      return step(ukAt(now, 1, 10), 'Try again', talking());
+      return step(again, OWN_STEPS.again, talking());
     }
-    // Ringing early for a call later today does not cancel that call.
-    if (booked && booked.getTime() > now.getTime() + HOUR) {
+    // Ringing early for a call later today does not cancel that call. A step
+    // that would do at any time today is done.
+    if (
+      booked &&
+      booked.getTime() > now.getTime() + HOUR &&
+      !(isAnyTime(state.nextStepNote) && ukDay(booked) === ukDay(now))
+    ) {
       return keep;
     }
-    return step(ukAt(now, 1, 10), 'Try again');
+    return step(again, OWN_STEPS.again);
   }
   if (closed || (booked && booked > now)) {
     return keep;
   }
-  return step(ukWorkingAt(now, 2, 10), 'Did they reply?');
+  return step(workdaysOn(now, TWO_WORKDAYS, TEN, backOn), OWN_STEPS.replied);
 }
 
 const STATUSES = [
@@ -342,60 +366,148 @@ export type UndoToken = z.infer<typeof undoSchema>;
 export type Applied = {
   /** What happens next, in one plain line. */
   said: string;
-  undo: UndoToken;
+  /** Null when there is nothing to take back: it was saved the first time. */
+  undo: UndoToken | null;
 };
 
-const SPACES = /\s+/;
+/** "tomorrow", but "on Tue 29 Dec", for a step with no clock. */
+const onDay = (at: Date, stepNote: string | null, now: Date): string => {
+  const when = stepWhen(at, stepNote, now);
+  return when === 'today' || when === 'tomorrow' ? when : `on ${when}`;
+};
 
-/** One line for the toast: when this seller comes back. */
+/** One line for the notice: whose tap that was, and when they come back. */
 export function sayWhatNext(
   outcome: Outcome,
-  after: { nextStepAt: Date | null; status: DealStatus },
+  after: {
+    status: DealStatus;
+    nextStepAt: Date | null;
+    nextStepNote: string | null;
+  },
   sellerName: string | null,
   tries: number,
   now: Date
 ): string {
-  const first = sellerName?.trim().split(SPACES)[0] || null;
+  const first = firstName(sellerName);
   const who = first ?? 'This seller';
+  const them = first ?? 'them';
   const next = after.nextStepAt;
   if (outcome.kind === 'close') {
     return `${who} is closed.`;
   }
   if (outcome.kind === 'not_now' && next) {
-    return `We ask ${first ?? 'them'} again on ${ukDayTitle(next, now)}.`;
+    return `We ask ${them} again on ${ukDayTitle(next, now)}.`;
   }
   if (!next || after.status === 'completed') {
-    return 'Saved.';
+    return `Saved for ${them}.`;
   }
   if (after.status === 'new_lead' && next <= now) {
-    return `That was try ${tries}. Close ${first ?? 'them'}, or try once more.`;
+    return `That was try ${tries}. Close ${them}, or try once more.`;
   }
-  const when = ukFuture(next, now);
+  const anyTime = isAnyTime(after.nextStepNote);
+  const when = anyTime
+    ? onDay(next, after.nextStepNote, now)
+    : stepWhen(next, after.nextStepNote, now);
+  const booked = `${who} is booked for ${when}.`;
   switch (outcome.kind) {
     case 'no_answer':
-      return `Next try: ${when}.`;
+      return anyTime ? `We try ${them} again ${when}.` : booked;
     case 'whatsapp':
     case 'email_opened':
     case 'texted':
     case 'emailed':
-      return `No reply? ${who} comes back ${when}.`;
+      return anyTime ? `No reply? ${who} comes back ${when}.` : booked;
+    case 'seen':
+      return anyTime
+        ? `${who} is off your list. We check in ${when}.`
+        : `${who} is off your list until ${when}.`;
     default:
-      return `${who} is booked for ${when}.`;
+      return anyTime ? `${who} comes back ${when}.` : booked;
   }
+}
+
+/** What the other one of us did, a moment ago, in one plain line. */
+const DID: Record<string, (detail: string) => string> = {
+  contact: (d) => {
+    if (d.startsWith('Called')) {
+      return d.includes('spoke') ? 'spoke to them' : 'rang them';
+    }
+    return 'sent them a message';
+  },
+  seen: () => 'dealt with them',
+  next_step: () => 'booked them',
+  [MOVE_DATE]: () => 'booked them',
+  status_change: () => 'moved their card',
+  not_now: () => 'put them on "Not now"',
+  lost_reason: () => 'closed them',
+  removed: () => 'closed them',
+};
+
+/** Two people, one list: longer ago than this and it was on screen. */
+const JUST_NOW = HOUR;
+
+export function sayWhoElse(
+  row: { action: string; detail: string | null; createdAt: Date },
+  name: string | null,
+  now: Date
+): string | null {
+  const did = DID[row.action]?.(row.detail ?? '');
+  return did
+    ? `${name ?? 'Somebody else here'} ${did} ${longAgo(row.createdAt, now)}.`
+    : null;
 }
 
 type Db = PrismaClient;
 
 const PLAN = {
-  select: { nextStepAt: true, nextStepNote: true, lostReason: true },
+  select: {
+    nextStepAt: true,
+    nextStepNote: true,
+    lostReason: true,
+    updatedAt: true,
+    updatedBy: true,
+  },
 } satisfies Prisma.Deal$planArgs;
+
+/** The log line a tap writes first, so a second go finds the first one. */
+const tapId = (key: string) => `tap_${key}`;
+
+/** The first go is being saved this very moment. */
+const isTaken = (err: unknown): boolean =>
+  (err as { code?: unknown } | null)?.code === 'P2002';
+
+const SAVED_BEFORE: Applied = { said: 'Saved.', undo: null };
+
+/** What happened stays true, whoever has seen to the card since. */
+const HAPPENED = new Set(['contact', 'seen']);
 
 export async function applyOutcome(
   db: Db,
-  input: { dealId: string; outcome: Outcome; userId: string; now?: Date }
+  input: {
+    dealId: string;
+    outcome: Outcome;
+    userId: string;
+    /** When it was tapped: before now, if it waited for a signal. */
+    now?: Date;
+    /** Made on the phone. The same tap sent twice is saved once. */
+    key?: string;
+    /** It was sent before, and the answer never came. */
+    again?: boolean;
+    backOn?: BackOn;
+    nameOf?: (userId: string) => Promise<string | null>;
+  }
 ): Promise<Applied> {
-  const { dealId, outcome, userId } = input;
+  const { dealId, outcome, userId, key, backOn = null } = input;
   const now = input.now ?? new Date();
+  if (key && input.again) {
+    const first = await db.dealActivity.findUnique({
+      where: { id: tapId(key) },
+      select: { id: true },
+    });
+    if (first) {
+      return SAVED_BEFORE;
+    }
+  }
   const deal = await db.deal.findUnique({
     where: { id: dealId },
     select: {
@@ -408,7 +520,7 @@ export async function applyOutcome(
   if (!deal) {
     throw new Error('That card is gone.');
   }
-  const [activities, todoIds] = await Promise.all([
+  const [activities, todoIds, other] = await Promise.all([
     db.dealActivity.findMany({
       where: {
         dealId,
@@ -418,6 +530,16 @@ export async function applyOutcome(
       select: { action: true, detail: true, createdAt: true },
     }),
     openSellerTodos(db, dealId),
+    db.dealActivity.findFirst({
+      where: {
+        dealId,
+        userId: { notIn: [userId] },
+        action: { in: Object.keys(DID) },
+        createdAt: { gte: new Date(now.getTime() - JUST_NOW) },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { action: true, detail: true, createdAt: true, userId: true },
+    }),
   ]);
   const before = {
     status: deal.status,
@@ -426,11 +548,25 @@ export async function applyOutcome(
     nextStepNote: deal.plan?.nextStepNote ?? null,
     lostReason: deal.plan?.lostReason ?? null,
   };
-  const change = decide({ ...before, activities }, outcome, now);
+  const wanted = decide({ ...before, activities }, outcome, now, backOn);
+  // It waited on a phone, and meanwhile somebody else has seen to them. An
+  // old tap never wipes a newer date, no more than an old Undo does.
+  const overtaken =
+    deal.plan !== null &&
+    deal.plan.updatedAt > now &&
+    deal.plan.updatedBy !== userId;
+  const change: Change = overtaken
+    ? {
+        status: null,
+        plan: null,
+        logs: wanted.logs.filter((l) => HAPPENED.has(l.action)),
+      }
+    : wanted;
 
   const logs = change.logs.map((l, i) =>
     db.dealActivity.create({
       data: {
+        ...(key && i === 0 ? { id: tapId(key) } : {}),
         dealId,
         ...l,
         userId,
@@ -458,7 +594,7 @@ export async function applyOutcome(
       })
     );
   }
-  if (todoIds.length > 0) {
+  if (todoIds.length > 0 && !overtaken) {
     writes.push(
       db.founderAction.updateMany({
         where: { id: { in: todoIds } },
@@ -467,21 +603,47 @@ export async function applyOutcome(
     );
   }
   // All or nothing: half a tap would leave a card moved with no date on it.
-  const results = await db.$transaction<Prisma.PrismaPromise<unknown>[]>([
-    ...logs,
-    ...writes,
-  ]);
+  let results: unknown[];
+  try {
+    results = await db.$transaction<Prisma.PrismaPromise<unknown>[]>([
+      ...logs,
+      ...writes,
+    ]);
+  } catch (err) {
+    if (key && isTaken(err)) {
+      return SAVED_BEFORE;
+    }
+    throw err;
+  }
 
+  const plan = change.plan ?? before;
   const after = {
     status: change.status ?? before.status,
-    nextStepAt: change.plan ? change.plan.nextStepAt : before.nextStepAt,
+    nextStepAt: plan.nextStepAt,
   };
   const tries = chaseTries(
     [...activities, ...change.logs.map((l) => ({ ...l, createdAt: now }))],
     deal.stageEnteredAt
   );
+  const said = sayWhatNext(
+    outcome,
+    { ...after, nextStepNote: plan.nextStepNote },
+    deal.sellerName,
+    tries,
+    now
+  );
+  const whoElse =
+    other?.userId &&
+    sayWhoElse(other, (await input.nameOf?.(other.userId)) ?? null, now);
+  if (overtaken) {
+    const who = firstName(deal.sellerName) ?? 'This seller';
+    return {
+      said: `${who}: ${whoElse || 'their card has changed since.'} That stands.`,
+      undo: null,
+    };
+  }
   return {
-    said: sayWhatNext(outcome, after, deal.sellerName, tries, now),
+    said: whoElse ? `${said} ${whoElse}` : said,
     undo: {
       dealId,
       before,

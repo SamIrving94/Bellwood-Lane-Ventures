@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { phoneStore } from './phone-store';
+import { phoneStore } from '../phone-store';
 
 /**
  * What is in the box and not sent yet. It waits on the phone, so going to

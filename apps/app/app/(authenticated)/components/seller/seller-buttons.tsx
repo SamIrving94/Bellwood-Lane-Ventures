@@ -1,8 +1,9 @@
 'use client';
 
+import { workdayFrom } from '@/lib/days-off';
 import type { NeedKind, WroteBy } from '@/lib/needs-you';
+import { OWN_STEPS } from '@/lib/pipeline-stages';
 import { type SellerPerson, dialable } from '@/lib/seller-people';
-import { ukAt } from '@/lib/uk-time';
 import {
   CheckIcon,
   type LucideIcon,
@@ -14,8 +15,9 @@ import {
 import type { ReactNode } from 'react';
 import { SellerLink } from '../person/seller-link';
 import { buttonStyle } from './button-style';
+import { useNeeds } from './needs-context';
 import { useSellerSheet } from './seller-sheet';
-import { useSellerTap } from './use-seller-tap';
+import { useSellerTap } from './taps';
 
 /**
  * The buttons on a seller's card. The first one is the thing to do; the last
@@ -76,7 +78,7 @@ export function CallButton({
 
 /** Opens WhatsApp with the founders' draft. They press Send there. */
 export function WhatsAppButton({ seller }: { seller: SellerPerson }) {
-  const { tap } = useSellerTap(seller.dealId);
+  const { tap } = useSellerTap(seller);
   if (!seller.whatsapp) {
     return null;
   }
@@ -124,7 +126,8 @@ export function DoneButton({ seller }: { seller: SellerPerson }) {
 }
 
 function LetGoButtons({ seller }: { seller: SellerPerson }) {
-  const { isPending, tap } = useSellerTap(seller.dealId);
+  const { diary } = useNeeds();
+  const { isPending, tap } = useSellerTap(seller);
   return (
     <>
       <button
@@ -141,8 +144,8 @@ function LetGoButtons({ seller }: { seller: SellerPerson }) {
         onClick={() =>
           tap({
             kind: 'book',
-            at: ukAt(new Date(), 1, 10).toISOString(),
-            note: 'One more try',
+            at: workdayFrom(new Date(), 1, 10, diary.backOn).toISOString(),
+            note: OWN_STEPS.oneMore,
           })
         }
         className={buttonStyle(false)}
@@ -166,6 +169,18 @@ export function SellerButtons({
     );
   }
   const canRing = dialable(seller.phone) !== null;
+  if (seller.stopped) {
+    // A text or a WhatsApp is what they asked us to stop.
+    return (
+      <div className="flex flex-wrap gap-2">
+        <CallButton seller={seller} main />
+        {seller.email && (
+          <MessageLink seller={seller} main={!canRing} label="Email" />
+        )}
+        <DoneButton seller={seller} />
+      </div>
+    );
+  }
   // Somebody who rang wants a call back, not a message.
   const write = !canRing || (kind === 'wrote' && by !== 'call');
   const whatsapp = kind === 'new' && seller.whatsapp !== null;

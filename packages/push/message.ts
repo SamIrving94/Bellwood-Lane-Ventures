@@ -1,3 +1,5 @@
+import { firstName } from '@repo/database/person-name';
+
 /**
  * WHAT A PUSH ALERT SAYS
  * ----------------------
@@ -62,24 +64,6 @@ export type AlertDeal = {
   sellerName: string | null;
   postcode: string | null;
 };
-
-/** "Margaret Smith" → "Margaret". Titles and initials are skipped. */
-export function firstName(full: string | null | undefined): string | null {
-  if (!full) {
-    return null;
-  }
-  const words = full
-    .trim()
-    .split(/\s+/)
-    .filter((w) => !/^(mr|mrs|ms|miss|dr|mx)\.?$/i.test(w))
-    .filter((w) => w.replace(/\./g, '').length > 1);
-  const first = words[0];
-  if (!first || /[@\d]/.test(first)) {
-    // Looks like an email or a number, not a name: show nothing.
-    return null;
-  }
-  return first.charAt(0).toUpperCase() + first.slice(1);
-}
 
 /** "SE9 1AB" → "SE9". Anything that is not a UK postcode → null. */
 export function outwardCode(

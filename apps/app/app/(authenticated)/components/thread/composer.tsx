@@ -9,7 +9,7 @@ import {
   useId,
   useRef,
 } from 'react';
-import { useSellerTap } from '../seller/use-seller-tap';
+import { type TapSeller, useSellerTap } from '../seller/taps';
 import { type Way, clearDraft, useDraft, writeDraft } from './drafts';
 import { sendOut } from './outbox';
 import type { Sending } from './outgoing';
@@ -55,7 +55,7 @@ export function Composer({
   emailTo?: string | null;
   /** Set only for a first email: a reply keeps its own subject. */
   firstSubject?: string | null;
-  whatsapp?: { dealId: string; link: string; draft: string | null } | null;
+  whatsapp?: { seller: TapSeller; link: string; draft: string | null } | null;
   /** A line above the box: they said STOP, or Kept is answering. */
   notice?: ReactNode;
 }) {
@@ -208,7 +208,7 @@ export function Composer({
           {way === 'whatsapp' && whatsapp ? (
             <WhatsAppSend
               path={path}
-              dealId={whatsapp.dealId}
+              seller={whatsapp.seller}
               link={whatsapp.link}
               body={body}
             />
@@ -287,11 +287,11 @@ function Hint({
 /** WhatsApp is their own app on the phone, so this opens it with the words in. */
 function WhatsAppSend({
   path,
-  dealId,
+  seller,
   link,
   body,
-}: { path: string; dealId: string; link: string; body: string }) {
-  const { tap } = useSellerTap(dealId);
+}: { path: string; seller: TapSeller; link: string; body: string }) {
+  const { tap } = useSellerTap(seller);
   const words = body.trim();
   return (
     <a

@@ -275,6 +275,7 @@ describe("today's call list", () => {
     by: null,
     tries: 0,
     note: null,
+    due: null,
     ...over,
   });
   const list = (items: CallNeed[], over: Partial<CallNeeds> = {}) =>

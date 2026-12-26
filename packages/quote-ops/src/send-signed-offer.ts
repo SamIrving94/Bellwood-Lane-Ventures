@@ -11,6 +11,7 @@ import 'server-only';
 import * as React from 'react';
 
 import { database } from '@repo/database';
+import { greetingName } from '@repo/database/person-name';
 import { SIGNED_OFFER_NOTIFIER, recordDealUpdate } from '@repo/deal-updates';
 import { sendEmail } from '@repo/email';
 import { SignedOfferEmail } from '@repo/email/templates/signed-offer';
@@ -20,14 +21,6 @@ import type { SendSignedOfferInput, SendSignedOfferResult } from './types';
 function formatGBP(pence: number | null | undefined): string {
   if (pence == null) return '—';
   return `£${Math.round(pence / 100).toLocaleString('en-GB')}`;
-}
-
-function firstName(name?: string | null): string | undefined {
-  if (!name) return undefined;
-  const trimmed = name.trim();
-  if (!trimmed) return undefined;
-  const first = trimmed.split(/\s+/)[0];
-  return first;
 }
 
 /**
@@ -68,7 +61,7 @@ export async function sendSignedOffer(
 
   const offerFormatted = formatGBP(newOfferPence);
 
-  const agentFirstName = firstName(quote.contactName);
+  const agentFirstName = greetingName(quote.contactName) ?? undefined;
   const recipient = quote.contactEmail;
 
   const subject = `Signed binding offer — ${quote.address}`;

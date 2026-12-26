@@ -13,7 +13,13 @@ import { freshPass } from './pass';
  * one is said in words, with the one thing to do about it.
  */
 
-export type NotSaved = { ok: false; error: string; stale?: boolean };
+export type NotSaved = {
+  ok: false;
+  error: string;
+  stale?: boolean;
+  /** No answer ever came back, so nobody has said no to it. */
+  lost?: boolean;
+};
 
 /** What to call it, for a thing that is not "saved" but, say, sent. */
 export type LostWords = { offline: string; lost: string };
@@ -29,13 +35,18 @@ const wentWrong = (err: unknown, words = NOT_SAVED): NotSaved => {
       ok: false,
       error: 'Kept has been updated since you opened it.',
       stale: true,
+      lost: true,
     };
   }
   const said = saidBy(err);
   if (said) {
     return { ok: false, error: said };
   }
-  return { ok: false, error: navigator.onLine ? words.lost : words.offline };
+  return {
+    ok: false,
+    error: navigator.onLine ? words.lost : words.offline,
+    lost: true,
+  };
 };
 
 /** On a quick line a save can land just before the next page comes up. */

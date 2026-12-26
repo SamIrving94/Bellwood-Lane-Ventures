@@ -14,6 +14,7 @@ import {
   whoNeedsYou,
 } from './needs-you';
 import { NOT_NOW, chaseTries } from './pipeline-stages';
+import { MOVE_DATE } from './seller-outcome';
 import { ukAt } from './uk-time';
 
 /**
@@ -29,19 +30,22 @@ const ID_BRACKETS = /[<>\s]/g;
 const bareId = (id: string | null) => id?.replace(ID_BRACKETS, '') || null;
 
 /**
- * What a person does about a seller. Money and legal admin are not on it, and
- * nor is a note: "ask Sam first" is not an answer to somebody who is waiting.
+ * What answers somebody who wrote: a call, a message, "No reply needed", a
+ * day picked to come back to them, or an end to it. Moving their card is not
+ * on it, nor the date that goes with a move, nor a note: until 26 Dec 2026 a
+ * card dragged to Talking took their unread message off every list.
  */
-const DEALT_WITH = [
+const ANSWERS = [
   'contact',
+  'seen',
   'next_step',
-  'status_change',
+  'not_now',
   'lost_reason',
   'removed',
-  'not_now',
-  'brought_back',
-  'seen',
 ];
+
+/** What counts as having dealt with a seller today. Not money or legal. */
+const DEALT_WITH = [...ANSWERS, 'status_change', MOVE_DATE, 'brought_back'];
 
 /** The columns a card needs before the rule can be asked about it. */
 export const NEED_CARD = {
@@ -113,8 +117,7 @@ export type NeedsYou = NeedList & {
 
 const EMPTY: NeedsYou = {
   items: [],
-  later: 0,
-  soon: [],
+  booked: [],
   unknown: [],
   count: 0,
   complete: false,
@@ -241,7 +244,7 @@ async function readNeedsYou(now: Date): Promise<NeedsYou> {
           where: {
             createdAt: { gte: since },
             OR: [
-              { userId: { not: null }, action: { in: DEALT_WITH } },
+              { userId: { not: null }, action: { in: ANSWERS } },
               // They picked a time, so they are not waiting for one.
               { action: 'call_booked' },
             ],

@@ -1,7 +1,7 @@
 import type { Booked } from '@/lib/needs-you';
+import { stepWhen } from '@/lib/pipeline-stages';
 import { cardName } from '@/lib/seller-people';
-import { ukFuture } from '@/lib/uk-time';
-import { firstName } from '@repo/push/message';
+import { firstName } from '@repo/database/person-name';
 import { PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { buttonStyle } from '../seller/button-style';
@@ -33,7 +33,7 @@ export function AllDone({ next, now }: { next?: Booked; now: Date }) {
       {next && (
         <p className="text-base text-muted-foreground">
           Next is {firstName(next.card.sellerName) ?? cardName(next.card)},{' '}
-          {ukFuture(next.at, now)}.
+          {stepWhen(next.at, next.card.nextStepNote, now)}.
         </p>
       )}
     </section>

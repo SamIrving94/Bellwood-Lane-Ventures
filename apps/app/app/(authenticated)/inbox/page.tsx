@@ -3,7 +3,7 @@ import { isPhone } from '@/lib/is-phone';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { cardName, threadPath } from '@/lib/seller-people';
 import { auth } from '@repo/auth/server';
-import { firstName } from '@repo/push/message';
+import { firstName } from '@repo/database/person-name';
 import { MessagesSquareIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';

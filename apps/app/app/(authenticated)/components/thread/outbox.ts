@@ -1,7 +1,7 @@
 'use client';
 
+import { phoneStore } from '../phone-store';
 import { type LostWords, attempt } from '../saving';
-import { phoneStore } from './phone-store';
 
 /**
  * Messages on their way out. A tap on Send puts the words in the

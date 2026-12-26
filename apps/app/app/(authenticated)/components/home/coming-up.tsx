@@ -1,6 +1,6 @@
 import type { Booked } from '@/lib/needs-you';
+import { stepWhen } from '@/lib/pipeline-stages';
 import { cardName } from '@/lib/seller-people';
-import { ukFuture } from '@/lib/uk-time';
 import { ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { SellerLink } from '../person/seller-link';
@@ -8,13 +8,12 @@ import { SellerLink } from '../person/seller-link';
 const capital = (words: string) =>
   `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
+/** This many show here. The rest are a day at a time on their own page. */
+const SHOW = 5;
+
 /** Who is booked next. Nothing to do yet: they join the list on their day. */
-export function ComingUp({
-  soon,
-  later,
-  now,
-}: { soon: Booked[]; later: number; now: Date }) {
-  if (soon.length === 0) {
+export function ComingUp({ booked, now }: { booked: Booked[]; now: Date }) {
+  if (booked.length === 0) {
     return null;
   }
   return (
@@ -22,7 +21,7 @@ export function ComingUp({
       <h2 className="pb-2.5 font-semibold text-base">Coming up</h2>
       <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
         <ul className="divide-y">
-          {soon.map(({ card, at }) => (
+          {booked.slice(0, SHOW).map(({ card, at }) => (
             <li key={card.id}>
               <SellerLink
                 dealId={card.id}
@@ -34,7 +33,7 @@ export function ComingUp({
                     {cardName(card)}
                   </span>
                   <span className="block truncate text-muted-foreground text-sm leading-snug">
-                    {capital(ukFuture(at, now))}
+                    {capital(stepWhen(at, card.nextStepNote, now))}
                     {card.nextStepNote && `. ${card.nextStepNote}`}
                   </span>
                 </span>
@@ -46,12 +45,12 @@ export function ComingUp({
             </li>
           ))}
         </ul>
-        {later > soon.length && (
+        {booked.length > SHOW && (
           <Link
-            href="/pipeline"
+            href="/coming-up"
             className="flex min-h-12 items-center justify-center border-t font-medium text-base text-link outline-offset-[-3px] hover:bg-accent/60"
           >
-            See all {later}
+            See all {booked.length}
           </Link>
         )}
       </div>

@@ -31,7 +31,7 @@ const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const now = new Date();
   const needs = await loadNeedsYou();
   const need = needs.items.find((n) => n.card.id === id) ?? null;
-  const seller = await loadSellerDetails(id, () => need?.kind === 'wrote', now);
+  const seller = await loadSellerDetails(id, need, now);
   if (!seller) {
     notFound();
   }

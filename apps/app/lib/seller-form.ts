@@ -4,6 +4,7 @@ import {
   canonicalPropertyType,
 } from '@repo/property-data/src/property-type';
 import { penceFrom, poundsText } from './money';
+import { tidyPostcode } from './postcode';
 import { REASONS } from './seller-facts';
 import { readablePhone, wholePhone } from './seller-people';
 import { isEmail, oneSpaced } from './words';
@@ -46,21 +47,9 @@ export const WHY_SELLING = [
   ...Object.entries(REASONS).map(([value, label]) => ({ value, label })),
 ];
 
-const SPACES = /\s+/g;
-/** A whole postcode, or only its first half: "CT1 2AB", "CT1". */
-const POSTCODE = /^([A-Z]{1,2}\d[A-Z\d]?)(?: ?(\d[A-Z]{2}))?$/;
 const MOST_BEDROOMS = 20;
 /** The largest whole number the column can hold, in pence. */
 const MOST_PENCE = 2_000_000_000;
-
-/** "ct12ab" as it is written on a letter: "CT1 2AB". Null when it is not one. */
-export function tidyPostcode(text: string): string | null {
-  const [, out, inward] =
-    POSTCODE.exec(text.toUpperCase().replace(SPACES, ' ').trim()) ??
-    POSTCODE.exec(text.toUpperCase().replace(SPACES, '')) ??
-    [];
-  return out ? [out, inward].filter(Boolean).join(' ') : null;
-}
 
 export type SellerDetails = {
   sellerName: string | null;

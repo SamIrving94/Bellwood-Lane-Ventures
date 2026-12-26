@@ -1,3 +1,5 @@
+import { loadBackOn } from '@/lib/away';
+import { timesTaken } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { SidebarProvider } from '@repo/design-system/components/ui/sidebar';
 import { cookies } from 'next/headers';
@@ -7,6 +9,7 @@ import { FindProvider } from '../find/find';
 import { LookAgain } from '../look-again';
 import { NeedsProvider } from '../seller/needs-context';
 import { SellerSheetProvider } from '../seller/seller-sheet';
+import { TapsProvider } from '../seller/taps';
 import { ServiceWorker } from '../service-worker';
 import { GlobalSidebar } from '../sidebar';
 import { UnsentWatch } from '../thread/unsent-watch';
@@ -22,7 +25,7 @@ import { OfflineBar } from './offline-bar';
 export async function FounderShell({ children }: { children: ReactNode }) {
   // The red badge: sellers who need a person now, the same number and the
   // same list as Home (founder, 24 Dec 2026). A failed read shows no badge.
-  const { count, items } = await loadNeedsYou();
+  const [needs, backOn] = await Promise.all([loadNeedsYou(), loadBackOn()]);
 
   // Hidden on purpose stays hidden: the menu remembers across a refresh.
   const menuOpen = (await cookies()).get('sidebar_state')?.value !== 'false';
@@ -35,19 +38,26 @@ export async function FounderShell({ children }: { children: ReactNode }) {
       >
         Skip to the page
       </a>
-      <NeedsProvider count={count} ids={items.map((n) => n.card.id)}>
-        <ConfirmProvider>
-          <FindProvider>
-            {/* Round every page: "How did it go?" must outlive a list refresh. */}
-            <SellerSheetProvider>
-              <SpeechProvider ready={Boolean(process.env.OPENAI_API_KEY)}>
-                <TourProvider>
-                  <GlobalSidebar>{children}</GlobalSidebar>
-                </TourProvider>
-              </SpeechProvider>
-            </SellerSheetProvider>
-          </FindProvider>
-        </ConfirmProvider>
+      <NeedsProvider
+        count={needs.count}
+        ids={needs.items.map((n) => n.card.id)}
+        diary={{ taken: timesTaken(needs), backOn }}
+      >
+        <TapsProvider>
+          <ConfirmProvider>
+            <FindProvider>
+              {/* Round every page: "How did it go?" must outlive a list
+                  refresh. */}
+              <SellerSheetProvider>
+                <SpeechProvider ready={Boolean(process.env.OPENAI_API_KEY)}>
+                  <TourProvider>
+                    <GlobalSidebar>{children}</GlobalSidebar>
+                  </TourProvider>
+                </SpeechProvider>
+              </SellerSheetProvider>
+            </FindProvider>
+          </ConfirmProvider>
+        </TapsProvider>
       </NeedsProvider>
       <LookAgain />
       <UnsentWatch />

@@ -25,7 +25,7 @@ export const dynamic = 'force-dynamic';
 
 /** How many need somebody now, and the way to them. */
 async function HowMany() {
-  const { count, later } = await loadNeedsYou();
+  const { count, booked } = await loadNeedsYou();
   return (
     <p className="animate-appear">
       {count > 0 ? (
@@ -38,7 +38,18 @@ async function HowMany() {
       ) : (
         'Nobody is waiting on you'
       )}
-      {later > 0 && `, and ${later} ${later === 1 ? 'is' : 'are'} booked`}.
+      {booked.length > 0 && (
+        <>
+          , and{' '}
+          <Link
+            href="/coming-up"
+            className="font-semibold text-link underline-offset-4 hover:underline"
+          >
+            {booked.length} {booked.length === 1 ? 'is' : 'are'} booked
+          </Link>
+        </>
+      )}
+      .
       <span className="mouse:board:inline hidden">
         {' '}
         Drag a card to move it.

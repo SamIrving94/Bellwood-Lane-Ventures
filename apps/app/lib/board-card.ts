@@ -1,7 +1,14 @@
 import type { DealStatus } from '@repo/database/generated/client';
+import type { BackOn } from './days-off';
 import { cutShort } from './inbox-thread';
 import { pounds } from './money';
-import { type Need, type NeedCard, nextWords } from './needs-you';
+import {
+  type Need,
+  type NeedCard,
+  isLate,
+  nextWords,
+  waitedTooLong,
+} from './needs-you';
 import { isOfferSent } from './offer-label';
 import { STAGES } from './pipeline-stages';
 import type { SellerPerson } from './seller-people';
@@ -35,7 +42,7 @@ const HOUR = 60 * 60 * 1000;
 const NOTE_MAX = 42;
 
 /** We answer within 24 hours, so a new seller has a clock on them. */
-function waiting(since: Date, now: Date): BoardLine {
+function waiting(since: Date, now: Date, backOn: BackOn): BoardLine {
   const hours = (now.getTime() - since.getTime()) / HOUR;
   if (hours < 1 / 12) {
     return { text: 'Just in', tone: 'good' };
@@ -44,18 +51,27 @@ function waiting(since: Date, now: Date): BoardLine {
   if (hours < 1) {
     return { text, tone: 'good' };
   }
-  return { text, tone: hours < 24 ? 'warn' : 'bad' };
+  return { text, tone: waitedTooLong(since, now, backOn) ? 'bad' : 'warn' };
 }
 
 /** Why they need somebody now, or what happens next when they do not. */
 export function boardLine(
   card: NeedCard,
   need: Need | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  backOn: BackOn = null
 ): BoardLine {
   const nextStepNote =
     card.nextStepNote && cutShort(card.nextStepNote, NOTE_MAX);
-  const { line } = nextWords({ ...card, nextStepNote }, need, now);
+  const words = { ...card, nextStepNote };
+  // A time we agreed comes first, even with a message of theirs to answer.
+  if (need?.due) {
+    return {
+      text: nextWords(words, { ...need, kind: 'today' }, now).line,
+      tone: isLate(need.due, now) ? 'bad' : 'warn',
+    };
+  }
+  const { line } = nextWords(words, need, now);
   switch (need?.kind) {
     case 'wrote':
       return {
@@ -63,7 +79,7 @@ export function boardLine(
         tone: 'bad',
       };
     case 'new':
-      return waiting(card.stageEnteredAt, now);
+      return waiting(card.stageEnteredAt, now, backOn);
     case 'late':
       // A date that went by was a promise. No date at all is only a gap.
       return { text: line, tone: need.at ? 'bad' : 'warn' };

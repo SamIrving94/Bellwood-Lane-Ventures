@@ -1,5 +1,6 @@
 'use server';
 
+import { loadBackOn } from '@/lib/away';
 import { applyOutcome } from '@/lib/seller-outcome';
 import { loadSellerThread, readAppEmails, replyIds } from '@/lib/seller-thread';
 import { textTrouble } from '@/lib/text-trouble';
@@ -150,7 +151,7 @@ export async function sendToSeller(
   }
   // Read again here, not taken from the screen: the number and the address
   // it goes to are the ones on the card now.
-  const thread = await loadSellerThread(dealId, { waiting: false });
+  const thread = await loadSellerThread(dealId, null);
   if (!thread) {
     return { ok: false, error: 'That card is gone.' };
   }
@@ -197,6 +198,7 @@ export async function sendToSeller(
     dealId,
     outcome: { kind: via === 'text' ? 'texted' : 'emailed' },
     userId,
+    backOn: await loadBackOn(),
   }).catch((err) =>
     console.error('[send] sent, but the next step was not booked', {
       dealId,

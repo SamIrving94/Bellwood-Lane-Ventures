@@ -111,7 +111,11 @@ export async function SellerList({
         groups={list}
         empty={
           nobodyLeft &&
-          (firstDay ? <FirstDay /> : <AllDone next={needs.soon[0]} now={now} />)
+          (firstDay ? (
+            <FirstDay />
+          ) : (
+            <AllDone next={needs.booked[0]} now={now} />
+          ))
         }
       />
       {quiet > 0 && (

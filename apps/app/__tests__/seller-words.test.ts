@@ -232,6 +232,54 @@ describe('a card on Home', () => {
     expect(words(card()).small).toBe('Nothing is booked.');
   });
 
+  it('says so when they have waited too long, but not over the holidays', () => {
+    const contact = { ...NO_CONTACT, wrote: null };
+    const wroteAt = (at: Date) => ({
+      ...contact,
+      wrote: { at, knownAt: at, by: 'text' as const },
+    });
+    const head = (at: Date, backOn: string | null = null) => {
+      const need = needFor(card(), wroteAt(at), now) as Need;
+      const facts = { events: null, about: null, agent: null };
+      const { when, late } = cardWords(need, facts, now, backOn);
+      return [when, late];
+    };
+    expect(head(hours(-20))).toEqual(['Yesterday', false]);
+    expect(head(days(-3))).toEqual(['3 days ago', true]);
+    expect(head(days(-3), '2027-01-04')).toEqual(['Friday', false]);
+  });
+
+  it('puts a time that is due first, and still says what they wrote', () => {
+    const at = hours(-0.5);
+    const booked = card({ nextStepAt: at, nextStepNote: 'Viewing' });
+    expect(words(booked)).toMatchObject({
+      when: '30 min late',
+      late: true,
+      line: 'Viewing.',
+    });
+    expect(
+      words(booked, {
+        contact: {
+          ...NO_CONTACT,
+          wrote: { at: hours(-2), knownAt: hours(-2), by: 'text' },
+        },
+        events: [message(hours(-2))],
+      })
+    ).toMatchObject({
+      when: '30 min late',
+      line: '“Can you ring me today?”',
+      small: 'Booked for 8:30am: Viewing.',
+    });
+  });
+
+  it('gives a follow-up of its own a day, not a clock', () => {
+    const own = card({
+      nextStepAt: hours(1),
+      nextStepNote: 'Did they reply?',
+    });
+    expect(words(own)).toMatchObject({ when: 'Today', late: false });
+  });
+
   it('adds up three tries', () => {
     const lead = card({ status: 'new_lead', stageEnteredAt: days(-6) });
     expect(
@@ -274,6 +322,24 @@ describe('who to ring', () => {
     expect(toPerson(card(), { agent, now }).name).toBe('Fiona Gale');
   });
 
+  it('says when they told us to stop, and drops WhatsApp with the texts', () => {
+    const person = toPerson(card(), { now, stoppedAt: days(-1) });
+    expect(person.stopped).toBe('They said STOP to texts yesterday.');
+    expect(person.whatsapp).toBeNull();
+    expect(person.phone).toBe('07700 900111');
+    expect(toPerson(card(), { now }).stopped).toBeNull();
+  });
+
+  it('knows when a call is still to come today', () => {
+    const later = (c: NeedCard) => toPerson(c, { now }).laterToday;
+    expect(later(card({ nextStepAt: hours(6) }))).toBe(true);
+    expect(later(card({ nextStepAt: hours(-1) }))).toBe(false);
+    expect(later(card({ nextStepAt: days(1) }))).toBe(false);
+    expect(later(card({ nextStepAt: hours(6), nextStepNote: '2nd try' }))).toBe(
+      false
+    );
+  });
+
   it('offers to keep a later date, never today’s or a close-it note', () => {
     const keep = (c: NeedCard) => toPerson(c, { now }).keep?.label ?? null;
     expect(keep(card({ nextStepAt: days(3), nextStepNote: 'Viewing' }))).toBe(
@@ -292,6 +358,12 @@ describe('who to ring', () => {
 });
 
 describe('small words', () => {
+  it('writes a shouted name the way they would', () => {
+    expect(
+      cardName({ sellerName: 'MARGARET SMITH', address: '19 Juniper Court' })
+    ).toBe('Margaret Smith');
+  });
+
   it('names a card with no name, and one with nothing', () => {
     expect(cardName({ sellerName: ' ', address: '19 Juniper Court' })).toBe(
       '19 Juniper Court'

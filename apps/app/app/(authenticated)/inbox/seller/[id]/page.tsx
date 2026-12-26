@@ -50,7 +50,7 @@ function whatsappOf({ person, card }: SellerThread) {
   }
   const url = new URL(person.whatsapp);
   return {
-    dealId: person.dealId,
+    seller: person,
     link: `${url.origin}${url.pathname}`,
     // It is an opening line, so only for somebody we have not spoken to.
     draft: card.status === 'new_lead' ? url.searchParams.get('text') : null,
@@ -62,8 +62,8 @@ const OUR_DOING = new Set(['You took over.', 'Paused by you.']);
 
 /** Above the box, when who is answering is not plain. */
 function noticeFor({ text, person }: SellerThread): ReactNode {
-  if (text.stopped) {
-    return 'They said STOP, so no more texts.';
+  if (person.stopped) {
+    return `${person.stopped} Ring them, or send an email.`;
   }
   const on = text.mode === 'assistant';
   const handedOver =
@@ -120,10 +120,7 @@ const SellerThreadPage = async ({
   const now = new Date();
   const needs = await loadNeedsYou();
   const need = needs.items.find((n) => n.card.id === id) ?? null;
-  const thread = await loadSellerThread(id, {
-    waiting: need?.kind === 'wrote',
-    now,
-  });
+  const thread = await loadSellerThread(id, need, now);
   if (!thread) {
     notFound();
   }

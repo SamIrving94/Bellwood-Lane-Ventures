@@ -1,6 +1,6 @@
 'use client';
 
-import { tidyPostcode } from '@/lib/seller-form';
+import { tidyPostcode } from '@/lib/postcode';
 import { SearchIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useId, useRef, useState } from 'react';

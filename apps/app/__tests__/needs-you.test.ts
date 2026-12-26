@@ -5,13 +5,17 @@ import {
   type Need,
   type NeedCard,
   homeGroups,
+  isLate,
+  leavesTheList,
   needFor,
   needsYouLine,
   nextLine,
   saidOnlyStop,
+  timesTaken,
+  waitedTooLong,
   whoNeedsYou,
 } from '../lib/needs-you';
-import { CHASE_DONE_NOTE } from '../lib/pipeline-stages';
+import { CHASE_DONE_NOTE, OWN_STEPS } from '../lib/pipeline-stages';
 
 vi.mock('@repo/database', () => ({ database: {} }));
 
@@ -192,14 +196,137 @@ describe('the whole list', () => {
       'late-old',
       'none',
     ]);
-    expect(list.later).toBe(2);
-    expect(list.soon.map((b) => b.card.id)[0]).toBe('tomorrow');
-    expect(list.soon).toHaveLength(2);
+    expect(list.booked.map((b) => b.card.id)).toEqual([
+      'tomorrow',
+      'next-week',
+    ]);
   });
 
   it('says the number plainly', () => {
     expect(needsYouLine(1)).toBe('1 seller needs you');
     expect(needsYouLine(6)).toBe('6 sellers need you');
+  });
+});
+
+describe('a time that was agreed', () => {
+  const minutes = (n: number) => hours(n / 60);
+  const due = (at: Date, over: Partial<NeedCard> = {}, contact = NO_CONTACT) =>
+    needFor(card({ nextStepAt: at, ...over }), contact, now)?.due ?? null;
+
+  it('is due from ten minutes before, for the rest of that day', () => {
+    expect(due(minutes(30))).toBeNull();
+    expect(due(minutes(9))).toEqual(minutes(9));
+    expect(due(hours(-6))).toEqual(hours(-6));
+    // Yesterday's is a catch-up, not a phone about to ring.
+    expect(due(days(-1))).toBeNull();
+  });
+
+  it('is only for a time a person agreed, on a card that is open', () => {
+    expect(due(minutes(-5), { nextStepNote: OWN_STEPS.replied })).toBeNull();
+    expect(due(minutes(-5), { nextStepNote: CHASE_DONE_NOTE })).toBeNull();
+    expect(
+      due(minutes(-5), { status: 'rejected' }, wrote(hours(-1)))
+    ).toBeNull();
+  });
+
+  it('says late after a quarter of an hour, not after a minute', () => {
+    expect(isLate(minutes(-5), now)).toBe(false);
+    expect(isLate(minutes(-15), now)).toBe(true);
+    expect(isLate(null, now)).toBe(false);
+    const missed = card({ nextStepAt: minutes(-25), nextStepNote: 'Viewing' });
+    expect(nextLine(missed, needFor(missed, NO_CONTACT, now), now)).toBe(
+      'Viewing. 25 min late'
+    );
+  });
+
+  it('comes before everything else, the first one promised first', () => {
+    // The fault on 26 Dec 2026: a call for 4:23pm sat under 61 others at 6pm.
+    const list = whoNeedsYou(
+      [
+        card({ id: 'wrote' }),
+        card({ id: 'any-time', nextStepAt: hours(1), nextStepNote: '2nd try' }),
+        card({ id: 'at-2', nextStepAt: hours(5) }),
+        card({ id: 'now', nextStepAt: minutes(5) }),
+        card({ id: 'missed', nextStepAt: minutes(-90) }),
+      ],
+      new Map([['wrote', wrote(hours(-1))]]),
+      now
+    );
+    expect(list.items.map((i) => i.card.id)).toEqual([
+      'missed',
+      'now',
+      'wrote',
+      'at-2',
+      'any-time',
+    ]);
+    expect(
+      homeGroups(list.items).groups.map((g) => [g.label, g.items.length])
+    ).toEqual([
+      ['Due now', 2],
+      ['They got in touch', 1],
+      ['Booked for today', 2],
+    ]);
+  });
+
+  it('knows which times are promised already', () => {
+    const list = whoNeedsYou(
+      [
+        card({ id: 'a', nextStepAt: hours(3) }),
+        card({ id: 'b', nextStepAt: days(2) }),
+        // Nobody is sitting by the phone for these.
+        card({ id: 'c', nextStepAt: days(3), nextStepNote: OWN_STEPS.again }),
+        card({ id: 'd', nextStepAt: hours(-3) }),
+      ],
+      new Map(),
+      now
+    );
+    expect(timesTaken(list, now)).toEqual([
+      hours(3).toISOString(),
+      days(2).toISOString(),
+    ]);
+  });
+});
+
+describe('somebody waiting longer than we say they will', () => {
+  it('is after 24 hours', () => {
+    expect(waitedTooLong(hours(-23), now)).toBe(false);
+    expect(waitedTooLong(hours(-25), now)).toBe(true);
+  });
+
+  it('starts counting on the day we said we are back', () => {
+    // They wrote on 29 December, when the site said Monday 4 January.
+    expect(waitedTooLong(days(-6), now, '2027-01-04')).toBe(false);
+    expect(waitedTooLong(days(-6), days(1.1), '2027-01-04')).toBe(true);
+    // Being away in the past excuses nobody who wrote after it.
+    expect(waitedTooLong(hours(-30), now, '2026-09-01')).toBe(true);
+  });
+});
+
+describe('whether a tap takes them off at once', () => {
+  const off = (
+    input: Parameters<typeof leavesTheList>[0],
+    facts?: Parameters<typeof leavesTheList>[1]
+  ) => leavesTheList(input, facts, now);
+
+  it('does for no answer, unless they are still ours today', () => {
+    expect(off({ kind: 'no_answer' }, { tries: 0 })).toBe(true);
+    expect(off({ kind: 'no_answer' }, { tries: null })).toBe(true);
+    // The third try: close them, or once more?
+    expect(off({ kind: 'no_answer' }, { tries: 2 })).toBe(false);
+    expect(off({ kind: 'no_answer' }, { laterToday: true })).toBe(false);
+  });
+
+  it('does not for a date today, or for the date after a move', () => {
+    expect(off({ kind: 'book', at: days(2).toISOString() })).toBe(true);
+    expect(off({ kind: 'book', at: hours(3).toISOString() })).toBe(false);
+    const moved = { kind: 'book', at: days(2).toISOString(), moved: true };
+    expect(off(moved)).toBe(true);
+    // Their message is still not answered.
+    expect(off(moved, { waiting: true })).toBe(false);
+  });
+
+  it('does not for a message we only saw being opened', () => {
+    expect(off({ kind: 'whatsapp' })).toBe(false);
   });
 });
 
@@ -258,8 +385,9 @@ describe('what happens next, in one line', () => {
 
   it('does not put a comma after a question', () => {
     const asked = { nextStepNote: 'Did they reply?' };
+    // One of the app's own follow-ups: nobody agreed a time, so none is said.
     expect(next(card({ ...asked, nextStepAt: days(1) }))).toBe(
-      'Did they reply? Tomorrow, 9am'
+      'Did they reply? Tomorrow'
     );
     expect(next(card({ ...asked, nextStepAt: days(-2) }))).toBe(
       'Did they reply? 2 days late'

@@ -2,7 +2,7 @@ import { loadOffersDue, noSellerYet } from '@/lib/home-queries';
 import { countDoneToday, loadNeedsYou } from '@/lib/needs-you-queries';
 import { ukGreeting } from '@/lib/uk-time';
 import { auth, currentUser } from '@repo/auth/server';
-import { firstName } from '@repo/push/message';
+import { firstName } from '@repo/database/person-name';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -40,7 +40,9 @@ export default async function HomePage() {
     countDoneToday(now),
   ]);
   const firstDay =
-    needs.complete && needs.count + needs.later === 0 && (await noSellerYet());
+    needs.complete &&
+    needs.count + needs.booked.length === 0 &&
+    (await noSellerYet());
 
   const someone = needs.items.find(
     (n) => n.kind === 'wrote' || n.kind === 'new'
@@ -62,7 +64,7 @@ export default async function HomePage() {
       suggestions={suggestions}
       side={
         <>
-          <ComingUp soon={needs.soon} later={needs.later} now={now} />
+          <ComingUp booked={needs.booked} now={now} />
           <Suspense fallback={<WaitingForLater />}>
             <WhenYouHaveTime
               offerQuoteIds={offers.map((o) => o.quoteId)}

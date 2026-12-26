@@ -9,6 +9,7 @@ import { together } from '@/lib/words';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
+import { firstName } from '@repo/database/person-name';
 import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates/src/constants';
 import type { Metadata } from 'next';
@@ -30,7 +31,6 @@ export const metadata: Metadata = {
 };
 
 const HOUR = 60 * 60 * 1000;
-const SPACES = /\s+/;
 /** An agent is promised a signed offer this long after they ask. */
 const OFFER_HOURS = 24;
 
@@ -99,7 +99,7 @@ const EnquiryPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const form = formAnswers(quote);
   const letter = letterOf(todo);
   const dealId = quote.dealLink?.dealId;
-  const first = quote.contactName.trim().split(SPACES)[0] || 'them';
+  const first = firstName(quote.contactName) ?? 'them';
   const noAddress = quote.address === ADDRESS_NOT_GIVEN;
 
   return (

@@ -3,7 +3,7 @@ import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
 import { replySubject } from '@repo/email/addresses';
 import { getGoogleStatus } from '@repo/google';
 import { smsConfigured, ukMobileE164 } from '@repo/sms';
-import type { NeedCard } from './needs-you';
+import type { Need, NeedCard } from './needs-you';
 import { NEED_CARD, cardFinder, toNeedCard } from './needs-you-queries';
 import { type Agent, loadPeople } from './seller-cards';
 import type { SellerPerson } from './seller-people';
@@ -166,9 +166,10 @@ export async function sellerWithEmail(address: string): Promise<string | null> {
 
 export async function loadSellerThread(
   dealId: string,
-  opts: { waiting: boolean; now?: Date }
+  /** Why they need a person now, if they do. */
+  need: Need | null,
+  now: Date = new Date()
 ): Promise<SellerThread | null> {
-  const now = opts.now ?? new Date();
   const deal = await database.deal.findUnique({
     where: { id: dealId },
     select: NEED_CARD,
@@ -269,7 +270,7 @@ export async function loadSellerThread(
           },
         })
       ),
-      loadPeople([card], () => opts.waiting, now),
+      loadPeople([card], () => need, now),
     ]);
 
   const [staff, account] = await Promise.all([

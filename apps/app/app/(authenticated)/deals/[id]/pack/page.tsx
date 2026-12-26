@@ -48,7 +48,7 @@ export default async function PackPage({
     notFound();
   }
   const card = toNeedCard(deal);
-  const person = (await loadPeople([card], () => false, now)).people.get(id);
+  const person = (await loadPeople([card], () => null, now)).people.get(id);
   return (
     <Page
       title="Investor pack"

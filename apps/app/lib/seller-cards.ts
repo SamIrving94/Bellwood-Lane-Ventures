@@ -1,5 +1,9 @@
 import { database } from '@repo/database';
-import { firstName, outwardCode } from '@repo/push/message';
+import { firstName } from '@repo/database/person-name';
+import { outwardCode } from '@repo/push/message';
+import { ukMobileE164 } from '@repo/sms';
+import { loadBackOn } from './away';
+import type { BackOn } from './days-off';
 import { homeWords } from './form-answers';
 import { previewLine } from './inbox-thread';
 import {
@@ -10,9 +14,21 @@ import {
   triedLine,
 } from './latest-update';
 import { getWhatsappTemplate } from './message-settings';
-import type { Need, NeedCard, UnknownNumber, WroteBy } from './needs-you';
+import {
+  type Need,
+  type NeedCard,
+  type UnknownNumber,
+  type WroteBy,
+  isLate,
+  waitedTooLong,
+} from './needs-you';
 import { loadCardSummaries } from './pipeline-queries';
-import { CHASE_DONE_NOTE, whatsappLink } from './pipeline-stages';
+import {
+  CHASE_DONE_NOTE,
+  isAnyTime,
+  stepWhen,
+  whatsappLink,
+} from './pipeline-stages';
 import { REASONS, formName } from './seller-facts';
 import {
   type SellerCardData,
@@ -22,7 +38,7 @@ import {
   readablePhone,
   wholePlace,
 } from './seller-people';
-import { howLong, ukClock, ukDay, ukFuture, ukPast } from './uk-time';
+import { howLong, longAgo, ukClock, ukDay, ukOn, ukPast } from './uk-time';
 
 /**
  * What one seller's card says on Home, Catch up and in their thread: who,
@@ -59,20 +75,20 @@ export function toPerson(
     agent?: Agent | null;
     whatsappTemplate?: string | null;
     waiting?: boolean;
+    /** When they said STOP to our texts. */
+    stoppedAt?: Date | null;
+    tries?: number | null;
     now: Date;
   }
 ): SellerPerson {
-  const { agent, now } = opts;
+  const { agent, now, stoppedAt = null, tries = null } = opts;
   // An agent's own details are never written into the seller fields
   // (@repo/database/pipeline), so without this their card had nobody to ring.
   const use = !(card.sellerPhone || card.sellerEmail) && agent ? agent : null;
   const fullName = card.sellerName?.trim() || use?.name.trim() || null;
-  const laterDay =
-    card.nextStepAt &&
-    ukDay(card.nextStepAt) > ukDay(now) &&
-    card.nextStepNote !== CHASE_DONE_NOTE
-      ? card.nextStepAt
-      : null;
+  const step =
+    card.nextStepNote === CHASE_DONE_NOTE ? null : (card.nextStepAt ?? null);
+  const laterDay = step && ukDay(step) > ukDay(now) ? step : null;
   return {
     dealId: card.id,
     name: cardName({ ...card, sellerName: fullName }),
@@ -81,20 +97,35 @@ export function toPerson(
     where: wholePlace({ ...card, sellerName: fullName }),
     phone: use ? use.phone : card.sellerPhone,
     email: use ? use.email : card.sellerEmail,
-    whatsapp: use
-      ? null
-      : whatsappLink({
-          phone: card.sellerPhone,
-          sellerName: card.sellerName,
-          postcode: card.postcode,
-          template: opts.whatsappTemplate,
-        }),
+    // Saying STOP to texts and then getting a WhatsApp is not being heard.
+    whatsapp:
+      use || stoppedAt
+        ? null
+        : whatsappLink({
+            phone: card.sellerPhone,
+            sellerName: card.sellerName,
+            postcode: card.postcode,
+            template: opts.whatsappTemplate,
+          }),
     keep: laterDay
-      ? { at: laterDay.toISOString(), label: ukFuture(laterDay, now) }
+      ? {
+          at: laterDay.toISOString(),
+          label: stepWhen(laterDay, card.nextStepNote, now),
+        }
       : null,
     waiting: opts.waiting ?? false,
+    stopped: stoppedAt
+      ? `They said STOP to texts ${ukOn(stoppedAt, now)}.`
+      : null,
+    tries: card.status === 'new_lead' ? tries : null,
+    laterToday:
+      step !== null &&
+      step.getTime() - now.getTime() > HOUR &&
+      !(laterDay || isAnyTime(card.nextStepNote)),
   };
 }
+
+const HOUR = 60 * 60 * 1000;
 
 const WROTE_FALLBACK: Record<WroteBy, string> = {
   text: 'They sent a text.',
@@ -105,17 +136,54 @@ const WROTE_FALLBACK: Record<WroteBy, string> = {
 
 const sentence = (text: string) => (/[.!?…”]$/.test(text) ? text : `${text}.`);
 
+/** When they wrote: "9:12am", and "2 days ago" once that is too long. */
+const wroteWhen = (at: Date, now: Date, backOn: BackOn) =>
+  waitedTooLong(at, now, backOn)
+    ? { when: longAgo(at, now), late: true }
+    : { when: ukPast(at, now), late: false };
+
+type CardWords = Pick<SellerCardData, 'when' | 'late' | 'line' | 'small'>;
+
+type CardFacts = {
+  events: UpdateEvent[] | null;
+  /** The model's one-line read, or what they put on the form. */
+  about: string | null;
+  agent: Agent | null;
+};
+
 /** The words on the card. Pure: tested with made-up rows. */
 export function cardWords(
   need: Need,
-  facts: {
-    events: UpdateEvent[] | null;
-    /** The model's one-line read, or what they put on the form. */
-    about: string | null;
-    agent: Agent | null;
-  },
-  now: Date
-): Pick<SellerCardData, 'when' | 'late' | 'line' | 'small'> {
+  facts: CardFacts,
+  now: Date,
+  backOn: BackOn = null
+): CardWords {
+  const words = wordsByKind(need, facts, now, backOn);
+  const { due, card, kind } = need;
+  if (!due) {
+    return words;
+  }
+  const late = isLate(due, now);
+  return {
+    ...words,
+    when: late ? `${howLong(due, now)} late` : ukClock(due),
+    late,
+    // They may have written as well: that is what the card says first.
+    small:
+      kind === 'today'
+        ? words.small
+        : sentence(
+            `Booked for ${ukClock(due)}: ${card.nextStepNote ?? 'call'}`
+          ),
+  };
+}
+
+function wordsByKind(
+  need: Need,
+  facts: CardFacts,
+  now: Date,
+  backOn: BackOn
+): CardWords {
   const { card, at } = need;
   const events = facts.events;
   const last = events ? latestUpdate(events) : null;
@@ -132,8 +200,7 @@ export function cardWords(
     case 'wrote': {
       const theirs = events ? theirLastWords(events) : null;
       return {
-        when: at ? ukPast(at, now) : '',
-        late: false,
+        ...wroteWhen(at ?? now, now, backOn),
         line: theirs?.text ?? WROTE_FALLBACK[need.by ?? 'text'],
         small: theirs?.autoReplied
           ? 'Kept sent an automatic reply. They still need you.'
@@ -142,14 +209,14 @@ export function cardWords(
     }
     case 'new':
       return {
-        when: at ? `${howLong(at, now)} ago` : '',
-        late: false,
+        when: at ? longAgo(at, now) : '',
+        late: at !== null && waitedTooLong(at, now, backOn),
         line: agent ?? facts.about ?? 'New enquiry.',
         small: null,
       };
     case 'today':
       return {
-        when: at ? ukClock(at) : 'Today',
+        when: at && !isAnyTime(card.nextStepNote) ? ukClock(at) : 'Today',
         late: false,
         line: sentence(card.nextStepNote ?? 'Call'),
         small: agent,
@@ -255,29 +322,66 @@ async function loadAbout(ids: string[]): Promise<Map<string, string>> {
   return new Map([...facts, ...summaries]);
 }
 
+/** Who has said STOP to our texts, and when. By card, and by their number. */
+async function loadStopped(cards: NeedCard[]): Promise<Map<string, Date>> {
+  const phones = new Map<string, string[]>();
+  for (const c of cards) {
+    const phone = ukMobileE164(c.sellerPhone);
+    if (phone) {
+      phones.set(phone, [...(phones.get(phone) ?? []), c.id]);
+    }
+  }
+  const threads = await database.smsThread
+    .findMany({
+      where: {
+        mode: 'opted_out',
+        OR: [
+          { dealId: { in: cards.map((c) => c.id) } },
+          { phone: { in: [...phones.keys()] } },
+        ],
+      },
+      select: { dealId: true, phone: true, optedOutAt: true, updatedAt: true },
+    })
+    .catch(() => []);
+  return new Map(
+    threads.flatMap((t) =>
+      [t.dealId, ...(phones.get(t.phone) ?? [])]
+        .filter((id): id is string => id !== null)
+        .map((id) => [id, t.optedOutAt ?? t.updatedAt] as const)
+    )
+  );
+}
+
 /** Who to ring and how, for any list of cards. */
 export async function loadPeople(
   cards: NeedCard[],
-  isWaiting: (dealId: string) => boolean,
+  /** Why each one needs a person, for those who do. */
+  needOf: (dealId: string) => Need | null | undefined,
   now: Date = new Date()
 ): Promise<{
   people: Map<string, SellerPerson>;
   agents: Map<string, Agent>;
 }> {
-  const [agents, whatsappTemplate] = await Promise.all([
+  const [agents, whatsappTemplate, stopped] = await Promise.all([
     loadAgents(cards),
     getWhatsappTemplate(),
+    loadStopped(cards),
   ]);
   const people = new Map(
-    cards.map((card) => [
-      card.id,
-      toPerson(card, {
-        agent: agents.get(card.id),
-        whatsappTemplate,
-        waiting: isWaiting(card.id),
-        now,
-      }),
-    ])
+    cards.map((card) => {
+      const need = needOf(card.id);
+      return [
+        card.id,
+        toPerson(card, {
+          agent: agents.get(card.id),
+          whatsappTemplate,
+          waiting: need?.kind === 'wrote',
+          tries: need?.tries,
+          stoppedAt: stopped.get(card.id),
+          now,
+        }),
+      ];
+    })
   );
   return { people, agents };
 }
@@ -291,13 +395,12 @@ export async function loadSellerCards(
     return [];
   }
   const cards = needs.map((n) => n.card);
-  const waiting = new Set(
-    needs.filter((n) => n.kind === 'wrote').map((n) => n.card.id)
-  );
-  const [updates, about, { people, agents }] = await Promise.all([
+  const needOf = new Map(needs.map((n) => [n.card.id, n]));
+  const [updates, about, { people, agents }, backOn] = await Promise.all([
     loadUpdates(cards),
     loadAbout(cards.map((c) => c.id)),
-    loadPeople(cards, (id) => waiting.has(id), now),
+    loadPeople(cards, (id) => needOf.get(id), now),
+    loadBackOn(),
   ]);
   return needs.flatMap((need) => {
     const { id } = need.card;
@@ -312,7 +415,8 @@ export async function loadSellerCards(
         about: about.get(id) ?? null,
         agent: agents.get(id) ?? null,
       },
-      now
+      now,
+      backOn
     );
     return [
       {
@@ -335,24 +439,27 @@ export async function loadUnknownCards(
   if (numbers.length === 0) {
     return [];
   }
-  const texts = await database.smsMessage
-    .findMany({
-      where: {
-        threadId: { in: numbers.map((n) => n.threadId) },
-        direction: 'inbound',
-      },
-      orderBy: { createdAt: 'desc' },
-      distinct: ['threadId'],
-      select: { threadId: true, body: true },
-    })
-    .catch(() => []);
+  const [texts, backOn] = await Promise.all([
+    database.smsMessage
+      .findMany({
+        where: {
+          threadId: { in: numbers.map((n) => n.threadId) },
+          direction: 'inbound',
+        },
+        orderBy: { createdAt: 'desc' },
+        distinct: ['threadId'],
+        select: { threadId: true, body: true },
+      })
+      .catch(() => []),
+    loadBackOn(),
+  ]);
   const words = new Map(texts.map((t) => [t.threadId, previewLine(t.body)]));
   return numbers.map((n) => {
     const said = words.get(n.threadId);
     return {
       threadId: n.threadId,
       phone: readablePhone(n.phone),
-      when: ukPast(n.at, now),
+      ...wroteWhen(n.at, now, backOn),
       line: said ? `“${said}”` : 'They sent a text.',
     };
   });

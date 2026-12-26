@@ -6,6 +6,7 @@ import { ukWhen } from '@/lib/uk-time';
 import { isStepFor, stepForViewing } from '@/lib/viewing-step';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
+import { greetingName } from '@repo/database/person-name';
 import { sendEmail } from '@repo/email';
 import { syncViewingToCalendar } from '@repo/google';
 import { log } from '@repo/observability/log';
@@ -116,7 +117,7 @@ export async function assignViewing(
       to: viewing.partner.email,
       subject: `Viewing request: ${deal.address}, ${deal.postcode}`,
       text: [
-        `Hi ${viewing.partner.name.split(' ')[0]},`,
+        `Hi ${greetingName(viewing.partner.name) ?? 'there'},`,
         '',
         `Can you view ${deal.address}, ${deal.postcode} for us?`,
         viewing.scheduledAt

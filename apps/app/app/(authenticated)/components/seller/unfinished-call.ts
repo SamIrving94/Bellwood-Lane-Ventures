@@ -12,12 +12,13 @@ const LASTS_MS = 2 * 60 * 60 * 1000;
 export type UnfinishedCall = { seller: SheetSeller; at: number };
 
 export function rememberCall(seller: SheetSeller, now = Date.now()): void {
-  const { dealId, first, phone, keep, waiting } = seller;
+  // A card carries more than this, and what a seller wrote is not kept.
+  const { dealId, first, phone, keep, waiting, tries, laterToday } = seller;
   try {
     localStorage.setItem(
       KEY,
       JSON.stringify({
-        seller: { dealId, first, phone, keep, waiting },
+        seller: { dealId, first, phone, keep, waiting, tries, laterToday },
         at: now,
       } satisfies UnfinishedCall)
     );

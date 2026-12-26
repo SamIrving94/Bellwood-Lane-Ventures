@@ -1,9 +1,5 @@
-import {
-  type SellerForm,
-  changedLine,
-  checkSeller,
-  tidyPostcode,
-} from '@/lib/seller-form';
+import { tidyPostcode } from '@/lib/postcode';
+import { type SellerForm, changedLine, checkSeller } from '@/lib/seller-form';
 import { describe, expect, it } from 'vitest';
 
 const form = (over: Partial<SellerForm> = {}): SellerForm => ({

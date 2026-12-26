@@ -6,6 +6,7 @@ import {
   leadSourceColumns,
   sanitizeLeadSource,
 } from '@repo/analytics/lead-source';
+import { firstName } from '@repo/database/person-name';
 import { emailFounders } from '@repo/email/founders';
 
 /**
@@ -110,7 +111,7 @@ export function rescueEmail(
   stage: RescueStage
 ): { subject: string; text: string } {
   const name = line(enquiry.contactName, 80);
-  const first = name.split(' ')[0];
+  const first = firstName(name) ?? 'A seller';
   const where = enquiry.postcode ? ` in ${outward(enquiry.postcode)}` : '';
   const isAgent = enquiry.role === 'agent';
   const home = [

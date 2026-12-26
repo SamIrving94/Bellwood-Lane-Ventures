@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { thenLookAgain } from '../look-again';
 import { sayNotSaved, tried } from '../saving';
 import { type SheetSeller, useSellerSheet } from './seller-sheet';
+import { noticePlace } from './taps';
 
 /** Where to show the card. Null: where the database has it. */
 type Show = (at: DealStatus | null) => void;
@@ -40,10 +41,10 @@ export function useMoveCard() {
         show(token.before.status);
         const r = await tried(() => undoLastOutcome(token));
         if (r.ok) {
-          toast('Put back as it was.');
+          toast('Put back as it was.', noticePlace());
         } else {
           show(null);
-          sayNotSaved(r, () => undo(token));
+          sayNotSaved(r, () => undo(token), noticePlace());
         }
       };
       const move = async () => {
@@ -51,22 +52,33 @@ export function useMoveCard() {
         const r = await tried(() => updateDealStatus(seller.dealId, to));
         if (!r.ok) {
           show(null);
-          sayNotSaved(r, move);
+          sayNotSaved(r, move, noticePlace());
           return;
         }
+        const token = r.answer.undo;
+        const moved = `${seller.first ?? 'This seller'} is at ${stageLabel(to)}.`;
+        const say = (words: string) =>
+          toast(words, {
+            ...noticePlace(),
+            duration: SHOW_MS,
+            action: {
+              label: 'Undo',
+              onClick: thenLookAgain(() => undo(token)),
+            },
+          });
         const book = STAGE_ASKS[to];
         if (r.answer.nothingBooked && book) {
           await handsFree();
-          ask({ seller, step: 'when', book });
-          return;
+          ask({
+            seller,
+            step: 'when',
+            book,
+            move: token,
+            onSkip: () => say(`${moved} No date yet.`),
+          });
+        } else {
+          say(moved);
         }
-        toast(`${seller.first ?? 'This seller'} is at ${stageLabel(to)}.`, {
-          duration: SHOW_MS,
-          action: {
-            label: 'Undo',
-            onClick: thenLookAgain(() => undo(r.answer.undo)),
-          },
-        });
       };
       await move();
     },

@@ -1,5 +1,6 @@
 import { CLOSED_STAGES, STAGES } from './pipeline-stages';
 import { formName } from './seller-facts';
+import { MOVE_DATE } from './seller-outcome';
 import { type LogRow, type Names, logItem } from './seller-thread-items';
 
 /**
@@ -60,15 +61,18 @@ const withMoney = (words: string, detail: string): string => {
   return money ? `${words}: ${money}` : words;
 };
 
+const booked = (detail: string): string =>
+  detail === 'Next step cleared'
+    ? 'Next step taken off'
+    : detail.replace(NEXT_STEP, 'Booked ');
+
 /** By what was logged. `null` is not worth a line. */
 const WORDS: Record<string, (detail: string) => string | null> = {
   status_change: moved,
   auto_stage: (d) => d,
   deal_created: made,
-  next_step: (d) =>
-    d === 'Next step cleared'
-      ? 'Next step taken off'
-      : d.replace(NEXT_STEP, 'Booked '),
+  next_step: booked,
+  [MOVE_DATE]: booked,
   enquiry_linked: () => 'Sent another enquiry',
   enquiry_completed: () => 'Finished the form on the website',
   sms_facts: (d) => d.replace('By text', 'Told us by text'),
