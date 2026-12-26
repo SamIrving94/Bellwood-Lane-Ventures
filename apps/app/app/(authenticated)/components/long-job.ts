@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { tryingAgain } from './notice';
 import { freshPass } from './pass';
 import { sayNotSaved } from './saving';
 
@@ -41,13 +42,15 @@ export function longJob<T extends object>(
         return null;
       }
       setOut(true);
+      tryingAgain(url);
       const answer: (T & { error?: string }) | null = await freshPass()
         .then(() => fetch(url, { method: 'POST', body }))
         .then((r) => r.json())
         .catch(() => null);
       setOut(false);
       if (!answer || answer.error) {
-        sayNotSaved({ ok: false, error: answer?.error ?? lost });
+        const error = answer?.error ?? lost;
+        sayNotSaved({ ok: false, error }, undefined, url);
         return null;
       }
       return answer;

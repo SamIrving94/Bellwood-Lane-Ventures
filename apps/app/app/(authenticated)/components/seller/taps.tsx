@@ -17,7 +17,7 @@ import {
   useMemo,
 } from 'react';
 import { thenLookAgain } from '../look-again';
-import { tell } from '../notice';
+import { tell, tryingAgain } from '../notice';
 import { type NotSaved, attempt, sayNotSaved } from '../saving';
 import { thisDevice } from '../this-device';
 import {
@@ -132,7 +132,7 @@ export function TapsProvider({ children }: { children: ReactNode }) {
         putBack(dealId);
         tell('Put back as it was.');
       } else {
-        sayNotSaved(r, () => undo(dealId, token));
+        sayNotSaved(r, () => undo(dealId, token), dealId);
       }
     },
     [putBack]
@@ -145,7 +145,8 @@ export function TapsProvider({ children }: { children: ReactNode }) {
         putBack(tap.dealId);
         const who = tap.waiting ? `${tap.first ?? 'A seller'}: ` : '';
         saidKept.get(tap.key)?.();
-        sayNotSaved({ ok: false, error: `${who}${answer.error}` }, again);
+        const error = `${who}${answer.error}`;
+        sayNotSaved({ ok: false, error }, again, tap.dealId);
         return;
       }
       const token = answer.undo && bothBack(tap.move, answer.undo);
@@ -251,6 +252,7 @@ export function TapsProvider({ children }: { children: ReactNode }) {
         move,
       };
       keepTap(own);
+      tryingAgain(dealId);
       start(dealId, leavesTheList(input, facts) ? 'leaving' : 'busy');
       send(own);
     },

@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { tell } from '../../components/notice';
+import { tell, tryingAgain } from '../../components/notice';
 import { freshPass } from '../../components/pass';
 import { sayNotSaved } from '../../components/saving';
 
@@ -68,6 +68,7 @@ export async function valueList(
     return;
   }
   setDone(id, done);
+  tryingAgain(id);
   let step: Step | null = null;
   do {
     step = await nextOne(id, again && step === null);
@@ -86,11 +87,9 @@ export async function valueList(
           : { label: 'See it', onClick: () => open(url) },
     });
   } else {
-    sayNotSaved({
-      ok: false,
-      error: navigator.onLine
-        ? 'It stopped part way. What it had done is kept.'
-        : 'No internet, so it stopped. What it had done is kept.',
-    });
+    const error = navigator.onLine
+      ? 'It stopped part way. What it had done is kept.'
+      : 'No internet, so it stopped. What it had done is kept.';
+    sayNotSaved({ ok: false, error }, undefined, id);
   }
 }

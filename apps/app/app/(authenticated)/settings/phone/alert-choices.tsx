@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { tryingAgain } from '../../components/notice';
 import { Panel } from '../../components/page-frame';
 import { sayNotSaved, tried } from '../../components/saving';
 import { SwitchRow } from '../../components/switch-row';
@@ -23,11 +24,12 @@ export function AlertChoices({
       buzz ? list.filter((k) => k !== kind) : [...list, kind];
     const next = put(now, on);
     setNow(next);
+    tryingAgain(kind);
     const r = await tried(() => saveAlertChoices(next));
     if (!r.ok) {
       // Only this one goes back: another may have been tapped since.
       setNow((was) => put(was, !on));
-      sayNotSaved(r, () => flip(kind, on));
+      sayNotSaved(r, () => flip(kind, on), kind);
     }
   };
   return (

@@ -8,7 +8,7 @@ import { useConfirm } from '../../components/confirm';
 import { FoldRow } from '../../components/fold-row';
 import { openPage } from '../../components/layers';
 import { thenLookAgain } from '../../components/look-again';
-import { tell } from '../../components/notice';
+import { tell, tryingAgain } from '../../components/notice';
 import { Panel, Section } from '../../components/page-frame';
 import { sayNotSaved, tried, useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -81,6 +81,7 @@ export function Areas({
 
   const add = async (place: Place | string) => {
     setAdding(typeof place === 'string' ? place : place.label);
+    tryingAgain('a new area');
     const r = await tried(() =>
       typeof place === 'string' ? addArea(place) : addAreaFromSuggestion(place)
     );
@@ -89,7 +90,7 @@ export function Areas({
       setAreas((was) => [...was, r.answer.area]);
       tell(addedWords(r.answer.area));
     } else {
-      sayNotSaved(r);
+      sayNotSaved(r, undefined, 'a new area');
     }
   };
 
@@ -98,10 +99,11 @@ export function Areas({
     const putBack = () =>
       setAreas((was) => [...was.slice(0, at), area, ...was.slice(at)]);
     change(area.id, null);
+    tryingAgain(area.id);
     const r = await tried(() => removeArea(area.id));
     if (!r.ok) {
       putBack();
-      sayNotSaved(r, () => remove(area));
+      sayNotSaved(r, () => remove(area), area.id);
       return;
     }
     const undo = async () => {
@@ -109,7 +111,7 @@ export function Areas({
       const back = await tried(() => putAreaBack(area, at));
       if (!back.ok) {
         change(area.id, null);
-        sayNotSaved(back, undo);
+        sayNotSaved(back, undo, area.id);
       }
     };
     tell(`The scout will not look in ${area.label}.`, {
@@ -224,10 +226,11 @@ function AreaRow({
 
   const setAlways = async (on: boolean) => {
     onChange({ ...area, track: on ? 'prime' : 'volume' });
+    tryingAgain(area.id);
     const r = await tried(() => setAreaTrack(area.id, on ? 'prime' : 'volume'));
     if (!r.ok) {
       onChange(area);
-      sayNotSaved(r, () => setAlways(on));
+      sayNotSaved(r, () => setAlways(on), area.id);
     }
   };
 

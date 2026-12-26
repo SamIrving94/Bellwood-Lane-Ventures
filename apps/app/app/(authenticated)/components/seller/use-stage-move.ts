@@ -7,7 +7,7 @@ import type { UndoToken } from '@/lib/seller-outcome';
 import type { DealStatus } from '@repo/database/generated/client';
 import { useCallback, useState } from 'react';
 import { thenLookAgain } from '../look-again';
-import { tell } from '../notice';
+import { tell, tryingAgain } from '../notice';
 import { sayNotSaved, tried } from '../saving';
 import { type SheetSeller, useSellerSheet } from './seller-sheet';
 
@@ -33,6 +33,7 @@ export function useMoveCard() {
 
   return useCallback(
     async (seller: SheetSeller, to: DealStatus, show: Show) => {
+      const about = `move ${seller.dealId}`;
       const undo = async (token: UndoToken) => {
         show(token.before.status);
         const r = await tried(() => undoLastOutcome(token));
@@ -40,15 +41,16 @@ export function useMoveCard() {
           tell('Put back as it was.');
         } else {
           show(null);
-          sayNotSaved(r, () => undo(token));
+          sayNotSaved(r, () => undo(token), about);
         }
       };
       const move = async () => {
         show(to);
+        tryingAgain(about);
         const r = await tried(() => updateDealStatus(seller.dealId, to));
         if (!r.ok) {
           show(null);
-          sayNotSaved(r, move);
+          sayNotSaved(r, move, about);
           return;
         }
         const token = r.answer.undo;

@@ -4,7 +4,7 @@ import { saidBy } from '@/lib/say';
 import { unstable_isUnrecognizedActionError } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { lookAgain, thenLookAgain, thisVisit } from './look-again';
-import { tell } from './notice';
+import { tell, tryingAgain } from './notice';
 import { freshPass } from './pass';
 
 /**
@@ -80,9 +80,15 @@ export const attempt = <T extends { ok: boolean }>(
   words?: LostWords
 ): Promise<T | NotSaved> => send(save).catch((err) => wentWrong(err, words));
 
-export function sayNotSaved({ error, stale }: NotSaved, again?: () => void) {
+/** `about`: what to pass to `tryingAgain` when they have another go at it. */
+export function sayNotSaved(
+  { error, stale }: NotSaved,
+  again?: () => void,
+  about?: unknown
+) {
   tell(error, {
     as: 'bad',
+    about,
     action: stale
       ? { label: 'Reload', onClick: () => window.location.reload() }
       : again && { label: 'Try again', onClick: thenLookAgain(again) },
@@ -126,6 +132,7 @@ export function saySaved<T>(say: SavedWords<T>, answer: T) {
  */
 export function useSave() {
   const [busy, setBusy] = useState(false);
+  /** Also what a failure is about: this button, or this form. */
   const running = useRef(false);
 
   const save = useCallback(
@@ -142,11 +149,12 @@ export function useSave() {
       }
       running.current = true;
       setBusy(true);
+      tryingAgain(running);
       const r = await tried(work);
       running.current = false;
       setBusy(false);
       if (!r.ok) {
-        sayNotSaved(r, () => save(work, done));
+        sayNotSaved(r, () => save(work, done), running);
         return false;
       }
       done.after?.(r.answer);

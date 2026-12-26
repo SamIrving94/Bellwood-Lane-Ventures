@@ -20,7 +20,7 @@ answer on screen even after you have left that page.
   reply to a seller is a privacy problem, so this is the one to check first
   after any change of Next.
 
-**No signal, no page.** An open conversation looks for new messages every 20
+**No signal, no page.** An open conversation looked for new messages every 20
 seconds. With no signal that look failed, and Next answers a failed look by
 opening the page afresh: "No internet", with what you were reading gone.
 - Mended the same way (`apps/app/next-lost-signal.cjs`).
@@ -29,13 +29,20 @@ opening the page afresh: "No internet", with what you were reading gone.
 second time, one copy under the other, and taps on one did nothing.
 - When part of a page is still to come, React starts its parent again and
   looks for `<main>` among `<main>`'s own children. The page now sits one
-  step inside it (`Inside`, in `components/sidebar.tsx`). Do not remove it.
+  step inside it (`Inside`, in `components/shell/page-area.tsx`). Do not
+  remove it.
 
 **Saved, but nothing moved.** Press Undo in a notice after moving to another
 page: it was saved, and the screen stayed as it was. Next redraws a page
 after a save only when that page holds the action.
 - A button in a notice goes through `thenLookAgain`
   (`components/look-again.tsx`).
+
+**"That did not save", next to "Saved.".** A save failed, you pressed the same
+button again, and it worked. What went wrong the first time stayed up for 20
+seconds, still offering "Try again".
+- What starts a save says so first (`tryingAgain`, in `components/notice.ts`),
+  and that takes its own old failure down.
 
 **Dealt with, and still on the list.** On a slow signal: tap Done, open
 another page, come back before the save lands. The seller was still there,

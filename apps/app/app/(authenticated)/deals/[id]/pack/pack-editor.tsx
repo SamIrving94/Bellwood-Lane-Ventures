@@ -29,7 +29,7 @@ import {
   SelectField,
   TextField,
 } from '../../../components/form';
-import { tell } from '../../../components/notice';
+import { tell, tryingAgain } from '../../../components/notice';
 import { NoticeSpot } from '../../../components/notice-spot';
 import { Panel, Section } from '../../../components/page-frame';
 import { attempt, sayNotSaved, useSave } from '../../../components/saving';
@@ -185,12 +185,16 @@ export function PackEditor({
   const form = useRef<HTMLDivElement>(null);
   /** Runs what was asked for once nothing is missing, or shows what is. */
   const whenWhole = (go: () => void) => {
+    tryingAgain(form);
     if (Object.values(gaps).every((gap) => gap === null)) {
       go();
       return;
     }
     setChecked(true);
-    tell('Not yet. Some boxes still need filling in.', { as: 'bad' });
+    tell('Not yet. Some boxes still need filling in.', {
+      as: 'bad',
+      about: form,
+    });
     requestAnimationFrame(() =>
       form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     );
@@ -655,6 +659,7 @@ function PictureGroup({
   const [left, setLeft] = useState(0);
 
   const add = async (files: File[]) => {
+    tryingAgain(picker);
     setLeft(files.length);
     for (const file of files) {
       const data = new FormData();
@@ -666,7 +671,7 @@ function PictureGroup({
       if (r.ok) {
         onChange((was) => (one ? [r.url] : [...was, r.url]));
       } else {
-        sayNotSaved(r);
+        sayNotSaved(r, undefined, picker);
         break;
       }
       setLeft((n) => n - 1);

@@ -6,6 +6,7 @@ import {
   runClock,
   showFor,
   tell,
+  tryingAgain,
 } from '@/app/(authenticated)/components/notice';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -51,6 +52,18 @@ describe('what is on the screen', () => {
     tell('One is booked.', { action: undo });
     tell('Two is booked.', { action: undo });
     expect(words()).toEqual(['Two is booked.']);
+  });
+
+  it('drops a failure once the same thing is tried again, and no other', () => {
+    const save = {};
+    tell('That did not save.', { as: 'bad', about: save });
+    tryingAgain({});
+    tryingAgain(undefined);
+    expect(words()).toEqual(['That did not save.']);
+    tryingAgain(save);
+    tell('Saved.');
+    vi.advanceTimersByTime(GOING_MS);
+    expect(words()).toEqual(['Saved.']);
   });
 
   it('keeps what went wrong beside it, one of those at a time', () => {

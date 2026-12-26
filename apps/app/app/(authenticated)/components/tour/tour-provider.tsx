@@ -14,7 +14,7 @@ import {
   useState,
 } from 'react';
 import { openPage } from '../layers';
-import { tell } from '../notice';
+import { tell, tryingAgain } from '../notice';
 import { useFrame } from '../shell/frame';
 import { inSight } from './in-sight';
 
@@ -56,6 +56,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const start = useCallback<Start>(
     async (id, at) => {
       turn.current += 1;
+      tryingAgain(turn);
       const mine = turn.current;
       const from = here.current;
       try {
@@ -94,7 +95,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
           setOn({ tour, path: url, turn: mine, Over: TourOver });
         }
       } catch {
-        tell('That tour did not load. Try again.', { as: 'bad' });
+        tell('That tour did not load. Try again.', { as: 'bad', about: turn });
       }
     },
     [wide, setWide, both]

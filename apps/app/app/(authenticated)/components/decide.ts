@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { thenLookAgain } from './look-again';
-import { tell } from './notice';
+import { tell, tryingAgain } from './notice';
 import { sayNotSaved, tried } from './saving';
 
 /**
@@ -37,14 +37,16 @@ export function decider<S extends string>(
         tell('Put back as it was.');
       } else {
         show(to);
-        sayNotSaved(r, undo);
+        sayNotSaved(r, undo, item.id);
       }
     };
     show(to);
+    tryingAgain(item.id);
     const r = await tried(() => save(item.id, to));
     if (!r.ok) {
       show(null);
-      sayNotSaved(r, () => decide(item, to, show, onSaved, onUndone));
+      const again = () => decide(item, to, show, onSaved, onUndone);
+      sayNotSaved(r, again, item.id);
       return;
     }
     onSaved?.();

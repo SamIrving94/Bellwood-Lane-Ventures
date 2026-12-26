@@ -18,6 +18,7 @@ import {
 import { useRef, useState } from 'react';
 import { useConfirm } from '../../components/confirm';
 import { TextField } from '../../components/form';
+import { tryingAgain } from '../../components/notice';
 import { Panel, Section } from '../../components/page-frame';
 import { sayNotSaved, tried, useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -109,10 +110,12 @@ function useTexts(initial: SmsSettings) {
   /** A switch moves on the tap, and goes back if it did not save. */
   const flip = async (part: Partial<SmsSettings>) => {
     setNow((was) => ({ ...was, ...part }));
+    const about = `texts ${Object.keys(part)}`;
+    tryingAgain(about);
     const r = await tried(() => change(part));
     if (!r.ok) {
       setNow(last.current);
-      sayNotSaved(r, () => flip(part));
+      sayNotSaved(r, () => flip(part), about);
     }
   };
   /** The server has changed them already. */

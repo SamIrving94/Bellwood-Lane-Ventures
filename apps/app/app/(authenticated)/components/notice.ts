@@ -30,11 +30,13 @@ export type Notice = {
   leftMs: number;
   /** How many layers were open when it was said. */
   over: number;
+  /** What it was for, a seller or a button. See `tryingAgain`. */
+  about?: unknown;
   /** On its way out. */
   going: boolean;
 };
 
-type Words = Pick<Notice, 'words' | 'hint' | 'action'>;
+type Words = Pick<Notice, 'words' | 'hint' | 'action' | 'about'>;
 
 /** To see that it is there. */
 const NOTICE_MS = 2000;
@@ -123,6 +125,17 @@ export function tell(
   };
   set({ ...now, [kind]: notice });
   return () => putAway(notice);
+}
+
+/**
+ * They are having another go at it, so what went wrong the last time is over.
+ * Without this "That did not save" was still up next to "Saved.".
+ */
+export function tryingAgain(about: unknown) {
+  const { bad } = now;
+  if (bad?.about !== undefined && bad.about === about) {
+    putAway(bad);
+  }
 }
 
 /** Read again after being looked away from: never gone in the same moment. */

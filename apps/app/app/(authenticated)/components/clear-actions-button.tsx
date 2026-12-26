@@ -4,7 +4,7 @@ import { setTodos } from '@/app/actions/founder-actions/set-todos';
 import { useState } from 'react';
 import { useConfirm } from './confirm';
 import { thenLookAgain } from './look-again';
-import { tell } from './notice';
+import { tell, tryingAgain } from './notice';
 import { sayNotSaved, tried } from './saving';
 
 /**
@@ -22,10 +22,11 @@ export function ClearActionsButton({ ids }: { readonly ids: string[] }) {
 
   const set = async (which: string[], to: 'open' | 'dismissed') => {
     setBusy(true);
+    tryingAgain('clear all');
     const r = await tried(() => setTodos(which, to));
     setBusy(false);
     if (!r.ok) {
-      sayNotSaved(r, () => set(which, to));
+      sayNotSaved(r, () => set(which, to), 'clear all');
     } else if (to === 'open') {
       tell('All put back.');
     } else {
