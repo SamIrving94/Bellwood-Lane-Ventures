@@ -16,12 +16,17 @@ const WIDTHS = {
   full: 'max-w-none',
 } as const;
 
+/** Under the bar, down to the bottom of the screen, and no further. */
+const FILL =
+  'board:h-[calc(100dvh-4.5rem)] board:min-h-[30rem] board:flex-none board:pb-4 md:px-6';
+
 export function Page({
   title,
   intro,
   back,
   actions,
   width = 'normal',
+  fill = false,
   className,
   children,
 }: {
@@ -33,6 +38,8 @@ export function Page({
   /** The page's own buttons, in the bar so they stay in reach. */
   actions?: ReactNode;
   width?: keyof typeof WIDTHS;
+  /** As tall as the screen where there is room, so its parts scroll alone. */
+  fill?: boolean;
   /** For the column under the heading. */
   className?: string;
   children: ReactNode;
@@ -43,26 +50,31 @@ export function Page({
         {actions}
       </PageBar>
       <div
-        className={cn(
-          'mx-auto flex w-full flex-1 flex-col px-4 pt-1 pb-10 md:px-8 md:pb-14',
-          WIDTHS[width]
-        )}
+        className={cn('flex w-full flex-1 flex-col', fill && '@container/page')}
       >
-        <div className="pb-5 md:pb-6">
-          <h1
-            id={PAGE_TITLE_ID}
-            className="font-serif text-3xl leading-tight tracking-[-0.01em] [overflow-wrap:anywhere] md:text-4xl"
-          >
-            {title}
-          </h1>
-          {intro && (
-            <div className="mt-1.5 max-w-2xl text-base text-muted-foreground">
-              {intro}
-            </div>
+        <div
+          className={cn(
+            'mx-auto flex w-full flex-1 flex-col px-4 pt-1 pb-10 md:px-8 md:pb-14',
+            WIDTHS[width],
+            fill && FILL
           )}
-        </div>
-        <div className={cn('flex flex-1 flex-col gap-6', className)}>
-          {children}
+        >
+          <div className="pb-5 md:pb-6">
+            <h1
+              id={PAGE_TITLE_ID}
+              className="font-serif text-3xl leading-tight tracking-[-0.01em] [overflow-wrap:anywhere] md:text-4xl"
+            >
+              {title}
+            </h1>
+            {intro && (
+              <div className="mt-1.5 max-w-2xl text-base text-muted-foreground">
+                {intro}
+              </div>
+            )}
+          </div>
+          <div className={cn('flex min-h-0 flex-1 flex-col gap-6', className)}>
+            {children}
+          </div>
         </div>
       </div>
     </>

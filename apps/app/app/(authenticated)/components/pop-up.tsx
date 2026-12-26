@@ -233,29 +233,29 @@ function useAboveKeyboard(
   }, [open, sheet]);
 }
 
+const CHOICE =
+  'flex min-h-16 w-full items-center gap-4 rounded-2xl border bg-card px-4 py-2.5 text-left hover:bg-accent/60 active:bg-accent aria-expanded:border-link aria-expanded:ring-1 aria-expanded:ring-link';
+
 /** One answer to tap: big, with words, never an icon alone. */
 export function Choice({
   icon: Icon,
   title,
   hint,
+  href,
   onClick,
   open,
 }: {
   icon?: typeof XIcon;
   title: string;
   hint?: string;
+  /** For an answer the phone opens: a number to ring. */
+  href?: string;
   onClick: () => void;
   /** For an answer that opens something under it: is it open now? */
   open?: boolean;
 }) {
-  return (
-    <button
-      type="button"
-      data-press
-      aria-expanded={open}
-      onClick={onClick}
-      className="flex min-h-16 w-full items-center gap-4 rounded-2xl border bg-card px-4 py-2.5 text-left hover:bg-accent/60 active:bg-accent aria-expanded:border-link aria-expanded:ring-1 aria-expanded:ring-link"
-    >
+  const words = (
+    <>
       {Icon && <Icon aria-hidden className="size-6 shrink-0 text-link" />}
       <span className="min-w-0">
         <span className="block font-semibold text-base leading-snug">
@@ -267,6 +267,21 @@ export function Choice({
           </span>
         )}
       </span>
+    </>
+  );
+  return href ? (
+    <a href={href} data-press onClick={onClick} className={CHOICE}>
+      {words}
+    </a>
+  ) : (
+    <button
+      type="button"
+      data-press
+      aria-expanded={open}
+      onClick={onClick}
+      className={CHOICE}
+    >
+      {words}
     </button>
   );
 }

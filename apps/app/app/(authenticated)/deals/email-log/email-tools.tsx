@@ -12,7 +12,6 @@ import {
   QUIET_BUTTON,
 } from '../../components/form-pop-up';
 import { MoreButton } from '../../components/more-button';
-import { Choice } from '../../components/pop-up';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
 
@@ -150,30 +149,21 @@ export function EmailMenu({
         title={subject}
         hint={why}
         className="-mt-2 -mr-2"
-      >
-        {(close) => (
-          <>
-            <Choice
-              icon={UserRoundSearchIcon}
-              title="Wrong seller"
-              hint="Move it to the right one"
-              onClick={() => {
-                close();
-                setMoving(true);
-              }}
-            />
-            <Choice
-              icon={MailXIcon}
-              title="Not about a sale"
-              hint="Take it out of Kept"
-              onClick={() => {
-                close();
-                takeOut();
-              }}
-            />
-          </>
-        )}
-      </MoreButton>
+        items={[
+          {
+            icon: UserRoundSearchIcon,
+            title: 'Wrong seller',
+            hint: 'Move it to the right one',
+            onPick: () => setMoving(true),
+          },
+          {
+            icon: MailXIcon,
+            title: 'Not about a sale',
+            hint: 'Take it out of Kept',
+            onPick: takeOut,
+          },
+        ]}
+      />
       {moving && (
         <MoveEmail
           open

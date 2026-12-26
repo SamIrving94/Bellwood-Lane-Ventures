@@ -5,7 +5,6 @@ import {
   type Need,
   type NeedCard,
   homeGroups,
-  needFlag,
   needFor,
   needsYouLine,
   nextLine,
@@ -239,30 +238,6 @@ describe('how Home shows it', () => {
       const shown = groups.reduce((sum, g) => sum + g.items.length, 0);
       expect(shown + quiet).toBe(all.length);
     }
-  });
-});
-
-describe('the same reason, in a few words', () => {
-  const flag = (c: NeedCard, contact = NO_CONTACT) =>
-    needFlag(needFor(c, contact, now) as Need, now);
-
-  it('reads the same on the board as on Home', () => {
-    expect(flag(card(), wrote(hours(-1)))).toEqual({
-      tone: 'red',
-      text: 'Reply to them',
-    });
-    const rang = { at: hours(-1), knownAt: hours(-1), by: 'call' as const };
-    expect(flag(card(), { ...NO_CONTACT, wrote: rang }).text).toBe(
-      'Ring them back'
-    );
-    expect(flag(card({ nextStepAt: hours(5) })).text).toBe('Today, 2pm');
-    expect(flag(card({ nextStepAt: days(-3) })).text).toBe('3 days late');
-    expect(flag(card()).text).toBe('No next step');
-    const lead = card({ status: 'new_lead', stageEnteredAt: hours(-3) });
-    expect(flag(lead).text).toBe('Call · 3h waiting');
-    expect(flag(lead, { ...NO_CONTACT, tries: 3 }).text).toBe(
-      '3 tries, no reply'
-    );
   });
 });
 

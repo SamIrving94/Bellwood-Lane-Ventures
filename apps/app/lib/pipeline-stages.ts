@@ -73,61 +73,6 @@ export const LOST_REASONS = [
   'Duplicate',
 ] as const;
 
-export type CardFlag = {
-  tone: 'red' | 'amber' | 'green';
-  /** Two or three words, shown on the card. */
-  text: string;
-};
-
-/**
- * The one flag a card shows, most urgent first.
- *
- * - New and not spoken to: a speed-to-lead timer. Green inside the first
- *   hour, amber up to 24 hours (the public promise), red after.
- * - Next step overdue: red. No next step at all: red.
- * - A next step booked in the future: no flag, however long the card has
- *   sat in its stage (Pipedrive's "rotting" flags those too; a booked call
- *   or viewing is not a stale card).
- */
-export function cardFlag(input: {
-  status: DealStatus;
-  stageEnteredAt: Date;
-  nextStepAt: Date | null;
-  now?: Date;
-}): CardFlag | null {
-  const now = input.now ?? new Date();
-  const ageMs = now.getTime() - new Date(input.stageEnteredAt).getTime();
-  const nextAt = input.nextStepAt ? new Date(input.nextStepAt) : null;
-
-  if (input.status === 'new_lead' && !nextAt) {
-    const mins = Math.max(0, Math.round(ageMs / 60_000));
-    const hours = Math.round(mins / 60);
-    let text = `${mins}m waiting`;
-    if (hours >= 48) {
-      // "686h" is a sum to do in your head; "29 days" is not.
-      text = `${Math.floor(hours / 24)} days waiting`;
-    } else if (mins >= 60) {
-      text = `${hours}h waiting`;
-    }
-    if (mins < 60) {
-      return { tone: 'green', text: `Call now · ${text}` };
-    }
-    if (mins < 24 * 60) {
-      return { tone: 'amber', text: `Call · ${text}` };
-    }
-    return { tone: 'red', text: `Late · ${text}` };
-  }
-
-  if (nextAt && nextAt.getTime() < now.getTime()) {
-    return { tone: 'red', text: 'Next step overdue' };
-  }
-  if (!nextAt) {
-    return { tone: 'red', text: 'No next step' };
-  }
-
-  return null;
-}
-
 /** UK number to the international digits wa.me needs (447...). */
 export function whatsappNumber(
   phone: string | null | undefined
@@ -330,7 +275,7 @@ export function cardSourceLabel(input: {
  * next year). The card leaves the board with a check-in date and comes back
  * on Home on that date. Stored as status Withdrawn with this
  * reason in DealPlan, and the check-in as its next step, so it needs no
- * schema change; "Lost & done" leaves these out.
+ * schema change; "Closed" leaves these out.
  */
 export const NOT_NOW = 'Not now';
 

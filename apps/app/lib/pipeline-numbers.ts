@@ -23,6 +23,8 @@ export type NumbersCard = {
 
 export type PipelineNumbersResult = {
   enquiries: number;
+  /** The ones who got in touch themselves, so the 24-hour promise is theirs. */
+  promised: number;
   /** New sellers who gave a phone number. */
   withPhone: number;
   /** Sellers who moved to Talking (we spoke, or they replied). */
@@ -141,6 +143,7 @@ export function computeNumbers(input: {
   const med = median(hours);
   return {
     enquiries: newCards.length,
+    promised: newCards.filter((c) => c.isEnquiry).length,
     withPhone: newCards.filter((c) => c.hasPhone).length,
     talking: talkingCards.size,
     completed: movedTo('completed'),

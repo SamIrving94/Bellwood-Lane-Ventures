@@ -4,9 +4,9 @@ import { type SellerTab, detailsPath, threadPath } from '@/lib/seller-people';
 import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
 import { cn } from '@repo/design-system/lib/utils';
 import { ChevronLeftIcon } from 'lucide-react';
-import Link, { useLinkStatus } from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
+import { Tabs } from '../tabs';
 import { remember } from './remember';
 
 /**
@@ -39,47 +39,19 @@ export function BackButton({ className }: { className?: string }) {
   );
 }
 
-function TabText({ active, children }: { active: boolean; children: string }) {
-  const { pending } = useLinkStatus();
-  const on = active || pending;
-  return (
-    <span
-      className={cn(
-        'relative flex h-11 items-center justify-center px-1 text-base transition-colors',
-        'after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primary after:transition-[opacity,scale] after:duration-200',
-        on
-          ? 'font-semibold text-foreground'
-          : 'font-medium text-muted-foreground after:scale-x-50 after:opacity-0 group-hover:text-foreground'
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
 /** The two halves of a seller. `replace`, so Back still leaves the seller. */
-function Tabs({ dealId, tab }: { dealId: string; tab: SellerTab }) {
-  const tabs = [
-    { key: 'messages', title: 'Messages', href: threadPath(dealId) },
-    { key: 'details', title: 'Details', href: detailsPath(dealId) },
-  ] as const;
+function Halves({ dealId, tab }: { dealId: string; tab: SellerTab }) {
   return (
-    <nav
-      aria-label="This seller"
-      className="-mt-1 order-last flex w-full gap-2 md:order-none md:mt-0 md:mr-2 md:w-auto md:gap-6 md:self-end"
-    >
-      {tabs.map((t) => (
-        <Link
-          key={t.key}
-          href={t.href}
-          replace
-          aria-current={t.key === tab ? 'page' : undefined}
-          className="group flex-1 rounded-lg outline-offset-[-2px] md:flex-none"
-        >
-          <TabText active={t.key === tab}>{t.title}</TabText>
-        </Link>
-      ))}
-    </nav>
+    <Tabs
+      label="This seller"
+      now={tab}
+      replace
+      tabs={[
+        { key: 'messages', title: 'Messages', href: threadPath(dealId) },
+        { key: 'details', title: 'Details', href: detailsPath(dealId) },
+      ]}
+      className="-mt-1 order-last w-full md:order-none md:mt-0 md:mr-2 md:w-auto md:gap-6 md:self-end"
+    />
   );
 }
 
@@ -137,7 +109,7 @@ export function PersonBar({
             />
           )}
         </div>
-        {dealId && <Tabs dealId={dealId} tab={tab} />}
+        {dealId && <Halves dealId={dealId} tab={tab} />}
         {action && <div className="ml-1 flex min-w-24 shrink-0">{action}</div>}
       </div>
     </header>

@@ -1,55 +1,84 @@
 'use client';
 
+import { undoLastOutcome } from '@/app/actions/deals/outcome';
 import { updateDealStatus } from '@/app/actions/deals/update-status';
 import { STAGE_ASKS, stageLabel } from '@/lib/pipeline-stages';
+import type { UndoToken } from '@/lib/seller-outcome';
 import type { DealStatus } from '@repo/database/generated/client';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
-import { useSave } from '../saving';
+import { sayNotSaved, tried } from '../saving';
 import { type SheetSeller, useSellerSheet } from './seller-sheet';
+
+/** Where to show the card. Null: where the database has it. */
+type Show = (at: DealStatus | null) => void;
+
+/** Long enough to look up, see it is wrong, and tap Undo. */
+const SHOW_MS = 8000;
+
+/** A question over the board would knock the next card out of your hand. */
+const handsFree = async () => {
+  while (document.documentElement.dataset.dragging !== undefined) {
+    await new Promise((wait) => setTimeout(wait, 120));
+  }
+};
 
 /**
  * Moves a card to another stage, then asks for the date that stage needs
  * ("When is the viewing?") when nothing is booked. Without the question a
  * move left the seller on the list with no next step.
  *
- * `status` is where to show it: it moves on the tap, and goes back if the
- * save fails.
+ * It moves on the tap, and goes back if the save fails.
  */
-export function useStageMove(seller: SheetSeller, saved: DealStatus) {
+export function useMoveCard() {
   const ask = useSellerSheet();
-  const { busy, save } = useSave();
+
+  return useCallback(
+    async (seller: SheetSeller, to: DealStatus, show: Show) => {
+      const undo = async (token: UndoToken) => {
+        show(token.before.status);
+        const r = await tried(() => undoLastOutcome(token));
+        if (r.ok) {
+          toast('Put back as it was.');
+        } else {
+          show(null);
+          sayNotSaved(r, () => undo(token));
+        }
+      };
+      const move = async () => {
+        show(to);
+        const r = await tried(() => updateDealStatus(seller.dealId, to));
+        if (!r.ok) {
+          show(null);
+          sayNotSaved(r, move);
+          return;
+        }
+        const book = STAGE_ASKS[to];
+        if (r.answer.nothingBooked && book) {
+          await handsFree();
+          ask({ seller, step: 'when', book });
+          return;
+        }
+        toast(`${seller.first ?? 'This seller'} is at ${stageLabel(to)}.`, {
+          duration: SHOW_MS,
+          action: { label: 'Undo', onClick: () => undo(r.answer.undo) },
+        });
+      };
+      await move();
+    },
+    [ask]
+  );
+}
+
+/** The same for a page about one seller. */
+export function useStageMove(seller: SheetSeller, saved: DealStatus) {
+  const moveCard = useMoveCard();
   const [going, setGoing] = useState<DealStatus | null>(null);
   if (going === saved) {
     setGoing(null);
   }
-
-  const move = async (to: DealStatus, back?: DealStatus) => {
-    setGoing(to);
-    const ok = await save(() => updateDealStatus(seller.dealId, to), {
-      say: null,
-      then: ({ nothingBooked }) => {
-        const book = STAGE_ASKS[to];
-        if (nothingBooked && book) {
-          ask({ seller, step: 'when', book });
-          return;
-        }
-        toast(
-          `${seller.first ?? 'This seller'} is at ${stageLabel(to)}.`,
-          back && {
-            action: { label: 'Undo', onClick: () => move(back) },
-          }
-        );
-      },
-    });
-    if (!ok) {
-      setGoing(null);
-    }
-  };
-
   return {
-    busy,
     status: going ?? saved,
-    move: (to: DealStatus) => move(to, saved),
+    move: (to: DealStatus) => moveCard(seller, to, setGoing),
   };
 }

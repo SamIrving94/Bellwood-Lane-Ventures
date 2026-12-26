@@ -1,7 +1,7 @@
 import { database } from '@repo/database';
 import { SELLER_MESSAGE, SELLER_RANG } from '@repo/database/pipeline';
 import { ukMobileE164 } from '@repo/sms';
-import { previewLine } from './inbox-thread';
+import { cutShort, previewLine } from './inbox-thread';
 import { type NeedCard, type WroteBy, saidOnlyStop } from './needs-you';
 
 /**
@@ -51,18 +51,12 @@ const LOG_ACTIONS = [
   SELLER_MESSAGE,
 ];
 
-const LAST_BIT = /[\s,;:]+\S*$/;
-
 /** A whole text fits, so it can be read and answered without opening it. */
 const THEIR_WORDS = 420;
 
-/** Their words, cut between two words when there are too many. */
-const quote = (body: string | null, max: number) => {
-  const line = previewLine(body, max + 1);
-  return line.length > max
-    ? `${line.slice(0, max + 1).replace(LAST_BIT, '')}…`
-    : line;
-};
+/** Their words, cut short when there are too many. */
+const quote = (body: string | null, max: number) =>
+  cutShort(previewLine(body, max + 1), max);
 
 /** STOP waits for no answer, so it never stands in for a message that does. */
 const isStop = (e: UpdateEvent): boolean =>

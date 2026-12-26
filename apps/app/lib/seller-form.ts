@@ -137,6 +137,26 @@ export function checkSeller(form: SellerForm): Checked {
   };
 }
 
+/** An empty form: a new seller. */
+export const NO_SELLER: SellerForm = {
+  name: '',
+  phone: '',
+  email: '',
+  address: '',
+  postcode: '',
+  propertyType: '',
+  bedrooms: '',
+  sellerType: 'standard',
+  asking: '',
+  notes: '',
+};
+
+/** A new card needs something to know it by. Null when it has that. */
+export const someoneToFind = (form: SellerForm): string | null =>
+  [form.name, form.phone, form.email, form.address].some((t) => t.trim())
+    ? null
+    : 'A name, a number or an address, please.';
+
 /** What is in the boxes when the form opens. */
 export const sellerForm = (
   deal: Omit<SellerDetails, 'notes'>,

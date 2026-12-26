@@ -168,6 +168,16 @@ export function ukDayTitle(d: Date, now: Date = new Date()): string {
   });
 }
 
+/** "December", or "December 2025" once it is a different year. */
+export const ukMonth = (d: Date, now: Date = new Date()): string =>
+  d.toLocaleDateString('en-GB', {
+    timeZone: TZ,
+    month: 'long',
+    ...(ukDay(d).slice(0, 4) === ukDay(now).slice(0, 4)
+      ? {}
+      : ({ year: 'numeric' } as const)),
+  });
+
 /** "3 days", for how long someone has waited or how late something is. */
 export function howLong(from: Date, now: Date = new Date()): string {
   const mins = Math.max(

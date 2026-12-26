@@ -26,6 +26,14 @@
 /* A real mouse or trackpad: for hints a thumb has no use for. */
 @custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
+/* The page itself (not the window) has room for the Pipeline's six columns.
+   Narrower than that, it is one stage at a time. */
+@custom-variant board {
+  @container page (width >= 60rem) {
+    @slot;
+  }
+}
+
 /* Named brand tokens → utilities like bg-cream, text-forest, bg-leaf,
    text-wax, border-hair. Vocabulary matches the Kept. Design cards 1:1. */
 @theme {
@@ -125,6 +133,8 @@
   /* Words and icons that act like a link. Leaf is a shade deep for this on
      cream and tints, where the button leaf falls under 4.5:1. */
   --color-link: var(--link);
+  /* A dip in the page that cards sit in: the Pipeline's columns. */
+  --color-well: var(--well);
 }
 
 /* Semantic override, dashboard-root only: repoints the shadcn/Bellwoods vars
@@ -156,6 +166,7 @@
   --input: #d3c9b3; /* a box you can type in reads as one */
   --ring: #2e7d5b; /* leaf — focus is interactive */
   --link: #256a4c;
+  --well: #f1ecdf;
   --toast-action: #8fdcb6; /* leaf, light enough for forest behind it */
   /* The bars in one chart, told apart by lightness as well as by colour. */
   --series-1: #1f332b;
@@ -229,6 +240,7 @@
   --input: #42554a;
   --ring: #57b98a;
   --link: #6cc79c;
+  --well: #0f1814;
   --toast-action: #6cc79c;
   --series-1: #dfe8dd;
   --series-2: #4caf87;
@@ -345,6 +357,27 @@
       scale: none;
     }
   }
+}
+
+/* A card on the Pipeline, on its way from one column to another
+   (pipeline/components/glide.ts). In the hand it lifts and tips a little. */
+[data-float] {
+  position: absolute;
+  z-index: 40;
+  pointer-events: none;
+  will-change: transform;
+}
+[data-float] > * {
+  list-style: none;
+  transition: rotate 150ms, scale 150ms, box-shadow 150ms;
+}
+[data-float][data-lifted] > * {
+  rotate: 1.5deg;
+  scale: 1.03;
+  box-shadow: var(--shadow-xl);
+}
+[data-dragging] * {
+  cursor: grabbing !important;
 }
 
 /* A row that scrolls sideways under a thumb, with no bar across it. */

@@ -120,7 +120,8 @@ const EMPTY: NeedsYou = {
   complete: false,
 };
 
-const live: Prisma.DealWhereInput = {
+/** On the board, or parked with a day to ask again. */
+export const live: Prisma.DealWhereInput = {
   OR: [
     { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
     { status: 'withdrawn', plan: { is: { lostReason: NOT_NOW } } },

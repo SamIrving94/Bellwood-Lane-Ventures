@@ -26,6 +26,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { toast } from 'sonner';
@@ -76,7 +77,15 @@ export function SellerSheetProvider({ children }: { children: ReactNode }) {
     ask: SheetRequest;
   } | null>(null);
   const [open, setOpen] = useState(false);
+  const isOpen = useRef(false);
+  // Two cards moved one straight after the other: one question, then the next.
+  const waiting = useRef<SheetRequest[]>([]);
   const show = useCallback((ask: SheetRequest) => {
+    if (isOpen.current) {
+      waiting.current.push(ask);
+      return;
+    }
+    isOpen.current = true;
     // The last "Saved, Undo" sits where this sheet's answers are.
     toast.dismiss();
     if (ask.called && !ask.rangAt) {
@@ -87,8 +96,14 @@ export function SellerSheetProvider({ children }: { children: ReactNode }) {
   }, []);
   const close = useCallback(() => {
     forgetCall();
-    setOpen(false);
-  }, []);
+    isOpen.current = false;
+    const next = waiting.current.shift();
+    if (next) {
+      show(next);
+    } else {
+      setOpen(false);
+    }
+  }, [show]);
 
   // The phone threw the app away during a call: pick up where it left off.
   useEffect(() => {

@@ -618,7 +618,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '✕',
-        text: '**Remove** a card in one tap (spam, test, duplicate). It moves to Lost & done. Nothing is deleted.',
+        text: '**Remove** a card in one tap (spam, test, duplicate). It moves to Closed. Nothing is deleted.',
       },
       {
         emoji: '⏱️',

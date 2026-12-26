@@ -2,12 +2,10 @@ import type { DealStatus } from '@repo/database/generated/client';
 import {
   CHASE_DONE_NOTE,
   CHASE_LIMIT,
-  type CardFlag,
   NOT_NOW,
-  cardFlag,
   stageLabel,
 } from './pipeline-stages';
-import { howLong, ukClock, ukDay, ukFuture } from './uk-time';
+import { howLong, ukDay, ukFuture } from './uk-time';
 
 /**
  * Who needs a person now, and why. ONE rule for the red badge, Home, the
@@ -247,35 +245,6 @@ export function leavesTheList(
     TAKES_THEM_OFF.has(input.kind) &&
     !(input.at && ukDay(new Date(input.at)) === ukDay(now))
   );
-}
-
-/** The same reason in a few words, for the seller's card on the board. */
-export function needFlag(need: Need, now: Date = new Date()): CardFlag {
-  const { card, at } = need;
-  switch (need.kind) {
-    case 'wrote':
-      return {
-        tone: 'red',
-        text: need.by === 'call' ? 'Ring them back' : 'Reply to them',
-      };
-    case 'today':
-      return { tone: 'amber', text: at ? `Today, ${ukClock(at)}` : 'Today' };
-    case 'late':
-      return {
-        tone: 'red',
-        text: at ? `${howLong(at, now)} late` : 'No next step',
-      };
-    case 'letgo':
-      return { tone: 'amber', text: `${need.tries} tries, no reply` };
-    default:
-      // How long a new seller has waited: the 24-hour promise is a clock.
-      return (
-        cardFlag({ ...card, nextStepAt: null, now }) ?? {
-          tone: 'amber',
-          text: 'New',
-        }
-      );
-  }
 }
 
 /** The stage as a person says it. A parked seller is not "Withdrawn". */

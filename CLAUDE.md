@@ -410,7 +410,7 @@ Run a task for one workspace with a filter, e.g.
   Lost, "No reply". A finished website enquiry starts at New: only an
   `accepted` quote starts at Talking (`stageForQuote`).
   "Not now" (Nurture) is status `withdrawn` + `DealPlan.lostReason` "Not now"
-  with the check-in as its next step (no schema change); Lost & done leaves
+  with the check-in as its next step (no schema change); Closed leaves
   those out. The card's AI read is a `DealActivity` (`ai_summary`),
   display-only, never shown to a seller, no prices or contact details.
 - **Home is one list, and it empties** (founder, 24 Dec 2026: "so it's not
