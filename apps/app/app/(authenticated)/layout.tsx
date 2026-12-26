@@ -15,6 +15,7 @@ import { ServiceWorker } from './components/service-worker';
 import { OfflineBar } from './components/shell/offline-bar';
 import { GlobalSidebar } from './components/sidebar';
 import { UnsentWatch } from './components/thread/unsent-watch';
+import { SpeechProvider } from './components/voice-note-recorder';
 import { WhatsNewPopup } from './components/whats-new-popup';
 
 type AppLayoutProperties = {
@@ -83,7 +84,9 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
           <FindProvider>
             {/* Round every page: "How did it go?" must outlive a list refresh. */}
             <SellerSheetProvider>
-              <GlobalSidebar>{children}</GlobalSidebar>
+              <SpeechProvider ready={Boolean(process.env.OPENAI_API_KEY)}>
+                <GlobalSidebar>{children}</GlobalSidebar>
+              </SpeechProvider>
             </SellerSheetProvider>
           </FindProvider>
         </ConfirmProvider>

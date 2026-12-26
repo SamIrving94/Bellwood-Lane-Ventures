@@ -10,8 +10,9 @@ import {
   BookingLinkButton,
   NoBookingPage,
 } from '../../components/booking-link-button';
-import { FeedbackPanel } from '../../components/feedback-panel';
 import { Header } from '../../components/header';
+import { Panel, Section } from '../../components/page-frame';
+import { RateForm, VIEWS } from '../../components/rate-form';
 import { TriageButtons } from '../../components/triage-buttons';
 import { ConnectionsPanel } from './connections-panel';
 import { ConvertButton } from './convert-button';
@@ -2220,54 +2221,44 @@ const LeadDetailPage = async ({
         {/* Scorer calibration — deliberately separate from the triage
             buttons above. Stars here rate how well the SCORER did (feeds
             the calibration page), not whether we want the property. */}
-        <FeedbackPanel
-          title="Scorer calibration — was this score right?"
-          targetType="scout_lead"
-          targetId={lead.id}
-          context={{
-            scorerScore: lead.leadScore,
-            scorerVerdict: lead.verdict,
-            source: lead.source,
-            listingType: (pd?.listingType as string | undefined) ?? null,
-            scoreFactors: scoreFactors,
-            scoreBreakdown: scoreBreakdown ?? null,
-            postcode: lead.postcode,
-            scoredAt: new Date().toISOString(),
-          }}
-          overrideFields={[
-            {
-              key: 'leadScore',
-              label: 'Lead Score',
-              type: 'number',
-              currentValue: lead.leadScore,
-              suffix: '/ 100',
-            },
-            {
-              key: 'verdict',
-              label: 'Verdict',
-              type: 'select',
-              currentValue: lead.verdict,
-              options: [
-                { label: 'STRONG', value: 'STRONG' },
-                { label: 'VIABLE', value: 'VIABLE' },
-                { label: 'THIN', value: 'THIN' },
-                { label: 'PASS', value: 'PASS' },
-              ],
-            },
-          ]}
-          existingFeedback={
-            existingFeedback
-              ? {
-                  rating: existingFeedback.rating,
-                  notes: existingFeedback.notes,
-                  overrides: existingFeedback.overrides as Record<
-                    string,
-                    unknown
-                  > | null,
-                }
-              : null
-          }
-        />
+        <Section
+          title="Did Kept score it right?"
+          intro="This is about the score, not whether we want the home."
+        >
+          <Panel>
+            <RateForm
+              targetType="scout_lead"
+              targetId={lead.id}
+              question="How good was the score?"
+              context={{
+                scorerScore: lead.leadScore,
+                scorerVerdict: lead.verdict,
+                source: lead.source,
+                listingType: (pd?.listingType as string | undefined) ?? null,
+                scoreFactors: scoreFactors,
+                scoreBreakdown: scoreBreakdown ?? null,
+                postcode: lead.postcode,
+                scoredAt: new Date().toISOString(),
+              }}
+              corrections={[
+                {
+                  key: 'leadScore',
+                  label: 'The score should be',
+                  type: 'number',
+                  now: lead.leadScore,
+                },
+                {
+                  key: 'verdict',
+                  label: 'Your view',
+                  type: 'choice',
+                  now: lead.verdict,
+                  choices: VIEWS,
+                },
+              ]}
+              last={existingFeedback}
+            />
+          </Panel>
+        </Section>
 
         {/* Cross-source connections (entity-graph overlay, read-only) */}
         <ConnectionsPanel

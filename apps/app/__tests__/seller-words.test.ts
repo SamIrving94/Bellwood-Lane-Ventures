@@ -327,7 +327,12 @@ describe('small words', () => {
     expect(dialable(null)).toBeNull();
     expect(readablePhone('+447700900123')).toBe('07700 900123');
     expect(readablePhone('07700900123')).toBe('07700 900123');
-    expect(readablePhone('07700 900 123')).toBe('07700 900 123');
+    expect(readablePhone('07700 900 123')).toBe('07700 900123');
+    expect(readablePhone('ask at the pub')).toBe('ask at the pub');
     expect(readablePhone('7700900123')).toBe('07700 900123');
+    expect(readablePhone('02079460188')).toBe('020 7946 0188');
+    expect(readablePhone('+441614960123')).toBe('0161 496 0123');
+    expect(readablePhone('01134960123')).toBe('0113 496 0123');
+    expect(readablePhone('01632960123')).toBe('01632 960123');
   });
 });

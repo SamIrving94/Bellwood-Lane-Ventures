@@ -105,11 +105,19 @@ export function dialable(phone: string | null): string | null {
   return digits.length >= 6 ? digits : null;
 }
 
-const UK_NUMBER = /^(?:\+44|0)(\d{4})(\d{6})$/;
+/** London and the other 02 numbers, then the big cities, then the rest. */
+const UK_NUMBERS: [RegExp, string][] = [
+  [/^(?:\+44|0)(2\d)(\d{4})(\d{4})$/, '0$1 $2 $3'],
+  [/^(?:\+44|0)(11\d|1\d1)(\d{3})(\d{4})$/, '0$1 $2 $3'],
+  [/^(?:\+44|0)(\d{4})(\d{6})$/, '0$1 $2'],
+];
 
 /** "+447700900123" as people read it out: "07700 900123". */
-export const readablePhone = (phone: string): string =>
-  withFirstZero(phone).replace(UK_NUMBER, '0$1 $2');
+export function readablePhone(phone: string): string {
+  const digits = withFirstZero(phone).replace(TEL_JUNK, '');
+  const [shape, spaced] = UK_NUMBERS.find(([s]) => s.test(digits)) ?? [];
+  return shape && spaced ? digits.replace(shape, spaced) : phone;
+}
 
 /** Someone who texted from a number that is on no card. */
 export type UnknownCardData = {

@@ -88,7 +88,7 @@ export function Section({
 }) {
   return (
     <section id={id} className={cn('flex flex-col gap-3', className)}>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
           <h2 className="font-semibold text-lg">{title}</h2>
           {intro && (

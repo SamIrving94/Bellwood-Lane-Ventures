@@ -107,7 +107,7 @@ const yearIfNeeded = (d: Date, now: Date) =>
     : {};
 
 /** "4 Jan". */
-const shortDay = (d: Date, now: Date) =>
+export const shortDay = (d: Date, now: Date = new Date()): string =>
   d.toLocaleDateString('en-GB', {
     timeZone: TZ,
     day: 'numeric',

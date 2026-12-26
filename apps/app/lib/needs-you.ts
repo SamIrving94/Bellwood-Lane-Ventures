@@ -294,41 +294,65 @@ const noteWhen = (note: string, when: string): string =>
  * What happens next with one seller, in one line: the strip at the top of
  * their thread and their card.
  */
-export function nextLine(
+export type NextWords = {
+  line: string;
+  /** What is booked after it: "Then: call, tomorrow, 10am". */
+  then: string | null;
+};
+
+export function nextWords(
   card: NeedCard,
   need: Need | null,
   now: Date = new Date()
-): string {
+): NextWords {
   const at = card.nextStepAt;
   const note =
     card.nextStepNote && card.nextStepNote !== CHASE_DONE_NOTE
       ? card.nextStepNote
       : 'Call';
+  const only = (line: string): NextWords => ({ line, then: null });
   if (need?.kind === 'wrote') {
-    const waiting =
-      need.by === 'call' ? 'Ring them back' : 'They are waiting for an answer';
-    return at && at > now && !(isClosed(card) || card.parked)
-      ? `${waiting}. Then: ${noteWhen(note, ukFuture(at, now))}`
-      : waiting;
+    const toCome = at && at > now && !(isClosed(card) || card.parked);
+    return {
+      line:
+        need.by === 'call'
+          ? 'Ring them back'
+          : 'They are waiting for an answer',
+      then: toCome ? `Then: ${noteWhen(note, ukFuture(at, now))}` : null,
+    };
   }
   if (card.parked) {
-    return at && at > now
-      ? `Not now. We ask again ${ukFuture(at, now)}`
-      : 'Not now. Time to ask again';
+    return only(
+      at && at > now
+        ? `Not now. We ask again ${ukFuture(at, now)}`
+        : 'Not now. Time to ask again'
+    );
   }
   if (isClosed(card)) {
-    return card.status === 'completed' ? 'Sale completed' : 'Closed';
+    return only(card.status === 'completed' ? 'Sale completed' : 'Closed');
   }
   if (need?.kind === 'letgo') {
-    return `${need.tries} tries, no reply. Close them, or try once more`;
+    return only(`${need.tries} tries, no reply. Close them, or try once more`);
   }
   if (!at) {
-    return need?.kind === 'new' ? 'First call' : 'Nothing is booked';
+    return only(need?.kind === 'new' ? 'First call' : 'Nothing is booked');
   }
-  return need?.kind === 'late'
-    ? `${note}${ENDS_ITSELF.test(note) ? '' : '.'} ${howLong(at, now)} late`
-    : noteWhen(note, ukFuture(at, now));
+  return only(
+    need?.kind === 'late'
+      ? `${note}${ENDS_ITSELF.test(note) ? '' : '.'} ${howLong(at, now)} late`
+      : noteWhen(note, ukFuture(at, now))
+  );
 }
+
+/** The same, in one line. */
+export const nextLine = (
+  card: NeedCard,
+  need: Need | null,
+  now?: Date
+): string => {
+  const { line, then } = nextWords(card, need, now);
+  return then ? `${line}. ${then}` : line;
+};
 
 /** The one sentence under the greeting. */
 export const needsYouLine = (count: number): string =>

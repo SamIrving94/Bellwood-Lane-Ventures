@@ -2,6 +2,8 @@
 
 import { randomBytes } from 'node:crypto';
 import { Say } from '@/lib/say';
+import { ukWhen } from '@/lib/uk-time';
+import { isStepFor, stepForViewing } from '@/lib/viewing-step';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { sendEmail } from '@repo/email';
@@ -23,6 +25,38 @@ const mirrorToCalendar = async (viewingId: string) => {
     log.warn('viewing calendar sync failed', {
       viewingId,
       error: err instanceof Error ? err.message : String(err),
+    });
+  }
+};
+
+const readStep = (dealId: string) =>
+  database.dealPlan.findUnique({
+    where: { dealId },
+    select: { nextStepAt: true, nextStepNote: true },
+  });
+
+/** A viewing with a time becomes the seller's next step. */
+const bookTheStep = async (
+  dealId: string,
+  viewing: { at: Date; who: string | null },
+  updatedBy: string
+) => {
+  const step = stepForViewing(new Date(), viewing, await readStep(dealId));
+  if (step) {
+    await database.dealPlan.upsert({
+      where: { dealId },
+      create: { dealId, ...step, updatedBy },
+      update: { ...step, updatedBy },
+    });
+  }
+};
+
+/** Cancelled: its step goes too, so the seller is back on the list. */
+const dropTheStep = async (dealId: string, at: Date | null) => {
+  if (isStepFor(at, await readStep(dealId))) {
+    await database.dealPlan.update({
+      where: { dealId },
+      data: { nextStepAt: null, nextStepNote: null },
     });
   }
 };
@@ -85,7 +119,7 @@ export async function assignViewing(
         '',
         `Can you view ${deal.address}, ${deal.postcode} for us?`,
         viewing.scheduledAt
-          ? `Proposed time: ${viewing.scheduledAt.toLocaleString('en-GB')}`
+          ? `Proposed time: ${ukWhen(viewing.scheduledAt)}`
           : 'Timing: please arrange directly — details below.',
         input.accessNotes ? `Access: ${input.accessNotes}` : null,
         '',
@@ -101,9 +135,16 @@ export async function assignViewing(
     });
   }
 
+  if (viewing.scheduledAt) {
+    await bookTheStep(
+      dealId,
+      { at: viewing.scheduledAt, who: viewing.partner?.name ?? null },
+      userId
+    );
+  }
   await mirrorToCalendar(viewing.id);
 
-  revalidatePath(`/deals/${dealId}`);
+  revalidatePath('/', 'layout');
   return { viewingId: viewing.id, link };
 }
 
@@ -113,16 +154,17 @@ export async function cancelViewing(viewingId: string) {
   const viewing = await database.viewing.update({
     where: { id: viewingId },
     data: { status: 'cancelled' },
-    select: { dealId: true },
+    select: { dealId: true, scheduledAt: true },
   });
 
   await database.dealActivity.create({
     data: { dealId: viewing.dealId, action: 'viewing_cancelled', userId },
   });
 
+  await dropTheStep(viewing.dealId, viewing.scheduledAt);
   await mirrorToCalendar(viewingId);
 
-  revalidatePath(`/deals/${viewing.dealId}`);
+  revalidatePath('/', 'layout');
 }
 
 /**

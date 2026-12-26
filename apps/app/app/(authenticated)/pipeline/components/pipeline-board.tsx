@@ -67,7 +67,7 @@ function DealCard({
   const { flag, person, tries } = deal;
   const ask = useSellerSheet();
   const { isPending: saving, tap } = useSellerTap(deal.id);
-  const { isPending: moving, move } = useStageMove(person);
+  const { busy: moving, move } = useStageMove(person, deal.status);
   const isPending = saving || moving;
   const number = dialable(person.phone);
   const before = STAGES[stageIndex - 1];

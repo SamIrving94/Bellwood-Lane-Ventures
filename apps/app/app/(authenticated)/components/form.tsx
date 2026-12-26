@@ -12,28 +12,47 @@ type Around = {
   label: ReactNode;
   /** Under the box: what to put, or what it does. */
   hint?: ReactNode;
+  /** Under the box, instead, when what is in it is wrong. */
+  error?: string | null;
   /** For the whole thing, words and box: a width, a column span. */
   className?: string;
+};
+
+type Box = {
+  id: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: true;
 };
 
 function Labelled({
   label,
   hint,
+  error,
   className,
   children,
-}: Around & {
-  children: (box: { id: string; 'aria-describedby'?: string }) => ReactNode;
-}) {
+}: Around & { children: (box: Box) => ReactNode }) {
   const id = useId();
+  const under = error || hint;
   return (
     <div className={cn('min-w-0', className)}>
       <label htmlFor={id} className="mb-1.5 block font-medium text-sm">
         {label}
       </label>
-      {children({ id, 'aria-describedby': hint ? `${id}-hint` : undefined })}
-      {hint && (
-        <p id={`${id}-hint`} className="mt-1.5 text-muted-foreground text-sm">
-          {hint}
+      {children({
+        id,
+        'aria-describedby': under ? `${id}-hint` : undefined,
+        'aria-invalid': error ? true : undefined,
+      })}
+      {under && (
+        <p
+          id={`${id}-hint`}
+          role={error ? 'alert' : undefined}
+          className={cn(
+            'mt-1.5 text-sm',
+            error ? 'font-medium text-bad-ink' : 'text-muted-foreground'
+          )}
+        >
+          {under}
         </p>
       )}
     </div>
@@ -43,11 +62,12 @@ function Labelled({
 export function TextField({
   label,
   hint,
+  error,
   className,
   ...box
 }: Around & Omit<ComponentProps<'input'>, 'id' | 'className'>) {
   return (
-    <Labelled label={label} hint={hint} className={className}>
+    <Labelled label={label} hint={hint} error={error} className={className}>
       {(ids) => <input type="text" {...box} {...ids} className="field" />}
     </Labelled>
   );
@@ -56,17 +76,20 @@ export function TextField({
 export function AreaField({
   label,
   hint,
+  error,
   className,
   rows = 3,
   ...box
 }: Around & Omit<ComponentProps<'textarea'>, 'id' | 'className'>) {
   return (
-    <Labelled label={label} hint={hint} className={className}>
+    <Labelled label={label} hint={hint} error={error} className={className}>
       {(ids) => (
         <textarea
           rows={rows}
           {...box}
           {...ids}
+          // It grows with the words, and never starts smaller than this.
+          style={{ minHeight: `calc(${rows} * 1.5em + 1.5rem)` }}
           className="field field-sizing-content"
         />
       )}
@@ -77,12 +100,13 @@ export function AreaField({
 export function SelectField({
   label,
   hint,
+  error,
   className,
   children,
   ...box
 }: Around & Omit<ComponentProps<'select'>, 'id' | 'className'>) {
   return (
-    <Labelled label={label} hint={hint} className={className}>
+    <Labelled label={label} hint={hint} error={error} className={className}>
       {(ids) => (
         <select {...box} {...ids} className="field">
           {children}
@@ -99,6 +123,7 @@ export function SelectField({
 export function MoneyField({
   label,
   hint,
+  error,
   className,
   value,
   onChange,
@@ -111,7 +136,7 @@ export function MoneyField({
     'id' | 'className' | 'value' | 'onChange' | 'type'
   >) {
   return (
-    <Labelled label={label} hint={hint} className={className}>
+    <Labelled label={label} hint={hint} error={error} className={className}>
       {(ids) => (
         <span className="relative block">
           <span
@@ -134,7 +159,11 @@ export function MoneyField({
                 onChange(poundsText(pence));
               }
             }}
-            aria-invalid={value.trim() !== '' && penceFrom(value) === null}
+            aria-invalid={
+              Boolean(error) ||
+              (value.trim() !== '' && penceFrom(value) === null) ||
+              undefined
+            }
             className="field pl-8 tabular-nums"
           />
         </span>

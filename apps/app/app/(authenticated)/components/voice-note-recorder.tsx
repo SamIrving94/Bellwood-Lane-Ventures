@@ -1,7 +1,16 @@
 'use client';
 
 import { Loader2Icon, MicIcon, SquareIcon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { buttonStyle } from './seller/button-style';
 
 /**
  * One-tap voice note → transcript. Records from the mic (MediaRecorder),
@@ -20,36 +29,33 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const MAX_RECORDING_MS = 120_000;
 
-type RecorderState = 'idle' | 'recording' | 'transcribing' | 'error';
+const SpeechContext = createContext(false);
+
+/** Whether this server can write speech down. Without it there is no button. */
+export const SpeechProvider = ({
+  ready,
+  children,
+}: { ready: boolean; children: ReactNode }) => (
+  <SpeechContext.Provider value={ready}>{children}</SpeechContext.Provider>
+);
+
+type RecorderState = 'idle' | 'recording' | 'transcribing';
 
 /**
- * Turn a failed /api/transcribe response into a message worth showing.
- * 503 = the server has no OPENAI_API_KEY; the route sends an ops hint naming
- * the key and Vercel project, so surface it rather than a bare "not
- * configured" that leaves whoever sees it guessing.
+ * Why it could not be written down. 503 means the server has no key for it:
+ * the server log names the key, and the person who tapped can only type.
  */
-const describeFailure = async (res: Response): Promise<string> => {
-  const body = (await res.json().catch(() => null)) as {
-    error?: string;
-    hint?: string;
-  } | null;
-  if (res.status === 503) {
-    return body?.hint
-      ? `Transcription not configured — ${body.hint}`
-      : 'Transcription not configured';
-  }
-  return body?.error ?? 'Transcription failed';
-};
+const describeFailure = (res: Response): string =>
+  res.status === 503
+    ? 'Kept cannot write down speech yet. Please type it.'
+    : 'That did not work. Try once more, or type it.';
 
-type VoiceNoteRecorderProps = {
-  onTranscript: (text: string) => void;
-  compact?: boolean;
-};
+type VoiceNoteProps = { onTranscript: (text: string) => void };
 
-export function VoiceNoteRecorder({
-  onTranscript,
-  compact = false,
-}: VoiceNoteRecorderProps) {
+export const VoiceNoteRecorder = (props: VoiceNoteProps) =>
+  useContext(SpeechContext) ? <Recorder {...props} /> : null;
+
+function Recorder({ onTranscript }: VoiceNoteProps) {
   const [state, setState] = useState<RecorderState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -59,8 +65,8 @@ export function VoiceNoteRecorder({
   const capRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cleanup = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (capRef.current) clearTimeout(capRef.current);
+    clearInterval(timerRef.current ?? undefined);
+    clearTimeout(capRef.current ?? undefined);
     timerRef.current = null;
     capRef.current = null;
     for (const track of recorderRef.current?.stream.getTracks() ?? []) {
@@ -84,17 +90,19 @@ export function VoiceNoteRecorder({
           body: form,
         });
         if (!res.ok) {
-          throw new Error(await describeFailure(res));
+          throw new Error(describeFailure(res));
         }
         const data = (await res.json()) as { text?: string };
         const text = (data.text ?? '').trim();
-        if (!text) throw new Error('Nothing heard — try again');
+        if (!text) {
+          throw new Error('Nothing heard. Try again.');
+        }
         onTranscript(text);
         setState('idle');
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Transcription failed');
-        setState('error');
+        setError(err instanceof Error ? err.message : 'That did not work.');
+        setState('idle');
       }
     },
     [onTranscript]
@@ -102,7 +110,9 @@ export function VoiceNoteRecorder({
 
   const stopRecording = useCallback(() => {
     const recorder = recorderRef.current;
-    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.stop();
+    }
   }, []);
 
   const startRecording = useCallback(async () => {
@@ -113,7 +123,9 @@ export function VoiceNoteRecorder({
       recorderRef.current = recorder;
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data.size > 0) {
+          chunksRef.current.push(e.data);
+        }
       };
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, {
@@ -132,58 +144,48 @@ export function VoiceNoteRecorder({
       timerRef.current = setInterval(() => setElapsedSec((s) => s + 1), 1000);
       capRef.current = setTimeout(stopRecording, MAX_RECORDING_MS);
     } catch {
-      setError('Microphone unavailable — check browser permissions');
-      setState('error');
+      setError('Kept cannot hear you. Let it use the microphone in Settings.');
+      setState('idle');
     }
   }, [cleanup, stopRecording, transcribe]);
 
-  const iconSize = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
-
   if (state === 'recording') {
+    const clock = `${Math.floor(elapsedSec / 60)}:${String(elapsedSec % 60).padStart(2, '0')}`;
     return (
       <button
         type="button"
-        aria-label="Stop recording"
-        className="flex items-center gap-1.5 rounded-md border border-bad-line bg-bad-soft px-2 py-1 font-medium text-bad-ink text-xs"
         onClick={stopRecording}
+        className={`${buttonStyle(false)} flex-none border-bad-line bg-bad-soft px-4 text-bad-ink hover:bg-bad-tint`}
       >
-        <SquareIcon className={`${iconSize} fill-current`} />
-        <span className="tabular-nums">
-          {Math.floor(elapsedSec / 60)}:
-          {String(elapsedSec % 60).padStart(2, '0')}
-        </span>
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-bad opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-bad" />
+        <SquareIcon aria-hidden className="size-4 fill-current" />
+        Stop
+        <span aria-hidden className="tabular-nums">
+          {clock}
         </span>
       </button>
-    );
-  }
-
-  if (state === 'transcribing') {
-    return (
-      <span className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-muted-foreground text-xs">
-        <Loader2Icon className={`${iconSize} animate-spin`} />
-        Transcribing…
-      </span>
     );
   }
 
   return (
-    <span className="flex items-center gap-1.5">
+    <>
       <button
         type="button"
-        aria-label="Record a voice note"
-        title="Record a voice note — say what you like or dislike about this property"
-        className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-muted-foreground text-xs transition-colors hover:border-foreground/30 hover:text-foreground"
+        disabled={state === 'transcribing'}
         onClick={startRecording}
+        className={`${buttonStyle(false)} flex-none px-4`}
       >
-        <MicIcon className={iconSize} />
-        {!compact && 'Voice note'}
+        {state === 'transcribing' ? (
+          <Loader2Icon aria-hidden className="size-[1.125rem] animate-spin" />
+        ) : (
+          <MicIcon aria-hidden className="size-[1.125rem]" />
+        )}
+        {state === 'transcribing' ? 'Writing it down…' : 'Say it'}
       </button>
-      {state === 'error' && error && (
-        <span className="text-bad-ink text-xs">{error}</span>
+      {error && (
+        <p role="alert" className="w-full font-medium text-bad-ink text-sm">
+          {error}
+        </p>
       )}
-    </span>
+    </>
   );
 }

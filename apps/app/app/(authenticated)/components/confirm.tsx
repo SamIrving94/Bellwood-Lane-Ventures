@@ -20,6 +20,8 @@ type Question = {
   hint?: ReactNode;
   /** What the button does, as a verb: "Clear them". */
   yes: string;
+  /** The way out. */
+  no?: string;
 };
 
 const ConfirmContext = createContext<(q: Question) => Promise<boolean>>(() =>
@@ -72,7 +74,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 onClick={() => reply(false)}
                 className={buttonStyle(false)}
               >
-                Leave it
+                {asked.question.no ?? 'Leave it'}
               </button>
             </>
           }

@@ -12,7 +12,7 @@ export function AgainButton({
     <button
       type="button"
       onClick={() => writeDraft(path, { way, body })}
-      className="min-h-11 rounded-xl px-3 font-semibold text-link text-sm hover:bg-accent"
+      className="-mr-2.5 min-h-11 rounded-xl px-3 font-semibold text-link text-sm hover:bg-accent"
     >
       Write it again
     </button>

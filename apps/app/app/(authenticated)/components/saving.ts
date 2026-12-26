@@ -65,10 +65,31 @@ const refused = (answer: unknown): answer is NotSaved =>
   (answer as { ok?: unknown }).ok === false;
 
 /**
- * The way every form and button in the app saves: one save at a time however
- * fast it is tapped, "Saved." when it is, and the reason with "Try again"
- * when it is not. Plain state and not a transition, because while one of
- * those is waiting a tap on a link does nothing.
+ * Runs any save and says what became of it. An action can answer "no" as
+ * `{ ok: false, error }` or by throwing; both come back the same way.
+ */
+export async function tried<T>(
+  work: () => Promise<T>
+): Promise<{ ok: true; answer: T } | NotSaved> {
+  const answer = await work().catch((err) => wentWrong(err));
+  return refused(answer) ? answer : { ok: true, answer: answer as T };
+}
+
+/** "Saved.", words made from the answer, or null to say nothing. */
+export type SavedWords<T> = string | null | ((answer: T) => string | null);
+
+export function saySaved<T>(say: SavedWords<T>, answer: T) {
+  const words = typeof say === 'function' ? say(answer) : say;
+  if (words) {
+    toast.success(words);
+  }
+}
+
+/**
+ * The way every button in the app saves: one save at a time however fast it
+ * is tapped, "Saved." when it is, and the reason with "Try again" when it is
+ * not. Plain state and not a transition, because while one of those is
+ * waiting a tap on a link does nothing. Forms use `FormPopUp`.
  */
 export function useSave() {
   const [busy, setBusy] = useState(false);
@@ -79,7 +100,7 @@ export function useSave() {
       work: () => Promise<T>,
       done: {
         /** Null when the page already shows that it worked. */
-        say?: string | null | ((answer: T) => string | null);
+        say?: SavedWords<T>;
         then?: (answer: T) => void;
       } = {}
     ): Promise<boolean> => {
@@ -88,19 +109,15 @@ export function useSave() {
       }
       running.current = true;
       setBusy(true);
-      const answer = await work().catch((err) => wentWrong(err));
+      const r = await tried(work);
       running.current = false;
       setBusy(false);
-      if (refused(answer)) {
-        sayNotSaved(answer, () => save(work, done));
+      if (!r.ok) {
+        sayNotSaved(r, () => save(work, done));
         return false;
       }
-      done.then?.(answer as T);
-      const { say = 'Saved.' } = done;
-      const words = typeof say === 'function' ? say(answer as T) : say;
-      if (words) {
-        toast.success(words);
-      }
+      done.then?.(r.answer);
+      saySaved(done.say === undefined ? 'Saved.' : done.say, r.answer);
       return true;
     },
     []

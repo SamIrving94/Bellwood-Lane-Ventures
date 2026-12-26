@@ -1,5 +1,6 @@
 'use client';
 
+import { submitFeedback } from '@/app/actions/feedback/submit';
 import { checkFeedbackCompletion } from '@/app/actions/founder-actions/check-feedback';
 import { resolveAction } from '@/app/actions/founder-actions/resolve';
 import { Button } from '@repo/design-system/components/ui/button';
@@ -14,7 +15,8 @@ import {
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { StarRatingInline } from '../../components/star-rating-inline';
+import { Stars } from '../../components/rate-form';
+import { useSave } from '../../components/saving';
 
 type Action = {
   id: string;
@@ -87,6 +89,23 @@ export function ActionCard({
   const [isPending, startTransition] = useTransition();
   const [showFeedbackWarning, setShowFeedbackWarning] = useState(false);
   const [localRatings, setLocalRatings] = useState<Record<string, number>>({});
+  const { save } = useSave();
+  const rate = async (leadId: string, rating: number) => {
+    const was = localRatings[leadId];
+    setLocalRatings((all) => ({ ...all, [leadId]: rating }));
+    const saved = await save(
+      () =>
+        submitFeedback({
+          targetType: 'scout_lead',
+          targetId: leadId,
+          rating,
+        }),
+      { say: null }
+    );
+    if (!saved) {
+      setLocalRatings((all) => ({ ...all, [leadId]: was ?? 0 }));
+    }
+  };
   const style = priorityStyles[action.priority] ?? priorityStyles.medium;
 
   const handleResolve = (resolution: 'completed' | 'dismissed') => {
@@ -224,14 +243,11 @@ export function ActionCard({
                       {lead.verdict}
                     </span>
                     <div className="relative shrink-0">
-                      <StarRatingInline
-                        targetType="scout_lead"
-                        targetId={lead.id}
-                        existingRating={rating}
-                        compact
-                        onRated={(r) =>
-                          setLocalRatings((prev) => ({ ...prev, [lead.id]: r }))
-                        }
+                      <Stars
+                        quiet
+                        question={`How good is ${lead.address}?`}
+                        rating={rating}
+                        onPick={(r) => rate(lead.id, r)}
                       />
                     </div>
                   </div>
