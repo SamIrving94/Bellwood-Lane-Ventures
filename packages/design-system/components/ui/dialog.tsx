@@ -122,6 +122,8 @@ function DialogDescription({
 }
 
 export {
+  // The unstyled parts, for a panel with its own shape and movement.
+  DialogPrimitive,
   Dialog,
   DialogClose,
   DialogContent,

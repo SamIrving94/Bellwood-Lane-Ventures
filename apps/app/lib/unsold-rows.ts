@@ -1,4 +1,3 @@
-import type { UnsoldRow } from '@/app/(authenticated)/auctions/unsold-table';
 // The pure files, by path: the package's index also loads its fetchers,
 // which are server-only and would stop this being tested on its own.
 import {
@@ -11,6 +10,47 @@ import {
 } from '@repo/auctions/src/unsold-signals';
 import type { LocalSalesEvidence } from '@repo/property-data';
 import { outwardCode } from '@repo/scouting/src/track';
+
+export type UnsoldRow = {
+  id: string;
+  sourceHouse: string;
+  branch: string | null;
+  lotNumber: string | null;
+  address: string;
+  postcode: string;
+  propertyType: string;
+  summary: string | null;
+  guidePriceMinPence: number | null;
+  guidePriceMaxPence: number | null;
+  availablePricePence: number | null;
+  auctionDate: string | null;
+  lotUrl: string;
+  firstSeenAt: string;
+  status: string;
+  /** In one of the founder's scan areas (Settings → Scouting). */
+  inArea: boolean;
+  /** Orders the list. Not a valuation. See @repo/auctions unsold-rank. */
+  score: number;
+  worthACall: boolean;
+  /** Why it scored, in plain words. */
+  reasons: string[];
+  /** What the lot page warns about. */
+  cautions: string[];
+  /** The auctioneer's own one-line summary. */
+  headline: string | null;
+  tenure: string | null;
+  branchPhone: string | null;
+  rentPerYearPence: number | null;
+  /** The ask at each sale it failed at, oldest first. */
+  askHistoryPence: number[];
+  /** Recorded Land Registry sales nearby. */
+  local: {
+    kind: string;
+    count: number;
+    medianPence: number;
+    samePostcode: Array<{ pricePence: number; date: string }>;
+  } | null;
+};
 
 /**
  * Turn stored unsold lots into the rows /auctions shows, ranked.

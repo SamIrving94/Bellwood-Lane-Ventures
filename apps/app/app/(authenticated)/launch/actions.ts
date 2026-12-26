@@ -1,74 +1,41 @@
 'use server';
 
-import { getFounderSession } from '@repo/auth/server';
-import { database } from '@repo/database';
-import { revalidatePath } from 'next/cache';
 import {
   LAUNCH_CHECKLIST_SETTING_KEY,
   LAUNCH_TASKS,
-} from '../../../lib/launch-checklist';
+} from '@/lib/launch-checklist';
+import { loadTicked } from '@/lib/launch-ticked';
+import { getFounderSession } from '@repo/auth/server';
+import { database } from '@repo/database';
+import { revalidatePath } from 'next/cache';
 
-/**
- * Ticked state for the launch checklist. Task DEFINITIONS ship in code
- * (lib/launch-checklist.ts); this stores only { [taskId]: { doneAt, by } }
- * in the shared Setting row, so both founders see one live board.
- */
+type Answer = { ok: true } | { ok: false; error: string };
 
-export type LaunchTaskState = Record<string, { doneAt: string; by: string }>;
-
-const VALID_IDS = new Set(LAUNCH_TASKS.map((t) => t.id));
-
-export async function getLaunchState(): Promise<LaunchTaskState> {
-  const row = await database.setting.findUnique({
-    where: { key: LAUNCH_CHECKLIST_SETTING_KEY },
-  });
-  if (!row?.value || typeof row.value !== 'object') return {};
-  const out: LaunchTaskState = {};
-  for (const [id, v] of Object.entries(row.value as Record<string, unknown>)) {
-    if (
-      VALID_IDS.has(id) &&
-      v &&
-      typeof v === 'object' &&
-      typeof (v as { doneAt?: unknown }).doneAt === 'string'
-    ) {
-      out[id] = {
-        doneAt: (v as { doneAt: string }).doneAt,
-        by: String((v as { by?: unknown }).by ?? ''),
-      };
-    }
-  }
-  return out;
-}
-
-export type ToggleResult = { ok: true } | { ok: false; error: string };
-
-/** Tick or untick one task. Last write wins — it is a two-person board. */
-export async function toggleLaunchTask(
+/** Tick one job, or put it back. Two people share it, so the last tap wins. */
+export async function tickLaunchTask(
   taskId: string,
   done: boolean
-): Promise<ToggleResult> {
+): Promise<Answer> {
   const session = await getFounderSession();
-  if (!session?.userId) return { ok: false, error: 'Unauthorized' };
-  if (!VALID_IDS.has(taskId)) return { ok: false, error: 'Unknown task' };
-
-  const current = await getLaunchState();
-  const next: LaunchTaskState = { ...current };
-  if (done) {
-    next[taskId] = { doneAt: new Date().toISOString(), by: session.userId };
-  } else {
-    delete next[taskId];
+  if (!session) {
+    return { ok: false, error: 'Please sign in again.' };
+  }
+  if (!LAUNCH_TASKS.some((t) => t.id === taskId)) {
+    return { ok: false, error: 'That job is not on the list any more.' };
   }
 
+  const ticked = await loadTicked();
+  if (done) {
+    ticked[taskId] = { doneAt: new Date().toISOString(), by: session.userId };
+  } else {
+    delete ticked[taskId];
+  }
+  const row = { value: ticked, updatedBy: session.userId };
   await database.setting.upsert({
     where: { key: LAUNCH_CHECKLIST_SETTING_KEY },
-    create: {
-      key: LAUNCH_CHECKLIST_SETTING_KEY,
-      value: next as never,
-      updatedBy: session.userId,
-    },
-    update: { value: next as never, updatedBy: session.userId },
+    create: { key: LAUNCH_CHECKLIST_SETTING_KEY, ...row },
+    update: row,
   });
-
   revalidatePath('/launch');
   return { ok: true };
 }

@@ -1,24 +1,10 @@
 /**
- * @repo/document-pipeline
- *
- * Probate-grant PDF pipeline:
- *   1. Mistral OCR (mistral-ocr-latest) for grounded per-page markdown
- *   2. Anthropic Files API (beta `files-api-2025-04-14`) upload
- *   3. Claude Sonnet with the Citations API (beta `citations-2025-04-14`)
- *   4. Structured `ProbateExtract` with per-field citation spans
- *
- * All exported entry points are server-only.
+ * Reads a grant of probate (PDF) into a typed `ProbateExtract`, each value
+ * with the words it was read from. Server only.
  */
 
 export { extractProbateFromPdf } from './probate-extract';
-export type { ProbatePdfInput, ExtractOptions } from './probate-extract';
-
-export { runMistralOcr } from './mistral-ocr';
-export type {
-  MistralOcrInput,
-  MistralOcrPage,
-  MistralOcrResult,
-} from './mistral-ocr';
+export type { ExtractOptions, ProbatePdfInput } from './probate-extract';
 
 export { emptyProbateExtract } from './types';
 export type {

@@ -1,25 +1,21 @@
 /**
- * October launch checklist — the task definitions behind /launch.
+ * The jobs from the October 2026 launch, shown on /launch: ONE at a time for
+ * each person, with its steps, a command to copy where there is one, and a
+ * single Done button. The jobs live here in code (as What's New does), and
+ * only what is ticked lives in the database, so a new job is a commit.
  *
- * Designed for an ADHD-friendly loop: the page shows ONE current task per
- * person ("do this now"), with literal numbered steps, a copyable command
- * where one exists, and a single Done button. Definitions live here in
- * code (same pattern as whats-new and the strategy proposals); only the
- * ticked state lives in the database, so shipping a new task is a commit.
- *
- * Writing rules for tasks:
- *  - Title = the outcome, five words or fewer.
- *  - `why` = one sentence, no jargon, no references to other lists.
- *  - Steps are LITERAL: open this, click this, paste this. A step a
- *    stranger couldn't follow is too vague.
- *  - `blockedBy` hides a task from "do this now" until its blockers are
- *    ticked — nobody is shown a task they cannot actually do.
+ * Writing rules for a job:
+ *  - Title: the outcome, in five words or fewer.
+ *  - `why`: one sentence, no jargon, nothing about other lists.
+ *  - Steps say exactly what to do: open this, click this, paste this.
+ *  - `blockedBy` keeps a job back until the others are ticked, so nobody is
+ *    shown one they cannot do yet.
  */
 
 export type LaunchOwner = 'sam' | 'ant' | 'claude';
 
 export type LaunchTask = {
-  /** Stable id — ticked state is keyed on this. Never reuse one. */
+  /** What is ticked is kept under this, so never use one twice. */
   id: string;
   owner: LaunchOwner;
   title: string;
@@ -88,7 +84,7 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     title: 'Switch on the W11+NW3 trial',
     why: 'The scout cannot find Notting Hill or Hampstead stock until these two districts are switched on.',
     steps: [
-      'In Terminal, in the repo folder, paste the command below (this is a practice run — it changes nothing).',
+      'In Terminal, in the repo folder, paste the command below (this is a practice run: it changes nothing).',
       'Check it says it resolved 2 districts (W11 and NW3).',
       'Run it again with --write added at the end.',
       'Open the dashboard → Settings → Scouting → click "Run scout now".',
@@ -100,10 +96,10 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     id: 'sam-arbitrage-csv',
     owner: 'sam',
     title: 'Run the truth machine',
-    why: 'It measures which districts really have the refurb profit gap. It creates a file called arbitrage.csv — send that file to Claude and the district list gets re-ranked on evidence.',
+    why: 'It measures which districts really have the refurb profit gap. It makes a file called arbitrage.csv. Send that file to Claude, and the district list gets re-ranked on evidence.',
     steps: [
       'Make sure the EPC key task is done first (the command refuses to run without it).',
-      'In Terminal, in the repo folder, paste the command below. It takes a while — leave it running.',
+      'In Terminal, in the repo folder, paste the command below. It takes a while, so leave it running.',
       'When it finishes, a file called arbitrage.csv appears in the repo folder.',
       'Send that file to Claude in chat. That is the whole task.',
     ],
@@ -131,7 +127,7 @@ export const LAUNCH_TASKS: LaunchTask[] = [
       'Open Google Maps.',
       'Search "probate solicitor" in each of: Balham, East Dulwich, Walthamstow, Crouch End.',
       'Prefer small firms (1-5 partners) with a named probate person.',
-      'Write down 8: firm, person, email. Anywhere is fine — notes app, spreadsheet.',
+      'Write down 8: firm, person, email. Anywhere is fine: a notes app, a spreadsheet.',
       'Do NOT contact them yet. Claude drafts the invitation email; you approve it first.',
     ],
     blockedBy: ['sam-merge-pr'],
@@ -142,10 +138,10 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     title: 'Start the first-look agent list',
     why: 'Buying agents are starving for off-market stock. Giving 3 of them first look at our refurbished exits earns their surplus leads back.',
     steps: [
-      'Open the playbook (button below) and read it once — 3 minutes.',
+      'Open the playbook (button below) and read it once. It takes 3 minutes.',
       'Write down 3 buy-side agents you already know or can get introduced to.',
       'Add them to the same notes/sheet as the solicitors.',
-      'No outreach yet — this list feeds the relationship work after launch scope is agreed.',
+      'Do not contact them yet. The list is for after the launch plan is agreed.',
     ],
     href: 'https://github.com/SamIrving94/Bellwood-Lane-Ventures/blob/master/docs/templates/buying-agent-first-look.md',
     hrefLabel: 'Open the playbook',
@@ -199,8 +195,8 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     title: 'Pick the next tool to build',
     why: 'Claude is ready to build the next professional tool and is waiting only on this pick.',
     steps: [
-      'Option 1 — Vacancy guard: reminders that stop an empty estate property becoming uninsured (executors are personally liable). Recommended: sharpest pain, most reuse.',
-      'Option 2 — IHT timeline: maps the tax deadline against the probate timeline and shows the funding gap.',
+      'Option 1, vacancy guard: reminders that stop an empty estate property becoming uninsured (executors are personally liable). Recommended: sharpest pain, most reuse.',
+      'Option 2, IHT timeline: maps the tax deadline against the probate timeline and shows the funding gap.',
       'Tell Sam or reply on the Strategy page. Tick when told.',
     ],
   },
@@ -210,7 +206,7 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     title: 'Sign off the integrity firewall',
     why: 'The professional tools will hold solicitors’ case data. The rule: their data is never used to target properties. One breach kills the whole strategy.',
     steps: [
-      'Read the firewall paragraph in the shelf doc (button below) — 1 minute.',
+      'Read the firewall paragraph in the shelf doc (button below). It takes 1 minute.',
       'If you agree, tick. If not, say what should change.',
     ],
     href: 'https://github.com/SamIrving94/Bellwood-Lane-Ventures/blob/master/docs/proposals/keyhole-probate-shelf-tree.md',
@@ -220,7 +216,7 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     id: 'ant-funding-veto',
     owner: 'ant',
     title: 'Confirm the IHT-funding veto',
-    why: 'One researched idea — lending estates money in exchange for first-look purchase rights — was vetoed: it is a conflict a court would feast on, and sits on the FCA lending perimeter.',
+    why: 'We looked at lending estates money in return for first look at the home, and said no. It is a conflict of interest, and it may need FCA permission.',
     steps: [
       'Confirm the veto stands: we may signpost independent probate lenders, never lend with strings, never for purchase rights.',
       'Tick to confirm.',
@@ -237,7 +233,7 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     id: 'ant-compliance-opinion',
     owner: 'ant',
     title: 'Commission the compliance opinion',
-    why: 'Blocks paying any referral fee and blocks legal claims in marketing copy. Opinions take weeks — starting now is what makes October possible.',
+    why: 'Blocks paying any referral fee and blocks legal claims in marketing copy. Opinions take weeks, so start early.',
     steps: [
       'Pick a regulatory solicitor (or ask our conveyancing contact for a referral).',
       'Send the scope, in one line each: (1) can solicitors and RICS surveyors accept referral fees from us and on what disclosure terms, (2) which legal claims may our professional tools make about executor duties, (3) where is the FCA line on illustrating bridging costs and signposting lenders.',
@@ -270,7 +266,7 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     id: 'ant-eig',
     owner: 'ant',
     title: 'Decide the EIG subscription',
-    why: 'A £30/month feed of auction lots that FAILED to sell — the most pre-qualified motivated sellers there are. The proposal has been open since May. Yes or no, either is fine.',
+    why: 'A paid list of auction lots that did not sell. Auctions already shows some of them for free. Yes or no, either is fine.',
     steps: [
       'Read the one-page proposal (button below).',
       'Tell Sam yes or no. Tick when decided.',
@@ -300,13 +296,13 @@ export const LAUNCH_TASKS: LaunchTask[] = [
     owner: 'claude',
     title: 'Build the cornerstone badge',
     why: 'Marks £1.5M+ prime leads so the founder glance can triage the big-ticket book first.',
-    steps: ['Queued — ships with the next code block.'],
+    steps: ['Waiting for its turn.'],
   },
   {
     id: 'claude-next-module',
     owner: 'claude',
     title: 'Build the next professional tool',
-    why: 'Vacancy guard or IHT timeline — whichever Ant picks.',
+    why: 'Vacancy guard or IHT timeline, whichever Ant picks.',
     steps: ['Waiting on Ant’s pick.'],
     blockedBy: ['ant-module-vote'],
   },
@@ -320,7 +316,46 @@ export const LAUNCH_TASKS: LaunchTask[] = [
   },
 ];
 
-/** Setting row that stores { [taskId]: { doneAt: string, by: string } }. */
+export type Board = {
+  /** The one to do next. Null when there is nothing they can do yet. */
+  now: LaunchTask | null;
+  /** Can be done after that one, in this order. */
+  next: LaunchTask[];
+  /** Cannot be done yet, and what each one waits for. */
+  waiting: { task: LaunchTask; until: string[] }[];
+  done: LaunchTask[];
+};
+
+/** One person's jobs, sorted by what they can do about them. */
+export function boardFor(
+  owner: LaunchOwner,
+  isDone: (id: string) => boolean
+): Board {
+  const board: Board = { now: null, next: [], waiting: [], done: [] };
+  for (const task of LAUNCH_TASKS) {
+    if (task.owner !== owner) {
+      continue;
+    }
+    const until = (task.blockedBy ?? []).filter((id) => !isDone(id));
+    if (isDone(task.id)) {
+      board.done.push(task);
+    } else if (until.length > 0) {
+      board.waiting.push({
+        task,
+        until: until.map(
+          (id) => LAUNCH_TASKS.find((t) => t.id === id)?.title ?? id
+        ),
+      });
+    } else if (board.now) {
+      board.next.push(task);
+    } else {
+      board.now = task;
+    }
+  }
+  return board;
+}
+
+/** Where what is ticked is kept: { [taskId]: { doneAt, by } }. */
 export const LAUNCH_CHECKLIST_SETTING_KEY = 'launch.checklist';
 
 export const OWNER_LABELS: Record<LaunchOwner, string> = {

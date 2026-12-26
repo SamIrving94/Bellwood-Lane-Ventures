@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Prisma } from '@repo/database/generated/client';
@@ -52,13 +53,25 @@ export async function getRoutingTable(): Promise<Record<string, RouteInput>> {
   const row = await database.setting.findUnique({
     where: { key: SETTING_KEY },
   });
-  return (row?.value as Record<string, RouteInput>) ?? {};
+  const table = (row?.value ?? {}) as Record<
+    string,
+    RouteInput & { zdr?: boolean }
+  >;
+  // Private is stored as three rules for OpenRouter, not as `piiSafe`. Read
+  // back as it was, the switch always looked off, and saving anything else
+  // about that job took the privacy away with it (26 Dec 2026).
+  return Object.fromEntries(
+    Object.entries(table).map(([feature, route]) => [
+      feature,
+      { ...route, piiSafe: route.zdr === true },
+    ])
+  );
 }
 
 export async function saveRoute(feature: string, input: RouteInput) {
   const { userId } = await requireFounder();
   const key = feature.trim();
-  if (!key) throw new Error('Feature name required');
+  if (!key) throw new Say('Pick a job first.');
 
   const row = await database.setting.findUnique({
     where: { key: SETTING_KEY },

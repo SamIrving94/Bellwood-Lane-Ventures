@@ -1,80 +1,126 @@
 'use client';
 
-import { useSidebar } from '@repo/design-system/components/ui/sidebar';
-import {
-  HomeIcon,
-  KanbanIcon,
-  MenuIcon,
-  MessagesSquareIcon,
-  TargetIcon,
-} from 'lucide-react';
-import Link from 'next/link';
+import { homeAt } from '@/lib/scout-ask';
+import { sellerAt } from '@/lib/seller-people';
+import { cn } from '@repo/design-system/lib/utils';
+import { type LucideIcon, MenuIcon } from 'lucide-react';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useNeeds } from './seller/needs-context';
+import { useFrame } from './shell/frame';
+import { MAIN_NAV, activeUrl, badgeText, menuTour } from './shell/nav';
 
 /**
- * The phone app's tab bar (founders, 20 Dec 2026). Phones only: on a
- * computer the sidebar does this job. Four big targets for a thumb, plus
- * Menu for everything else (it opens the sidebar).
+ * The phone app's tab bar (founders, 20 Dec 2026). Phones only: on a computer
+ * the sidebar does this job. The same four pages as the top of the menu, plus
+ * Menu for everything else.
  */
 
-const TABS = [
-  { href: '/', label: 'Home', icon: HomeIcon, exact: true, badge: true },
-  { href: '/pipeline', label: 'Pipeline', icon: KanbanIcon, exact: false },
-  { href: '/inbox', label: 'Inbox', icon: MessagesSquareIcon, exact: false },
-  { href: '/leads', label: 'Scout', icon: TargetIcon, exact: false },
-] as const;
-
 /**
- * A conversation has its own bar at the bottom: the box to type in. It has a
- * Back button instead, and one job at a time is the point.
+ * A person, or a scouted home, is a place you go into and come back from.
+ * What you do there is at the bottom instead: the box to type in, or what we
+ * think of the home. Back is at the top.
  */
 export const hasTabBar = (pathname: string): boolean =>
-  !pathname.startsWith('/inbox/');
+  !(pathname.startsWith('/inbox/') || sellerAt(pathname) || homeAt(pathname));
 
-export function MobileTabBar({ needsCount = 0 }: { needsCount?: number }) {
-  const pathname = usePathname();
-  const { setOpenMobile } = useSidebar();
+function Tab({
+  icon: Icon,
+  label,
+  active,
+  count = 0,
+}: {
+  icon: LucideIcon;
+  label: string;
+  active: boolean;
+  count?: number;
+}) {
+  return (
+    <>
+      <span
+        className={cn(
+          'relative flex h-[min(2rem,10vw)] w-[min(3.5rem,90%)] items-center justify-center rounded-full transition-colors duration-200',
+          active && 'bg-accent'
+        )}
+      >
+        <Icon
+          aria-hidden
+          className="size-[min(1.375rem,7vw)]"
+          strokeWidth={active ? 2.25 : 1.9}
+        />
+        {count > 0 && (
+          <span className="-top-1 absolute left-[54%] flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 font-semibold text-destructive-foreground text-xs tabular-nums leading-none ring-2 ring-background">
+            {badgeText(count)}
+            <span className="sr-only"> need you</span>
+          </span>
+        )}
+      </span>
+      {label}
+    </>
+  );
+}
+
+/** Lights up the moment it is tapped, before the page has arrived. */
+function LinkTab(props: Parameters<typeof Tab>[0]) {
+  const { pending } = useLinkStatus();
+  return <Tab {...props} active={props.active || pending} />;
+}
+
+// The bar stops growing where five words would run into each other, so with
+// very large text it does not fill the screen either.
+const CELL =
+  'flex h-[min(4rem,20vw)] w-full flex-col items-center justify-center gap-0.5 text-[min(0.75rem,4.2vw)] outline-offset-[-4px]';
+
+export function MobileTabBar() {
+  const { count: needsCount } = useNeeds();
+  const current = activeUrl(usePathname());
+  const { menu, setMenu } = useFrame();
+  const inMain = MAIN_NAV.some((t) => t.url === current);
 
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
     >
-      <ul className="grid grid-cols-5">
-        {TABS.map((t) => {
-          const active = t.exact
-            ? pathname === t.href
-            : pathname.startsWith(t.href);
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
+        {MAIN_NAV.map((t) => {
+          const active = t.url === current;
           return (
-            <li key={t.href}>
+            <li key={t.url} data-tour={menuTour(t)}>
               <Link
-                href={t.href}
+                href={t.url}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex h-16 flex-col items-center justify-center gap-1 text-xs ${
+                className={cn(
+                  CELL,
                   active
-                    ? 'font-semibold text-primary'
-                    : 'text-muted-foreground'
-                }`}
-              >
-                <t.icon className="h-6 w-6" />
-                {t.label}
-                {'badge' in t && t.badge && needsCount > 0 && (
-                  <span className="absolute top-2 left-[calc(50%+6px)] flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 font-medium text-[10px] text-white">
-                    {needsCount > 99 ? '99+' : needsCount}
-                  </span>
+                    ? 'font-semibold text-link'
+                    : 'font-medium text-muted-foreground'
                 )}
+              >
+                <LinkTab
+                  icon={t.icon}
+                  label={t.title}
+                  active={active}
+                  count={t.hasBadge ? needsCount : 0}
+                />
               </Link>
             </li>
           );
         })}
-        <li>
+        <li data-tour="menu">
           <button
             type="button"
-            onClick={() => setOpenMobile(true)}
-            className="flex h-16 w-full flex-col items-center justify-center gap-1 text-muted-foreground text-xs"
+            aria-haspopup="dialog"
+            aria-expanded={menu}
+            onClick={() => setMenu(true)}
+            className={cn(
+              CELL,
+              inMain
+                ? 'font-medium text-muted-foreground'
+                : 'font-semibold text-link'
+            )}
           >
-            <MenuIcon className="h-6 w-6" />
-            Menu
+            <Tab icon={MenuIcon} label="Menu" active={!inMain} />
           </button>
         </li>
       </ul>

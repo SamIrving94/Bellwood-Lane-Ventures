@@ -44,6 +44,14 @@ describe('the three first questions are answered with no model', () => {
     expect(specForQuestion('How many leads have we had?')).toMatchObject({
       measure: 'new_leads',
     });
+    expect(specForQuestion('New sellers by week')).toMatchObject({
+      measure: 'new_leads',
+    });
+    // About who is waiting, not how many came: that is for the model.
+    expect(specForQuestion('How many sellers need me?')).toBeNull();
+    expect(specForQuestion('Where do we lose sellers?')).toMatchObject({
+      type: 'funnel',
+    });
     expect(specForQuestion('Where do leads drop out?')).toEqual({
       type: 'funnel',
       days: 90,
@@ -103,7 +111,7 @@ describe('leads by week', () => {
       expect(r.parts.reduce((a, b) => a + b, 0)).toBe(r.total);
     }
     expect(v.summary).toBe(
-      '4 new leads in the last 56 days. 2 this week, up from 1 last week. Most came from Meta form.'
+      '4 new sellers in the last 56 days. 2 this week, up from 1 last week. Most came from Meta form.'
     );
   });
   it('leaves spam and duplicates out of every count', () => {
@@ -267,6 +275,7 @@ describe("today's call list", () => {
     by: null,
     tries: 0,
     note: null,
+    due: null,
     ...over,
   });
   const list = (items: CallNeed[], over: Partial<CallNeeds> = {}) =>
@@ -289,8 +298,8 @@ describe("today's call list", () => {
     expect(v.items.map((i) => i.why)).toEqual([
       'Wrote to us 2 hours ago',
       'Rang us 1 hour ago',
-      'New lead, came in 3 hours ago',
-      'Booked for 5:00pm: call back',
+      'New, came in 3 hours ago',
+      'Booked for 5pm: call back',
       '2 days late',
       'Nothing is booked',
       '3 tries, no reply',

@@ -244,7 +244,7 @@ WhatsApp/email-ready vendor link. They now expect a **signed PDF in
 
 **Within 2 working hours:**
 
-4. **Founder approval.** Surface in `/actions` (Action Centre) with link
+4. **Founder approval.** Surface in `/actions` (To do) with link
    to PDF preview. Sam or co-founder clicks "Approve & Send".
 
 **Within 4 working hours (the SLA):**

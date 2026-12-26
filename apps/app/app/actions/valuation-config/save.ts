@@ -16,7 +16,9 @@ import { VALUATION_CONFIG_KEY } from './constants';
 export async function saveValuationConfig(
   partial: unknown
 ): Promise<{ ok: boolean; error?: string }> {
-  if (!(await isFounder())) return { ok: false, error: 'Unauthorized' };
+  if (!(await isFounder())) {
+    return { ok: false, error: 'Only a founder can change this.' };
+  }
 
   const config = mergeValuationConfig(partial);
 
@@ -30,10 +32,8 @@ export async function saveValuationConfig(
       update: { value: config as unknown as Prisma.InputJsonValue },
     });
   } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Failed to save',
-    };
+    console.error('[valuation-config] not saved', err);
+    return { ok: false, error: 'That did not save. Try again.' };
   }
 
   revalidatePath('/settings/valuation');

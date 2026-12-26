@@ -1,10 +1,10 @@
 'use server';
 
+import { Say } from '@/lib/say';
+import { isEmail } from '@/lib/words';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // 24 chars of url-safe base64 from random bytes (mirrors deal-updates tokens).
 function generateToken(): string {
@@ -25,9 +25,9 @@ function generateToken(): string {
 export async function mintInvestorToken(label: string, email?: string) {
   const { userId } = await requireFounder();
 
-  if (!label.trim()) throw new Error('Add a name for this link.');
-  if (email && email.trim() && !EMAIL_RE.test(email.trim())) {
-    throw new Error('That email looks wrong.');
+  if (!label.trim()) throw new Say('Add a name for this link.');
+  if (email?.trim() && !isEmail(email)) {
+    throw new Say('That email looks wrong.');
   }
 
   const created = await database.investorAccessToken.create({

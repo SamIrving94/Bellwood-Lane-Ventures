@@ -6,38 +6,71 @@ import type { NextConfig } from 'next';
 
 let nextConfig: NextConfig = withLogging(config);
 
-// Batch spreadsheet uploads go through a Server Action (`batch/actions/upload.ts`),
-// and Next caps Server Action request bodies at 1MB by default — the limit is
-// enforced in the runtime BEFORE the action runs, so the action's own 10MB
-// check never got a chance to fire and the founder just saw the generic error
-// page. Raised to match the limit `uploadBatch` already validates against.
+// Spreadsheets of homes go up through a Server Action (`batch/actions/upload.ts`),
+// and Next turns away anything over 1 MB before the action runs. Vercel does
+// the same at 4.5 MB whatever this says, so 4 MB of sheet is the most that can
+// ever get here, and the forms say so.
 nextConfig.experimental = {
   ...nextConfig.experimental,
   serverActions: {
     ...nextConfig.experimental?.serverActions,
-    bodySizeLimit: '10mb',
+    bodySizeLimit: '4.5mb',
   },
+  // A page you were on in the last half minute opens again at once, so going
+  // back to a list never waits. It cannot hide a change: every action that
+  // saves clears this, and Home, Inbox and a conversation look again by
+  // themselves when you return to them (use-fresh-list.ts).
+  staleTimes: { dynamic: 30 },
 };
 
-// Ask Kept is the box at the top of Home now. Phones that installed the app
-// before 24 Dec 2026 still open on /ask, and an iPhone keeps doing so until
-// the app is added again. Sent on here, before a page is loaded for nothing.
-nextConfig.redirects = async () => [
-  { source: '/ask', destination: '/', permanent: false },
-];
+// Pages that have moved, sent on before anything is loaded for nothing. Old
+// emails, bookmarks and the links stored in to-dos still use these. Phones
+// that installed the app before 24 Dec 2026 open on /ask, and an iPhone keeps
+// doing so until the app is added again.
+const MOVED = {
+  '/ask': '/',
+  '/contacts': '/outreach?tab=people',
+  '/outreach/holds': '/outreach',
+  '/marketing/queue': '/marketing',
+  '/marketing/calendar': '/marketing/done',
+  '/marketing/performance': '/reports/marketing',
+  '/admin/llm-usage': '/settings/ai',
+};
+nextConfig.redirects = async () =>
+  Object.entries(MOVED).map(([source, destination]) => ({
+    source,
+    destination,
+    permanent: false,
+  }));
 
-// React's own fix for taps that look dead, until Next is 16.3 or later. See
-// react-missed-update.cjs.
+// Three faults in Next 15.5, mended when the app is built. Taps that look dead,
+// until Next is 16.3 or later: see react-missed-update.cjs. A page you have
+// left coming back on screen: see next-late-answer.cjs. The page you are
+// reading going when the signal does: see next-lost-signal.cjs.
 const REACT_IN_THE_BROWSER =
   /[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.production\.js$/;
+const LATE_ANSWERS =
+  /[\\/]router-reducer[\\/]reducers[\\/]server-patch-reducer\.js$/;
+const LOST_SIGNAL =
+  /[\\/]router-reducer[\\/](fetch-server-response|reducers[\\/]refresh-reducer)\.js$/;
 const { webpack } = nextConfig;
 nextConfig.webpack = (webpackConfig, context) => {
   const built = webpack ? webpack(webpackConfig, context) : webpackConfig;
   if (!context.isServer) {
-    built.module.rules.push({
-      test: REACT_IN_THE_BROWSER,
-      use: [path.join(context.dir, 'react-missed-update.cjs')],
-    });
+    built.module.rules.push(
+      {
+        test: REACT_IN_THE_BROWSER,
+        use: [path.join(context.dir, 'react-missed-update.cjs')],
+      },
+      {
+        test: LATE_ANSWERS,
+        use: [path.join(context.dir, 'next-late-answer.cjs')],
+      },
+      {
+        test: LOST_SIGNAL,
+        use: [path.join(context.dir, 'next-lost-signal.cjs')],
+      }
+    );
   }
   return built;
 };

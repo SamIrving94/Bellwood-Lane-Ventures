@@ -1,11 +1,12 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import {
+  type SuggestionChange,
   applySuggestionChange,
   mergeScorerConfig,
-  type SuggestionChange,
 } from '@repo/scouting';
 import { revalidatePath } from 'next/cache';
 import { saveAndActivateConfig } from './manage';
@@ -45,9 +46,10 @@ export async function applyScorerSuggestion(input: {
   title: string;
 }) {
   await requireFounder();
-  if (!isValidChange(input.change)) throw new Error('Invalid suggestion');
+  if (!isValidChange(input.change))
+    throw new Say('That suggestion no longer fits. Refresh the page.');
   if (!Number.isFinite(input.value) || input.value < 0 || input.value > 100) {
-    throw new Error('Value out of range');
+    throw new Say('Value out of range');
   }
 
   const active = await database.evalConfig.findFirst({
@@ -59,12 +61,12 @@ export async function applyScorerSuggestion(input: {
   const next = applySuggestionChange(
     mergeScorerConfig(active?.config ?? null),
     input.change,
-    input.value,
+    input.value
   );
 
   const { version } = await saveAndActivateConfig(
     next,
-    `Calibration: ${input.title}`.slice(0, 200),
+    `Calibration: ${input.title}`.slice(0, 200)
   );
 
   revalidatePath('/leads/calibration');

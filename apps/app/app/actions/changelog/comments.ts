@@ -17,11 +17,11 @@ import { revalidatePath } from 'next/cache';
  * Next hides thrown messages in production.
  */
 
-export type CommentResult = { ok: boolean; message: string };
+type Answer = { ok: true } | { ok: false; error: string };
 
-const NOT_ALLOWED: CommentResult = {
+const NOT_ALLOWED: Answer = {
   ok: false,
-  message: 'Only the founders can comment here.',
+  error: 'Please sign in again.',
 };
 
 /** First name if Clerk has one, else the email's local part. */
@@ -38,17 +38,17 @@ const authorName = async (): Promise<string> => {
 export async function addChangelogComment(
   entryId: string,
   rawBody: string
-): Promise<CommentResult> {
+): Promise<Answer> {
   const session = await getFounderSession();
   if (!session) {
     return NOT_ALLOWED;
   }
   if (!getChange(entryId)) {
-    return { ok: false, message: 'That change is not in the changelog.' };
+    return { ok: false, error: 'That change is not in the changelog.' };
   }
   const cleaned = cleanCommentBody(rawBody);
   if (!cleaned.ok) {
-    return { ok: false, message: cleaned.error };
+    return { ok: false, error: cleaned.error };
   }
   try {
     await database.changelogComment.create({
@@ -61,20 +61,16 @@ export async function addChangelogComment(
     });
   } catch (err) {
     console.error('[changelog] comment not saved', err);
-    return {
-      ok: false,
-      message:
-        'Your comment was not saved. If comments are switched off, switch them on first.',
-    };
+    return { ok: false, error: 'Your comment was not saved.' };
   }
   revalidatePath(`/changelog/${entryId}`);
   revalidatePath('/changelog');
-  return { ok: true, message: 'Comment added.' };
+  return { ok: true };
 }
 
 export async function removeChangelogComment(
   commentId: string
-): Promise<CommentResult> {
+): Promise<Answer> {
   const session = await getFounderSession();
   if (!session) {
     return NOT_ALLOWED;
@@ -85,7 +81,7 @@ export async function removeChangelogComment(
       select: { entryId: true, authorId: true, removedAt: true },
     });
     if (!(comment && canRemoveComment(comment, session.userId))) {
-      return { ok: false, message: 'You can only remove your own comments.' };
+      return { ok: false, error: 'You can only remove your own comments.' };
     }
     await database.changelogComment.update({
       where: { id: commentId },
@@ -93,10 +89,10 @@ export async function removeChangelogComment(
     });
     revalidatePath(`/changelog/${comment.entryId}`);
     revalidatePath('/changelog');
-    return { ok: true, message: 'Comment removed.' };
+    return { ok: true };
   } catch (err) {
     console.error('[changelog] comment not removed', err);
-    return { ok: false, message: 'Could not remove that comment.' };
+    return { ok: false, error: 'That comment was not removed.' };
   }
 }
 
@@ -104,7 +100,7 @@ export async function removeChangelogComment(
  * "Switch on comments": create the comments table from the dashboard, for
  * when `pnpm migrate` has not been run. Fixed SQL (comments-setup.ts).
  */
-export async function switchOnChangelogComments(): Promise<CommentResult> {
+export async function switchOnChangelogComments(): Promise<Answer> {
   const session = await getFounderSession();
   if (!session) {
     return NOT_ALLOWED;
@@ -115,20 +111,14 @@ export async function switchOnChangelogComments(): Promise<CommentResult> {
       `[changelog] comments switched on by ${session.userId}: ${outcome}`
     );
     revalidatePath('/changelog', 'layout');
-    return {
-      ok: true,
-      message:
-        outcome === 'created'
-          ? 'Comments are on.'
-          : 'Comments were already on. Reload the page.',
-    };
+    return { ok: true };
   } catch (err) {
     console.error('[changelog] switch-on failed', err);
     const reason =
       err instanceof Error ? err.message.trim().split('\n').pop() : '';
     return {
       ok: false,
-      message: `Could not switch on comments. Nothing was changed.${reason ? ` The database said: ${reason}` : ''}`,
+      error: `That did not switch on, and nothing was changed.${reason ? ` The database said: ${reason}` : ''}`,
     };
   }
 }

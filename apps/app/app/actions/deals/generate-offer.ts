@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { avmPropertyTypeFor } from '@repo/property-data/src/property-type';
@@ -42,7 +43,7 @@ export async function generateDealOffer(dealId: string) {
       uprn: true,
     },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
 
   // An unknown type still values as terraced, but it is logged on the deal
   // below rather than passing silently (it used to catch every converted
@@ -79,7 +80,7 @@ export async function generateDealOffer(dealId: string) {
     // engine's own sentence (it names every source it tried) rather than a
     // generic failure, so the founder knows this is a data gap, not a bug.
     if (isInsufficientEvidence(err)) {
-      throw new Error(`Offer not generated. ${err.message}`);
+      throw new Say(`Offer not generated. ${err.message}`);
     }
     throw err;
   }

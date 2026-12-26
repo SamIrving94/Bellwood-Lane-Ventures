@@ -1,7 +1,17 @@
 'use client';
 
-import { MicIcon, SquareIcon, Loader2Icon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2Icon, MicIcon, SquareIcon } from 'lucide-react';
+import {
+  type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { freshPass } from './pass';
+import { QUIET_BUTTON, buttonStyle } from './seller/button-style';
 
 /**
  * One-tap voice note → transcript. Records from the mic (MediaRecorder),
@@ -20,38 +30,32 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const MAX_RECORDING_MS = 120_000;
 
-type RecorderState = 'idle' | 'recording' | 'transcribing' | 'error';
+const SpeechContext = createContext(false);
 
-/**
- * Turn a failed /api/transcribe response into a message worth showing.
- * 503 = the server has no OPENAI_API_KEY; the route sends an ops hint naming
- * the key and Vercel project, so surface it rather than a bare "not
- * configured" that leaves whoever sees it guessing.
- */
-const describeFailure = async (res: Response): Promise<string> => {
-  const body = (await res.json().catch(() => null)) as {
-    error?: string;
-    hint?: string;
-  } | null;
-  if (res.status === 503) {
-    return body?.hint
-      ? `Transcription not configured — ${body.hint}`
-      : 'Transcription not configured';
-  }
-  return body?.error ?? 'Transcription failed';
-};
+/** Whether this server can write speech down. Without it there is no button. */
+export const SpeechProvider = ({
+  ready,
+  children,
+}: { ready: boolean; children: ReactNode }) => (
+  <SpeechContext.Provider value={ready}>{children}</SpeechContext.Provider>
+);
 
-type VoiceNoteRecorderProps = {
-  onTranscript: (text: string) => void;
-  compact?: boolean;
-};
+type RecorderState = 'idle' | 'recording' | 'transcribing';
 
-export function VoiceNoteRecorder({
-  onTranscript,
-  compact = false,
-}: VoiceNoteRecorderProps) {
+/** Why it could not be written down, and whether another go could help. */
+type Failure = { why: string; said: Blob | null };
+
+/** Something to tell them, in words. */
+class NoWords extends Error {}
+
+type VoiceNoteProps = { onTranscript: (text: string) => void };
+
+export const VoiceNoteRecorder = (props: VoiceNoteProps) =>
+  useContext(SpeechContext) ? <Recorder {...props} /> : null;
+
+function Recorder({ onTranscript }: VoiceNoteProps) {
   const [state, setState] = useState<RecorderState>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -59,8 +63,8 @@ export function VoiceNoteRecorder({
   const capRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cleanup = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (capRef.current) clearTimeout(capRef.current);
+    clearInterval(timerRef.current ?? undefined);
+    clearTimeout(capRef.current ?? undefined);
     timerRef.current = null;
     capRef.current = null;
     for (const track of recorderRef.current?.stream.getTracks() ?? []) {
@@ -74,7 +78,9 @@ export function VoiceNoteRecorder({
   const transcribe = useCallback(
     async (blob: Blob) => {
       setState('transcribing');
+      setFailure(null);
       try {
+        await freshPass();
         const form = new FormData();
         // Name must match the bytes: iOS Safari records audio/mp4, not webm.
         const ext = blob.type.startsWith('audio/mp4') ? 'm4a' : 'webm';
@@ -83,37 +89,58 @@ export function VoiceNoteRecorder({
           method: 'POST',
           body: form,
         });
-        if (!res.ok) {
-          throw new Error(await describeFailure(res));
+        // The server has no key for it, and its log names the key. The person
+        // who tapped can only type.
+        if (res.status === 503) {
+          throw new NoWords(
+            'Kept cannot write down speech yet. Please type it.'
+          );
         }
         const data = (await res.json()) as { text?: string };
         const text = (data.text ?? '').trim();
-        if (!text) throw new Error('Nothing heard — try again');
+        if (res.ok && !text) {
+          throw new NoWords('Kept did not hear anything. Try once more.');
+        }
+        if (!res.ok) {
+          throw new Error(`transcribe answered ${res.status}`);
+        }
         onTranscript(text);
-        setState('idle');
-        setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Transcription failed');
-        setState('error');
+        // Two minutes of talking is not lost to a bad signal.
+        setFailure(
+          err instanceof NoWords
+            ? { why: err.message, said: null }
+            : {
+                why: navigator.onLine
+                  ? 'That did not work. What you said is kept.'
+                  : 'No internet just now. What you said is kept.',
+                said: blob,
+              }
+        );
       }
+      setState('idle');
     },
     [onTranscript]
   );
 
   const stopRecording = useCallback(() => {
     const recorder = recorderRef.current;
-    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.stop();
+    }
   }, []);
 
   const startRecording = useCallback(async () => {
-    setError(null);
+    setFailure(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data.size > 0) {
+          chunksRef.current.push(e.data);
+        }
       };
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, {
@@ -132,60 +159,63 @@ export function VoiceNoteRecorder({
       timerRef.current = setInterval(() => setElapsedSec((s) => s + 1), 1000);
       capRef.current = setTimeout(stopRecording, MAX_RECORDING_MS);
     } catch {
-      setError('Microphone unavailable — check browser permissions');
-      setState('error');
+      setFailure({
+        why: 'Kept cannot hear you. Let it use the microphone in your settings.',
+        said: null,
+      });
+      setState('idle');
     }
   }, [cleanup, stopRecording, transcribe]);
 
-  const iconSize = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
-
   if (state === 'recording') {
+    const clock = `${Math.floor(elapsedSec / 60)}:${String(elapsedSec % 60).padStart(2, '0')}`;
     return (
       <button
         type="button"
-        aria-label="Stop recording"
-        className="flex items-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-400"
         onClick={stopRecording}
+        className={`${buttonStyle(false)} flex-none border-bad-line bg-bad-soft px-4 text-bad-ink hover:bg-bad-tint`}
       >
-        <SquareIcon className={`${iconSize} fill-current`} />
-        <span className="tabular-nums">
-          {Math.floor(elapsedSec / 60)}:
-          {String(elapsedSec % 60).padStart(2, '0')}
-        </span>
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
+        <SquareIcon aria-hidden className="size-4 fill-current" />
+        Stop
+        <span aria-hidden className="tabular-nums">
+          {clock}
         </span>
       </button>
-    );
-  }
-
-  if (state === 'transcribing') {
-    return (
-      <span className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-muted-foreground">
-        <Loader2Icon className={`${iconSize} animate-spin`} />
-        Transcribing…
-      </span>
     );
   }
 
   return (
-    <span className="flex items-center gap-1.5">
+    <>
       <button
         type="button"
-        aria-label="Record a voice note"
-        title="Record a voice note — say what you like or dislike about this property"
-        className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+        disabled={state === 'transcribing'}
         onClick={startRecording}
+        className={`${buttonStyle(false)} flex-none px-4`}
       >
-        <MicIcon className={iconSize} />
-        {!compact && 'Voice note'}
+        {state === 'transcribing' ? (
+          <Loader2Icon aria-hidden className="size-[1.125rem] animate-spin" />
+        ) : (
+          <MicIcon aria-hidden className="size-[1.125rem]" />
+        )}
+        {state === 'transcribing' ? 'Writing it down…' : 'Say it'}
       </button>
-      {state === 'error' && error && (
-        <span className="text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </span>
+      {failure && (
+        <p
+          role="alert"
+          className="flex w-full flex-wrap items-center gap-x-1 font-medium text-bad-ink text-sm"
+        >
+          {failure.why}
+          {failure.said && (
+            <button
+              type="button"
+              onClick={() => failure.said && transcribe(failure.said)}
+              className={QUIET_BUTTON}
+            >
+              Write it down now
+            </button>
+          )}
+        </p>
       )}
-    </span>
+    </>
   );
 }

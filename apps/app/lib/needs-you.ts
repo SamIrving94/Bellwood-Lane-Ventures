@@ -1,13 +1,14 @@
 import type { DealStatus } from '@repo/database/generated/client';
+import type { BackOn } from './days-off';
 import {
   CHASE_DONE_NOTE,
   CHASE_LIMIT,
-  type CardFlag,
   NOT_NOW,
-  cardFlag,
+  isAnyTime,
   stageLabel,
+  stepWhen,
 } from './pipeline-stages';
-import { howLong, ukClock, ukDay, ukFuture } from './uk-time';
+import { howLong, readUkTime, ukDay } from './uk-time';
 
 /**
  * Who needs a person now, and why. ONE rule for the red badge, Home, the
@@ -24,9 +25,21 @@ import { howLong, ukClock, ukDay, ukFuture } from './uk-time';
  * Everyone else has a next step on a later day and is off the list until
  * then. Pure and tested (__tests__/needs-you.test.ts); the reads are in
  * needs-you-queries.ts.
+ *
+ * Time is real here (26 Dec 2026: a call booked for 4:23pm still sat under 61
+ * others at 6pm, in grey). A step with a time somebody agreed goes to the top
+ * of the list as it falls due, whatever else is true of that seller.
  */
 
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
+
+/** Time to finish what you are doing and find the number. */
+const DUE_SOON = 10 * MINUTE;
+/** The kettle, not a broken promise. After this it says "late". */
+const GRACE = 15 * MINUTE;
+/** What the website promises (founder, 18 Oct 2026). */
+export const ANSWER_WITHIN = DAY;
 
 /** A message older than this is a catch-up, not someone waiting right now. */
 export const WROTE_DAYS = 30;
@@ -70,7 +83,7 @@ export type Contact = {
   wrote: { at: Date; knownAt: Date; by: WroteBy } | null;
   /** When one of us last emailed them. Automatic emails do not count. */
   answeredAt: Date | null;
-  /** When one of us last logged a call, a text, a step or a note. */
+  /** When one of us last logged a call, a text or a step. Not a note. */
   dealtAt: Date | null;
   tries: number;
 };
@@ -112,6 +125,8 @@ export type Need = {
   at: Date | null;
   by: WroteBy | null;
   tries: number;
+  /** The time somebody agreed: it is now, or it went by today. */
+  due: Date | null;
 };
 
 /** A text from a number that is on no card. */
@@ -121,6 +136,37 @@ const CLOSED = new Set<DealStatus>(['completed', 'rejected', 'withdrawn']);
 
 export const isClosed = (card: Pick<NeedCard, 'status' | 'parked'>): boolean =>
   CLOSED.has(card.status) && !card.parked;
+
+/** The agreed time on a card, once it is due today. */
+function dueNow(card: NeedCard, now: Date): Date | null {
+  const at = card.nextStepAt;
+  return at &&
+    !isClosed(card) &&
+    !isAnyTime(card.nextStepNote) &&
+    ukDay(at) === ukDay(now) &&
+    at.getTime() - now.getTime() <= DUE_SOON
+    ? at
+    : null;
+}
+
+/** An agreed time has gone by, and not by a minute or two. */
+export const isLate = (due: Date | null, now: Date = new Date()): boolean =>
+  due !== null && now.getTime() - due.getTime() >= GRACE;
+
+/**
+ * Somebody who got in touch has waited longer than we say they will. While we
+ * are away the website and our texts name the day we are back, so for them
+ * the clock starts that morning: the first day back is not a wall of red.
+ */
+export function waitedTooLong(
+  since: Date,
+  now: Date = new Date(),
+  backOn: BackOn = null
+): boolean {
+  const from =
+    backOn && ukDay(since) < backOn ? readUkTime(`${backOn}T09:00`) : since;
+  return now.getTime() - (from ?? since).getTime() > ANSWER_WITHIN;
+}
 
 /** Why this seller needs a person now. Null when they do not. */
 export function needFor(
@@ -134,6 +180,7 @@ export function needFor(
     at,
     by: kind === 'wrote' ? (contact.wrote?.by ?? null) : null,
     tries: contact.tries,
+    due: dueNow(card, now),
   });
   const open = !CLOSED.has(card.status);
 
@@ -176,14 +223,24 @@ export function needFor(
 const ORDER = new Map(NEED_GROUPS.map((g, i) => [g.kind, i]));
 
 const inOrder = (a: Need, b: Need): number => {
+  // A time that was promised comes before everything, the first one first.
+  if (a.due || b.due) {
+    return a.due && b.due
+      ? a.due.getTime() - b.due.getTime()
+      : Number(!a.due) - Number(!b.due);
+  }
   const group = (ORDER.get(a.kind) ?? 0) - (ORDER.get(b.kind) ?? 0);
   if (group !== 0) {
     return group;
   }
-  // Today runs by the clock. Everything else is newest first: the freshest
-  // conversation is the one most likely to go somewhere.
+  // Today runs by the clock, then whatever will do at any time. Everything
+  // else is newest first: the freshest conversation is the one most likely to
+  // go somewhere.
   if (a.kind === 'today') {
-    return (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0);
+    const clock =
+      Number(isAnyTime(a.card.nextStepNote)) -
+      Number(isAnyTime(b.card.nextStepNote));
+    return clock || (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0);
   }
   // No step at all goes after the ones that had a date.
   if (!a.at || !b.at) {
@@ -194,12 +251,13 @@ const inOrder = (a: Need, b: Need): number => {
   return b.at.getTime() - a.at.getTime();
 };
 
+/** Someone booked for a later day. */
+export type Booked = { card: NeedCard; at: Date };
+
 export type NeedList = {
   items: Need[];
-  /** Open sellers whose next step is on a later day. */
-  later: number;
-  /** The first of those, for "Next: Fiona, tomorrow, 10:00am". */
-  nextUp: { card: NeedCard; at: Date } | null;
+  /** Open sellers whose next step is on a later day, soonest first. */
+  booked: Booked[];
 };
 
 export function whoNeedsYou(
@@ -208,58 +266,75 @@ export function whoNeedsYou(
   now: Date = new Date()
 ): NeedList {
   const items: Need[] = [];
-  let later = 0;
-  let nextUp: NeedList['nextUp'] = null;
+  const booked: Booked[] = [];
   for (const card of cards) {
     const need = needFor(card, contacts.get(card.id) ?? NO_CONTACT, now);
     if (need) {
       items.push(need);
     } else if (!CLOSED.has(card.status) && card.nextStepAt) {
-      later += 1;
-      if (!nextUp || card.nextStepAt < nextUp.at) {
-        nextUp = { card, at: card.nextStepAt };
-      }
+      booked.push({ card, at: card.nextStepAt });
     }
   }
-  return { items: items.sort(inOrder), later, nextUp };
+  return {
+    items: items.sort(inOrder),
+    booked: booked.sort((a, b) => a.at.getTime() - b.at.getTime()),
+  };
 }
 
-/** The same reason in a few words, for the seller's card on the board. */
-export function needFlag(need: Need, now: Date = new Date()): CardFlag {
-  const { card, at } = need;
-  switch (need.kind) {
-    case 'wrote':
-      return {
-        tone: 'red',
-        text: need.by === 'call' ? 'Ring them back' : 'Reply to them',
-      };
-    case 'today':
-      return { tone: 'amber', text: at ? `Today, ${ukClock(at)}` : 'Today' };
-    case 'late':
-      return {
-        tone: 'red',
-        text: at ? `${howLong(at, now)} late` : 'No next step',
-      };
-    case 'letgo':
-      return { tone: 'amber', text: `${need.tries} tries, no reply` };
-    default:
-      // How long a new seller has waited: the 24-hour promise is a clock.
-      return (
-        cardFlag({ ...card, nextStepAt: null, now }) ?? {
-          tone: 'amber',
-          text: 'New',
-        }
-      );
+/** Every time promised to a seller from now on, for `nextStepChoices`. */
+export const timesTaken = (
+  { items, booked }: NeedList,
+  now: Date = new Date()
+): string[] =>
+  [...items.map((n) => n.card), ...booked.map((b) => b.card)].flatMap((c) =>
+    c.nextStepAt && c.nextStepAt > now && !isAnyTime(c.nextStepNote)
+      ? c.nextStepAt.toISOString()
+      : []
+  );
+
+/** Taps that always give the seller a later date, or close them. */
+const TAKES_THEM_OFF = new Set(['seen', 'spoke', 'book', 'not_now', 'close']);
+
+/** What is known about a seller where the tap is made. */
+export type TapFacts = {
+  /** They wrote, and nobody has answered. */
+  waiting?: boolean;
+  /** Tries before this one, for a seller nobody has spoken to yet. */
+  tries?: number | null;
+  /** A time agreed for later today. */
+  laterToday?: boolean;
+};
+
+/**
+ * Whether a tap is sure to take a seller off the list, so their row can go
+ * before the save is back.
+ *
+ * "No answer" takes them off too, unless that was the third try or a call is
+ * still booked for this afternoon. A time today leaves them on it, and so
+ * does the date that goes with a move: moving a card answers nobody.
+ */
+export function leavesTheList(
+  input: { kind: string; at?: string | null; moved?: boolean },
+  { waiting = false, tries = null, laterToday = false }: TapFacts = {},
+  now: Date = new Date()
+): boolean {
+  if (input.kind === 'no_answer') {
+    return !laterToday && (tries === null || tries + 1 < CHASE_LIMIT);
   }
+  return (
+    TAKES_THEM_OFF.has(input.kind) &&
+    !(input.moved && waiting) &&
+    !(input.at && ukDay(new Date(input.at)) === ukDay(now))
+  );
 }
 
-/** The stage as a person says it. A parked seller is not "Withdrawn". */
+/** The stage as a person says it. A parked seller is not "Closed". */
 export const cardStage = (card: Pick<NeedCard, 'status' | 'parked'>): string =>
   card.parked ? NOT_NOW : stageLabel(card.status);
 
 const ENDS_ITSELF = /[.!?…]$/;
 
-/** "Call, tomorrow, 10:00am", but "Did they reply? Tomorrow, 10:00am". */
+/** "Call, tomorrow, 10am", but "Did they reply? Tomorrow, 10am". */
 const noteWhen = (note: string, when: string): string =>
   ENDS_ITSELF.test(note)
     ? `${note} ${when.charAt(0).toUpperCase()}${when.slice(1)}`
@@ -269,41 +344,65 @@ const noteWhen = (note: string, when: string): string =>
  * What happens next with one seller, in one line: the strip at the top of
  * their thread and their card.
  */
-export function nextLine(
+export type NextWords = {
+  line: string;
+  /** What is booked after it: "Then: call, tomorrow, 10am". */
+  then: string | null;
+};
+
+export function nextWords(
   card: NeedCard,
   need: Need | null,
   now: Date = new Date()
-): string {
+): NextWords {
   const at = card.nextStepAt;
   const note =
     card.nextStepNote && card.nextStepNote !== CHASE_DONE_NOTE
       ? card.nextStepNote
       : 'Call';
+  const only = (line: string): NextWords => ({ line, then: null });
   if (need?.kind === 'wrote') {
-    const waiting =
-      need.by === 'call' ? 'Ring them back' : 'They are waiting for an answer';
-    return at && at > now && !(isClosed(card) || card.parked)
-      ? `${waiting}. Then: ${noteWhen(note, ukFuture(at, now))}`
-      : waiting;
+    const toCome = at && at > now && !(isClosed(card) || card.parked);
+    return {
+      line:
+        need.by === 'call'
+          ? 'Ring them back'
+          : 'They are waiting for an answer',
+      then: toCome ? `Then: ${noteWhen(note, stepWhen(at, note, now))}` : null,
+    };
   }
   if (card.parked) {
-    return at && at > now
-      ? `Not now. We ask again ${ukFuture(at, now)}`
-      : 'Not now. Time to ask again';
+    return only(
+      at && at > now
+        ? `Not now. We ask again ${stepWhen(at, note, now)}`
+        : 'Not now. Time to ask again'
+    );
   }
   if (isClosed(card)) {
-    return card.status === 'completed' ? 'Sale completed' : 'Closed';
+    return only(card.status === 'completed' ? 'Sale completed' : 'Closed');
   }
   if (need?.kind === 'letgo') {
-    return `${need.tries} tries, no reply. Close them, or try once more`;
+    return only(`${need.tries} tries, no reply. Close them, or try once more`);
   }
   if (!at) {
-    return need?.kind === 'new' ? 'First call' : 'Nothing is booked';
+    return only(need?.kind === 'new' ? 'First call' : 'Nothing is booked');
   }
-  return need?.kind === 'late'
-    ? `${note}${ENDS_ITSELF.test(note) ? '' : '.'} ${howLong(at, now)} late`
-    : noteWhen(note, ukFuture(at, now));
+  return only(
+    need?.kind === 'late' || isLate(need?.due ?? null, now)
+      ? `${note}${ENDS_ITSELF.test(note) ? '' : '.'} ${howLong(at, now)} late`
+      : noteWhen(note, stepWhen(at, note, now))
+  );
 }
+
+/** The same, in one line. */
+export const nextLine = (
+  card: NeedCard,
+  need: Need | null,
+  now?: Date
+): string => {
+  const { line, then } = nextWords(card, need, now);
+  return then ? `${line}. ${then}` : line;
+};
 
 /** The one sentence under the greeting. */
 export const needsYouLine = (count: number): string =>
@@ -316,7 +415,14 @@ export const QUIET_LIMIT = 3;
 export const isQuiet = (need: Pick<Need, 'kind'>): boolean =>
   need.kind === 'late' || need.kind === 'letgo';
 
-export type HomeGroup = { kind: NeedKind; label: string; items: Need[] };
+/** The group over all the others, while an agreed time is due. */
+const DUE = { kind: 'due', label: 'Due now' } as const;
+
+export type HomeGroup = {
+  kind: NeedKind | typeof DUE.kind;
+  label: string;
+  items: Need[];
+};
 
 /**
  * The list as Home shows it: cards in groups, and the quiet sellers behind
@@ -331,10 +437,13 @@ export function homeGroups(items: Need[]): {
   const fold = quiet > QUIET_LIMIT;
   const shown = fold ? items.filter((n) => !isQuiet(n)) : items;
   return {
-    groups: NEED_GROUPS.map((g) => ({
-      ...g,
-      items: shown.filter((n) => n.kind === g.kind),
-    })).filter((g) => g.items.length > 0),
+    groups: [
+      { ...DUE, items: shown.filter((n) => n.due) },
+      ...NEED_GROUPS.map((g) => ({
+        ...g,
+        items: shown.filter((n) => n.kind === g.kind && !n.due),
+      })),
+    ].filter((g) => g.items.length > 0),
     quiet: fold ? quiet : 0,
   };
 }

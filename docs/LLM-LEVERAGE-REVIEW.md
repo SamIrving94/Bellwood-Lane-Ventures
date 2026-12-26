@@ -22,7 +22,7 @@ and marks each item.
   AVM too low**, with evidence. Result lands in `appraisal.avmCrossCheck`
   and shows under ARV on `/appraisals`.
 - **Deep appraisal is now routable.** It goes through the shared client
-  with feature tag `deep_appraisal`. It appears on **Settings → AI models**
+  with feature tag `deep_appraisal`. It appears on **Settings → AI**
   after its first run. You can set the model, a shadow challenger, and
   zero-data-retention providers. No deploy.
 - **OpenRouter-only works.** It used to bail without `ANTHROPIC_API_KEY`.
@@ -32,7 +32,7 @@ and marks each item.
 
 **How to try an open-weights model safely**
 
-1. Settings → AI models → row `deep_appraisal`.
+1. Settings → AI → row `deep_appraisal`.
 2. Put the candidate in **Shadow model** (any `vendor/model` id).
 3. Wait a week. Compare on the LLM usage page.
 4. Flip it into **Model** when happy. Tick zero-data-retention: prompts
@@ -56,7 +56,7 @@ calls at first. A failure falls back to Sonnet automatically.
   gained image support. The probate PDF extractor stays direct (Files API)
   but now logs to the usage page as `probate_pdf_extract`.
 - **Founder desk** (feature `founder_desk`): every pending action carries a
-  ranked one-line call and the why, shown on the Action Centre card. The
+  ranked one-line call and the why, shown on its To do card. The
   morning briefing leads with the top one.
 - **WhatsApp leads are scored by the same scorer** as every other lead.
   Parser confidence still gates auto-convert and is kept on the payload.
@@ -188,7 +188,7 @@ items may have been fixed since they were written. Check before acting.
    `bellwood-api`. Confirm `PROPERTYDATA_API_KEY` while there.
 2. Merge #111 and #112 with a careful merge of the shared client.
 3. Week one: read the "vs in-house AVM" verdicts, the "listing says"
-   quotes on new leads, and the desk calls on the Action Centre. Measure
+   quotes on new leads, and the desk calls on To do. Measure
    STRONG leads per week and actions resolved per week against the week
    before.
 4. Check the first Monday auction scan's logs for Savills and Clive Emson.

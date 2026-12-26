@@ -1,14 +1,16 @@
-import { loadInbox } from '@/lib/inbox-list';
+import { readInbox } from '@/lib/inbox-list';
+import { isPhone } from '@/lib/is-phone';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
+import { cardName, threadPath } from '@/lib/seller-people';
 import { auth } from '@repo/auth/server';
-import { database } from '@repo/database';
-import { ChevronRightIcon } from 'lucide-react';
+import { firstName } from '@repo/database/person-name';
+import { MessagesSquareIcon } from 'lucide-react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { DidNotLoad } from '../components/did-not-load';
-import { Header } from '../components/header';
-import { InboxFold, InboxGroup } from './inbox-rows';
+import { buttonStyle } from '../components/seller/button-style';
+import { Conversations } from './conversations';
 
 export const metadata: Metadata = {
   title: 'Inbox — Kept',
@@ -17,63 +19,51 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-/** Gmail emails about a deal that the importer would not guess a card for. */
-const countUnfiled = () =>
-  database.dealEmail
-    .count({ where: { dealId: null, removedAt: null } })
-    .catch(() => 0);
+/** Beside the list, until somebody is picked. Home's first is first here. */
+async function NothingOpen() {
+  const [{ items }, { waiting, earlier, noReply, complete }] =
+    await Promise.all([loadNeedsYou(), readInbox()]);
+  const next = items.find((n) => n.kind === 'wrote')?.card;
+  const nobody =
+    complete && waiting.length + earlier.length + noReply.length === 0;
+  return (
+    <div className="split:flex hidden h-full flex-col items-center justify-center gap-5 px-8 pb-16 text-center">
+      <MessagesSquareIcon
+        aria-hidden
+        strokeWidth={1.25}
+        className="size-12 text-muted-foreground/60"
+      />
+      <div>
+        <p className="font-serif text-2xl">
+          {nobody ? 'Nothing to read yet' : 'Pick a conversation'}
+        </p>
+        <p className="mt-1 text-base text-muted-foreground">
+          {nobody
+            ? 'What people write to us opens here.'
+            : 'It opens here, and the list stays beside it.'}
+        </p>
+      </div>
+      {next && (
+        <Link
+          href={threadPath(next.id)}
+          className={`${buttonStyle(true)} flex-none px-6`}
+        >
+          Start with {firstName(cardName(next)) ?? 'the first'}
+        </Link>
+      )}
+    </div>
+  );
+}
 
-/**
- * Every conversation, one row per person (lib/inbox-list.ts). The people at
- * the top are the ones waiting for an answer, the same as on Home.
- */
 const InboxPage = async () => {
   const { userId } = await auth();
   if (!userId) {
     redirect('/sign-in');
   }
-  const now = new Date();
-  const [needs, unfiled] = await Promise.all([loadNeedsYou(), countUnfiled()]);
-  const { waiting, earlier, noReply, complete } = await loadInbox(needs, now);
-  const empty = waiting.length + earlier.length + noReply.length === 0;
-
-  return (
-    <>
-      <Header page="Inbox" pages={[]} />
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-7 px-4 pt-2 pb-8 md:py-6">
-        <h1 className="font-[family-name:var(--font-fraunces)] font-medium text-3xl leading-tight tracking-tight">
-          Inbox
-        </h1>
-        {!complete && <DidNotLoad />}
-        {empty && complete && (
-          <p className="rounded-2xl border bg-card p-8 text-center text-base text-muted-foreground">
-            No messages yet. Texts and emails show here as they arrive.
-          </p>
-        )}
-        <InboxGroup title="Waiting for you" rows={waiting} />
-        <InboxGroup
-          title={waiting.length > 0 ? 'Earlier' : 'Conversations'}
-          rows={earlier}
-        />
-        <InboxFold title="Sent, no reply yet" rows={noReply} />
-        {unfiled > 0 && (
-          <Link
-            href="/deals/email-log"
-            className="flex min-h-14 items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-base"
-          >
-            <span className="flex-1">
-              {unfiled === 1
-                ? '1 email needs a card'
-                : `${unfiled} emails need a card`}
-            </span>
-            <ChevronRightIcon
-              aria-hidden
-              className="h-5 w-5 shrink-0 text-muted-foreground"
-            />
-          </Link>
-        )}
-      </div>
-    </>
+  return isPhone((await headers()).get('user-agent')) ? (
+    <Conversations />
+  ) : (
+    <NothingOpen />
   );
 };
 

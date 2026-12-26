@@ -6,23 +6,23 @@ import type {
   ChartView,
   DropoffView,
 } from '@/lib/ask/views';
-import { threadPath } from '@/lib/seller-people';
 import { ChevronRightIcon, PhoneIcon } from 'lucide-react';
 import Link from 'next/link';
+import { SellerLink } from '../person/seller-link';
 
 /**
  * Ask Kept's pictures: bar, line, table, funnel and a call list. Every
  * number arrives counted by code (lib/ask/views.ts); these only draw.
  * Plain divs and one SVG, no chart library: light on a phone, and the
- * brand colours stay ours. Labels are big and few, for a dyslexic reader.
+ * brand colours stay ours. Labels are big and few, so they are quick to read.
  */
 
-// Forest, leaf, a light leaf and sand. Wax red is kept for the brand dot.
-const COLOURS = ['#1f332b', '#2e7d5b', '#8fbfa5', '#cfc5ab'];
+// Forest, leaf, a light leaf and sand, for light and dark (styles.css).
+const COLOURS = [1, 2, 3, 4].map((n) => `var(--series-${n})`);
 
 export function AskPicture({ view }: { view: AskView }) {
   return (
-    <div className="ml-9 rounded-2xl border bg-card p-4 motion-safe:animate-[fadeUp_.35s_ease-out]">
+    <div className="ml-9 animate-rise rounded-2xl border bg-card p-4">
       {view.kind === 'chart' && <Chart view={view} />}
       {view.kind === 'dropoff' && <Funnel view={view} />}
       {view.kind === 'call_list' && <CallList view={view} />}
@@ -86,11 +86,11 @@ function Bars({ view }: { view: ChartView }) {
             key={r.label}
             className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
           >
-            <span className="mb-1 font-semibold text-[11px] text-foreground tabular-nums">
+            <span className="mb-1 font-semibold text-foreground text-xs tabular-nums">
               {r.total > 0 ? r.total : ''}
             </span>
             <div
-              className="flex w-full max-w-10 origin-bottom flex-col-reverse overflow-hidden rounded-t-md motion-safe:animate-[growUp_.5s_ease-out_both]"
+              className="flex w-full max-w-10 origin-bottom flex-col-reverse overflow-hidden rounded-t-md motion-safe:animate-[growUp_.5s_ease-out_backwards]"
               style={{
                 height: `${(r.total / max) * 100}%`,
                 animationDelay: `${i * 35}ms`,
@@ -116,7 +116,7 @@ function Bars({ view }: { view: ChartView }) {
         {view.rows.map((r, i) => (
           <span
             key={r.label}
-            className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-muted-foreground"
+            className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-muted-foreground text-xs"
           >
             {i % showEvery === (view.rows.length - 1) % showEvery
               ? r.label
@@ -146,19 +146,19 @@ function Line({ view }: { view: ChartView }) {
       >
         <polygon
           points={`0,${h} ${path} ${w},${h}`}
-          fill="#2e7d5b"
+          fill="var(--series-2)"
           opacity="0.08"
         />
         <polyline
           points={path}
           fill="none"
-          stroke="#2e7d5b"
+          stroke="var(--series-2)"
           strokeWidth="2.5"
           strokeLinejoin="round"
           strokeLinecap="round"
           pathLength={1}
           strokeDasharray="1"
-          className="motion-safe:animate-[draw_.8s_ease-out_both]"
+          className="motion-safe:animate-[draw_.8s_ease-out_backwards]"
         />
         {pts.length > 0 && (
           <>
@@ -166,20 +166,20 @@ function Line({ view }: { view: ChartView }) {
               cx={pts.at(-1)?.[0]}
               cy={pts.at(-1)?.[1]}
               r="4"
-              fill="#1f332b"
+              fill="var(--series-1)"
             />
             <text
               x={pts.at(-1)?.[0]}
               y={(pts.at(-1)?.[1] ?? 0) - 8}
               textAnchor="end"
-              className="fill-foreground font-semibold text-[11px]"
+              className="fill-foreground font-semibold text-xs"
             >
               {last?.total}
             </text>
           </>
         )}
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+      <div className="mt-1 flex justify-between text-muted-foreground text-xs">
         <span>{view.rows[0]?.label}</span>
         <span>{last?.label}</span>
       </div>
@@ -195,7 +195,7 @@ function Table({ view }: { view: ChartView }) {
       {view.rows.map((r, i) => (
         <li key={r.label} className="relative overflow-hidden rounded-lg">
           <span
-            className="absolute inset-y-0 left-0 origin-left rounded-lg bg-accent motion-safe:animate-[grow_.5s_ease-out_both]"
+            className="absolute inset-y-0 left-0 origin-left rounded-lg bg-accent motion-safe:animate-[grow_.5s_ease-out_backwards]"
             style={{
               width: `${(r.total / max) * 100}%`,
               animationDelay: `${i * 40}ms`,
@@ -235,7 +235,7 @@ function Funnel({ view }: { view: DropoffView }) {
                 </span>
                 <span className="relative h-8 flex-1">
                   <span
-                    className="absolute inset-y-0 left-0 flex origin-left items-center justify-end rounded-md bg-forest px-2 font-semibold text-white text-xs tabular-nums motion-safe:animate-[grow_.5s_ease-out_both]"
+                    className="absolute inset-y-0 left-0 flex origin-left items-center justify-end rounded-md bg-foreground px-2 font-semibold text-background text-xs tabular-nums motion-safe:animate-[grow_.5s_ease-out_backwards]"
                     style={{
                       width: `${Math.max(9, (s.count / start) * 100)}%`,
                       opacity: 1 - i * 0.12,
@@ -248,7 +248,7 @@ function Funnel({ view }: { view: DropoffView }) {
               </div>
               {next && s.count > next.count && (
                 <p
-                  className={`ml-[5.75rem] py-0.5 text-[11px] ${isDrop ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}
+                  className={`ml-[5.75rem] py-0.5 text-xs ${isDrop ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}
                 >
                   − {s.count - next.count} stopped here
                   {isDrop ? ' · the biggest drop' : ''}
@@ -281,7 +281,7 @@ function Funnel({ view }: { view: DropoffView }) {
 
 const TONE: Record<CallListView['items'][number]['tone'], string> = {
   red: 'bg-destructive',
-  amber: 'bg-amber-500',
+  amber: 'bg-warn',
   green: 'bg-primary',
 };
 
@@ -294,17 +294,20 @@ function CallList({ view }: { view: CallListView }) {
         Today's call list
       </Title>
       {view.items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">All clear. 🎉</p>
+        <p className="text-muted-foreground text-sm">
+          Nobody needs a call. All clear.
+        </p>
       ) : (
         <ol className="flex flex-col gap-1.5">
           {view.items.map((c, i) => (
             <li
               key={c.dealId}
-              className="motion-safe:animate-[fadeUp_.3s_ease-out_both]"
+              className="animate-rise"
               style={{ animationDelay: `${i * 45}ms` }}
             >
-              <Link
-                href={threadPath(c.dealId)}
+              <SellerLink
+                dealId={c.dealId}
+                name={c.name}
                 className="flex items-center gap-3 rounded-xl border border-border px-3 py-2.5 active:bg-accent"
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-foreground text-xs">
@@ -327,7 +330,7 @@ function CallList({ view }: { view: CallListView }) {
                   </span>
                 </span>
                 <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
-              </Link>
+              </SellerLink>
             </li>
           ))}
         </ol>
@@ -335,7 +338,7 @@ function CallList({ view }: { view: CallListView }) {
       {view.more > 0 && (
         <Link
           href="/"
-          className="mt-2 inline-flex min-h-11 items-center font-medium text-base text-primary"
+          className="mt-2 inline-flex min-h-11 items-center font-medium text-base text-link hover:underline"
         >
           See {view.more} more on your list
         </Link>

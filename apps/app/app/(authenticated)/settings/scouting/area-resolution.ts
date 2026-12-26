@@ -11,6 +11,7 @@
  */
 
 import {
+  findTowns,
   geocodePostcode,
   seedPostcodeForOutcode,
 } from '@repo/property-data/src/postcodes-io';
@@ -335,7 +336,7 @@ export async function resolveArea(raw: string): Promise<Resolved> {
     }
     return {
       ok: false,
-      error: `Couldn't verify "${district}" right now (postcode lookup unavailable). Try again in a minute — we never save a guessed postcode.`,
+      error: `Couldn't verify "${district}" right now because the postcode service is not answering. Try again in a minute.`,
     };
   }
 
@@ -368,15 +369,63 @@ export async function resolveArea(raw: string): Promise<Resolved> {
       if (dyn.outcome === 'unavailable') {
         return {
           ok: false,
-          error: `Couldn't verify "${titleCase(trimmed)}" right now (postcode lookup unavailable). Try again in a minute.`,
+          error: `Couldn't verify "${titleCase(trimmed)}" right now because the postcode service is not answering. Try again in a minute.`,
         };
       }
     }
     // fall through to the generic message: the table row is unusable
   }
 
+  return resolveTown(trimmed);
+}
+
+const NOT_ANSWERING =
+  'The postcode service is not answering right now. Try again in a minute.';
+
+/** Any other town, by name. Two with the same name are for a person to pick. */
+async function resolveTown(name: string): Promise<Resolved> {
+  const towns = await findTowns(name);
+  if (!towns) {
+    return { ok: false, error: NOT_ANSWERING };
+  }
+  const same = towns.filter((t) => t.name.toLowerCase() === name.toLowerCase());
+  const large = same.filter((t) => t.large);
+  const [town, another] = large.length > 0 ? large : same;
+  if (!town) {
+    return {
+      ok: false,
+      error: `We could not find "${name}". Check the spelling, or try a postcode like CT1.`,
+    };
+  }
+  if (another) {
+    return {
+      ok: false,
+      error: `There is more than one ${town.name}. Pick it from the list as you type, or use its postcode.`,
+    };
+  }
+  return resolveDistrictOf(town.name, town.outcode);
+}
+
+/** A place we have the name and district of, and still need a postcode for. */
+export async function resolveDistrictOf(
+  label: string,
+  district: string
+): Promise<Resolved> {
+  const seed = await seedPostcodeForOutcode(district);
+  if (seed.outcome === 'found') {
+    return {
+      ok: true,
+      label,
+      seedPostcode: seed.postcode,
+      district,
+      radiusMiles: 2,
+    };
+  }
   return {
     ok: false,
-    error: `"${trimmed}" — we couldn't resolve that. Try a full postcode (e.g. "M14 5LL"), a district code (e.g. "M14"), or a UK city name.`,
+    error:
+      seed.outcome === 'unavailable'
+        ? NOT_ANSWERING
+        : `We could not find a postcode in ${label}. Try a postcode there instead.`,
   };
 }

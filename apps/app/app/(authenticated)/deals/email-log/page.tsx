@@ -1,17 +1,23 @@
-import { fileDealEmail } from '@/app/actions/deals/file-email';
-import { removeDealEmail } from '@/app/actions/deals/remove-email';
 import { syncHealth, toEmailCards } from '@/lib/deal-email-view';
 import { getEmailLogState } from '@/lib/email-log-db';
+import { ukPast } from '@/lib/uk-time';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
-import { Button } from '@repo/design-system/components/ui/button';
 import { getDealMailStatus, getGoogleStatus } from '@repo/google';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Header } from '../../components/header';
+import type { ReactNode } from 'react';
+import { Page, Panel, Section } from '../../components/page-frame';
+import { SellerLink } from '../../components/person/seller-link';
 import { EmailCard } from '../components/email-card';
 import { SwitchOnEmailLog } from '../components/switch-on-email-log';
+import {
+  type EmailHome,
+  EmailMenu,
+  PlaceEmail,
+  RemoveEmail,
+} from './email-tools';
 
 export const metadata: Metadata = {
   title: 'Email log — Kept',
@@ -19,98 +25,37 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-// The email log across every deal. Three jobs:
-//   1. Say whether the Gmail sync is alive, because "nothing here" means
+// Every email Kept has read from Gmail, across all sellers. Three jobs:
+//   1. Say whether Gmail is still being read, because "nothing here" means
 //      nothing unless it is.
-//   2. Place the emails the importer would not guess a deal for.
-//   3. Show the latest emails, with a way to move or remove one.
-// Emails are read from Gmail by the google-sync cron; nothing here sends.
+//   2. Place the emails the importer would not guess a seller for.
+//   3. Show the latest, with a way to move one or take it out.
+// Emails are read by the google-sync cron. Nothing here sends.
 
 const CLOSED = ['completed', 'rejected', 'withdrawn'];
 
-const WHEN = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/London',
-});
-
-// Finishes the sentence "Here because …".
+/** Why an email is with this seller. */
 const MATCHED_BY: Record<string, string> = {
-  thread: 'it is a reply in a conversation on this deal',
-  participant: 'the seller or solicitor is on this deal',
-  postcode: 'of the postcode in the email',
-  manual: 'it was filed by hand',
+  thread: 'It is here because it answers one that was already here.',
+  participant: 'It is here because of who sent it, or who it went to.',
+  postcode: 'It is here because it names their postcode.',
+  manual: 'One of us put it here.',
 };
 
-type DealOption = { id: string; address: string; postcode: string };
+const Trouble = ({ children }: { children: ReactNode }) => (
+  <div className="rounded-2xl border border-warn-line bg-warn-soft p-5 text-base text-warn-ink">
+    {children}
+  </div>
+);
 
-/** Deal picker + button. A plain form, so it works with no client code. */
-function FileForm({
-  emailId,
-  deals,
-  label,
-}: {
-  emailId: string;
-  deals: DealOption[];
-  label: string;
-}) {
-  return (
-    <form
-      action={fileDealEmail}
-      className="mt-3 flex flex-wrap items-center gap-2"
-    >
-      <input name="emailId" type="hidden" value={emailId} />
-      <select
-        aria-label="Deal"
-        className="min-w-0 max-w-full flex-1 rounded border bg-background px-3 py-2 text-sm"
-        defaultValue=""
-        name="dealId"
-        required
-      >
-        <option disabled value="">
-          Pick the deal…
-        </option>
-        {deals.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.address}, {d.postcode}
-          </option>
-        ))}
-      </select>
-      <Button size="sm" type="submit">
-        {label}
-      </Button>
-    </form>
-  );
-}
-
-/**
- * Take an email out of the log. Tucked inside a <details> so it takes two
- * deliberate clicks: it wipes our copy and cannot be undone.
- */
-function RemoveForm({ emailId }: { emailId: string }) {
-  return (
-    <details className="mt-2">
-      <summary className="cursor-pointer text-muted-foreground text-xs">
-        Not deal mail?
-      </summary>
-      <form
-        action={removeDealEmail}
-        className="mt-2 flex flex-wrap items-center gap-2"
-      >
-        <input name="emailId" type="hidden" value={emailId} />
-        <Button size="sm" type="submit" variant="outline">
-          Remove this email
-        </Button>
-        <span className="text-muted-foreground text-xs">
-          Removes it from Kept and it is not read again. It stays in Gmail. This
-          cannot be undone.
-        </span>
-      </form>
-    </details>
-  );
-}
+const homeLabel = (d: {
+  sellerName: string | null;
+  address: string;
+  postcode: string;
+}) =>
+  [d.sellerName?.trim(), d.address, d.postcode.trim()]
+    .filter(Boolean)
+    .join(', ');
 
 export default async function EmailLogPage() {
   const { userId } = await auth();
@@ -129,7 +74,9 @@ export default async function EmailLogPage() {
       where: { dealId: { not: null }, removedAt: null },
       orderBy: { sentAt: 'desc' },
       take: 40,
-      include: { deal: { select: { address: true, postcode: true } } },
+      include: {
+        deal: { select: { sellerName: true, address: true, postcode: true } },
+      },
     }),
   ]).catch((err) => {
     console.warn('[email-log] email log unavailable', err);
@@ -142,196 +89,156 @@ export default async function EmailLogPage() {
     database.deal.findMany({
       orderBy: { updatedAt: 'desc' },
       take: 200,
-      select: { id: true, address: true, postcode: true, status: true },
+      select: {
+        id: true,
+        sellerName: true,
+        address: true,
+        postcode: true,
+        status: true,
+      },
     }),
   ]);
+  const now = new Date();
   const health = syncHealth(sync.lastRunAt);
   // While the table is missing nothing is read or stored, so the page says
-  // only that: no "last checked", no "nothing waiting".
+  // only that: no "last read", no "nothing waiting".
   const on = loaded !== null;
   const logState = on ? 'current' : await getEmailLogState();
   const gmailAccount = google.connected ? google.email : null;
+  const checked = sync.lastRunAt ? ukPast(new Date(sync.lastRunAt), now) : null;
 
-  // Live deals first: that is where a new email almost always belongs.
-  const dealOptions: DealOption[] = [
+  // Open sellers first: that is where a new email almost always belongs.
+  const homes: EmailHome[] = [
     ...deals.filter((d) => !CLOSED.includes(d.status)),
     ...deals.filter((d) => CLOSED.includes(d.status)),
-  ];
+  ].map((d) => ({ id: d.id, label: homeLabel(d) }));
 
-  const unfiled = loaded ? toEmailCards(loaded[0]) : [];
-  const filedRows = loaded ? loaded[1] : [];
+  const [unfiledRows, filedRows] = loaded ?? [[], []];
+  const unfiled = toEmailCards(unfiledRows);
   const filed = toEmailCards(filedRows);
-  const dealLabel = new Map(
-    filedRows.map((r) => [
-      r.id,
-      r.deal ? `${r.deal.address}, ${r.deal.postcode}` : 'a deal',
-    ])
-  );
+  const sellerOf = new Map(filedRows.map((r) => [r.id, r.deal]));
 
   return (
-    <>
-      <Header pages={[]} page="Email log" />
-      <div className="flex flex-1 flex-col gap-6 p-6">
-        <div className="max-w-3xl">
-          <h1 className="font-bold text-xl">Email log</h1>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-            <li>
-              <strong>Kept reads your Gmail</strong> every 30 minutes. You do
-              nothing.
-            </li>
-            <li>
-              Emails with a deal&rsquo;s <strong>seller or solicitor</strong>{' '}
-              are stored on that deal. So are the replies.
-            </li>
-            <li>
-              For anything else, put the <strong>Kept/Log</strong> label on it
-              in Gmail.
-            </li>
-            <li>
-              If no single deal matches, it <strong>waits here</strong>. It is
-              never guessed.
-            </li>
+    <Page
+      title="Email log"
+      intro="Kept reads your Gmail every half an hour. It keeps emails with a seller or a solicitor, and leaves the rest alone."
+      width="text"
+    >
+      {!google.connected && (
+        <Trouble>
+          <p className="font-semibold">
+            {google.broken
+              ? 'Google needs connecting again.'
+              : 'Google is not connected.'}
+          </p>
+          <p>
+            Nothing new comes in until it is.{' '}
+            <Link
+              className="font-semibold text-link hover:underline"
+              href="/settings/google"
+            >
+              Connect it in Settings
+            </Link>
+          </p>
+        </Trouble>
+      )}
+      {on && google.connected && health === 'stale' && (
+        <Trouble>
+          <p className="font-semibold">Gmail was last read {checked}.</p>
+          <p>
+            It should be every half an hour, so something has stopped. Newer
+            emails are safe in Gmail and will come in when it starts again.
+          </p>
+        </Trouble>
+      )}
+      {!on &&
+        (logState === 'current' ? (
+          <Trouble>
+            <p>The emails could not be read just now. Try again in a minute.</p>
+          </Trouble>
+        ) : (
+          <Panel>
+            <SwitchOnEmailLog state={logState} />
+          </Panel>
+        ))}
+
+      {on && unfiled.length > 0 && (
+        <Section
+          title="Who are these about?"
+          intro="Kept never guesses. Pick the seller and it goes with them."
+        >
+          <ul className="flex flex-col gap-4">
+            {unfiled.map((e) => (
+              <li key={e.id}>
+                <Panel className="flex flex-col gap-4">
+                  <EmailCard email={e} gmailAccount={gmailAccount} />
+                  <PlaceEmail emailId={e.id} homes={homes} />
+                  <div className="-mt-2 -ml-2">
+                    <RemoveEmail emailId={e.id} />
+                  </div>
+                </Panel>
+              </li>
+            ))}
           </ul>
+        </Section>
+      )}
 
-          {on && google.connected && health === 'ok' && sync.lastRun && (
-            <p className="mt-3 text-muted-foreground text-sm">
-              <strong>Reading {google.mailboxes.join(', ')}.</strong> Last
-              checked {WHEN.format(new Date(sync.lastRun.at))}:{' '}
-              {sync.lastRun.scanned} new,{' '}
-              {sync.lastRun.kept + sync.lastRun.unfiled} kept.
-              {sync.lastRun.errors > 0 &&
-                ` ${sync.lastRun.errors} could not be read and will be tried again.`}
-            </p>
-          )}
-          {on && google.connected && health === 'never' && (
-            <p className="mt-3 text-muted-foreground text-sm">
-              <strong>Connected to {google.email}.</strong> The first check runs
-              within 30 minutes.
-            </p>
-          )}
-        </div>
-
-        {!google.connected && (
-          <div className="max-w-3xl rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
-            <p className="font-medium">
-              {google.broken
-                ? 'Google needs reconnecting.'
-                : 'Google is not connected.'}
-            </p>
-            <p className="mt-1">
-              Emails are read from Gmail, so nothing new is stored until it is.{' '}
-              <Link className="underline" href="/settings/google">
-                Open Settings → Google
-              </Link>
-              .
-            </p>
-          </div>
-        )}
-
-        {on && google.connected && health === 'stale' && sync.lastRunAt && (
-          <div className="max-w-3xl rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
-            <p className="font-medium">Gmail has not been checked lately.</p>
-            <p className="mt-1">
-              The last check was {WHEN.format(new Date(sync.lastRunAt))}. It
-              should run every 30 minutes, so the sync job has stopped. Emails
-              since then are not here yet; they will be picked up when it runs
-              again.
-            </p>
-          </div>
-        )}
-
-        {!on && (
-          <div className="max-w-3xl rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
-            {logState === 'current' ? (
-              <p className="text-sm">
-                The email log could not be read just now. Try again shortly.
+      {on && (
+        <Section
+          title="Latest"
+          intro={
+            google.connected && health !== 'stale'
+              ? checked
+                ? `Last read ${checked}, from ${google.mailboxes.join(' and ')}.`
+                : 'The first read is within half an hour.'
+              : undefined
+          }
+        >
+          {filed.length === 0 ? (
+            <Panel>
+              <p className="text-base">
+                No emails yet. They come in once a seller or solicitor has an
+                email on their card. For any other email, put the{' '}
+                <strong className="font-semibold">Kept/Log</strong> label on it
+                in Gmail.
               </p>
-            ) : (
-              <SwitchOnEmailLog state={logState} />
-            )}
-          </div>
-        )}
-
-        {on && (
-          <section className="max-w-3xl">
-            <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
-              Needs a deal
-              <span className="ml-2 normal-case tracking-normal">
-                {unfiled.length}
-              </span>
-            </h2>
-            {unfiled.length === 0 ? (
-              <p className="mt-2 text-muted-foreground text-sm">
-                Nothing waiting. Every email found its deal.
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-3">
-                {unfiled.map((e) => (
-                  <li className="rounded-lg border bg-card p-3" key={e.id}>
-                    <EmailCard bare email={e} gmailAccount={gmailAccount} />
-                    <FileForm
-                      deals={dealOptions}
-                      emailId={e.id}
-                      label="File on this deal"
-                    />
-                    <RemoveForm emailId={e.id} />
-                  </li>
-                ))}
+            </Panel>
+          ) : (
+            <Panel flush>
+              <ul className="divide-y">
+                {filed.map((e) => {
+                  const seller = sellerOf.get(e.id);
+                  const name = seller?.sellerName?.trim() || seller?.address;
+                  return (
+                    <li key={e.id} className="px-5 pt-4 pb-2">
+                      <div className="flex items-start gap-3">
+                        {e.dealId && name && (
+                          <SellerLink
+                            dealId={e.dealId}
+                            name={name}
+                            className="-my-2 min-w-0 flex-1 truncate py-2 font-semibold text-base text-link hover:underline"
+                          >
+                            {name}
+                          </SellerLink>
+                        )}
+                        <EmailMenu
+                          emailId={e.id}
+                          subject={e.subject || 'No subject'}
+                          why={
+                            e.matchedBy ? MATCHED_BY[e.matchedBy] : undefined
+                          }
+                          homes={homes}
+                        />
+                      </div>
+                      <EmailCard email={e} gmailAccount={gmailAccount} />
+                    </li>
+                  );
+                })}
               </ul>
-            )}
-          </section>
-        )}
-
-        {on && (
-          <section className="max-w-3xl">
-            <h2 className="font-medium text-muted-foreground text-sm uppercase tracking-wide">
-              Latest emails
-            </h2>
-            {filed.length === 0 ? (
-              <p className="mt-2 text-muted-foreground text-sm">
-                No emails stored yet. They appear once Google is connected and a
-                deal has its seller&rsquo;s or solicitor&rsquo;s email on it.
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-3">
-                {filed.map((e) => (
-                  <li className="rounded-lg border bg-card p-3" key={e.id}>
-                    <p className="mb-2 text-xs">
-                      <Link
-                        className="font-medium underline-offset-2 hover:underline"
-                        href={`/deals/${e.dealId}`}
-                      >
-                        {dealLabel.get(e.id)}
-                      </Link>
-                      {e.matchedBy && MATCHED_BY[e.matchedBy] && (
-                        <span className="text-muted-foreground">
-                          {' '}
-                          · Here because {MATCHED_BY[e.matchedBy]}
-                        </span>
-                      )}
-                    </p>
-                    <EmailCard bare email={e} gmailAccount={gmailAccount} />
-                    <details className="mt-2">
-                      <summary className="cursor-pointer text-muted-foreground text-xs">
-                        Wrong deal?
-                      </summary>
-                      <p className="mt-2 text-muted-foreground text-xs">
-                        Moving it moves the whole conversation.
-                      </p>
-                      <FileForm
-                        deals={dealOptions}
-                        emailId={e.id}
-                        label="Move to this deal"
-                      />
-                    </details>
-                    <RemoveForm emailId={e.id} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-      </div>
-    </>
+            </Panel>
+          )}
+        </Section>
+      )}
+    </Page>
   );
 }

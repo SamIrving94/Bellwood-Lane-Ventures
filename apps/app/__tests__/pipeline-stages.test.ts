@@ -1,72 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cardFlag,
   cardSourceLabel,
   whatsappDraft,
   whatsappLink,
   whatsappNumber,
 } from '../lib/pipeline-stages';
-
-const now = new Date('2026-12-05T12:00:00Z');
-const ago = (mins: number) => new Date(now.getTime() - mins * 60_000);
-const ahead = (mins: number) => new Date(now.getTime() + mins * 60_000);
-
-describe('cardFlag', () => {
-  it('times a new enquiry: green, amber, then red after 24 hours', () => {
-    const f = (mins: number) =>
-      cardFlag({
-        status: 'new_lead',
-        stageEnteredAt: ago(mins),
-        nextStepAt: null,
-        now,
-      });
-    expect(f(10)?.tone).toBe('green');
-    expect(f(10)?.text).toContain('10m');
-    expect(f(5 * 60)?.tone).toBe('amber');
-    expect(f(30 * 60)?.tone).toBe('red');
-  });
-
-  it('flags an open card with no next step, or an overdue one', () => {
-    expect(
-      cardFlag({
-        status: 'contacted',
-        stageEnteredAt: ago(60),
-        nextStepAt: null,
-        now,
-      })?.text
-    ).toBe('No next step');
-    expect(
-      cardFlag({
-        status: 'contacted',
-        stageEnteredAt: ago(60),
-        nextStepAt: ago(5),
-        now,
-      })?.text
-    ).toBe('Next step overdue');
-  });
-
-  it('leaves a card with a booked next step alone, however old', () => {
-    expect(
-      cardFlag({
-        status: 'offer_made',
-        stageEnteredAt: ago(60 * 24 * 30),
-        nextStepAt: ahead(60),
-        now,
-      })
-    ).toBeNull();
-  });
-
-  it('a new card with a booked call is not on the timer', () => {
-    expect(
-      cardFlag({
-        status: 'new_lead',
-        stageEnteredAt: ago(30 * 60),
-        nextStepAt: ahead(60),
-        now,
-      })
-    ).toBeNull();
-  });
-});
 
 describe('WhatsApp', () => {
   it('turns UK numbers into wa.me digits', () => {

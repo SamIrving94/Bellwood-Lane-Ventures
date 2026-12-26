@@ -1,15 +1,18 @@
-import { loadOffersDue } from '@/lib/home-queries';
-import { needsYouLine } from '@/lib/needs-you';
-import { loadNeedsYou } from '@/lib/needs-you-queries';
+import { loadOffersDue, noSellerYet } from '@/lib/home-queries';
+import { countDoneToday, loadNeedsYou } from '@/lib/needs-you-queries';
 import { ukGreeting } from '@/lib/uk-time';
 import { auth, currentUser } from '@repo/auth/server';
-import { firstName } from '@repo/push/message';
+import { firstName } from '@repo/database/person-name';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
+import { ComingUp } from './components/home/coming-up';
 import { HomeShell } from './components/home/home-shell';
 import { SellerList } from './components/home/seller-list';
-import { WhenYouHaveTime } from './components/home/when-you-have-time';
+import {
+  WaitingForLater,
+  WhenYouHaveTime,
+} from './components/home/when-you-have-time';
 
 export const metadata: Metadata = {
   title: 'Home — Kept',
@@ -30,11 +33,16 @@ export default async function HomePage() {
     redirect('/sign-in');
   }
   const now = new Date();
-  const [user, needs, offers] = await Promise.all([
+  const [user, needs, offers, doneToday] = await Promise.all([
     currentUser().catch(() => null),
     loadNeedsYou(),
     loadOffersDue(now),
+    countDoneToday(now),
   ]);
+  const firstDay =
+    needs.complete &&
+    needs.count + needs.booked.length === 0 &&
+    (await noSellerYet());
 
   const someone = needs.items.find(
     (n) => n.kind === 'wrote' || n.kind === 'new'
@@ -43,36 +51,30 @@ export default async function HomePage() {
   const suggestions = [
     'Who should I call today?',
     ...(name ? [`Tell me about ${name}`] : []),
-    'Leads by week',
-    'Where do leads drop out?',
+    'New sellers by week',
+    'Where do we lose sellers?',
     'Calls this month',
   ];
-  const done = needs.count === 0;
 
   return (
     <HomeShell
+      greeting={`${ukGreeting(now)}${user?.firstName ? `, ${user.firstName}` : ''}.`}
+      state={needs.complete ? (firstDay ? 'first-day' : 'ready') : 'broken'}
+      doneToday={doneToday}
       suggestions={suggestions}
-      heading={
+      side={
         <>
-          <p className="text-lg text-muted-foreground">
-            {ukGreeting(now)}
-            {user?.firstName ? `, ${user.firstName}` : ''}.
-          </p>
-          <h1 className="mt-0.5 font-[family-name:var(--font-fraunces)] font-medium text-4xl leading-tight tracking-tight">
-            {done && !needs.complete && 'Your list did not load'}
-            {done && needs.complete && 'All done'}
-            {!done && needsYouLine(needs.count)}
-          </h1>
+          <ComingUp booked={needs.booked} now={now} />
+          <Suspense fallback={<WaitingForLater />}>
+            <WhenYouHaveTime
+              offerQuoteIds={offers.map((o) => o.quoteId)}
+              now={now}
+            />
+          </Suspense>
         </>
       }
     >
-      <SellerList needs={needs} offers={offers} now={now} />
-      <Suspense fallback={null}>
-        <WhenYouHaveTime
-          offerQuoteIds={offers.map((o) => o.quoteId)}
-          now={now}
-        />
-      </Suspense>
+      <SellerList needs={needs} offers={offers} firstDay={firstDay} now={now} />
     </HomeShell>
   );
 }

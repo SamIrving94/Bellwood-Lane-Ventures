@@ -5,6 +5,7 @@ import { CHASE_DONE_NOTE, NOT_NOW } from '../lib/pipeline-stages';
 import {
   type Outcome,
   type SellerState,
+  type UndoToken,
   applyOutcome,
   decide,
   nothingBooked,
@@ -136,7 +137,8 @@ describe('every tap leaves a date, or closes the card', () => {
       decide(state(), { kind: 'not_now', months: 3, called: true }, now)
     ).toMatchObject({
       status: 'withdrawn',
-      plan: { nextStepAt: at('2027-04-04T09:00:00Z'), lostReason: NOT_NOW },
+      // 4 April is a Sunday, so it is asked on the Monday, by the UK clock.
+      plan: { nextStepAt: at('2027-04-05T09:00:00Z'), lostReason: NOT_NOW },
     });
     expect(
       decide(
@@ -253,8 +255,20 @@ function fakeDb(deal: Row & { plan: Record<string, unknown> | null }) {
     },
     dealActivity: {
       findMany: async () => activities,
+      findUnique: async ({ where }: { where: { id: string } }) =>
+        activities.find((a) => a.id === where.id) ?? null,
+      // The newest one that somebody else wrote.
+      findFirst: async ({ where }: never) => {
+        const [me] = (where as { userId: { notIn: string[] } }).userId.notIn;
+        return (
+          activities.filter((a) => a.userId && a.userId !== me).at(-1) ?? null
+        );
+      },
       create: async ({ data }: { data: Row }) => {
-        const row = { ...data, id: `log${activities.length}` };
+        if (activities.some((a) => a.id === data.id)) {
+          throw Object.assign(new Error('Taken'), { code: 'P2002' });
+        }
+        const row = { ...data, id: data.id ?? `log${activities.length}` };
         activities.push(row);
         return row;
       },
@@ -313,7 +327,7 @@ describe('saving a tap, and Undo', () => {
       userId: 'ant',
       now,
     });
-    expect(done.said).toBe('Fiona is booked for tomorrow, 10:00am.');
+    expect(done.said).toBe('Fiona is booked for tomorrow, 10am.');
     expect(deal).toMatchObject({
       status: 'contacted',
       plan: { nextStepAt: TOMORROW },
@@ -321,7 +335,7 @@ describe('saving a tap, and Undo', () => {
     // The copy of the same job is ticked off; an unrelated to-do is not.
     expect(todos.map((t) => t.status)).toEqual(['completed', 'pending']);
 
-    await undoOutcome(db, done.undo, 'ant');
+    await undoOutcome(db, done.undo as UndoToken, 'ant');
     expect(deal).toMatchObject({
       status: 'new_lead',
       stageEnteredAt: at('2027-01-03T09:00:00Z'),
@@ -341,11 +355,77 @@ describe('saving a tap, and Undo', () => {
       userId: 'ant',
       now,
     });
-    expect(done.said).toBe('Next try: tomorrow, 10:00am.');
+    expect(done.said).toBe('We try Fiona again tomorrow.');
     deal.plan = { ...deal.plan, nextStepAt: at('2027-02-01T10:00:00Z') };
-    await expect(undoOutcome(db, done.undo, 'sam')).rejects.toThrow(
-      /changed since/
-    );
+    await expect(
+      undoOutcome(db, done.undo as UndoToken, 'sam')
+    ).rejects.toThrow(/changed since/);
     expect(deal.plan.nextStepAt).toEqual(at('2027-02-01T10:00:00Z'));
+  });
+
+  it('saves the same tap once, however often the phone sends it', async () => {
+    const { db, activities } = start();
+    const tap = {
+      dealId: 'd1',
+      outcome: { kind: 'no_answer' } as const,
+      userId: 'ant',
+      key: 'abc-1234567',
+      now,
+    };
+    expect((await applyOutcome(db, tap)).undo).not.toBeNull();
+    // The answer got lost, so the phone sends it again.
+    const second = await applyOutcome(db, { ...tap, again: true });
+    expect(second).toEqual({ said: 'Saved.', undo: null });
+    // Both on their way at once: the database lets one in.
+    expect(await applyOutcome(db, tap)).toEqual(second);
+    expect(activities).toHaveLength(1);
+  });
+
+  it('says who else has just been on to them, by name', async () => {
+    const { db, activities } = start();
+    activities.push({
+      id: 'theirs',
+      action: 'contact',
+      detail: 'Called, no answer',
+      userId: 'sam',
+      createdAt: new Date(now.getTime() - 4 * 60_000),
+    });
+    const done = await applyOutcome(db, {
+      dealId: 'd1',
+      outcome: spoke(TOMORROW.toISOString()),
+      userId: 'ant',
+      now,
+      nameOf: async () => 'Sam',
+    });
+    expect(done.said).toBe(
+      'Fiona is booked for tomorrow, 10am. Sam rang them 4 min ago.'
+    );
+  });
+
+  it('never lets a tap that waited for a signal wipe a newer date', async () => {
+    // Ant rang from a car park. Before the signal came back, Sam booked them.
+    const { db, deal, activities, todos } = start();
+    const thursday = at('2027-01-07T10:00:00Z');
+    deal.plan = {
+      nextStepAt: thursday,
+      nextStepNote: 'Viewing',
+      lostReason: null,
+      updatedAt: new Date(now.getTime() + 20 * 60_000),
+      updatedBy: 'sam',
+    };
+    const done = await applyOutcome(db, {
+      dealId: 'd1',
+      outcome: spoke(TOMORROW.toISOString()),
+      userId: 'ant',
+      now,
+    });
+    expect(deal.plan.nextStepAt).toEqual(thursday);
+    expect(done).toEqual({
+      said: 'Fiona: their card has changed since. That stands.',
+      undo: null,
+    });
+    // The call was made, so it is still written down.
+    expect(activities.map((a) => a.detail)).toEqual(['Called, spoke to them']);
+    expect(todos[0].status).toBe('pending');
   });
 });

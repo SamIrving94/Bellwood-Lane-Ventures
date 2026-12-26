@@ -5,11 +5,12 @@ import {
 import { NOT_NOW, cardSourceLabel } from '@/lib/pipeline-stages';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
 import { database } from '@repo/database';
+import { Panel, Section } from '../../components/page-frame';
 
 /**
- * Weekly numbers: this week and the last four, side by side. Everything is
- * read from what the pipeline records, so a call that was never logged is
- * not counted: the numbers are as good as the taps.
+ * This week and the last four, side by side. Everything is read from what the
+ * pipeline records, so a call that was never logged is not counted: the
+ * numbers are as good as the taps.
  */
 
 const DAY = 24 * 3_600_000;
@@ -83,149 +84,190 @@ async function load(since: Date): Promise<{
   return { week: run(weekStart), month: run(since) };
 }
 
-function Stat({
-  label,
+/** Kept on one line: "21 of" on its own says nothing. */
+const outOf = (some: number, all: number) =>
+  all === 0 ? '0' : `${some}\u00a0of\u00a0${all}`;
+
+/** Two days is easier to picture than 48 hours. */
+function longWait(hours: number | null): string {
+  if (hours === null) {
+    return 'None yet';
+  }
+  if (hours < 1) {
+    return 'Under an hour';
+  }
+  const [count, unit] =
+    hours < 48 ? [Math.round(hours), 'hour'] : [Math.round(hours / 24), 'day'];
+  return `${count}\u00a0${unit}${count === 1 ? '' : 's'}`;
+}
+
+type Line = {
+  label: string;
+  hint?: string;
+  say: (n: PipelineNumbersResult) => string | number;
+};
+
+const PARTS: { title: string; lines: Line[] }[] = [
+  {
+    title: 'New sellers',
+    lines: [
+      { label: 'Got in touch', say: (n) => n.enquiries },
+      {
+        label: 'Gave a phone number',
+        say: (n) => outOf(n.withPhone, n.enquiries),
+      },
+    ],
+  },
+  {
+    title: 'How fast we answered',
+    lines: [
+      {
+        label: 'Within 24 hours',
+        hint: 'What we promise',
+        say: (n) => outOf(n.within24h, n.promised),
+      },
+      { label: 'Still waiting', say: (n) => n.notReached },
+      {
+        label: 'The usual wait',
+        hint: 'Half of them waited less',
+        say: (n) => longWait(n.medianHours),
+      },
+    ],
+  },
+  {
+    title: 'What we did',
+    lines: [
+      { label: 'Calls', say: (n) => n.calls },
+      { label: 'Calls they picked up', say: (n) => n.spoke },
+      { label: 'WhatsApps opened', say: (n) => n.whatsapps },
+    ],
+  },
+  {
+    title: 'How far they got',
+    lines: [
+      { label: 'Started talking', say: (n) => n.talking },
+      { label: 'Viewings', say: (n) => n.viewings },
+      { label: 'Offers sent', say: (n) => n.offers },
+      { label: 'Sales completed', say: (n) => n.completed },
+      { label: 'Not now', say: (n) => n.parked },
+    ],
+  },
+];
+
+/** Closer together where large text leaves little room. */
+const COLUMN = '@max-[20rem]:pr-2.5 @max-[20rem]:pl-1.5 pr-4 pl-3 text-right';
+const FIGURE = `${COLUMN} py-2.5 align-top tabular-nums leading-snug`;
+
+function Table({
   week,
   month,
-  hint,
-}: {
-  label: string;
-  week: string | number;
-  month: string | number;
-  hint?: string;
-}) {
+}: Record<'week' | 'month', PipelineNumbersResult>) {
   return (
-    <tr className="border-t">
-      <td className="px-4 py-3">
-        <span className="font-medium">{label}</span>
-        {hint && (
-          <span className="block text-muted-foreground text-xs">{hint}</span>
-        )}
-      </td>
-      <td className="px-4 py-3 text-right font-semibold text-lg">{week}</td>
-      <td className="px-4 py-3 text-right text-muted-foreground">{month}</td>
-    </tr>
+    <Panel flush className="@container">
+      <table className="w-full text-base">
+        <thead>
+          <tr className="text-muted-foreground text-sm">
+            <td />
+            <th
+              scope="col"
+              className={`${COLUMN} @max-[14rem]:whitespace-normal whitespace-nowrap pt-4 pb-2.5 font-medium`}
+            >
+              7 days
+            </th>
+            <th
+              scope="col"
+              className={`${COLUMN} @max-[14rem]:whitespace-normal whitespace-nowrap pt-4 pb-2.5 font-medium`}
+            >
+              4 weeks
+            </th>
+          </tr>
+        </thead>
+        {PARTS.map((part) => (
+          <tbody key={part.title} className="not-first:border-t">
+            <tr>
+              <th
+                scope="colgroup"
+                colSpan={3}
+                className="px-4 pt-4 pb-1 text-left font-semibold"
+              >
+                {part.title}
+              </th>
+            </tr>
+            {part.lines.map((line) => (
+              <tr key={line.label} className="last:*:pb-4">
+                <th
+                  scope="row"
+                  className="py-2.5 pl-4 text-left font-normal leading-snug"
+                >
+                  {line.label}
+                  {line.hint && (
+                    <span className="block text-muted-foreground text-sm">
+                      {line.hint}
+                    </span>
+                  )}
+                </th>
+                <td className={`${FIGURE} font-semibold`}>{line.say(week)}</td>
+                <td className={`${FIGURE} text-muted-foreground`}>
+                  {line.say(month)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </Panel>
   );
 }
 
-const hrs = (h: number | null) => (h === null ? '—' : `${h}h`);
+/** The most first, with a bar so the biggest is seen before it is read. */
+function Ranked({
+  rows,
+  none,
+}: { rows: { label: string; count: number }[]; none: string }) {
+  if (rows.length === 0) {
+    return (
+      <Panel className="text-base text-muted-foreground">
+        <p>{none}</p>
+      </Panel>
+    );
+  }
+  const most = Math.max(...rows.map((r) => r.count));
+  return (
+    <Panel>
+      <ul className="flex flex-col gap-3.5">
+        {rows.map((r) => (
+          <li key={r.label}>
+            <p className="flex items-baseline justify-between gap-4 text-base leading-snug">
+              {r.label}
+              <span className="font-semibold tabular-nums">{r.count}</span>
+            </p>
+            <span
+              aria-hidden
+              className="mt-1.5 block h-2 rounded-full bg-chart-1"
+              style={{ width: `${(r.count / most) * 100}%` }}
+            />
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
 
 export async function PipelineNumbers() {
   const { week, month } = await load(new Date(Date.now() - 28 * DAY));
-
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="overflow-hidden rounded-2xl border bg-card">
-        <table className="min-w-full text-sm">
-          <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-widest">
-            <tr>
-              <th className="px-4 py-3 text-left" />
-              <th className="px-4 py-3 text-right">Last 7 days</th>
-              <th className="px-4 py-3 text-right">Last 4 weeks</th>
-            </tr>
-          </thead>
-          <tbody>
-            <Stat
-              label="New sellers"
-              week={week.enquiries}
-              month={month.enquiries}
-            />
-            <Stat
-              label="Gave a phone number"
-              hint="What we need first"
-              week={`${week.withPhone} of ${week.enquiries}`}
-              month={`${month.withPhone} of ${month.enquiries}`}
-            />
-            <Stat
-              label="Reached within 24 hours"
-              hint="Our promise. Call, WhatsApp or moved on."
-              week={`${week.within24h} of ${week.enquiries}`}
-              month={`${month.within24h} of ${month.enquiries}`}
-            />
-            <Stat
-              label="Not reached yet"
-              week={week.notReached}
-              month={month.notReached}
-            />
-            <Stat
-              label="Time to first contact"
-              hint="Middle value"
-              week={hrs(week.medianHours)}
-              month={hrs(month.medianHours)}
-            />
-            <Stat
-              label="Calls logged"
-              hint="Spoke to them in brackets"
-              week={`${week.calls} (${week.spoke})`}
-              month={`${month.calls} (${month.spoke})`}
-            />
-            <Stat
-              label="WhatsApps opened"
-              week={week.whatsapps}
-              month={month.whatsapps}
-            />
-            <Stat
-              label="Moved to Talking"
-              hint="We spoke, or they replied"
-              week={week.talking}
-              month={month.talking}
-            />
-            <Stat
-              label="Moved to Viewing"
-              week={week.viewings}
-              month={month.viewings}
-            />
-            <Stat label="Offers sent" week={week.offers} month={month.offers} />
-            <Stat
-              label="Completed"
-              week={week.completed}
-              month={month.completed}
-            />
-            <Stat
-              label="Parked (Not now)"
-              week={week.parked}
-              month={month.parked}
-            />
-          </tbody>
-        </table>
-      </div>
-
-      <div className="space-y-6">
-        <div className="rounded-2xl border bg-card p-4">
-          <h3 className="font-semibold">Where they came from (4 weeks)</h3>
-          {month.bySource.length === 0 ? (
-            <p className="mt-2 text-muted-foreground text-sm">
-              No new sellers yet.
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-1 text-sm">
-              {month.bySource.map((s) => (
-                <li key={s.label} className="flex justify-between">
-                  <span>{s.label}</span>
-                  <span className="font-semibold">{s.count}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="rounded-2xl border bg-card p-4">
-          <h3 className="font-semibold">Why we lost them (4 weeks)</h3>
-          {month.lost.length === 0 ? (
-            <p className="mt-2 text-muted-foreground text-sm">None lost.</p>
-          ) : (
-            <ul className="mt-2 space-y-1 text-sm">
-              {month.lost.map((l) => (
-                <li key={l.reason} className="flex justify-between">
-                  <span>{l.reason}</span>
-                  <span className="font-semibold">{l.count}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-2 text-muted-foreground text-xs">
-            Counts the reason tapped when a card was lost or removed.
-          </p>
-        </div>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <Table week={week} month={month} />
+      <div className="flex flex-col gap-6">
+        <Section title="Where they came from" intro="In the last 4 weeks.">
+          <Ranked rows={month.bySource} none="No new sellers yet." />
+        </Section>
+        <Section title="Why we lost them" intro="In the last 4 weeks.">
+          <Ranked
+            rows={month.lost.map((l) => ({ label: l.reason, count: l.count }))}
+            none="Nobody lost."
+          />
+        </Section>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { SourcingFeeStatus } from '@repo/database/generated/client';
@@ -24,13 +25,13 @@ export type SourcingFeeInput = {
 function money(v: number | null | undefined): number | null {
   if (v === null || v === undefined || Number.isNaN(v)) return null;
   const n = Math.round(v);
-  if (n < 0) throw new Error('Fee cannot be negative.');
+  if (n < 0) throw new Say('Fee cannot be negative.');
   return n;
 }
 
 export async function recordSourcingFee(
   dealId: string,
-  input: SourcingFeeInput,
+  input: SourcingFeeInput
 ) {
   const { userId } = await requireFounder();
 
@@ -44,16 +45,16 @@ export async function recordSourcingFee(
       sourcingPaidAt: true,
     },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
   if (!deal.releasedForResale) {
-    throw new Error('Release the deal to the investor feed first.');
+    throw new Say('Pass it to investors first.');
   }
 
   const status = input.status;
   const feePence = money(input.feePence);
 
   if (status !== 'none' && status !== 'proposed' && feePence === null) {
-    throw new Error('Set the fee amount before marking it agreed.');
+    throw new Say('Add the fee before you mark it agreed.');
   }
 
   // Stamp lifecycle timestamps the first time each stage is reached; clear them

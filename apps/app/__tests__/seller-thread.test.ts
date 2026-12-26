@@ -10,10 +10,12 @@ import {
   type TextRow,
   type ThreadItem,
   appEmail,
+  carriesOn,
   gmailMessage,
   lastWayIn,
   logItem,
   messageLabel,
+  ourLatest,
   textMessage,
   threadDays,
   withoutCopies,
@@ -112,17 +114,17 @@ describe('who said it', () => {
   const label = (m: ReturnType<typeof textMessage>) => messageLabel(m);
 
   it('names them, the founder who wrote, or Kept by itself', () => {
-    expect(label(textMessage(text(), names))).toBe('Text · Hazel · 3:10pm');
+    expect(label(textMessage(text(), names))).toBe('Hazel · Text · 3:10pm');
     const typed = text({
       direction: 'outbound',
       author: 'person',
       userId: 'user_ant',
       status: 'sent',
     });
-    expect(label(textMessage(typed, names))).toBe('Text · Ant · 3:10pm');
+    expect(label(textMessage(typed, names))).toBe('Ant · Text · 3:10pm');
     const auto = { ...typed, author: 'assistant', userId: null };
     expect(label(textMessage(auto, names))).toBe(
-      'Text · Kept, by itself · 3:10pm'
+      'Kept, by itself · Text · 3:10pm'
     );
     // Somebody whose name could not be read is not blamed on the app.
     const unknown = { ...typed, userId: 'user_gone' };
@@ -203,9 +205,10 @@ describe('calls, notes and the rest', () => {
     expect(words(log('contact', 'Called, no answer'))).toBe(
       'Ant rang. No answer.'
     );
-    expect(words(log('note', 'Keys are with a friend'))).toBe(
-      'Ant: Keys are with a friend'
-    );
+    expect(log('note', 'Keys are with a friend')).toMatchObject({
+      text: 'Keys are with a friend',
+      who: 'Ant',
+    });
     expect(words(log('seen'))).toBe('Ant: no reply needed.');
     expect(words(log('contact', 'Seller rang the text number'))).toBe(
       'They rang the Kept number.'
@@ -215,7 +218,7 @@ describe('calls, notes and the rest', () => {
   it('reads the time out of a booked call', () => {
     expect(
       words(log('call_booked', 'They booked a call: 2026-12-22T14:00:00.000Z'))
-    ).toBe('They booked a call: Tue 22 Dec, 2:00pm.');
+    ).toBe('They booked a call: Tue 22 Dec, 2pm.');
     expect(
       words(log('call_booked', 'They moved their call: 2026-12-23T10:30:00Z'))
     ).toBe('They moved their call: Wed 23 Dec, 10:30am.');
@@ -308,5 +311,48 @@ describe('answering the way they wrote', () => {
     expect(lastWayIn([email, texted, solicitor, ours])).toBe('text');
     expect(lastWayIn([email, solicitor])).toBe('email');
     expect(lastWayIn([solicitor, ours])).toBeNull();
+  });
+});
+
+describe('a run of messages', () => {
+  const first = textMessage(text(), names);
+  const next = (over: Partial<TextRow>) =>
+    textMessage(text({ id: 't2', createdAt: at(20, 15, 12), ...over }), names);
+
+  it('needs one name and time, not one each', () => {
+    expect(carriesOn(next({}), first)).toBe(true);
+    expect(carriesOn(first, undefined)).toBe(false);
+  });
+
+  it('starts again for somebody else, another way, or later on', () => {
+    expect(
+      carriesOn(next({ direction: 'outbound', author: 'person' }), first)
+    ).toBe(false);
+    expect(carriesOn(next({ createdAt: at(20, 15, 40) }), first)).toBe(false);
+    const email = gmailMessage(gmail({ sentAt: at(20, 15, 11) }), names, null);
+    expect(carriesOn(email, first)).toBe(false);
+  });
+
+  it('never hides that one did not arrive', () => {
+    const ours = { direction: 'outbound', author: 'person', status: 'sent' };
+    const lost = textMessage(text({ ...ours, status: 'failed' }), names);
+    expect(carriesOn(next(ours), lost)).toBe(false);
+  });
+});
+
+describe('what we have sent', () => {
+  it('is our messages and our notes, newest last', () => {
+    const mine = textMessage(
+      text({ id: 'mine', direction: 'outbound', author: 'person', body: 'Hi' }),
+      names
+    );
+    const note = log('note', 'Keys are with a friend');
+    const items = [textMessage(text(), names), mine, note, log('seen')].filter(
+      (i): i is ThreadItem => i !== null
+    );
+    expect(ourLatest(items)).toEqual([
+      { id: 'mine', text: 'Hi' },
+      { id: 'l1', text: 'Keys are with a friend' },
+    ]);
   });
 });

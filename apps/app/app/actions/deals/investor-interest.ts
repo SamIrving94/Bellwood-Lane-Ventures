@@ -1,11 +1,11 @@
 'use server';
 
+import { Say } from '@/lib/say';
+import { isEmail } from '@/lib/words';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { recordDealUpdate } from '@repo/deal-updates';
 import { revalidatePath } from 'next/cache';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * B-3 — register an investor's interest in a released deal. The interest row
@@ -18,13 +18,13 @@ export async function registerInvestorInterest(
   investorName: string,
   investorEmail: string,
   note?: string,
-  notify = true,
+  notify = true
 ) {
   const { userId } = await requireFounder();
 
-  if (!investorName.trim()) throw new Error('Investor name is required.');
-  if (!EMAIL_RE.test(investorEmail.trim())) {
-    throw new Error('A valid investor email is required.');
+  if (!investorName.trim()) throw new Say('Add the investor’s name first.');
+  if (!isEmail(investorEmail)) {
+    throw new Say('That email looks wrong.');
   }
 
   const deal = await database.deal.findUnique({
@@ -35,11 +35,9 @@ export async function registerInvestorInterest(
       investorPack: { select: { id: true } },
     },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
   if (!deal.releasedForResale && !deal.investorPack) {
-    throw new Error(
-      'Release the deal to the investor feed, or build an investor pack, first.'
-    );
+    throw new Say('Pass it to investors, or build an investor pack, first.');
   }
 
   await database.investorInterest.upsert({
@@ -77,7 +75,7 @@ export async function removeInvestorInterest(interestId: string) {
     where: { id: interestId },
     select: { dealId: true },
   });
-  if (!interest) throw new Error('Interest not found');
+  if (!interest) throw new Say('That investor is not on the list any more.');
 
   await database.investorInterest.delete({ where: { id: interestId } });
 
@@ -97,11 +95,11 @@ export async function removeInvestorInterest(interestId: string) {
 export async function postInvestorUpdate(
   dealId: string,
   title: string,
-  detail?: string,
+  detail?: string
 ) {
   const { userId } = await requireFounder();
 
-  if (!title.trim()) throw new Error('Add a short headline for the update.');
+  if (!title.trim()) throw new Say('Add a short headline for the update.');
 
   const deal = await database.deal.findUnique({
     where: { id: dealId },
@@ -111,11 +109,9 @@ export async function postInvestorUpdate(
       investorPack: { select: { status: true } },
     },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
   if (!deal.releasedForResale && deal.investorPack?.status !== 'live') {
-    throw new Error(
-      'Only released deals or live investor packs can be sent to investors.'
-    );
+    throw new Say('Pass it to investors, or send the pack, first.');
   }
 
   const subscribers = await database.investorInterest.findMany({
@@ -125,7 +121,7 @@ export async function postInvestorUpdate(
   const recipients = subscribers.map((s) => s.investorEmail);
 
   if (recipients.length === 0) {
-    throw new Error('No subscribed investors to notify yet.');
+    throw new Say('Nobody has asked for updates yet.');
   }
 
   const result = await recordDealUpdate({

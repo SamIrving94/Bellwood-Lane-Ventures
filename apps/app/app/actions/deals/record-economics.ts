@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -30,7 +31,7 @@ function money(v: number | null | undefined): number | null {
   const n = Math.round(v);
   // Reject negatives loudly rather than clamping to 0 — a clamped typo
   // (e.g. -250000) would silently store a wrong realised profit on the Book.
-  if (n < 0) throw new Error('Amounts cannot be negative.');
+  if (n < 0) throw new Say('Amounts cannot be negative.');
   return n;
 }
 
@@ -42,7 +43,7 @@ function date(v: string | null | undefined): Date | null {
 
 export async function recordDealEconomics(
   dealId: string,
-  input: DealEconomicsInput,
+  input: DealEconomicsInput
 ) {
   const { userId } = await requireFounder();
 
@@ -50,7 +51,7 @@ export async function recordDealEconomics(
     where: { id: dealId },
     select: { id: true },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
 
   const acquisitionPricePence = money(input.acquisitionPricePence);
   const refurbCostPence = money(input.refurbCostPence);

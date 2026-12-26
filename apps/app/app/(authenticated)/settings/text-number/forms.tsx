@@ -1,44 +1,28 @@
 'use client';
 
-import { Button } from '@repo/design-system/components/ui/button';
-import { useState, useTransition } from 'react';
-import {
-  type ActionResult,
-  connectNumber,
-  saveCallSettings,
-  sendTestText,
-} from './actions';
-
-function Status({ result }: { result: ActionResult | null }) {
-  if (!result) {
-    return null;
-  }
-  return result.ok ? (
-    <span className="text-emerald-700 text-sm dark:text-emerald-300">
-      ✅ {result.note ?? 'Saved.'}
-    </span>
-  ) : (
-    <span className="text-red-700 text-sm dark:text-red-300">
-      {result.error}
-    </span>
-  );
-}
-
-const input = 'w-full rounded-lg border bg-background p-3 text-base';
+import { useState } from 'react';
+import { TextField } from '../../components/form';
+import { Panel } from '../../components/page-frame';
+import { useSave } from '../../components/saving';
+import { buttonStyle } from '../../components/seller/button-style';
+import { SwitchRow } from '../../components/switch-row';
+import { connectNumber, saveCallSettings, sendTestText } from './actions';
 
 export function ConnectButton({ linked }: { linked: boolean }) {
-  const [busy, start] = useTransition();
-  const [result, setResult] = useState<ActionResult | null>(null);
+  const { busy, save } = useSave();
+  const words = linked ? 'Connect it again' : 'Connect the number';
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button
-        variant={linked ? 'outline' : 'default'}
+    <div className="flex">
+      <button
+        type="button"
         disabled={busy}
-        onClick={() => start(async () => setResult(await connectNumber()))}
+        onClick={() =>
+          save(connectNumber, { say: 'Texts and calls now reach the app.' })
+        }
+        className={buttonStyle(!linked)}
       >
-        {busy ? 'Connecting…' : linked ? 'Connect again' : 'Connect the number'}
-      </Button>
-      <Status result={result} />
+        {busy ? 'Connecting…' : words}
+      </button>
     </div>
   );
 }
@@ -48,87 +32,88 @@ export function CallsForm({
 }: {
   initial: { forwardTo: string; forwardName: string; onlyInHours: boolean };
 }) {
-  const [forwardName, setName] = useState(initial.forwardName);
-  const [forwardTo, setTo] = useState(initial.forwardTo);
-  const [onlyInHours, setHours] = useState(initial.onlyInHours);
-  const [busy, start] = useTransition();
-  const [result, setResult] = useState<ActionResult | null>(null);
+  const [now, setNow] = useState(initial);
+  const { busy, save } = useSave();
+  const set = (part: Partial<typeof now>) =>
+    setNow((was) => ({ ...was, ...part }));
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Who takes calls</span>
-          <input
-            value={forwardName}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ant"
-            className={input}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(() => saveCallSettings(now), {
+          say: now.forwardTo.trim()
+            ? 'Saved. Calls go there now.'
+            : 'Saved. Callers are asked to send a text.',
+        });
+      }}
+    >
+      <Panel flush>
+        <div className="grid gap-5 p-5 sm:grid-cols-2">
+          <TextField
+            label="Who takes the calls"
+            autoComplete="off"
+            value={now.forwardName}
+            onChange={(e) => set({ forwardName: e.target.value })}
           />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">Their mobile</span>
-          <input
-            value={forwardTo}
-            onChange={(e) => setTo(e.target.value)}
-            placeholder="07…"
+          <TextField
+            label="Their mobile"
+            hint="Leave it empty and nobody gets calls."
+            type="tel"
             inputMode="tel"
-            autoComplete="tel"
-            className={input}
+            autoComplete="off"
+            value={now.forwardTo}
+            onChange={(e) => set({ forwardTo: e.target.value })}
           />
-        </label>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={onlyInHours}
-          onChange={(e) => setHours(e.target.checked)}
-        />
-        Only put calls through 8am to 9pm
-      </label>
-      <p className="text-muted-foreground text-xs">
-        Leave the mobile empty and nobody gets calls: sellers hear “please text
-        us”.
-      </p>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          disabled={busy}
-          onClick={() =>
-            start(async () =>
-              setResult(
-                await saveCallSettings({ forwardTo, forwardName, onlyInHours })
-              )
-            )
-          }
-        >
-          {busy ? 'Saving…' : 'Save'}
-        </Button>
-        <Status result={result} />
-      </div>
-    </div>
+        </div>
+        <div className="border-t">
+          <SwitchRow
+            title="Only from 8am to 9pm"
+            hint="Outside those hours, callers are asked to send a text."
+            on={now.onlyInHours}
+            onChange={(onlyInHours) => set({ onlyInHours })}
+          />
+        </div>
+        <div className="flex border-t p-5">
+          <button type="submit" disabled={busy} className={buttonStyle(true)}>
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+        </div>
+      </Panel>
+    </form>
   );
 }
 
-export function TestTextForm({ disabled }: { disabled: boolean }) {
+export function TestTextForm() {
   const [to, setTo] = useState('');
-  const [busy, start] = useTransition();
-  const [result, setResult] = useState<ActionResult | null>(null);
+  const { busy, save } = useSave();
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <input
-        value={to}
-        onChange={(e) => setTo(e.target.value)}
-        placeholder="Your mobile, 07…"
-        inputMode="tel"
-        className="w-56 rounded-lg border bg-background p-3 text-base"
-      />
-      <Button
-        variant="outline"
-        disabled={disabled || busy || !to.trim()}
-        onClick={() => start(async () => setResult(await sendTestText(to)))}
-      >
-        {busy ? 'Sending…' : 'Send test'}
-      </Button>
-      <Status result={result} />
-    </div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(() => sendTestText(to), {
+          say: 'Sent. It should arrive in a few seconds.',
+        });
+      }}
+    >
+      <Panel className="flex flex-wrap items-end gap-3">
+        <TextField
+          label="Your mobile"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          className="min-w-[min(100%,12rem)] flex-1"
+        />
+        <button
+          type="submit"
+          disabled={busy || !to.trim()}
+          className={`${buttonStyle(false)} flex-none px-5`}
+        >
+          {busy ? 'Sending…' : 'Send it'}
+        </button>
+      </Panel>
+    </form>
   );
 }

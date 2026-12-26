@@ -1,8 +1,12 @@
 'use server';
 
 import { randomBytes } from 'node:crypto';
+import { Say } from '@/lib/say';
+import { ukWhen } from '@/lib/uk-time';
+import { isStepFor, stepForViewing } from '@/lib/viewing-step';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
+import { greetingName } from '@repo/database/person-name';
 import { sendEmail } from '@repo/email';
 import { syncViewingToCalendar } from '@repo/google';
 import { log } from '@repo/observability/log';
@@ -26,10 +30,42 @@ const mirrorToCalendar = async (viewingId: string) => {
   }
 };
 
+const readStep = (dealId: string) =>
+  database.dealPlan.findUnique({
+    where: { dealId },
+    select: { nextStepAt: true, nextStepNote: true },
+  });
+
+/** A viewing with a time becomes the seller's next step. */
+const bookTheStep = async (
+  dealId: string,
+  viewing: { at: Date; who: string | null },
+  updatedBy: string
+) => {
+  const step = stepForViewing(new Date(), viewing, await readStep(dealId));
+  if (step) {
+    await database.dealPlan.upsert({
+      where: { dealId },
+      create: { dealId, ...step, updatedBy },
+      update: { ...step, updatedBy },
+    });
+  }
+};
+
+/** Cancelled: its step goes too, so the seller is back on the list. */
+const dropTheStep = async (dealId: string, at: Date | null) => {
+  if (isStepFor(at, await readStep(dealId))) {
+    await database.dealPlan.update({
+      where: { dealId },
+      data: { nextStepAt: null, nextStepNote: null },
+    });
+  }
+};
+
 /**
- * Assign a viewing to a field partner. Creates the magic-link report form and
- * emails it to the partner (graceful skip when Resend isn't configured — the
- * link is always shown on the deal page so it can be WhatsApped instead).
+ * Books a viewing: makes the link to the report form, and emails it to the
+ * builder who is going. Says whether that email went, because the link then has
+ * to be sent by hand.
  */
 export async function assignViewing(
   dealId: string,
@@ -45,7 +81,7 @@ export async function assignViewing(
     where: { id: dealId },
     select: { id: true, address: true, postcode: true },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
 
   const token = randomBytes(18).toString('base64url');
 
@@ -74,36 +110,46 @@ export async function assignViewing(
 
   const link = `${webUrl()}/viewing/${token}`;
 
+  let emailed = false;
   if (viewing.partner?.email) {
-    // Partner-facing, not vendor-facing — safe to send directly.
-    await sendEmail({
+    // To somebody who works with us, not a seller, so it goes straight out.
+    emailed = await sendEmail({
       to: viewing.partner.email,
       subject: `Viewing request: ${deal.address}, ${deal.postcode}`,
       text: [
-        `Hi ${viewing.partner.name.split(' ')[0]},`,
+        `Hi ${greetingName(viewing.partner.name) ?? 'there'},`,
         '',
         `Can you view ${deal.address}, ${deal.postcode} for us?`,
         viewing.scheduledAt
-          ? `Proposed time: ${viewing.scheduledAt.toLocaleString('en-GB')}`
-          : 'Timing: please arrange directly — details below.',
+          ? `Proposed time: ${ukWhen(viewing.scheduledAt)}`
+          : 'Please agree a time with them. The details are below.',
         input.accessNotes ? `Access: ${input.accessNotes}` : null,
         '',
-        'Fill in the report on your phone while you walk the property:',
+        'Fill in this short form on your phone while you look round:',
         link,
         '',
-        'Thanks — Kept',
+        'Thanks,',
+        'Kept',
       ]
         .filter((l) => l !== null)
         .join('\n'),
-    }).catch(() => {
-      // Email is best-effort; the link on the deal page is the fallback.
-    });
+    }).then(
+      (r) => !r.skipped,
+      () => false
+    );
   }
 
+  if (viewing.scheduledAt) {
+    await bookTheStep(
+      dealId,
+      { at: viewing.scheduledAt, who: viewing.partner?.name ?? null },
+      userId
+    );
+  }
   await mirrorToCalendar(viewing.id);
 
-  revalidatePath(`/deals/${dealId}`);
-  return { viewingId: viewing.id, link };
+  revalidatePath('/', 'layout');
+  return { link, emailed };
 }
 
 export async function cancelViewing(viewingId: string) {
@@ -112,16 +158,17 @@ export async function cancelViewing(viewingId: string) {
   const viewing = await database.viewing.update({
     where: { id: viewingId },
     data: { status: 'cancelled' },
-    select: { dealId: true },
+    select: { dealId: true, scheduledAt: true },
   });
 
   await database.dealActivity.create({
     data: { dealId: viewing.dealId, action: 'viewing_cancelled', userId },
   });
 
+  await dropTheStep(viewing.dealId, viewing.scheduledAt);
   await mirrorToCalendar(viewingId);
 
-  revalidatePath(`/deals/${viewing.dealId}`);
+  revalidatePath('/', 'layout');
 }
 
 /**

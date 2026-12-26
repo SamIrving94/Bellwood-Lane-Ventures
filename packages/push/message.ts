@@ -1,3 +1,5 @@
+import { firstName } from '@repo/database/person-name';
+
 /**
  * WHAT A PUSH ALERT SAYS
  * ----------------------
@@ -23,10 +25,10 @@ export const ALERT_CHOICES: {
   kind: Exclude<AlertKind, 'test'>;
   label: string;
 }[] = [
-  { kind: 'new_lead', label: 'New leads' },
-  { kind: 'seller_text', label: 'Texts from sellers' },
-  { kind: 'seller_email', label: 'Emails on a card' },
-  { kind: 'call_booked', label: 'Calls booked' },
+  { kind: 'new_lead', label: 'A new seller' },
+  { kind: 'seller_text', label: 'A text from a seller' },
+  { kind: 'seller_email', label: 'An email from a seller' },
+  { kind: 'call_booked', label: 'A seller books a call' },
 ];
 
 /** Setting key holding one founder's switched-off kinds. */
@@ -63,24 +65,6 @@ export type AlertDeal = {
   postcode: string | null;
 };
 
-/** "Margaret Smith" → "Margaret". Titles and initials are skipped. */
-export function firstName(full: string | null | undefined): string | null {
-  if (!full) {
-    return null;
-  }
-  const words = full
-    .trim()
-    .split(/\s+/)
-    .filter((w) => !/^(mr|mrs|ms|miss|dr|mx)\.?$/i.test(w))
-    .filter((w) => w.replace(/\./g, '').length > 1);
-  const first = words[0];
-  if (!first || /[@\d]/.test(first)) {
-    // Looks like an email or a number, not a name: show nothing.
-    return null;
-  }
-  return first.charAt(0).toUpperCase() + first.slice(1);
-}
-
 /** "SE9 1AB" → "SE9". Anything that is not a UK postcode → null. */
 export function outwardCode(
   postcode: string | null | undefined
@@ -103,7 +87,7 @@ function who(deal: AlertDeal): string {
 }
 
 /**
- * The alert for a card. `via` says where a new lead came from, in plain
+ * The alert for a card. `via` says where a new seller came from, in plain
  * words ("website form", "Meta form").
  */
 export function alertFor(
@@ -119,7 +103,7 @@ export function alertFor(
     case 'new_lead':
       return {
         kind,
-        title: 'New lead',
+        title: 'New seller',
         body: opts.via ? `${person} · ${opts.via}` : person,
         url,
         tag: `lead-${deal.id}`,
@@ -167,7 +151,7 @@ export const unknownTextAlert = (threadId: string): PushAlert => ({
 export const TEST_ALERT: PushAlert = {
   kind: 'test',
   title: 'Kept alerts are on',
-  body: 'This phone will get new leads and seller replies.',
+  body: 'This phone will buzz for new sellers, and when one writes back.',
   url: '/pipeline',
   tag: 'test',
 };

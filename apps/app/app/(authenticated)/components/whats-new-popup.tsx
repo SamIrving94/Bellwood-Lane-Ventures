@@ -1,245 +1,143 @@
 'use client';
 
 import { latestWhatsNew } from '@/lib/whats-new';
-import { SparklesIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useState } from 'react';
+import { Rich } from '../changelog/components/rich-text';
+import { PopUp } from './pop-up';
+import { buttonStyle } from './seller/button-style';
 
 /**
- * The login "moment of joy" — a one-time celebration card announcing the
- * newest release, with a confetti burst. Shows once per browser per release
- * (dismissal stored in localStorage keyed by the entry id), never blocks
- * work (Escape / backdrop / button all close it), and respects
- * prefers-reduced-motion (no confetti, no bounce).
+ * The newest thing we made, once, the first time the app is opened after it
+ * goes live. What each phone has seen is kept on that phone.
  *
- * To announce the next feature: add an entry to lib/whats-new.ts.
+ * To announce the next one: add an entry to lib/whats-new.ts.
  */
 
 const SEEN_KEY = 'bellwood.whats-new.seen';
+/** The page first, then this: a moment, not a roadblock. */
+const WAIT_MS = 700;
 
-// Deterministic confetti pieces — index-seeded so SSR/CSR markup match.
-const CONFETTI_COLORS = [
-  '#f59e0b',
-  '#10b981',
-  '#3b82f6',
-  '#ef4444',
-  '#8b5cf6',
-  '#ec4899',
-];
-const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
-  left: `${(i * 37) % 100}%`,
-  background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  delay: `${((i * 53) % 90) / 100}s`,
-  duration: `${2 + ((i * 29) % 120) / 100}s`,
-  size: 6 + ((i * 13) % 6),
-  rotate: `${(i * 47) % 360}deg`,
+// The brand's own colours. Worked out from the index, so it is the same
+// throw every time and nothing jumps when React takes over.
+const COLOURS = ['bg-link', 'bg-wax', 'bg-foreground', 'bg-warn', 'bg-info'];
+const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
+  id: `piece-${i}`,
+  colour: COLOURS[i % COLOURS.length],
+  style: {
+    left: `${(i * 37) % 100}%`,
+    width: 6 + ((i * 13) % 5),
+    height: 10 + ((i * 7) % 6),
+    animationDelay: `${((i * 53) % 90) / 100}s`,
+    animationDuration: `${2 + ((i * 29) % 120) / 100}s`,
+  },
 }));
 
 export function WhatsNewPopup() {
   const entry = latestWhatsNew();
-  const entryId = entry?.id ?? null;
+  const id = entry?.id ?? null;
   const [open, setOpen] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
-
-  const dismiss = useCallback(() => {
-    if (entryId) {
-      try {
-        window.localStorage.setItem(SEEN_KEY, entryId);
-      } catch {
-        // Storage unavailable — it'll show again next login; harmless.
-      }
-    }
-    setOpen(false);
-  }, [entryId]);
 
   useEffect(() => {
-    if (!entryId) return;
-    let seen: string | null = null;
+    if (!id) {
+      return;
+    }
+    let seen: string | null = id;
     try {
       seen = window.localStorage.getItem(SEEN_KEY);
     } catch {
-      // Private mode / blocked storage — treat as seen so we never nag.
+      // Storage is blocked, so it would show every time: never nag.
+    }
+    if (seen === id) {
       return;
     }
-    if (seen === entryId) return;
-    // A beat after the dashboard paints — a moment, not a roadblock.
-    const timer = setTimeout(() => setOpen(true), 700);
-    return () => clearTimeout(timer);
-  }, [entryId]);
+    const wait = setTimeout(() => {
+      // Never on top of a question somebody is in the middle of.
+      if (!document.querySelector('[role="dialog"]')) {
+        setOpen(true);
+      }
+    }, WAIT_MS);
+    return () => clearTimeout(wait);
+  }, [id]);
 
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') dismiss();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, dismiss]);
-
-  if (!entry || !open) return null;
+  if (!entry) {
+    return null;
+  }
+  const close = () => {
+    try {
+      window.localStorage.setItem(SEEN_KEY, entry.id);
+    } catch {
+      // It shows once more next time. Harmless.
+    }
+    setOpen(false);
+  };
+  const guide = `/changelog/${entry.id}`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`What's new: ${entry.title}`}
-    >
-      {/* Confetti + entrance animations. Scoped keyframes; disabled for
-          reduced-motion users. */}
-      <style>{`
-        @keyframes wn-fall {
-          0% { transform: translateY(-12vh) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
-        }
-        @keyframes wn-pop {
-          0% { transform: scale(0.92) translateY(10px); opacity: 0; }
-          60% { transform: scale(1.02) translateY(-2px); opacity: 1; }
-          100% { transform: scale(1) translateY(0); opacity: 1; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .wn-confetti { display: none; }
-          .wn-card { animation: none !important; }
-        }
-      `}</style>
-
-      {/* Backdrop */}
-      <button
-        type="button"
-        aria-label="Dismiss"
-        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
-        onClick={dismiss}
-      />
-
-      {/* Confetti burst */}
-      <div className="wn-confetti pointer-events-none absolute inset-0 overflow-hidden">
-        {CONFETTI.map((c, i) => (
-          <span
-            // Static array — index keys are stable here.
-            // biome-ignore lint/suspicious/noArrayIndexKey: deterministic list
-            key={i}
-            className="absolute top-0 block rounded-[2px]"
-            style={{
-              left: c.left,
-              width: c.size,
-              height: c.size * 1.6,
-              background: c.background,
-              transform: `rotate(${c.rotate})`,
-              animation: `wn-fall ${c.duration} linear ${c.delay} 1 both`,
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Card */}
-      <div
-        className="wn-card relative w-full max-w-md rounded-2xl border bg-card p-6 shadow-2xl"
-        style={{ animation: 'wn-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both' }}
-      >
-        <button
-          ref={closeRef}
-          type="button"
-          aria-label="Close"
-          className="absolute top-4 right-4 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
-          onClick={dismiss}
+    <>
+      {open && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-[60] overflow-hidden motion-reduce:hidden"
         >
-          <XIcon className="h-4 w-4" />
-        </button>
-
-        <div className="flex items-center gap-2">
-          <SparklesIcon className="h-4 w-4 text-amber-500" />
-          <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.22em]">
-            New this week
-          </p>
-        </div>
-
-        <div className="mt-3 flex items-start gap-3">
-          <span className="shrink-0 text-4xl leading-none" aria-hidden>
-            {entry.emoji}
-          </span>
-          <div>
-            <h2 className="font-semibold text-xl leading-tight tracking-tight">
-              {entry.title}
-            </h2>
-            <p className="mt-1 text-muted-foreground text-sm">{entry.intro}</p>
-          </div>
-        </div>
-
-        <ul className="mt-4 space-y-2.5">
-          {entry.bullets.map((b) => (
-            <li key={b.text} className="flex items-start gap-2.5 text-sm">
-              <span aria-hidden className="mt-px shrink-0">
-                {b.emoji}
-              </span>
-              <span>{renderBold(b.text)}</span>
-            </li>
+          {CONFETTI.map((c) => (
+            <span
+              key={c.id}
+              style={c.style}
+              className={`absolute top-0 block animate-[confetti_2s_linear_both] rounded-[2px] ${c.colour}`}
+            />
           ))}
-        </ul>
-
-        <div className="mt-5 flex items-center justify-between gap-3">
-          <span className="flex items-center gap-3">
+        </div>
+      )}
+      <PopUp
+        open={open}
+        onClose={close}
+        title={`${entry.title} ${entry.emoji}`}
+        hint={entry.intro}
+        footer={
+          <>
+            <Link
+              href={entry.cta?.href ?? guide}
+              onClick={close}
+              className={buttonStyle(true)}
+            >
+              {entry.cta?.label ?? 'Show me how'}
+            </Link>
             <button
               type="button"
-              className="text-muted-foreground text-xs hover:text-foreground"
-              onClick={dismiss}
+              onClick={close}
+              className={buttonStyle(false)}
             >
               Maybe later
             </button>
-            <Link
-              href={`/changelog/${entry.id}`}
-              className="text-muted-foreground text-xs underline-offset-2 hover:text-foreground hover:underline"
-              onClick={dismiss}
-            >
-              How to use it
-            </Link>
-          </span>
-          {entry.cta ? (
-            <Link
-              href={entry.cta.href}
-              className="rounded-full bg-foreground px-4 py-2 font-medium text-background text-xs hover:opacity-90"
-              onClick={dismiss}
-            >
-              {entry.cta.label} →
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className="rounded-full bg-foreground px-4 py-2 font-medium text-background text-xs hover:opacity-90"
-              onClick={dismiss}
-            >
-              Love it
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+          </>
+        }
+      >
+        <ul className="flex flex-col gap-3.5">
+          {entry.bullets.map((b) => (
+            <li key={b.text} className="flex gap-3 text-base">
+              <span
+                aria-hidden
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-lg shadow-xs"
+              >
+                {b.emoji}
+              </span>
+              <span className="pt-1">
+                <Rich text={b.text} />
+              </span>
+            </li>
+          ))}
+        </ul>
+        {entry.cta && (
+          <Link
+            href={guide}
+            onClick={close}
+            className="-my-2 mx-auto flex min-h-11 items-center px-3 font-medium text-base text-link hover:underline"
+          >
+            Show me how it works
+          </Link>
+        )}
+      </PopUp>
+    </>
   );
-}
-
-/**
- * Bullets are written with **bold** keywords (see lib/whats-new.ts), but the
- * popup printed them raw, so every release showed literal asterisks. Turn
- * each **pair** into <strong>; anything unpaired stays as typed.
- */
-function renderBold(text: string): ReactNode[] {
-  return text
-    .split(/(\*\*[^*]+\*\*)/g)
-    .filter(Boolean)
-    .map((part, i) =>
-      part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-        // biome-ignore lint/suspicious/noArrayIndexKey: static, never reordered
-        <strong key={i} className="font-semibold">
-          {part.slice(2, -2)}
-        </strong>
-      ) : (
-        part
-      )
-    );
 }

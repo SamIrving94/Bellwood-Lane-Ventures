@@ -5,7 +5,10 @@ import {
   isDeliveryProblem,
 } from '@repo/email/delivery';
 import { gmailThreadUrl } from './deal-email-view';
+import { type FormAnswers, type FormRow, formAnswers } from './form-answers';
 import { bareSubject, splitBody } from './inbox-thread';
+import { VIA_WORD } from './seller-people';
+import { textTrouble } from './text-trouble';
 import { ukClock, ukDay, ukDayTitle, ukWhen } from './uk-time';
 
 /**
@@ -48,7 +51,6 @@ export type ThreadMessage = {
 };
 
 export type ThreadIcon =
-  | 'form'
   | 'call'
   | 'missed'
   | 'rang'
@@ -67,10 +69,20 @@ export type ThreadEvent = {
   at: Date;
   icon: ThreadIcon;
   text: string;
-  href: string | null;
+  /** Who wrote it, for a note. The rest say so in their own words. */
+  who: string | null;
 };
 
-export type ThreadItem = ThreadMessage | ThreadEvent;
+/** What they put on a form: the first thing most sellers ever say to us. */
+export type ThreadForm = {
+  kind: 'form';
+  id: string;
+  at: Date;
+  who: string;
+  href: string;
+} & FormAnswers;
+
+export type ThreadItem = ThreadMessage | ThreadEvent | ThreadForm;
 
 /** Who is who, for the small line above each message. */
 export type Names = {
@@ -124,7 +136,7 @@ export function textMessage(row: TextRow, names: Names): ThreadMessage {
     folded: false,
     problem:
       ours && failed
-        ? `Not delivered${row.error ? `. ${row.error}` : ''}`
+        ? ['Not delivered', textTrouble(row.error)].filter(Boolean).join('. ')
         : null,
     attachments: null,
     gmail: null,
@@ -312,6 +324,25 @@ export function appEmail(row: AppEmailRow, names: Names): ThreadMessage {
   };
 }
 
+// ─── Forms ────────────────────────────────────────────────────────────────
+
+export const formItem = (
+  row: FormRow & {
+    id: string;
+    createdAt: Date;
+    /** An agent, when one filled it in for the owner. */
+    agent: string | null;
+  },
+  names: Names
+): ThreadForm => ({
+  kind: 'form',
+  id: row.id,
+  at: row.createdAt,
+  who: row.agent ?? them(names),
+  href: `/quotes/${row.id}`,
+  ...formAnswers(row),
+});
+
 // ─── Calls, notes and the rest ────────────────────────────────────────────
 
 export type LogRow = {
@@ -341,13 +372,17 @@ const CLOSED_FOR = /^(Lost|Removed from the pipeline): /;
  */
 export function logItem(row: LogRow, names: Names): ThreadItem | null {
   const detail = row.detail?.trim() ?? '';
-  const event = (icon: ThreadIcon, text: string): ThreadEvent => ({
+  const event = (
+    icon: ThreadIcon,
+    text: string,
+    by: string | null = null
+  ): ThreadEvent => ({
     kind: 'event',
     id: row.id,
     at: row.createdAt,
     icon,
     text,
-    href: null,
+    who: by,
   });
   const who = staffName(names, row.userId);
   switch (row.action) {
@@ -376,7 +411,7 @@ export function logItem(row: LogRow, names: Names): ThreadItem | null {
       return known ? event(known[0], known[1](who)) : null;
     }
     case 'note':
-      return detail ? event('note', `${who}: ${detail}`) : null;
+      return detail ? event('note', detail, who) : null;
     case 'call_booked': {
       const at = ISO_TIME.exec(detail)?.[0];
       const did = detail.startsWith('They moved')
@@ -456,16 +491,33 @@ export function threadDays(
   return days;
 }
 
-/** "Text", "Email", for the small line above a message. */
-export const VIA_LABEL: Record<ThreadMessage['via'], string> = {
-  text: 'Text',
-  email: 'Email',
-  page: 'Tracking page',
-};
+/** "Hazel · Text · 3:10pm", over the first of a run of messages. */
+export const messageLabel = (m: ThreadMessage | ThreadForm): string =>
+  [m.who, m.kind === 'form' ? m.title : VIA_WORD[m.via], ukClock(m.at)].join(
+    ' · '
+  );
 
-/** "Text · Hazel · 3:10pm". */
-export const messageLabel = (m: ThreadMessage): string =>
-  [VIA_LABEL[m.via], m.who, ukClock(m.at)].join(' · ');
+/** Further apart than this, a message has its own time over it. */
+const RUN_MS = 10 * 60 * 1000;
+
+/**
+ * Whether a message carries straight on from the one above: the same person,
+ * the same way, minutes later. Then it needs no name and time of its own.
+ */
+export const carriesOn = (
+  m: ThreadItem,
+  above: ThreadItem | undefined
+): boolean =>
+  m.kind === 'message' &&
+  above?.kind === 'message' &&
+  m.who === above.who &&
+  m.via === above.via &&
+  m.ours === above.ours &&
+  m.aside === above.aside &&
+  !m.subject &&
+  !above.problem &&
+  !(above.gmail && (above.aside || above.attachments)) &&
+  m.at.getTime() - above.at.getTime() < RUN_MS;
 
 /** How they last wrote to us, so a reply goes back the same way. */
 export function lastWayIn(items: ThreadItem[]): 'text' | 'email' | null {
@@ -483,3 +535,23 @@ export function lastWayIn(items: ThreadItem[]): 'text' | 'email' | null {
   }
   return newest ? (newest.via as 'text' | 'email') : null;
 }
+
+/** More than anybody sends while a page is open. */
+const LATEST = 30;
+
+/**
+ * Our newest messages and notes, so one we have just sent can be matched to
+ * the real thing when it lands (components/thread/outbox.ts).
+ */
+export const ourLatest = (
+  items: ThreadItem[]
+): { id: string; text: string }[] =>
+  items
+    .flatMap((i) => {
+      if (i.kind === 'form') {
+        return [];
+      }
+      const ours = i.kind === 'event' ? i.icon === 'note' : i.ours;
+      return ours && i.text ? [{ id: i.id, text: i.text }] : [];
+    })
+    .slice(-LATEST);

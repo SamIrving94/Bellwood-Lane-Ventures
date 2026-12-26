@@ -1,4 +1,5 @@
 import { database } from '@repo/database';
+import type { DealStatus } from '@repo/database/generated/client';
 import { CARD_SUMMARY_ACTION, NOT_NOW } from './pipeline-stages';
 
 /**
@@ -78,10 +79,56 @@ export async function loadNotNow(): Promise<NotNowCard[]> {
     );
 }
 
-/** Ids of parked cards, so "Lost & done" can leave them out. */
+/** Ids of the parked cards, to tell "Not now" from a card that is closed. */
 export async function notNowIds(): Promise<string[]> {
   const plans = await database.dealPlan
     .findMany({ where: { lostReason: NOT_NOW }, select: { dealId: true } })
     .catch(() => []);
   return plans.map((p) => p.dealId);
+}
+
+export type ClosedCard = {
+  id: string;
+  status: DealStatus;
+  /** When it was lost, or when the sale completed. */
+  stageEnteredAt: Date;
+  sellerName: string | null;
+  address: string;
+  postcode: string;
+  lostReason: string | null;
+  /** What we paid, or our offer when the price was never written down. */
+  paidPence: number | null;
+};
+
+/** The most a page of old sellers needs. Find looks through all of them. */
+const MOST_CLOSED = 300;
+
+/** Everyone who is lost or done, newest first. Not the parked ones. */
+export async function loadClosed(): Promise<ClosedCard[]> {
+  const deals = await database.deal.findMany({
+    where: {
+      status: { in: ['completed', 'rejected', 'withdrawn'] },
+      NOT: { status: 'withdrawn', plan: { is: { lostReason: NOT_NOW } } },
+    },
+    orderBy: { stageEnteredAt: 'desc' },
+    take: MOST_CLOSED,
+    select: {
+      id: true,
+      status: true,
+      stageEnteredAt: true,
+      sellerName: true,
+      address: true,
+      postcode: true,
+      acquisitionPricePence: true,
+      ourOfferPence: true,
+      plan: { select: { lostReason: true } },
+    },
+  });
+  return deals.map(
+    ({ plan, acquisitionPricePence, ourOfferPence, ...deal }) => ({
+      ...deal,
+      lostReason: plan?.lostReason ?? null,
+      paidPence: acquisitionPricePence ?? ourOfferPence,
+    })
+  );
 }

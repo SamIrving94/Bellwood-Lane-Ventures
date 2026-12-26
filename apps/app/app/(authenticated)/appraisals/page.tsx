@@ -1,146 +1,127 @@
-import { database } from '@repo/database';
-import { AppraisalCard } from './components/appraisal-card';
-import type { DeepAppraisalLite } from './components/types';
+import type { Appraisal } from '@/lib/appraisal';
+import { type AppraisalRow, loadAppraisals } from '@/lib/appraisal-queries';
+import { aboutPounds } from '@/lib/money';
+import { ukPast } from '@/lib/uk-time';
+import { ChevronRightIcon } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Nothing } from '../components/nothing';
+import { Page, Panel } from '../components/page-frame';
+import { Tabs } from '../components/tabs';
+import { Pill } from '../components/tone';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
-const PRIORITY_RANK: Record<string, number> = {
-  critical: 0,
-  high: 1,
-  medium: 2,
-  low: 3,
+export const metadata: Metadata = {
+  title: 'Appraisals — Kept',
 };
 
 /**
- * /appraisals — the structured deep-appraisal queue.
- *
- * Surfaces every `review_appraisal` FounderAction created by /cron/deep-appraisal.
- * Each card renders the full 9-section appraisal: property, comparables (with
- * cleanest match), ARV with confidence intervals, condition flags, six
- * environmental risks, bid cap (auctions), recommendation, pre-action checklist,
- * confidence, and escalations.
- *
- * This is the platform-internal equivalent of what Paperclip's Appraiser was
- * producing — same level of decision-grade detail, but persisted, queryable,
- * and observable per LlmCallLog.
+ * A long look at one home: what it is worth, what could go wrong, and the
+ * most to pay. A job writes them each morning for the strongest scouted homes
+ * and the auction lots coming up (apps/api/app/cron/deep-appraisal). Each is a
+ * to-do until somebody has read it.
  */
-export default async function AppraisalsPage() {
-  const actions = await database.founderAction.findMany({
-    where: {
-      type: 'review_appraisal',
-      status: { in: ['pending', 'in_progress'] },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-    select: {
-      id: true,
-      createdAt: true,
-      priority: true,
-      title: true,
-      description: true,
-      metadata: true,
-      status: true,
-    },
-  });
-
-  // Custom priority sort (critical → high → medium → low) then most-recent
-  const sorted = [...actions].sort((a, b) => {
-    const pa = PRIORITY_RANK[a.priority] ?? 9;
-    const pb = PRIORITY_RANK[b.priority] ?? 9;
-    if (pa !== pb) return pa - pb;
-    return b.createdAt.getTime() - a.createdAt.getTime();
-  });
-
-  // Count by verdict for the headline.
-  const verdictCounts: Record<string, number> = {};
-  for (const a of sorted) {
-    const verdict =
-      (a.metadata as { appraisal?: DeepAppraisalLite } | null)?.appraisal?.recommendation
-        ?.verdict ?? 'unknown';
-    verdictCounts[verdict] = (verdictCounts[verdict] ?? 0) + 1;
-  }
+const AppraisalsPage = async ({
+  searchParams,
+}: { searchParams: Promise<{ tab?: string }> }) => {
+  const read = (await searchParams).tab === 'read';
+  const now = new Date();
+  const { rows, waiting } = await loadAppraisals(read, now);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 p-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Deep appraisals (AI)</h1>
-        <p className="text-sm text-slate-500">
-          Decision-grade AI appraisals — distinct from the quick AVM on each
-          lead. Each item is a single bid/walk/offer call backed by HMLR
-          comparables, environmental risk, and a discount-stacked cap. Produced
-          daily by <code>/cron/deep-appraisal</code> for strong leads &amp;
-          upcoming auction lots.
-        </p>
-      </header>
-
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat
-          label="Pending"
-          value={String(sorted.length)}
+    <Page
+      title="Appraisals"
+      intro="A long look at the strongest homes and the auction lots coming up. New ones are written every morning at 8:30."
+    >
+      <Tabs
+        label="Appraisals"
+        now={read ? 'read' : 'open'}
+        replace
+        className="border-b"
+        tabs={[
+          {
+            key: 'open',
+            title: 'To read',
+            href: '/appraisals',
+            count: waiting,
+          },
+          { key: 'read', title: 'Read', href: '/appraisals?tab=read' },
+        ]}
+      />
+      {rows.length === 0 ? (
+        <Nothing
+          title={read ? 'None read yet.' : 'Nothing to read.'}
+          hint={
+            read
+              ? 'When you have read one, it moves here.'
+              : 'The next ones come after 8:30 tomorrow morning, if any homes are strong enough.'
+          }
         />
-        <Stat label="BID" value={String(verdictCounts.bid ?? 0)} tone="green" />
-        <Stat label="WALK" value={String(verdictCounts.walk ?? 0)} tone="rose" />
-        <Stat
-          label="Caveats"
-          value={String(
-            (verdictCounts.bid_with_caveats ?? 0) +
-              (verdictCounts.further_investigation ?? 0),
-          )}
-          tone="amber"
-        />
-      </section>
-
-      <section className="space-y-4">
-        {sorted.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-            No pending appraisals. The next run is scheduled for 08:30 daily.
-          </div>
-        ) : (
-          sorted.map((action) => (
-            <AppraisalCard
-              key={action.id}
-              actionId={action.id}
-              createdAt={action.createdAt}
-              priority={action.priority}
-              title={action.title}
-              metadata={action.metadata}
-            />
-          ))
-        )}
-      </section>
-
-      <footer className="border-t border-slate-200 pt-4 text-xs text-slate-500">
-        Source: <code>FounderAction(type=&quot;review_appraisal&quot;)</code>.
-        Each appraisal is also linked from <code>/leads/[id]</code> when the
-        underlying entity is a STRONG ScoutLead. Run telemetry in{' '}
-        <code>/admin/llm-usage</code> under <code>feature=deep_appraisal</code>.
-      </footer>
-    </div>
+      ) : (
+        <Panel flush>
+          <ul>
+            {rows.map((row) => (
+              <li
+                key={row.id}
+                data-tour="row"
+                className="border-t first:border-t-0"
+              >
+                <Row row={row} now={now} />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </Page>
   );
-}
+};
 
-function Stat({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone?: 'green' | 'amber' | 'rose';
-}) {
-  const accent =
-    tone === 'green'
-      ? 'border-emerald-200 bg-emerald-50/50'
-      : tone === 'amber'
-        ? 'border-amber-200 bg-amber-50/50'
-        : tone === 'rose'
-          ? 'border-rose-200 bg-rose-50/50'
-          : 'border-slate-200';
+export default AppraisalsPage;
+
+const figures = ({ worth, bid }: Appraisal) =>
+  bid
+    ? `Worth about ${aboutPounds(worth)}. Bid up to ${aboutPounds(bid.most)}.`
+    : `Worth about ${aboutPounds(worth)}.`;
+
+function Row({ row, now }: { row: AppraisalRow; now: Date }) {
+  const { appraisal: a } = row;
   return (
-    <div className={`rounded-lg border p-4 ${accent}`}>
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-    </div>
+    <Link
+      href={`/appraisals/${row.id}`}
+      className="flex items-center gap-4 px-5 py-4 outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
+    >
+      <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <span className="font-semibold">
+            {a ? `${a.address}, ${a.postcode}` : row.home}
+          </span>
+          <span className="whitespace-nowrap text-muted-foreground text-sm">
+            {ukPast(row.at, now)}
+          </span>
+        </span>
+        {a ? (
+          <>
+            <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <Pill tone={a.verdict.tone}>{a.verdict.word}</Pill>
+              <span>{figures(a)}</span>
+            </span>
+            {a.headline && (
+              <span className="mt-1.5 block text-muted-foreground text-sm">
+                {a.headline}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="mt-1 block text-muted-foreground">
+            It was not finished, so there is nothing to read.
+          </span>
+        )}
+      </span>
+      <ChevronRightIcon
+        aria-hidden
+        className="size-5 shrink-0 text-muted-foreground"
+      />
+    </Link>
   );
 }

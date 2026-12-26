@@ -2,6 +2,7 @@ import { getCurrentAgent } from '@/app/partners/_lib/auth';
 import { AGENT_SIDE_PUBLIC } from '@/lib/public-sections';
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
+import { greetingName } from '@repo/database/person-name';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
 import Link from 'next/link';
 import { CopyButton } from './copy-button';
@@ -83,7 +84,7 @@ export default async function PortalPage() {
       <section>
         <p className="font-serif text-[13px] text-leaf">Welcome back</p>
         <h1 className="mt-1 font-semibold font-serif text-4xl">
-          Hello, {agent.contactName.split(' ')[0]}.
+          Hello, {greetingName(agent.contactName) ?? 'welcome back'}.
         </h1>
       </section>
 

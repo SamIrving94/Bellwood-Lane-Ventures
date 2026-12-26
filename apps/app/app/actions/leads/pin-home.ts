@@ -38,6 +38,11 @@ export type PinCandidates =
     }
   | { ok: false; error: string };
 
+const GONE = {
+  ok: false,
+  error: 'That home is no longer on Scout.',
+} as const;
+
 const FULL_POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 
 async function homesFor(postcode: string) {
@@ -56,20 +61,22 @@ export async function getPinCandidates(leadId: string): Promise<PinCandidates> {
     where: { id: leadId },
     select: { postcode: true, rawPayload: true },
   });
-  if (!lead) return { ok: false, error: 'Lead not found.' };
+  if (!lead) return GONE;
   const postcode = lead.postcode.toUpperCase().trim();
   if (!FULL_POSTCODE.test(postcode)) {
     return {
       ok: false,
-      error: `"${postcode}" isn't a full postcode, so there's no list of homes to pick from. Open the listing to find the address.`,
+      error:
+        'We only have part of its postcode, so there is no list to pick from. The listing may have the full address.',
     };
   }
 
   const { pd, epcUprns } = await homesFor(postcode);
   if (pd.outcome === 'failed') {
+    console.error('[pin-home] the list of homes did not load:', pd.error);
     return {
       ok: false,
-      error: `Couldn't load the homes in ${postcode} (${pd.error}). Try again in a minute.`,
+      error: 'The list of homes did not load. Try again in a minute.',
     };
   }
   const homes = (pd.outcome === 'ok' ? pd.value : [])
@@ -106,22 +113,29 @@ export async function pinLeadHome(
       uprn: true,
     },
   });
-  if (!lead) return { ok: false, error: 'Lead not found.' };
+  if (!lead) return GONE;
   if (lead.uprn) {
-    return { ok: false, error: 'This lead already has a home pinned.' };
+    return {
+      ok: false,
+      error: 'Somebody has already picked it. Refresh the page to see.',
+    };
   }
 
   // Only a UPRN from this postcode's own list can be pinned: a typo or a
   // stale page must fail here, not become a stored identifier (the SW3 rule).
   const { pd, epcUprns } = await homesFor(lead.postcode.toUpperCase().trim());
   if (pd.outcome !== 'ok') {
-    return { ok: false, error: "Couldn't re-check the list. Try again." };
+    return {
+      ok: false,
+      error: 'The list of homes did not load, so nothing was saved. Try again.',
+    };
   }
   const home = pd.value.find((h) => h.uprn === uprn);
   if (!home) {
     return {
       ok: false,
-      error: `That home isn't in ${lead.postcode}'s list any more. Reload and pick again.`,
+      error:
+        'That home is not in the list any more. Refresh the page and pick again.',
     };
   }
 

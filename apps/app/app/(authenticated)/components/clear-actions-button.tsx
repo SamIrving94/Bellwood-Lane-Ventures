@@ -1,46 +1,63 @@
 'use client';
 
-import { bulkResolveActions } from '@/app/actions/founder-actions/resolve';
-import { useTransition } from 'react';
-import { toast } from 'sonner';
+import { setTodos } from '@/app/actions/founder-actions/set-todos';
+import { useState } from 'react';
+import { useConfirm } from './confirm';
+import { thenLookAgain } from './look-again';
+import { tell } from './notice';
+import { sayNotSaved, tried } from './saving';
 
 /**
- * Clears the "when you have time" items in one go, keeping blog reviews.
- * Asks first, because it can sweep dozens of items. It is given the exact
- * ones on the page, so nothing goes that nobody has seen.
+ * Clears the "when you have time" items in one go, keeping guides to read.
+ * Asks first, because it can sweep dozens of them, and can be undone. It is
+ * given the exact ones on the page, so nothing goes that nobody has seen.
  */
 export function ClearActionsButton({ ids }: { readonly ids: string[] }) {
-  const [pending, startTransition] = useTransition();
-  const count = ids.length;
+  const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
 
-  if (count === 0) {
+  if (ids.length === 0 && !busy) {
     return null;
   }
 
-  const onClick = () => {
-    const ok = window.confirm(
-      `Clear ${count} item${count === 1 ? '' : 's'}?\n\nBlog reviews stay. Everything else in "When you have time" goes. Sellers are not touched.`
-    );
-    if (!ok) {
-      return;
+  const set = async (which: string[], to: 'open' | 'dismissed') => {
+    setBusy(true);
+    const r = await tried(() => setTodos(which, to));
+    setBusy(false);
+    if (!r.ok) {
+      sayNotSaved(r, () => set(which, to));
+    } else if (to === 'open') {
+      tell('All put back.');
+    } else {
+      tell('Cleared.', {
+        action: {
+          label: 'Undo',
+          onClick: thenLookAgain(() => set(which, 'open')),
+        },
+      });
     }
-    startTransition(async () => {
-      try {
-        await bulkResolveActions(ids, 'dismissed');
-      } catch {
-        toast.error('That did not work. Try again.');
-      }
+  };
+
+  const onClick = async () => {
+    const sure = await confirm({
+      // No number: "20 emails to agents" is one line there, and 20 to clear.
+      title: 'Clear this list?',
+      hint: 'Everything under “When you have time” goes. Guides to read stay, and sellers are not touched.',
+      yes: 'Clear it',
     });
+    if (sure) {
+      set(ids, 'dismissed');
+    }
   };
 
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={pending}
-      className="min-h-9 rounded-lg px-2 text-muted-foreground text-sm underline-offset-4 hover:underline disabled:opacity-50"
+      disabled={busy}
+      className="-my-2 -mr-2 min-h-10 rounded-lg px-2 text-link text-sm hover:underline disabled:opacity-50"
     >
-      {pending ? 'Clearing…' : 'Clear all'}
+      {busy ? 'Clearing…' : 'Clear all'}
     </button>
   );
 }

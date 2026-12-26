@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { database } from '@repo/database';
-import { firstName, outwardCode } from '@repo/push/message';
+import { firstName } from '@repo/database/person-name';
+import { outwardCode } from '@repo/push/message';
 import { CARD_SUMMARY_ACTION } from '../pipeline-stages';
 import { OPEN_STAGES, type OpenStage } from './plan';
 

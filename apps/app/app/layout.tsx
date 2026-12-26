@@ -1,6 +1,6 @@
 import './styles.css';
 import { DesignSystemProvider } from '@repo/design-system';
-import { fonts } from '@repo/design-system/lib/fonts';
+import { appFonts } from '@repo/design-system/lib/app-fonts';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
@@ -16,9 +16,11 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  // The page's own ground, so the strip behind the phone's clock never shows
+  // as a band of another colour.
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f7f3ea' },
-    { media: '(prefers-color-scheme: dark)', color: '#1f332b' },
+    { media: '(prefers-color-scheme: dark)', color: '#14201b' },
   ],
 };
 
@@ -27,10 +29,8 @@ type RootLayoutProperties = {
 };
 
 const RootLayout = ({ children }: RootLayoutProperties) => (
-  <html lang="en" className={fonts} suppressHydrationWarning>
+  <html lang="en" className={appFonts} suppressHydrationWarning>
     <body>
-      {/* The provider brings the toasts. A second Toaster here showed every
-          message twice, and left a copy behind after Undo. */}
       <DesignSystemProvider>{children}</DesignSystemProvider>
     </body>
   </html>

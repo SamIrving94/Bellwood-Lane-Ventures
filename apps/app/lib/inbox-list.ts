@@ -3,6 +3,7 @@ import { SELLER_MESSAGE } from '@repo/database/pipeline';
 import { isDeliveryProblem } from '@repo/email/delivery';
 import { outwardCode } from '@repo/push/message';
 import { phoneKey } from '@repo/sms';
+import { cache } from 'react';
 import { previewLine } from './inbox-thread';
 import { type UpdateEvent, loadUpdates, theirLastWords } from './latest-update';
 import type { NeedCard } from './needs-you';
@@ -10,6 +11,7 @@ import {
   NEED_CARD,
   type NeedsYou,
   cardFinder,
+  loadNeedsYou,
   toNeedCard,
 } from './needs-you-queries';
 import { cardName, readablePhone } from './seller-people';
@@ -25,15 +27,19 @@ import { ukPast } from './uk-time';
 export type InboxRow = {
   key: string;
   href: string;
+  /** On a card, so `key` is that card. */
+  seller: boolean;
   name: string;
-  /** "CT1", or an agent's firm. */
+  /** "CT1", "New number", or an agent's firm. */
   tag: string | null;
   at: Date;
   when: string;
   via: 'text' | 'email' | 'page' | 'call';
   line: string;
-  /** They wrote and nobody has answered (a seller) or opened it (others). */
+  /** A seller, or a number on no card, who nobody has answered. */
   waiting: boolean;
+  /** Anybody else's email that nobody has opened. */
+  unread: boolean;
   /** Our last message to them did not arrive. */
   failed: boolean;
 };
@@ -118,6 +124,7 @@ export function sellerRow(
   const row = {
     key: card.id,
     href: `/inbox/seller/${card.id}`,
+    seller: true,
     name: cardName(card),
     tag: outwardCode(card.postcode),
   };
@@ -134,6 +141,7 @@ export function sellerRow(
         via: by === 'form' ? 'page' : by,
         line: theirs?.text ?? 'They got in touch.',
         waiting: true,
+        unread: false,
         failed: false,
       },
       wroteBack: true,
@@ -148,6 +156,7 @@ export function sellerRow(
           via: last.via,
           line: rowLine(last),
           waiting: false,
+          unread: false,
           failed: last.failed,
         },
         wroteBack: said.some((s) => s.theirs),
@@ -204,13 +213,15 @@ async function numberRows(
             row: {
               key: t.id,
               href: `/inbox/number/${t.id}`,
+              seller: false,
               name: readablePhone(t.phone),
-              tag: null,
+              tag: 'New number',
               at: last.at,
               when: ukPast(last.at, now),
               via: 'text' as const,
               line: rowLine(last),
               waiting: isWaiting,
+              unread: false,
               failed: last.failed,
             },
             wroteBack: said.some((s) => s.theirs),
@@ -279,6 +290,7 @@ async function otherPeople(
       row: {
         key: address,
         href: `/inbox/${encodeURIComponent(address)}`,
+        seller: false,
         name: quote?.contactName.trim() || address,
         tag: quote?.firmName ?? null,
         at: last.createdAt,
@@ -295,7 +307,8 @@ async function otherPeople(
             : previewLine(last.textBody) || last.subject,
           failed,
         }),
-        waiting: list.some((e) => e.direction === 'inbound' && !e.readAt),
+        waiting: false,
+        unread: list.some((e) => e.direction === 'inbound' && !e.readAt),
         failed,
       },
       wroteBack: list.some((e) => e.direction === 'inbound'),
@@ -368,8 +381,8 @@ export async function loadInbox(
         now,
       }) ?? []
   );
-  // An agent's unread email is bold, but it is not a seller waiting: the top
-  // group is the same people as on Home, and no one else.
+  // An agent's unread email is marked, but it is not a seller waiting: the
+  // top group is the same people as on Home, and no one else.
   const inTouch = [...sellers, ...numbers];
   const rest = [...inTouch.filter((p) => !p.row.waiting), ...others];
   const rows = (people: Person[]) => people.map((p) => p.row).sort(newestFirst);
@@ -380,3 +393,6 @@ export async function loadInbox(
     complete: complete && updates.complete,
   };
 }
+
+/** Once for each page: the list, and the line above it, both ask. */
+export const readInbox = cache(async () => loadInbox(await loadNeedsYou()));

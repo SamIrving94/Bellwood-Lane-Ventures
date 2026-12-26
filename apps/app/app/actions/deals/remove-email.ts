@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -19,7 +20,7 @@ export async function removeDealEmail(formData: FormData): Promise<void> {
 
   const emailId = String(formData.get('emailId') ?? '');
   if (!emailId) {
-    throw new Error('No email chosen.');
+    throw new Say('No email chosen.');
   }
 
   const email = await database.dealEmail.findUnique({

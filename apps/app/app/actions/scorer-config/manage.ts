@@ -1,5 +1,7 @@
 'use server';
 
+import { Say } from '@/lib/say';
+import { shortDay } from '@/lib/uk-time';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { mergeScorerConfig } from '@repo/scouting/src/scorer-config';
@@ -20,11 +22,17 @@ import { revalidatePath } from 'next/cache';
  */
 export async function saveAndActivateConfig(
   partial: unknown,
-  description: string,
+  description: string
 ) {
   const { userId } = await requireFounder();
 
   const config = mergeScorerConfig(partial);
+  const { strong, viable, thin } = config.verdictThresholds;
+  if (!(strong > viable && viable > thin)) {
+    throw new Say(
+      'Strong has to be higher than Viable, and Viable higher than Thin.'
+    );
+  }
 
   const latest = await database.evalConfig.findFirst({
     where: { evalType: 'lead_scoring' },
@@ -38,7 +46,7 @@ export async function saveAndActivateConfig(
       evalType: 'lead_scoring',
       version: nextVersion,
       config: config as object,
-      description: description.trim().slice(0, 200) || `Tuned config v${nextVersion}`,
+      description: description.trim().slice(0, 200) || 'No note',
       activatedAt: new Date(),
       activatedBy: userId,
     },
@@ -60,9 +68,9 @@ export async function restoreVersion(sourceVersion: number) {
 
   const source = await database.evalConfig.findFirst({
     where: { evalType: 'lead_scoring', version: sourceVersion },
-    select: { config: true, version: true },
+    select: { config: true, createdAt: true },
   });
-  if (!source) throw new Error('Version not found');
+  if (!source) throw new Say('Those numbers have gone. Open the page again.');
 
   const latest = await database.evalConfig.findFirst({
     where: { evalType: 'lead_scoring' },
@@ -76,7 +84,7 @@ export async function restoreVersion(sourceVersion: number) {
       evalType: 'lead_scoring',
       version: nextVersion,
       config: mergeScorerConfig(source.config) as object,
-      description: `Restored from v${source.version}`,
+      description: `Back to the numbers from ${shortDay(source.createdAt)}`,
       activatedAt: new Date(),
       activatedBy: userId,
     },

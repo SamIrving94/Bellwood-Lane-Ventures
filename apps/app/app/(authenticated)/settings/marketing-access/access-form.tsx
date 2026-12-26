@@ -1,170 +1,137 @@
 'use client';
 
 import type { MarketingViewer } from '@/lib/marketing-access';
-import { Button } from '@repo/design-system/components/ui/button';
-import { Input } from '@repo/design-system/components/ui/input';
-import { Label } from '@repo/design-system/components/ui/label';
-import { useState, useTransition } from 'react';
+import { shortDay } from '@/lib/uk-time';
+import { cn } from '@repo/design-system/lib/utils';
+import { useState } from 'react';
+import { useConfirm } from '../../components/confirm';
+import { TextField } from '../../components/form';
+import { Panel } from '../../components/page-frame';
+import { useSave } from '../../components/saving';
+import {
+  QUIET_BUTTON,
+  buttonStyle,
+} from '../../components/seller/button-style';
 import { grantMarketingAccess, revokeMarketingAccess } from './actions';
 
-/** Has this person made their account yet? Null when Clerk could not say. */
+/** Has this person made their account yet? Null when nobody could say. */
 export type SignUpState = 'ready' | 'unverified' | 'none';
 
-type Props = {
+const HOW_FAR: Record<SignUpState, { words: string; look?: boolean }> = {
+  ready: { words: 'They can open the report.' },
+  unverified: {
+    words: 'They signed up, but have not confirmed this email yet.',
+    look: true,
+  },
+  none: { words: 'They have not signed up yet.', look: true },
+};
+
+const added = (iso: string) => {
+  const day = new Date(iso);
+  return Number.isNaN(day.getTime()) ? null : `Added on ${shortDay(day)}.`;
+};
+
+export function AccessForm({
+  initial,
+  signUps,
+}: {
   initial: MarketingViewer[];
   signUps: Record<string, SignUpState> | null;
-};
-
-const SIGN_UP_TEXT: Record<SignUpState, { text: string; tone: string }> = {
-  ready: {
-    text: 'Signed up. Can open the report.',
-    tone: 'text-emerald-700 dark:text-emerald-300',
-  },
-  unverified: {
-    text: 'Signed up, but has not confirmed this email yet.',
-    tone: 'text-amber-700 dark:text-amber-300',
-  },
-  none: {
-    text: 'Not signed up yet.',
-    tone: 'text-muted-foreground',
-  },
-};
-
-const formatAdded = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? null
-    : d.toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
-};
-
-export function AccessForm({ initial, signUps }: Props) {
+}) {
   const [viewers, setViewers] = useState(initial);
   const [email, setEmail] = useState('');
-  const [busy, startBusy] = useTransition();
-  const [status, setStatus] = useState<
-    | { kind: 'idle' }
-    | { kind: 'saved'; text: string }
-    | { kind: 'error'; text: string }
-  >({ kind: 'idle' });
+  const confirm = useConfirm();
+  const { busy, save } = useSave();
 
-  const add = () => {
-    startBusy(async () => {
-      const result = await grantMarketingAccess(email);
-      if (!result.ok) {
-        setStatus({ kind: 'error', text: result.error });
-        return;
-      }
-      setViewers(result.viewers);
-      setEmail('');
-      setStatus({
-        kind: 'saved',
-        text: 'Added. Now invite that email in Clerk (step 2 below).',
-      });
+  const remove = async (who: string) => {
+    const yes = await confirm({
+      title: `Take away access for ${who}?`,
+      hint: 'They can no longer open the report. It works straight away.',
+      yes: 'Take it away',
+      no: 'Keep it',
     });
-  };
-
-  const remove = (target: string) => {
-    startBusy(async () => {
-      const result = await revokeMarketingAccess(target);
-      if (!result.ok) {
-        setStatus({ kind: 'error', text: result.error });
-        return;
-      }
-      setViewers(result.viewers);
-      setStatus({
-        kind: 'saved',
-        text: `Removed ${target}. They can no longer open the report.`,
+    if (yes) {
+      save(() => revokeMarketingAccess(who), {
+        say: 'They can no longer open the report.',
+        after: (r) => setViewers(r.viewers),
       });
-    });
+    }
   };
 
   return (
-    <div className="space-y-5">
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          add();
-        }}
-      >
-        <Label htmlFor="marketing-email">Their email address</Label>
-        <div className="flex flex-wrap items-center gap-3">
-          <Input
-            id="marketing-email"
-            type="email"
-            inputMode="email"
-            autoComplete="off"
-            placeholder="ben@…"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="max-w-sm"
-          />
-          <Button type="submit" disabled={busy || !email.trim()}>
-            {busy ? 'Saving…' : 'Give access'}
-          </Button>
-        </div>
-        <p className="text-muted-foreground text-xs">
-          Use the email you will invite in Clerk. It must match exactly.
-        </p>
-      </form>
-
-      {status.kind === 'saved' && (
-        <p className="text-emerald-700 text-sm dark:text-emerald-300">
-          {status.text}
-        </p>
-      )}
-      {status.kind === 'error' && (
-        <p className="text-red-700 text-sm dark:text-red-300">{status.text}</p>
-      )}
-
-      {viewers.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-4 text-muted-foreground text-sm">
-          Nobody has marketing access.
-        </p>
-      ) : (
-        <ul className="divide-y rounded-lg border">
+    <Panel flush>
+      {viewers.length > 0 && (
+        <ul>
           {viewers.map((v) => {
-            const added = formatAdded(v.addedAt);
-            // Only what this page load knew: a person added a moment ago
-            // has no state yet, so say nothing rather than "not signed up".
-            const state = signUps?.[v.email];
+            const far = signUps?.[v.email] && HOW_FAR[signUps[v.email]];
             return (
               <li
                 key={v.email}
-                className="flex flex-wrap items-center justify-between gap-3 p-4"
+                className="flex min-h-[4.25rem] items-center gap-3 border-t py-3 pr-3 pl-5 first:border-t-0"
               >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-sm">{v.email}</p>
-                  <p className="text-xs">
-                    {state && (
-                      <span className={SIGN_UP_TEXT[state].tone}>
-                        {SIGN_UP_TEXT[state].text}
-                      </span>
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <p className="font-semibold text-base leading-snug">
+                    {v.email}
+                  </p>
+                  <p
+                    className={cn(
+                      'text-sm',
+                      far && far.look
+                        ? 'font-medium text-warn-ink'
+                        : 'text-muted-foreground'
                     )}
-                    {added && (
-                      <span className="text-muted-foreground">
-                        {state ? ' · ' : ''}Added {added}
-                      </span>
-                    )}
+                  >
+                    {far ? far.words : added(v.addedAt)}
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
+                  type="button"
                   disabled={busy}
                   onClick={() => remove(v.email)}
+                  className={QUIET_BUTTON}
                 >
                   Remove
-                </Button>
+                  <span className="sr-only"> {v.email}</span>
+                </button>
               </li>
             );
           })}
         </ul>
       )}
-    </div>
+      <form
+        className={cn(
+          'flex flex-wrap items-end gap-3 p-5',
+          viewers.length > 0 && 'border-t'
+        )}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(() => grantMarketingAccess(email), {
+            say: 'Added. Now invite that email (step 2 below).',
+            after: (r) => {
+              setViewers(r.viewers);
+              setEmail('');
+            },
+          });
+        }}
+      >
+        <TextField
+          label={viewers.length > 0 ? 'Add someone else' : 'Their email'}
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="min-w-[min(100%,14rem)] flex-1"
+        />
+        <button
+          type="submit"
+          disabled={busy || !email.trim()}
+          className={cn(buttonStyle(true), 'flex-none px-5')}
+        >
+          {busy ? 'Saving…' : 'Give access'}
+        </button>
+      </form>
+    </Panel>
   );
 }

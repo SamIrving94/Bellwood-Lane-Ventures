@@ -1,12 +1,14 @@
 'use client';
 
-import { Switch } from '@repo/design-system/components/ui/switch';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { Panel } from '../../components/page-frame';
+import { sayNotSaved, tried } from '../../components/saving';
+import { SwitchRow } from '../../components/switch-row';
 import { saveAlertChoices } from './actions';
 
 /**
- * What buzzes YOUR phone. Each founder chooses for themselves: Ant can
- * keep texts on and emails off without changing Sam's.
+ * What buzzes YOUR phone. Each founder chooses for themselves: Ant can keep
+ * texts on and emails off without changing Sam's. Saved as you tap.
  */
 export function AlertChoices({
   choices,
@@ -15,47 +17,29 @@ export function AlertChoices({
   choices: { kind: string; label: string }[];
   off: string[];
 }) {
-  const [offNow, setOffNow] = useState<string[]>(off);
-  const [saving, startSaving] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  const toggle = (kind: string, on: boolean) => {
-    const next = on ? offNow.filter((k) => k !== kind) : [...offNow, kind];
-    setOffNow(next);
-    setError(null);
-    startSaving(async () => {
-      const result = await saveAlertChoices(next);
-      if (!result.ok) {
-        setError(result.error ?? 'Could not save.');
-        setOffNow(offNow);
-      }
-    });
+  const [now, setNow] = useState(off);
+  const flip = async (kind: string, on: boolean) => {
+    const put = (list: string[], buzz: boolean) =>
+      buzz ? list.filter((k) => k !== kind) : [...list, kind];
+    const next = put(now, on);
+    setNow(next);
+    const r = await tried(() => saveAlertChoices(next));
+    if (!r.ok) {
+      // Only this one goes back: another may have been tapped since.
+      setNow((was) => put(was, !on));
+      sayNotSaved(r, () => flip(kind, on));
+    }
   };
-
   return (
-    <section className="rounded-xl border bg-card p-4">
-      <h2 className="font-semibold">What buzzes your phone</h2>
-      <p className="text-muted-foreground text-sm">
-        Just for you. {saving ? 'Saving…' : 'Saved as you tap.'}
-      </p>
-      <ul className="mt-3 divide-y">
-        {choices.map((c) => {
-          const on = !offNow.includes(c.kind);
-          return (
-            <li key={c.kind} className="flex items-center justify-between py-3">
-              <label htmlFor={`alert-${c.kind}`} className="font-medium">
-                {c.label}
-              </label>
-              <Switch
-                id={`alert-${c.kind}`}
-                checked={on}
-                onCheckedChange={(v) => toggle(c.kind, v)}
-              />
-            </li>
-          );
-        })}
-      </ul>
-      {error && <p className="mt-2 text-destructive text-sm">{error}</p>}
-    </section>
+    <Panel flush>
+      {choices.map((c) => (
+        <SwitchRow
+          key={c.kind}
+          title={c.label}
+          on={!now.includes(c.kind)}
+          onChange={(on) => flip(c.kind, on)}
+        />
+      ))}
+    </Panel>
   );
 }

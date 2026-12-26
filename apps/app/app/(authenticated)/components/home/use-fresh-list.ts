@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { useLookAgain } from '../look-again';
 
 /** Not on every glance: a phone call and back is one refresh. */
 const MIN_GAP_MS = 20_000;
@@ -12,7 +12,7 @@ const MIN_GAP_MS = 20_000;
  * so without this the list shows yesterday.
  */
 export function useFreshList(active = true) {
-  const router = useRouter();
+  const lookAgain = useLookAgain();
   const last = useRef(Date.now());
   useEffect(() => {
     if (!active) {
@@ -24,10 +24,10 @@ export function useFreshList(active = true) {
         Date.now() - last.current > MIN_GAP_MS
       ) {
         last.current = Date.now();
-        router.refresh();
+        lookAgain();
       }
     };
     document.addEventListener('visibilitychange', onShow);
     return () => document.removeEventListener('visibilitychange', onShow);
-  }, [active, router]);
+  }, [active, lookAgain]);
 }

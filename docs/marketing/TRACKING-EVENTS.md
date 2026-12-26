@@ -7,7 +7,7 @@ There are two records. They answer different questions.
 
 | | Who it counts | Where you read it |
 |:---|:---|:---|
-| **Our own record** (below) | **Every** enquiry sent from the site | Dashboard → Quotes → "Where enquiries came from" |
+| **Our own record** (below) | **Every** enquiry sent from the site | Dashboard → Marketing report |
 | **The ad tags** (rest of this page) | Only visitors who **accept advertising cookies** | Google Ads, Meta Ads Manager |
 
 Use our own record to decide what is working. Use the ad tags so Google and

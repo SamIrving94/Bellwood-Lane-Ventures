@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -24,7 +25,7 @@ export async function setUnsoldLotStatus(
 ) {
   await requireFounder();
   if (!STATUSES.includes(status)) {
-    throw new Error(`Invalid status: ${status}`);
+    throw new Say('That is not one of the choices.');
   }
   await database.unsoldAuctionLot.update({
     where: { id: lotId },

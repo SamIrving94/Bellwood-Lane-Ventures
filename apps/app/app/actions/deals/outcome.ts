@@ -1,5 +1,6 @@
 'use server';
 
+import { loadBackOn } from '@/lib/away';
 import { plainError } from '@/lib/plain-error';
 import {
   type OutcomeInput,
@@ -9,13 +10,31 @@ import {
   undoOutcome,
   undoSchema,
 } from '@/lib/seller-outcome';
+import { loadStaffNames } from '@/lib/staff-names';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 
 export type OutcomeResult =
-  | { ok: true; said: string; undo: UndoToken }
+  | { ok: true; said: string; undo: UndoToken | null }
   | { ok: false; error: string };
+
+const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** A tap can wait on the phone for a signal, so it says which one it is. */
+const tapSchema = z.object({
+  key: z.string().regex(/^[a-z0-9-]{10,60}$/),
+  /** How long ago it was made. Not the phone's clock, which can be wrong. */
+  agoMs: z.number().min(0).max(MONTH_MS),
+  /** It was sent before, and the answer never came. */
+  again: z.boolean(),
+});
+
+export type Tap = z.infer<typeof tapSchema>;
+
+const nameOf = async (userId: string): Promise<string | null> =>
+  (await loadStaffNames([userId])).get(userId) ?? null;
 
 /** Everything that shows the list, the number or the seller. */
 function refresh() {
@@ -28,18 +47,26 @@ function refresh() {
  */
 export async function recordOutcome(
   dealId: string,
-  input: OutcomeInput
+  input: OutcomeInput,
+  tap?: Tap
 ): Promise<OutcomeResult> {
   const { userId } = await requireFounder();
   const parsed = outcomeSchema.safeParse(input);
-  if (!parsed.success) {
+  const made = tapSchema.optional().safeParse(tap);
+  if (!(parsed.success && made.success)) {
     return { ok: false, error: 'That did not look right. Try again.' };
   }
+  const { key, again, agoMs = 0 } = made.data ?? {};
   try {
     const done = await applyOutcome(database, {
       dealId,
       outcome: parsed.data,
       userId,
+      key,
+      again,
+      now: new Date(Date.now() - agoMs),
+      backOn: await loadBackOn(),
+      nameOf,
     });
     refresh();
     return { ok: true, ...done };

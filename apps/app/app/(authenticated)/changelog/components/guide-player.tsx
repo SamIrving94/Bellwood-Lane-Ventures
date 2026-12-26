@@ -1,420 +1,99 @@
 'use client';
 
-import type {
-  BadgeTone,
-  GuideStep,
-  GuideSurface,
-  MockElement,
-} from '@/lib/changelog/types';
-import { Badge } from '@repo/design-system/components/ui/badge';
-import { Button } from '@repo/design-system/components/ui/button';
-import { Input } from '@repo/design-system/components/ui/input';
+import type { GuideStep, GuideSurface } from '@/lib/changelog/types';
 import { cn } from '@repo/design-system/lib/utils';
-import {
-  CheckCircle2Icon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  PauseIcon,
-  PlayIcon,
-  RotateCcwIcon,
-} from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { CheckIcon, LockIcon } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { buttonStyle } from '../../components/seller/button-style';
+import { MAIN_NAV, NAV_GROUPS } from '../../components/shell/nav';
+import { MockPart } from './mock-part';
 import { Rich, plain } from './rich-text';
 
 /**
- * The animated walk-through. Each step is drawn from data (see
- * lib/changelog/types.ts): a mock window built from the real design-system
- * parts, a pointer that moves to the step's target, clicks or types, and the
- * result sliding in. Then the next step.
+ * How to use something new, on a pretend screen drawn from data
+ * (lib/changelog/types.ts). For each step a pointer goes to the right place,
+ * taps or types, and says what happens. The next step waits for "Next", so
+ * nobody has to read against the clock.
  *
- * Plays on its own once; pause, step back and forward, or pick a step from
- * the list. With "reduce motion" set on the device it never animates: each
- * step shows its target ringed and its result at once.
+ * With "reduce motion" on, nothing moves: the place is ringed and what
+ * happens is there from the start.
  */
 
-type Phase = 'enter' | 'move' | 'press' | 'result';
+type Phase = 'start' | 'move' | 'press' | 'after';
 
-const TIMING = {
-  enter: 450,
-  move: 750,
-  press: 450,
-  perChar: 55,
-  hold: 2800,
-} as const;
-
-/** Sidebar items shown in the mock window; the step's own item is added. */
-const MINI_NAV = [
-  'Home',
-  'Pipeline',
-  'Scout',
-  'Auctions',
-  'Marketing',
-  'Settings',
-];
-
-const SURFACE_LABEL: Record<GuideSurface, string> = {
-  dashboard: 'Kept dashboard',
-  website: 'wearekept.co.uk',
-  assistant: 'ChatGPT or Claude',
-  gmail: 'Gmail',
-  calendar: 'Google Calendar',
-  phone: 'Phone',
-};
-
-const TONE: Record<BadgeTone, string> = {
-  green:
-    'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
-  amber: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-  red: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
-  grey: 'bg-muted text-muted-foreground',
-  blue: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200',
-};
-
-const usePrefersReducedMotion = (): boolean => {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduced(query.matches);
-    const onChange = () => setReduced(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-  return reduced;
-};
-
-const targetOf = (step: GuideStep): MockElement | undefined =>
-  step.screen.find((el) => el.target);
-
-const typedValue = (step: GuideStep): string => {
-  const t = targetOf(step);
-  return step.action === 'type' && t?.kind === 'input' ? (t.value ?? '') : '';
-};
-
-const addressOf = (step: GuideStep): string => {
-  if (step.surface === 'website' && step.path.startsWith('/')) {
-    return `wearekept.co.uk${step.path}`;
-  }
-  return step.path;
-};
+const MS = { start: 500, move: 700, press: 450, letter: 50 };
 
 export function GuidePlayer({ steps }: { steps: GuideStep[] }) {
-  const reduced = usePrefersReducedMotion();
-  const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<Phase>('enter');
-  const [typed, setTyped] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [finished, setFinished] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const seen = useSeen(root);
+  const [at, setAt] = useState(0);
+  /** Goes up each time a step is shown, so the same one can be shown again. */
+  const [take, setTake] = useState(0);
+  const last = at === steps.length - 1;
 
-  const frameRef = useRef<HTMLDivElement>(null);
-  const targetRef = useRef<HTMLDivElement>(null);
-  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
-
-  const step = steps[index];
-  const value = step ? typedValue(step) : '';
-  const hasTarget = step ? targetOf(step) !== undefined : false;
-
-  const goTo = useCallback(
-    (next: number) => {
-      setIndex(Math.max(0, Math.min(steps.length - 1, next)));
-      setPhase('enter');
-      setTyped(0);
-      setFinished(false);
-    },
-    [steps.length]
-  );
-
-  // Reduced motion: no timeline, everything for the step at once.
-  useEffect(() => {
-    if (reduced) {
-      setPlaying(false);
-      setPhase('result');
-      setTyped(Number.POSITIVE_INFINITY);
-    }
-  }, [reduced]);
-
-  // The timeline for one step.
-  useEffect(() => {
-    if (reduced || !playing || !step) {
-      return;
-    }
-    let timer: ReturnType<typeof setTimeout>;
-    if (phase === 'enter') {
-      timer = setTimeout(
-        () => setPhase(hasTarget ? 'move' : 'result'),
-        TIMING.enter
-      );
-    } else if (phase === 'move') {
-      timer = setTimeout(() => setPhase('press'), TIMING.move);
-    } else if (phase === 'press') {
-      if (value && typed < value.length) {
-        timer = setTimeout(() => setTyped((n) => n + 1), TIMING.perChar);
-      } else {
-        timer = setTimeout(() => setPhase('result'), TIMING.press);
-      }
-    } else if (index < steps.length - 1) {
-      timer = setTimeout(() => goTo(index + 1), TIMING.hold);
-    } else {
-      timer = setTimeout(() => {
-        setPlaying(false);
-        setFinished(true);
-      }, TIMING.hold);
-    }
-    return () => clearTimeout(timer);
-  }, [
-    phase,
-    playing,
-    reduced,
-    step,
-    hasTarget,
-    value,
-    typed,
-    index,
-    steps.length,
-    goTo,
-  ]);
-
-  // Where the pointer should be: the target's middle, inside the frame.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new step renders a new target element, so re-measure on `index` too
-  useLayoutEffect(() => {
-    const frame = frameRef.current;
-    const target = targetRef.current;
-    if (!frame) {
-      return;
-    }
-    const f = frame.getBoundingClientRect();
-    if (phase === 'enter' || !target) {
-      setPointer((p) => p ?? { x: f.width - 40, y: f.height - 30 });
-      return;
-    }
-    const t = target.getBoundingClientRect();
-    setPointer({
-      x: Math.min(t.left - f.left + Math.min(t.width / 2, 60), f.width - 20),
-      y: t.top - f.top + t.height / 2,
-    });
-  }, [phase, index]);
-
-  if (!step) {
-    return null;
-  }
-
-  const showPointer = !reduced && hasTarget && step.action !== 'look';
-  const pressed = phase === 'press' || phase === 'result';
-  const nav =
-    step.surface === 'dashboard' && step.nav && !MINI_NAV.includes(step.nav)
-      ? [...MINI_NAV.slice(0, 5), step.nav]
-      : MINI_NAV;
+  const go = (to: number) => {
+    setAt(to);
+    setTake((t) => t + 1);
+    // Picked from the list under a tall picture, it would play out of sight.
+    root.current?.scrollIntoView({ block: 'nearest' });
+  };
 
   return (
-    <div className="space-y-4">
-      {/* The mock window. Hidden from screen readers: the step list below says the same. */}
-      <div
-        ref={frameRef}
-        aria-hidden="true"
-        className="relative overflow-hidden rounded-xl border bg-background shadow-sm"
-      >
-        <div className="flex items-center gap-2 border-b bg-muted/50 px-3 py-2">
-          <span className="flex gap-1">
-            <span className="size-2.5 rounded-full bg-red-400/70" />
-            <span className="size-2.5 rounded-full bg-amber-400/70" />
-            <span className="size-2.5 rounded-full bg-emerald-400/70" />
-          </span>
-          <span className="ml-2 truncate rounded-md bg-background px-2 py-0.5 font-mono text-muted-foreground text-xs">
-            {SURFACE_LABEL[step.surface]}
-            {step.surface === 'dashboard'
-              ? ` · ${step.path}`
-              : ` · ${addressOf(step)}`}
-          </span>
-        </div>
-
-        <div className="flex min-h-[300px]">
-          {step.surface === 'dashboard' ? (
-            <div className="hidden w-36 shrink-0 space-y-1 border-r bg-muted/30 p-3 sm:block">
-              <p className="mb-2 font-semibold text-sm">
-                kept<span className="text-wax">.</span>
-              </p>
-              {nav.map((item) => (
-                <div
-                  key={item}
-                  className={cn(
-                    'rounded-md px-2 py-1 text-xs transition-colors duration-300',
-                    item === step.nav
-                      ? 'bg-primary font-medium text-primary-foreground'
-                      : 'text-muted-foreground'
-                  )}
-                >
-                  {item}
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          <div
-            key={index}
-            className={cn(
-              'flex-1 space-y-3 p-4 pb-20 transition-all duration-500',
-              phase === 'enter' && !reduced
-                ? 'translate-y-1 opacity-0'
-                : 'translate-y-0 opacity-100'
-            )}
-          >
-            {step.screen.map((el, i) => (
-              <div
-                key={i}
-                ref={el.target ? targetRef : undefined}
-                className={cn(
-                  'relative rounded-md transition-all duration-300',
-                  el.target &&
-                    (pressed || reduced || step.action === 'look') &&
-                    'ring-2 ring-wax ring-offset-2 ring-offset-background',
-                  el.target &&
-                    phase === 'press' &&
-                    step.action === 'click' &&
-                    'scale-[0.97]'
-                )}
-              >
-                <MockPart
-                  el={el}
-                  typed={el.target ? value.slice(0, typed) : undefined}
-                  typing={el.target === true && step.action === 'type'}
-                />
-                {el.target &&
-                phase === 'press' &&
-                step.action === 'click' &&
-                !reduced ? (
-                  <span className="-translate-x-1/2 -translate-y-1/2 pointer-events-none absolute top-1/2 left-1/2 size-10 animate-ping rounded-full bg-wax/40" />
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* The result slides up from the bottom of the window. */}
-        <div
-          className={cn(
-            'absolute inset-x-3 bottom-3 flex items-start gap-2 rounded-lg border bg-forest px-3 py-2 text-sm text-white shadow-lg transition-all duration-500',
-            phase === 'result'
-              ? 'translate-y-0 opacity-100'
-              : 'pointer-events-none translate-y-4 opacity-0'
-          )}
-        >
-          <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" />
-          <span>
-            <Rich text={step.result} />
-          </span>
-        </div>
-
-        {showPointer && pointer ? (
-          <svg
-            className="pointer-events-none absolute top-0 left-0 z-10 drop-shadow transition-transform ease-in-out"
-            style={{
-              transform: `translate(${pointer.x}px, ${pointer.y}px)`,
-              transitionDuration: `${TIMING.move}ms`,
-            }}
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              d="M4 2l16 9-7 2-3 7z"
-              fill="white"
-              stroke="black"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          </svg>
-        ) : null}
+    <div className="flex flex-col gap-3">
+      <div ref={root}>
+        <MockWindow key={take} steps={steps} at={at} playing={seen} />
       </div>
-
-      {/* Controls */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => goTo(index - 1)}
-          disabled={index === 0}
-          aria-label="Previous step"
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          disabled={at === 0}
+          onClick={() => go(at - 1)}
+          className={`${buttonStyle(false)} max-w-36 px-5`}
         >
-          <ChevronLeftIcon className="size-4" />
-        </Button>
-        {reduced ? null : finished ? (
-          <Button
-            size="sm"
-            onClick={() => {
-              goTo(0);
-              setPlaying(true);
-            }}
-          >
-            <RotateCcwIcon className="mr-1 size-4" /> Play again
-          </Button>
-        ) : (
-          <Button size="sm" onClick={() => setPlaying((p) => !p)}>
-            {playing ? (
-              <>
-                <PauseIcon className="mr-1 size-4" /> Pause
-              </>
-            ) : (
-              <>
-                <PlayIcon className="mr-1 size-4" /> Play
-              </>
-            )}
-          </Button>
-        )}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => goTo(index + 1)}
-          disabled={index === steps.length - 1}
-          aria-label="Next step"
+          Back
+        </button>
+        <p
+          aria-live="polite"
+          className="flex-1 text-center text-muted-foreground text-sm tabular-nums"
         >
-          <ChevronRightIcon className="size-4" />
-        </Button>
-        <span className="ml-1 text-muted-foreground text-sm" aria-live="polite">
-          Step {index + 1} of {steps.length}: {plain(step.title)}
-        </span>
+          {at + 1} of {steps.length}
+          <span className="sr-only">
+            : {plain(steps[at]?.title ?? '')}. {plain(steps[at]?.result ?? '')}
+          </span>
+        </p>
+        <button
+          type="button"
+          onClick={() => go(last ? 0 : at + 1)}
+          className={`${buttonStyle(!last)} max-w-36 px-5`}
+        >
+          {last ? 'Again' : 'Next'}
+        </button>
       </div>
-
-      {/* The same steps as text: readable, printable, and what screen readers get. */}
-      <ol className="space-y-2">
-        {steps.map((s, i) => (
-          <li key={`${i}-${s.title}`}>
+      <ol className="flex flex-col">
+        {steps.map((step, i) => (
+          <li key={step.title}>
             <button
               type="button"
-              onClick={() => {
-                goTo(i);
-                setPlaying(false);
-                if (reduced) {
-                  setPhase('result');
-                }
-              }}
+              aria-current={i === at ? 'step' : undefined}
+              onClick={() => go(i)}
               className={cn(
-                'flex w-full gap-3 rounded-lg border p-3 text-left transition-colors',
-                i === index ? 'border-wax bg-wax/5' : 'hover:bg-muted/50'
+                'flex min-h-11 w-full items-start gap-3.5 rounded-xl px-3 py-2 text-left hover:bg-accent',
+                i !== at && 'text-muted-foreground'
               )}
             >
               <span
                 className={cn(
-                  'flex size-6 shrink-0 items-center justify-center rounded-full font-semibold text-xs',
-                  i === index
-                    ? 'bg-wax text-white'
-                    : 'bg-muted text-muted-foreground'
+                  'flex size-7 shrink-0 items-center justify-center rounded-full font-semibold text-sm tabular-nums',
+                  i === at
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-secondary'
                 )}
               >
                 {i + 1}
               </span>
-              <span className="space-y-1">
-                <span className="block font-medium">
-                  <Rich text={s.title} />
-                </span>
-                <span className="block text-muted-foreground text-sm">
-                  <Rich text={s.result} />
-                </span>
+              <span className="min-w-0 pt-px [overflow-wrap:anywhere]">
+                <Rich text={step.title} />
+                <span className="sr-only">. {plain(step.result)}</span>
               </span>
             </button>
           </li>
@@ -424,151 +103,247 @@ export function GuidePlayer({ steps }: { steps: GuideStep[] }) {
   );
 }
 
-/** One mocked part, drawn with the real design-system pieces. Not interactive. */
-function MockPart({
-  el,
-  typed,
-  typing,
-}: {
-  el: MockElement;
-  typed?: string;
-  typing: boolean;
-}) {
-  switch (el.kind) {
-    case 'heading':
-      return <p className="font-semibold text-lg">{el.text}</p>;
-    case 'text':
-      return (
-        <p className="text-muted-foreground text-sm">
-          <Rich text={el.text} />
-        </p>
-      );
-    case 'button':
-      return (
-        <Button
-          tabIndex={-1}
-          size="sm"
-          className="pointer-events-none"
-          variant={
-            el.variant === 'outline'
-              ? 'outline'
-              : el.variant === 'danger'
-                ? 'destructive'
-                : 'default'
+/** True from the first time it is well in view. */
+function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!ref.current) {
+      return;
+    }
+    const look = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setSeen(true);
+          look.disconnect();
+        }
+      },
+      { threshold: 0.6 }
+    );
+    look.observe(ref.current);
+    return () => look.disconnect();
+  }, [ref]);
+  return seen;
+}
+
+const targetOf = (step: GuideStep) => step.screen.find((el) => el.target);
+
+/** What gets typed, when the step is to type something. */
+const typedIn = (step: GuideStep): string => {
+  const target = targetOf(step);
+  return step.action === 'type' && target?.kind === 'input'
+    ? (target.value ?? '')
+    : '';
+};
+
+/** Where a step has got to, from the pointer setting off to what it did. */
+function useTimeline(step: GuideStep, playing: boolean) {
+  const [phase, setPhase] = useState<Phase>('start');
+  const [letters, setLetters] = useState(0);
+  const whole = typedIn(step).length;
+
+  useEffect(() => {
+    if (!playing || phase === 'after') {
+      return;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setLetters(whole);
+      setPhase('after');
+      return;
+    }
+    const typing = phase === 'press' && letters < whole;
+    const next: Record<Exclude<Phase, 'after'>, Phase> = {
+      start: targetOf(step) ? 'move' : 'after',
+      move: 'press',
+      press: 'after',
+    };
+    const wait = setTimeout(
+      () => (typing ? setLetters((n) => n + 1) : setPhase(next[phase])),
+      typing ? MS.letter : MS[phase]
+    );
+    return () => clearTimeout(wait);
+  }, [phase, letters, whole, playing, step]);
+
+  return { phase, letters };
+}
+
+const PLACES: Record<Exclude<GuideSurface, 'dashboard'>, string> = {
+  website: 'wearekept.co.uk',
+  assistant: 'ChatGPT or Claude',
+  gmail: 'Gmail',
+  calendar: 'Google Calendar',
+  phone: 'Your phone',
+};
+
+const placeOf = (step: GuideStep): string => {
+  if (step.surface === 'dashboard') {
+    return step.nav ?? 'Kept';
+  }
+  return step.surface === 'website' && step.path.startsWith('/')
+    ? `${PLACES.website}${step.path === '/' ? '' : step.path}`
+    : PLACES[step.surface];
+};
+
+/** Drawn, not real, and hidden from a screen reader: the list says the same. */
+function MockWindow({
+  steps,
+  at,
+  playing,
+}: { steps: GuideStep[]; at: number; playing: boolean }) {
+  const step = steps[at] as GuideStep;
+  const { phase, letters } = useTimeline(step, playing);
+  const frame = useRef<HTMLDivElement>(null);
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  const moves = step.action !== 'look' && targetOf(step) !== undefined;
+
+  useLayoutEffect(() => {
+    const box = frame.current?.getBoundingClientRect();
+    const target = frame.current
+      ?.querySelector('[data-target]')
+      ?.getBoundingClientRect();
+    if (!box) {
+      return;
+    }
+    setPointer(
+      phase === 'start' || !target
+        ? { x: box.width * 0.8, y: box.height * 0.8 }
+        : {
+            x: target.left - box.left + Math.min(target.width / 2, 72),
+            y: target.top - box.top + target.height / 2,
           }
-        >
-          {el.label}
-        </Button>
-      );
-    case 'input':
-      return (
-        <div className="space-y-1">
-          <p className="font-medium text-xs">{el.label}</p>
-          <div className="relative">
-            <Input
-              tabIndex={-1}
-              readOnly
-              className="pointer-events-none"
-              value={typing ? (typed ?? '') : (el.value ?? '')}
-              placeholder={el.placeholder}
+    );
+  }, [phase]);
+
+  return (
+    <div
+      ref={frame}
+      aria-hidden
+      className={cn(
+        '@container relative overflow-hidden rounded-2xl border bg-background shadow-sm',
+        step.surface === 'phone' && 'mx-auto max-w-80 rounded-[2rem]'
+      )}
+    >
+      <div className="flex min-h-11 items-center gap-2 border-b bg-muted/60 px-4 text-muted-foreground text-sm">
+        {step.surface === 'website' && <LockIcon className="size-4 shrink-0" />}
+        <span className="truncate">{placeOf(step)}</span>
+      </div>
+      <div className="flex">
+        {step.surface === 'dashboard' && <MiniMenu now={step.nav} />}
+        {/* Every step lies in the same place, so the tallest sets the height
+            and nothing under it moves when you press Next. */}
+        <div className="grid min-w-0 flex-1">
+          {steps.map((s, i) => (
+            <Screen
+              key={s.title}
+              step={s}
+              on={i === at}
+              phase={phase}
+              typed={typedIn(s).slice(0, letters)}
             />
-            {typing &&
-            typed !== undefined &&
-            typed.length < (el.value?.length ?? 0) ? (
-              <span
-                className="-translate-y-1/2 absolute top-1/2 h-4 w-px animate-pulse bg-foreground"
-                style={{ left: `${0.75 + typed.length * 0.5}rem` }}
-              />
-            ) : null}
-          </div>
-        </div>
-      );
-    case 'tabs':
-      return (
-        <div className="inline-flex rounded-lg bg-muted p-1">
-          {el.items.map((item, i) => (
-            <span
-              key={item}
-              className={cn(
-                'rounded-md px-3 py-1 text-xs',
-                i === (el.active ?? 0)
-                  ? 'bg-background font-medium shadow-sm'
-                  : 'text-muted-foreground'
-              )}
-            >
-              {item}
-            </span>
           ))}
         </div>
-      );
-    case 'row':
-      return (
-        <div className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
-          {el.cells.map((cell, i) => (
-            <span
-              key={`${i}-${cell}`}
-              className={cn(
-                'truncate',
-                i === 0 ? 'flex-1 font-medium' : 'text-muted-foreground'
-              )}
-            >
-              {cell}
-            </span>
-          ))}
-          {el.badge ? (
-            <Badge
-              variant="outline"
-              className={cn('border-transparent', TONE[el.tone ?? 'grey'])}
-            >
-              {el.badge}
-            </Badge>
-          ) : null}
-        </div>
-      );
-    case 'badge':
-      return (
-        <Badge
-          variant="outline"
-          className={cn('border-transparent', TONE[el.tone ?? 'grey'])}
+      </div>
+      {moves && pointer && (
+        <svg
+          className={cn(
+            'pointer-events-none absolute top-0 left-0 size-6 drop-shadow-md transition-[transform,opacity] ease-in-out motion-reduce:hidden',
+            phase === 'after' && 'opacity-0'
+          )}
+          style={{
+            transform: `translate(${pointer.x}px, ${pointer.y}px)`,
+            transitionDuration: `${MS.move}ms`,
+          }}
+          viewBox="0 0 24 24"
         >
-          {el.label}
-        </Badge>
-      );
-    case 'card':
-      return (
-        <div className="rounded-lg border bg-card p-3">
-          <p className="font-medium text-sm">{el.title}</p>
-          {el.text ? (
-            <p className="text-muted-foreground text-xs">
-              <Rich text={el.text} />
-            </p>
-          ) : null}
-        </div>
-      );
-    case 'checkbox':
-      return (
-        <div className="flex items-center gap-2 text-sm">
-          <span
+          <path
+            d="M4 2l16 9-7 2-3 7z"
+            className="fill-foreground stroke-background"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+function Screen({
+  step,
+  on,
+  phase,
+  typed,
+}: { step: GuideStep; on: boolean; phase: Phase; typed: string }) {
+  const lit = phase === 'press' || phase === 'after';
+  return (
+    <div
+      className={cn(
+        'col-start-1 row-start-1 flex min-w-0 flex-col justify-between gap-5 p-4',
+        on ? 'animate-appear' : 'invisible'
+      )}
+    >
+      <div className="flex flex-wrap gap-x-2 gap-y-3">
+        {step.screen.map((el, i) => (
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: a drawing, whose parts never change places
+            key={i}
+            data-target={(on && el.target) || undefined}
             className={cn(
-              'flex size-4 items-center justify-center rounded border',
-              el.checked
-                ? 'border-primary bg-primary text-primary-foreground'
-                : ''
+              'max-w-full rounded-xl outline-offset-3 transition-[outline-color,scale] duration-200',
+              // Buttons go side by side, everything else has a line of its own.
+              el.kind !== 'button' && el.kind !== 'badge' && 'w-full',
+              el.target && 'outline-2 outline-transparent',
+              el.target && on && lit && 'outline-ring',
+              el.target && on && phase === 'press' && 'scale-[0.98]'
             )}
           >
-            {el.checked ? '✓' : ''}
-          </span>
-          {el.label}
-        </div>
-      );
-    case 'stat':
-      return (
-        <div className="rounded-lg border p-3">
-          <p className="text-muted-foreground text-xs">{el.label}</p>
-          <p className="font-semibold text-xl">{el.value}</p>
-        </div>
-      );
-    default:
-      return null;
-  }
+            <MockPart
+              el={el}
+              typed={
+                on && el.target && step.action === 'type' ? typed : undefined
+              }
+            />
+          </div>
+        ))}
+      </div>
+      <div
+        className={cn(
+          'flex items-start gap-2.5 rounded-xl bg-good-tint px-4 py-3 text-good-ink text-sm transition duration-300',
+          on && phase === 'after' ? 'opacity-100' : 'translate-y-2 opacity-0'
+        )}
+      >
+        <CheckIcon className="mt-0.5 size-4 shrink-0" />
+        <span className="min-w-0">
+          <Rich text={step.result} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+const ALL_PAGES = [...MAIN_NAV, ...NAV_GROUPS.flatMap((g) => g.items)];
+
+/** The menu, small: the four main pages, and the one this happens on. */
+function MiniMenu({ now }: { now?: string }) {
+  const other = ALL_PAGES.find((p) => p.title === now);
+  const pages =
+    other && !MAIN_NAV.includes(other) ? [...MAIN_NAV, other] : MAIN_NAV;
+  return (
+    <div className="@xl:flex hidden w-40 shrink-0 flex-col gap-0.5 bg-sidebar p-2.5 text-sidebar-foreground/85 text-sm">
+      <p className="px-2.5 pt-1 pb-2.5 font-bold text-sidebar-accent-foreground text-xl leading-none tracking-[-0.045em]">
+        kept<span className="text-wax">.</span>
+      </p>
+      {pages.map((page) => (
+        <p
+          key={page.title}
+          className={cn(
+            'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 leading-tight',
+            page.title === now &&
+              'bg-sidebar-accent text-sidebar-accent-foreground'
+          )}
+        >
+          <page.icon className="size-4 shrink-0 opacity-80" />
+          {page.title}
+        </p>
+      ))}
+    </div>
+  );
 }

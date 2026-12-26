@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import {
   type OrganizationMembership,
   clerkClient,
@@ -33,7 +34,7 @@ export const searchUsers = async (
     const { orgId } = await requireFounder();
 
     if (!orgId) {
-      throw new Error('Not logged in');
+      throw new Say('Sign in again first.');
     }
 
     const clerk = await clerkClient();

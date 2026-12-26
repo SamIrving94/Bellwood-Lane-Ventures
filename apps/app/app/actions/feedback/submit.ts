@@ -1,14 +1,23 @@
 'use server';
 
+import { type TriageStatus, setLeadTriage } from '@/app/actions/leads/triage';
+import { extractFeedbackInsights } from '@/lib/feedback/insights';
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
-import { database, Prisma } from '@repo/database';
+import { type Prisma, database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
-import { extractFeedbackInsights } from '@/lib/feedback/insights';
-import { type TriageStatus, setLeadTriage } from '@/app/actions/leads/triage';
 
 type SubmitFeedbackInput = {
-  targetType: 'scout_lead' | 'avm_result' | 'outreach_template' | 'outreach_campaign' | 'legal_step' | 'deal' | 'founder_action' | 'campaign';
+  targetType:
+    | 'scout_lead'
+    | 'avm_result'
+    | 'outreach_template'
+    | 'outreach_campaign'
+    | 'legal_step'
+    | 'deal'
+    | 'founder_action'
+    | 'campaign';
   targetId: string;
   rating: number;
   overrides?: Record<string, unknown>;
@@ -28,7 +37,7 @@ export async function submitFeedback(data: SubmitFeedbackInput) {
   const { userId } = await requireFounder();
 
   if (data.rating < 1 || data.rating > 5) {
-    throw new Error('Rating must be between 1 and 5');
+    throw new Say('Pick a number of stars first.');
   }
 
   // Merge context (snapshot of scoring inputs) into overrides JSON under
@@ -61,7 +70,7 @@ export async function submitFeedback(data: SubmitFeedbackInput) {
   // Apply overrides to the target entity (excluding internal _context).
   if (data.overrides && Object.keys(data.overrides).length > 0) {
     const applyable = Object.fromEntries(
-      Object.entries(data.overrides).filter(([k]) => !k.startsWith('_')),
+      Object.entries(data.overrides).filter(([k]) => !k.startsWith('_'))
     );
     if (Object.keys(applyable).length > 0) {
       await applyOverrides(data.targetType, data.targetId, applyable, userId);
@@ -90,7 +99,7 @@ export async function submitFeedback(data: SubmitFeedbackInput) {
         }
         const insights = await extractFeedbackInsights(
           notesForInsights,
-          leadContext,
+          leadContext
         );
         if (insights) {
           await database.founderFeedback.update({
@@ -139,7 +148,7 @@ async function applyOverrides(
         where: { id: targetId },
         select: { id: true },
       });
-      if (!lead) throw new Error('Lead not found');
+      if (!lead) throw new Say('That home is not on the list any more.');
 
       const updateData: Record<string, unknown> = {};
       if ('leadScore' in overrides && typeof overrides.leadScore === 'number') {
@@ -174,16 +183,26 @@ async function applyOverrides(
       // If there's a linked deal, update it with the overridden values
       if (avm?.dealId) {
         const dealUpdate: Record<string, unknown> = {};
-        if ('estimatedMarketValuePence' in overrides && typeof overrides.estimatedMarketValuePence === 'number') {
-          dealUpdate.estimatedMarketValuePence = overrides.estimatedMarketValuePence;
+        if (
+          'estimatedMarketValuePence' in overrides &&
+          typeof overrides.estimatedMarketValuePence === 'number'
+        ) {
+          dealUpdate.estimatedMarketValuePence =
+            overrides.estimatedMarketValuePence;
         }
-        if ('ourOfferPence' in overrides && typeof overrides.ourOfferPence === 'number') {
+        if (
+          'ourOfferPence' in overrides &&
+          typeof overrides.ourOfferPence === 'number'
+        ) {
           dealUpdate.ourOfferPence = overrides.ourOfferPence;
         }
         if ('verdict' in overrides && typeof overrides.verdict === 'string') {
           dealUpdate.verdict = overrides.verdict;
         }
-        if ('marginPercent' in overrides && typeof overrides.marginPercent === 'number') {
+        if (
+          'marginPercent' in overrides &&
+          typeof overrides.marginPercent === 'number'
+        ) {
           dealUpdate.marginPercent = overrides.marginPercent;
         }
         if (Object.keys(dealUpdate).length > 0) {
@@ -198,7 +217,9 @@ async function applyOverrides(
           data: {
             dealId: avm.dealId,
             action: 'founder_override',
-            detail: `Founder overrode AVM values: ${Object.entries(overrides).map(([k, v]) => `${k}=${v}`).join(', ')}`,
+            detail: `Founder overrode AVM values: ${Object.entries(overrides)
+              .map(([k, v]) => `${k}=${v}`)
+              .join(', ')}`,
             userId,
           },
         });
@@ -213,16 +234,22 @@ async function applyOverrides(
         where: { id: targetId },
         select: { id: true },
       });
-      if (!deal) throw new Error('Deal not found');
+      if (!deal) throw new Say('That card is gone.');
 
       const dealUpdate: Record<string, unknown> = {};
-      if ('ourOfferPence' in overrides && typeof overrides.ourOfferPence === 'number') {
+      if (
+        'ourOfferPence' in overrides &&
+        typeof overrides.ourOfferPence === 'number'
+      ) {
         dealUpdate.ourOfferPence = overrides.ourOfferPence;
       }
       if ('verdict' in overrides && typeof overrides.verdict === 'string') {
         dealUpdate.verdict = overrides.verdict;
       }
-      if ('marginPercent' in overrides && typeof overrides.marginPercent === 'number') {
+      if (
+        'marginPercent' in overrides &&
+        typeof overrides.marginPercent === 'number'
+      ) {
         dealUpdate.marginPercent = overrides.marginPercent;
       }
       if (Object.keys(dealUpdate).length > 0) {
@@ -234,7 +261,9 @@ async function applyOverrides(
           data: {
             dealId: targetId,
             action: 'founder_override',
-            detail: `Founder overrode deal values: ${Object.entries(overrides).map(([k, v]) => `${k}=${v}`).join(', ')}`,
+            detail: `Founder overrode deal values: ${Object.entries(overrides)
+              .map(([k, v]) => `${k}=${v}`)
+              .join(', ')}`,
             userId,
           },
         });

@@ -1,395 +1,345 @@
+import type { Contact } from '@/lib/contacts';
+import { notContacted } from '@/lib/contacts';
+import { SEND_TYPES } from '@/lib/todo-links';
+import { ukOn, ukPast } from '@/lib/uk-time';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
-import { formatDistanceToNow } from 'date-fns';
+import { getGoogleStatus } from '@repo/google';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Header } from '../components/header';
-import { AddContactDialog } from '../contacts/add-contact-dialog';
+import { DRAFT_FIELDS, toDraftItems } from '../components/draft-items';
+import { DraftRows } from '../components/draft-row';
+import { FoldRow } from '../components/fold-row';
+import { Nothing } from '../components/nothing';
+import { OpenLinkedRow } from '../components/open-linked-row';
+import { Page, Panel, Section } from '../components/page-frame';
+import { Tabs } from '../components/tabs';
+import { AddContact } from './components/contact-form';
+import { type HeldEmail, HeldEmails } from './components/held-emails';
+import { People } from './components/people';
 
 export const metadata: Metadata = {
   title: 'Outreach — Kept',
-  description: 'People, campaigns, inbox and templates in one place.',
+  description: 'Emails to send, and the people we work with.',
 };
 
 export const dynamic = 'force-dynamic';
 
-type Tab = 'people' | 'campaigns' | 'inbox' | 'templates';
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'people', label: 'People' },
-  { id: 'campaigns', label: 'Campaigns' },
-  { id: 'inbox', label: 'Inbox' },
-  { id: 'templates', label: 'Templates' },
-];
+const TABS = ['send', 'sent', 'people', 'campaigns'] as const;
+type Tab = (typeof TABS)[number];
 
-const TYPE_LABELS: Record<string, string> = {
-  estate_agent: 'Estate agent',
-  solicitor: 'Solicitor',
-  vendor: 'Vendor',
-  investor: 'Investor',
-  sourcer: 'Sourcer',
+const OPEN = { in: ['pending', 'in_progress'] as const };
+/** Agents and solicitors. A check on a held email shares their type. */
+const DRAFTS = {
+  type: { in: SEND_TYPES },
+  NOT: { agent: 'liaison' as const },
 };
+const HELD = { in: ['held', 'approved'] };
+const LIMIT = 100;
+
+const none = () => 0;
 
 const OutreachPage = async ({
   searchParams,
-}: {
-  searchParams: Promise<{ tab?: string; type?: string }>;
-}) => {
+}: { searchParams: Promise<{ tab?: string }> }) => {
   const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
+  if (!userId) {
+    redirect('/sign-in');
+  }
+  const asked = (await searchParams).tab;
+  const tab: Tab = TABS.find((t) => t === asked) ?? 'send';
 
-  const { tab: rawTab, type } = await searchParams;
-  const tab: Tab = (TABS.some((t) => t.id === rawTab) ? rawTab : 'people') as Tab;
-
-  // Counts for tab badges
-  const [peopleCount, campaignCount, inboxCount, templateCount] =
-    await Promise.all([
-      database.contact.count(),
-      database.outreachCampaign.count({
-        where: { status: { in: ['draft', 'active'] } },
-      }),
-      database.whatsAppIntake.count({
-        where: { parseStatus: { in: ['pending', 'manual_review'] } },
-      }),
-      database.outreachTemplate.count(),
-    ]);
+  const [drafts, held, people, campaigns] = await Promise.all([
+    database.founderAction
+      .count({ where: { ...DRAFTS, status: { in: [...OPEN.in] } } })
+      .catch(none),
+    database.outreachHold.count({ where: { status: HELD } }).catch(none),
+    database.contact.count().catch(none),
+    database.outreachCampaign.count().catch(none),
+  ]);
 
   return (
-    <>
-      <Header pages={[]} page="Outreach">
-        {tab === 'people' && (
-          <div className="pr-4">
-            <AddContactDialog />
-          </div>
-        )}
-      </Header>
-
-      <div className="flex flex-1 flex-col gap-4 p-6">
-        {/* Tabs */}
-        <nav className="flex items-center gap-1 border-b">
-          {TABS.map((t) => {
-            const isActive = t.id === tab;
-            const count =
-              t.id === 'people'
-                ? peopleCount
-                : t.id === 'campaigns'
-                  ? campaignCount
-                  : t.id === 'inbox'
-                    ? inboxCount
-                    : templateCount;
-            return (
-              <Link
-                key={t.id}
-                href={`/outreach?tab=${t.id}`}
-                className={`relative inline-flex items-center gap-2 px-4 py-2.5 text-sm transition ${
-                  isActive
-                    ? 'font-medium text-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {t.label}
-                <span
-                  className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                    isActive
-                      ? 'bg-foreground text-background'
-                      : 'bg-muted text-muted-foreground'
-                  }`}
-                >
-                  {count}
-                </span>
-                {isActive && (
-                  <span className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-foreground" />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Tab content */}
-        {tab === 'people' && <PeopleTab type={type} />}
-        {tab === 'campaigns' && <CampaignsTab />}
-        {tab === 'inbox' && <InboxTab />}
-        {tab === 'templates' && <TemplatesTab />}
-      </div>
-    </>
+    <Page
+      title="Outreach"
+      width="text"
+      intro="Emails the app has written to estate agents, solicitors and sellers. You send every one yourself."
+      actions={tab === 'people' && <AddContact />}
+    >
+      <Tabs
+        label="Outreach"
+        now={tab}
+        tabs={[
+          {
+            key: 'send',
+            title: 'To send',
+            href: '/outreach',
+            count: drafts + held,
+          },
+          { key: 'sent', title: 'Sent', href: '/outreach?tab=sent' },
+          {
+            key: 'people',
+            title: 'People',
+            href: '/outreach?tab=people',
+            count: people,
+          },
+          // Made by an old part of the app, so most of the time there are none.
+          ...(campaigns > 0
+            ? [
+                {
+                  key: 'campaigns',
+                  title: 'Campaigns',
+                  href: '/outreach?tab=campaigns',
+                },
+              ]
+            : []),
+        ]}
+        className="-mt-2 border-b md:gap-6"
+      />
+      {tab === 'send' && <ToSend />}
+      {tab === 'sent' && <Sent />}
+      {tab === 'people' && <Everybody />}
+      {tab === 'campaigns' && <Campaigns />}
+    </Page>
   );
 };
 
-async function PeopleTab({ type }: { type?: string }) {
-  const types = ['estate_agent', 'solicitor', 'vendor', 'investor', 'sourcer'];
-  const filterType = type && types.includes(type) ? type : undefined;
+/** What the app thinks of a held email, by the email it is about. */
+async function advice(): Promise<Map<string, string>> {
+  const checks = await database.founderAction
+    .findMany({
+      where: {
+        type: 'approve_outreach_draft',
+        agent: 'liaison',
+        status: { in: [...OPEN.in] },
+      },
+      select: { metadata: true },
+    })
+    .catch(() => []);
+  const found = new Map<string, string>();
+  for (const { metadata } of checks) {
+    const m = metadata as {
+      outreachHoldId?: unknown;
+      triage?: { summary?: unknown };
+    } | null;
+    if (
+      typeof m?.outreachHoldId === 'string' &&
+      typeof m.triage?.summary === 'string'
+    ) {
+      found.set(m.outreachHoldId, m.triage.summary);
+    }
+  }
+  return found;
+}
 
-  const contacts = await database.contact.findMany({
-    where: filterType ? { type: filterType } : undefined,
-    orderBy: { updatedAt: 'desc' },
-    take: 200,
-  });
-
-  // Counts for filter chips
-  const counts = await Promise.all(
-    types.map(async (t) => ({ type: t, count: await database.contact.count({ where: { type: t } }) })),
+async function ToSend() {
+  const now = new Date();
+  const [holds, notes, rows, google] = await Promise.all([
+    database.outreachHold.findMany({
+      where: { status: HELD },
+      orderBy: { createdAt: 'desc' },
+      take: LIMIT,
+    }),
+    advice(),
+    database.founderAction.findMany({
+      where: { ...DRAFTS, status: { in: [...OPEN.in] } },
+      orderBy: { createdAt: 'desc' },
+      take: LIMIT,
+      select: DRAFT_FIELDS,
+    }),
+    getGoogleStatus().catch(() => ({ connected: false })),
+  ]);
+  const items = toDraftItems(rows, now);
+  const agents = items.filter(
+    (_, i) => rows[i]?.type === 'approve_outreach_draft'
   );
+  const solicitors = items.filter((item) => !agents.includes(item));
+  const emails: HeldEmail[] = holds.map((h) => ({
+    id: h.id,
+    status: 'held',
+    name: h.recipientName ?? h.recipientEmail ?? 'A seller',
+    to: h.recipientEmail,
+    subject: h.renderedSubject,
+    words: h.editedBody ?? h.renderedBody,
+    when: ukPast(h.createdAt, now),
+    note: notes.get(h.id) ?? null,
+  }));
 
+  if (emails.length + items.length === 0) {
+    return (
+      <Nothing
+        title="Nothing to send."
+        hint="The app writes to new estate agents every Monday, and to solicitors on the 1st of each month."
+      />
+    );
+  }
   return (
-    <div className="space-y-4">
-      {/* Filter chips */}
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href="/outreach?tab=people"
-          className={`rounded-full px-3 py-1 text-xs transition ${
-            !filterType
-              ? 'bg-foreground text-background'
-              : 'border border-slate-300 text-slate-600 hover:border-slate-400'
-          }`}
-        >
-          All <span className="opacity-60">({contacts.length})</span>
-        </Link>
-        {counts.map((c) => (
-          <Link
-            key={c.type}
-            href={`/outreach?tab=people&type=${c.type}`}
-            className={`rounded-full px-3 py-1 text-xs transition ${
-              filterType === c.type
-                ? 'bg-foreground text-background'
-                : 'border border-slate-300 text-slate-600 hover:border-slate-400'
-            }`}
-          >
-            {TYPE_LABELS[c.type] ?? c.type} <span className="opacity-60">({c.count})</span>
-          </Link>
-        ))}
-      </div>
-
-      {/* Cards */}
-      {contacts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center">
-          <p className="font-serif text-2xl text-slate-700">No contacts yet.</p>
-          <p className="mt-2 text-muted-foreground text-sm">
-            Add estate agents, solicitors, vendors, and investors here. The
-            Monday prospecting cron also pushes new agents in automatically.
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {contacts.map((c) => {
-            const notContacted = c.tags.includes('status:not_yet_contacted');
-            return (
-              <div
-                key={c.id}
-                className={`rounded-2xl border bg-card p-4 ${
-                  notContacted ? 'border-amber-300 bg-amber-50/30' : ''
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium">{c.name}</p>
-                    {c.company && (
-                      <p className="text-muted-foreground text-sm">{c.company}</p>
-                    )}
-                  </div>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                    {TYPE_LABELS[c.type] ?? c.type}
-                  </span>
-                </div>
-                <div className="mt-3 space-y-1 text-muted-foreground text-sm">
-                  {c.email && <p className="truncate">{c.email}</p>}
-                  {c.phone && <p>{c.phone}</p>}
-                  {c.location && <p className="truncate">{c.location}</p>}
-                </div>
-                {c.tags.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {c.tags.slice(0, 4).map((t) => (
-                      <span
-                        key={t}
-                        className={`rounded px-1.5 py-0.5 text-xs ${
-                          t === 'status:not_yet_contacted'
-                            ? 'bg-amber-200 text-amber-900'
-                            : 'bg-muted'
-                        }`}
-                      >
-                        {t.replace(/^status:|^source:|^postcode:|^listings:/, '')}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+    <div className="flex flex-col gap-7">
+      <OpenLinkedRow gone="That one is already done." />
+      {emails.length > 0 && (
+        <Section title="To sellers">
+          <HeldEmails emails={emails} gmail={google.connected} />
+        </Section>
+      )}
+      {agents.length > 0 && (
+        <Section title="To estate agents">
+          <DraftRows items={agents} empty={null} />
+        </Section>
+      )}
+      {solicitors.length > 0 && (
+        <Section title="To solicitors">
+          <DraftRows items={solicitors} empty={null} />
+        </Section>
       )}
     </div>
   );
 }
 
-async function CampaignsTab() {
-  const campaigns = await database.outreachCampaign.findMany({
-    orderBy: { updatedAt: 'desc' },
-    include: { recipients: { select: { status: true } } },
-  });
+const SENT_WORDS: Record<string, string> = {
+  sent: 'Sent',
+  drafted: 'Put in your Gmail drafts',
+};
 
-  if (campaigns.length === 0) {
+async function Sent() {
+  const now = new Date();
+  const [rows, holds] = await Promise.all([
+    database.founderAction.findMany({
+      where: { ...DRAFTS, status: 'completed' },
+      orderBy: { resolvedAt: 'desc' },
+      take: LIMIT,
+      select: DRAFT_FIELDS,
+    }),
+    database.outreachHold.findMany({
+      where: { status: { in: Object.keys(SENT_WORDS) } },
+      orderBy: { reviewedAt: 'desc' },
+      take: LIMIT,
+    }),
+  ]);
+  if (rows.length + holds.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center">
-        <p className="font-serif text-2xl text-slate-700">No campaigns yet.</p>
-        <p className="mt-2 text-muted-foreground text-sm">
-          Create a campaign by selecting templates and assigning contacts.
-        </p>
-      </div>
+      <Nothing
+        title="Nothing sent yet."
+        hint="Emails you send from here are kept in this list."
+      />
     );
   }
-
-  const STATUS_TONE: Record<string, string> = {
-    draft: 'bg-slate-100 text-slate-700',
-    active: 'bg-emerald-100 text-emerald-700',
-    paused: 'bg-amber-100 text-amber-700',
-    completed: 'bg-blue-100 text-blue-700',
-  };
-
   return (
-    <div className="space-y-3">
-      {campaigns.map((c) => {
-        const sent = c.recipients.filter((r) => r.status !== 'pending').length;
-        const total = c.recipients.length;
-        const replied = c.recipients.filter((r) => r.status === 'replied').length;
-        return (
-          <Link
-            key={c.id}
-            href={`/campaigns/${c.id}`}
-            className="flex items-center justify-between rounded-2xl border bg-card p-5 transition hover:bg-accent"
-          >
-            <div>
-              <p className="font-medium">{c.name}</p>
-              <p className="text-muted-foreground text-sm">
-                {sent}/{total} sent · {replied} replies · updated{' '}
-                {formatDistanceToNow(c.updatedAt, { addSuffix: true })}
-              </p>
-            </div>
-            <span
-              className={`rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest ${
-                STATUS_TONE[c.status] ?? 'bg-muted'
-              }`}
-            >
-              {c.status}
-            </span>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
-async function InboxTab() {
-  const intakes = await database.whatsAppIntake.findMany({
-    orderBy: { receivedAt: 'desc' },
-    take: 30,
-  });
-
-  if (intakes.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center">
-        <p className="font-serif text-2xl text-slate-700">Inbox empty.</p>
-        <p className="mt-2 text-muted-foreground text-sm">
-          Inbound vendor messages, WhatsApp intakes and held drafts will appear here.
-        </p>
-      </div>
-    );
-  }
-
-  const STATUS_TONE: Record<string, string> = {
-    pending: 'bg-slate-100 text-slate-700',
-    parsed: 'bg-emerald-100 text-emerald-700',
-    failed: 'bg-rose-100 text-rose-700',
-    manual_review: 'bg-amber-100 text-amber-800',
-  };
-
-  return (
-    <div className="overflow-hidden rounded-2xl border bg-card">
-      <ul className="divide-y">
-        {intakes.map((i) => (
-          <li key={i.id} className="p-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-medium ${STATUS_TONE[i.parseStatus] ?? 'bg-muted'}`}
-                  >
-                    {i.parseStatus.replace(/_/g, ' ')}
-                  </span>
-                  {i.senderName && (
-                    <span className="text-muted-foreground">
-                      from {i.senderName}
-                    </span>
-                  )}
-                  <span className="text-muted-foreground">
-                    {formatDistanceToNow(i.receivedAt, { addSuffix: true })}
-                  </span>
-                </div>
-                <p className="truncate text-sm">
-                  {i.rawText.slice(0, 140)}
-                  {i.rawText.length > 140 ? '…' : ''}
+    <div className="flex flex-col gap-7">
+      {holds.length > 0 && (
+        <Section title="To sellers">
+          <Panel flush>
+            {holds.map((h) => (
+              <FoldRow
+                key={h.id}
+                title={h.recipientName ?? h.recipientEmail ?? 'A seller'}
+                status={`${SENT_WORDS[h.status]} ${ukOn(h.reviewedAt ?? h.createdAt, now)}`}
+              >
+                <p className="font-semibold">{h.renderedSubject}</p>
+                <p className="mt-2 max-w-[38rem] whitespace-pre-line leading-relaxed [overflow-wrap:anywhere]">
+                  {h.editedBody ?? h.renderedBody}
                 </p>
-                {i.scoutLeadId && (
-                  <Link
-                    href={`/pipeline?tab=leads`}
-                    className="mt-2 inline-block text-primary text-xs hover:underline"
-                  >
-                    View lead →
-                  </Link>
-                )}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-async function TemplatesTab() {
-  const templates = await database.outreachTemplate.findMany({
-    orderBy: [{ type: 'asc' }, { sequence: 'asc' }],
-  });
-
-  if (templates.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-12 text-center">
-        <p className="font-serif text-2xl text-slate-700">No templates yet.</p>
-        <p className="mt-2 text-muted-foreground text-sm">
-          Create email sequences for estate agents, probate solicitors and vendor outreach.
-        </p>
-      </div>
-    );
-  }
-
-  const grouped = templates.reduce(
-    (acc, t) => {
-      acc[t.type] = acc[t.type] || [];
-      acc[t.type].push(t);
-      return acc;
-    },
-    {} as Record<string, typeof templates>,
-  );
-
-  return (
-    <div className="space-y-6">
-      {Object.entries(grouped).map(([type, ts]) => (
-        <section key={type}>
-          <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            {type.replace(/_/g, ' ')} · {ts.length} templates
-          </h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {ts.map((t) => (
-              <div key={t.id} className="rounded-2xl border bg-card p-4">
-                <p className="font-medium">{t.name}</p>
-                <p className="text-muted-foreground text-xs">
-                  Step {t.sequence}
-                  {t.delayDays > 0 ? ` · +${t.delayDays}d delay` : ''}
-                </p>
-                <p className="mt-3 line-clamp-2 text-sm">{t.subject}</p>
-              </div>
+              </FoldRow>
             ))}
-          </div>
-        </section>
-      ))}
+          </Panel>
+        </Section>
+      )}
+      {rows.length > 0 && (
+        <Section title="To estate agents and solicitors">
+          <DraftRows
+            here="completed"
+            items={toDraftItems(rows, now)}
+            empty={null}
+          />
+        </Section>
+      )}
+    </div>
+  );
+}
+
+async function Everybody() {
+  const rows = await database.contact.findMany({
+    orderBy: { updatedAt: 'desc' },
+    take: 2000,
+  });
+  return (
+    <People
+      people={rows.map(
+        (c): Contact => ({
+          id: c.id,
+          type: c.type,
+          name: c.name,
+          company: c.company ?? '',
+          phone: c.phone ?? '',
+          email: c.email ?? '',
+          location: c.location ?? '',
+          notes: c.notes ?? '',
+          contacted: !notContacted(c.tags),
+        })
+      )}
+    />
+  );
+}
+
+const CAMPAIGN_WORDS: Record<string, string> = {
+  draft: 'Not started',
+  active: 'Running',
+  paused: 'Paused',
+  completed: 'Finished',
+};
+
+async function Campaigns() {
+  const [campaigns, templates] = await Promise.all([
+    database.outreachCampaign.findMany({
+      orderBy: { updatedAt: 'desc' },
+      include: { recipients: { select: { status: true } } },
+    }),
+    database.outreachTemplate.findMany({
+      orderBy: [{ type: 'asc' }, { sequence: 'asc' }],
+    }),
+  ]);
+  return (
+    <div className="flex flex-col gap-7">
+      <Panel flush>
+        <ul>
+          {campaigns.map((c) => {
+            const sent = c.recipients.filter((r) => r.status !== 'pending');
+            const replied = c.recipients.filter((r) => r.status === 'replied');
+            return (
+              <li
+                key={c.id}
+                className="border-t px-5 py-4 [overflow-wrap:anywhere] first:border-t-0"
+              >
+                <p className="font-semibold">{c.name}</p>
+                <p className="text-muted-foreground text-sm">
+                  {CAMPAIGN_WORDS[c.status] ?? c.status}. Sent to {sent.length}{' '}
+                  of {c.recipients.length}, {replied.length} replied
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+      {templates.length > 0 && (
+        <Section title="The emails they use">
+          <Panel flush>
+            {templates.map((t) => (
+              <FoldRow
+                key={t.id}
+                title={t.name}
+                status={
+                  t.delayDays > 0
+                    ? `Email ${t.sequence}, ${t.delayDays} days later`
+                    : `Email ${t.sequence}`
+                }
+              >
+                <p className="font-semibold">{t.subject}</p>
+                <p className="mt-2 max-w-[38rem] whitespace-pre-line leading-relaxed [overflow-wrap:anywhere]">
+                  {t.body}
+                </p>
+              </FoldRow>
+            ))}
+          </Panel>
+        </Section>
+      )}
     </div>
   );
 }

@@ -3,8 +3,8 @@ import { getDashboardRole } from '@/lib/dashboard-role';
 import { UserButton } from '@repo/auth/client';
 import { auth } from '@repo/auth/server';
 import { secure } from '@repo/security';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { FounderShell } from '../(authenticated)/components/shell/founder-shell';
 
 type MarketingViewLayoutProperties = {
   readonly children: ReactNode;
@@ -14,9 +14,9 @@ type MarketingViewLayoutProperties = {
  * The shell for pages a MARKETER may open (lib/dashboard-role.ts). Today
  * that is one page: the Marketing report.
  *
- * Deliberately not the founder shell: no sidebar, no concierge, no what's-new
- * popup. Every link in those leads somewhere a marketer is not allowed, and
- * a founder who opens this page sees exactly what the marketer sees.
+ * A marketer gets a plain bar and nothing else: every link in the founders'
+ * menu leads somewhere they are not allowed. A founder keeps the menu they
+ * came from, and sees the same page inside it.
  *
  * This layout is NOT the access check. Each page and route in this group
  * checks the role itself; this only draws the frame and the dead end.
@@ -34,14 +34,17 @@ const MarketingViewLayout = async ({
   }
 
   const role = await getDashboardRole();
-  if (!role) {
+  if (role === 'founder') {
+    return <FounderShell>{children}</FounderShell>;
+  }
+  if (role !== 'marketer') {
     return (
       <div className="flex min-h-screen items-center justify-center p-8">
         <div className="max-w-md space-y-2 text-center">
-          <h1 className="font-semibold text-lg">Not authorised</h1>
-          <p className="text-muted-foreground text-sm">
-            This account does not have access to this page. If you were invited,
-            sign in with the email address the invitation was for.
+          <h1 className="font-serif text-3xl">You are not on the list</h1>
+          <p className="text-base text-muted-foreground">
+            This account cannot open this page. If you were invited, sign in
+            with the email address the invitation was for.
           </p>
         </div>
       </div>
@@ -49,27 +52,12 @@ const MarketingViewLayout = async ({
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b px-6">
-        <div className="flex items-center gap-4">
-          <span className="font-semibold text-base tracking-tight">
-            kept<span className="text-wax">.</span>
-          </span>
-          <span className="text-muted-foreground text-sm">
-            Marketing report
-          </span>
-        </div>
-        <div className="flex items-center gap-4">
-          {role === 'founder' && (
-            <Link
-              href="/"
-              className="text-muted-foreground text-sm hover:underline"
-            >
-              ← Back to dashboard
-            </Link>
-          )}
-          <UserButton />
-        </div>
+    <div data-plain className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-lg md:px-10">
+        <span className="font-bold text-[1.375rem] tracking-[-0.045em]">
+          kept<span className="text-wax">.</span>
+        </span>
+        <UserButton />
       </header>
       {children}
     </div>

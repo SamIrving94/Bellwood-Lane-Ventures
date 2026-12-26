@@ -21,6 +21,11 @@ export const APP_PAGES: AppPage[] = [
     what: 'Sellers who went quiet, one at a time: book a date, or close them',
   },
   {
+    path: '/coming-up',
+    name: 'Coming up',
+    what: 'The diary: every booked call and follow-up, day by day',
+  },
+  {
     path: '/pipeline',
     name: 'Pipeline',
     what: 'Every seller card by stage: New, Talking, Viewing, Offer sent, Agreed, Exchanged',
@@ -40,7 +45,11 @@ export const APP_PAGES: AppPage[] = [
     name: 'Auctions',
     what: 'Upcoming lots and unsold auction lots worth a call',
   },
-  { path: '/appraisals', name: 'Deep appraisals', what: 'Valuation write-ups' },
+  {
+    path: '/appraisals',
+    name: 'Appraisals',
+    what: 'A long look at each strong home',
+  },
   {
     path: '/deals/email-log',
     name: 'Email log',
@@ -56,7 +65,11 @@ export const APP_PAGES: AppPage[] = [
     name: 'Marketing report',
     what: 'Enquiries by advert, for the ads',
   },
-  { path: '/book', name: 'Book', what: 'Deals bought and their numbers' },
+  {
+    path: '/book',
+    name: 'Homes we bought',
+    what: 'Deals bought and their numbers',
+  },
   { path: '/investors', name: 'Investors', what: 'Investor list and packs' },
   { path: '/marketing', name: 'Marketing', what: 'Guides, campaigns, content' },
   { path: '/research', name: 'Research', what: 'Area and property research' },

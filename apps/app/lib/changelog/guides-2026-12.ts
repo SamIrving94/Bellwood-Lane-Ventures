@@ -772,7 +772,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
         ],
         result:
-          'The card moves to Lost & done as **No reply**. Open it and tap Bring back if they get in touch.',
+          'The card moves to Closed as **No reply**. Open it and tap Bring back if they get in touch.',
       },
       {
         title: 'Write your own WhatsApp message',
@@ -802,7 +802,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
         screen: [
           {
             kind: 'tabs',
-            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            items: ['Pipeline', 'Not now', 'Closed', 'Numbers'],
             active: 3,
           },
           {
@@ -967,7 +967,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
         screen: [
           {
             kind: 'tabs',
-            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            items: ['Pipeline', 'Not now', 'Closed', 'Numbers'],
             active: 3,
           },
           { kind: 'stat', label: 'New sellers', value: '6' },
@@ -1241,13 +1241,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [206],
     steps: [
       {
-        title: 'Open **AVM accuracy**',
+        title: 'Open **Valuation accuracy**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'AVM accuracy' },
+          { kind: 'heading', text: 'Valuation accuracy' },
           { kind: 'stat', label: 'Median error', value: '12%' },
           {
             kind: 'card',
@@ -1262,7 +1262,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **What they share**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1291,7 +1291,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **The model’s read**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1313,7 +1313,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Check the **worst misses table**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1765,11 +1765,11 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'button', label: 'Duplicate', variant: 'outline' },
           {
             kind: 'text',
-            text: 'It moves to Lost & done. Nothing is deleted.',
+            text: 'It moves to Closed. Nothing is deleted.',
           },
         ],
         result:
-          'The card moves to **Lost & done**. Move it back from the card to undo.',
+          'The card moves to **Closed**. Move it back from the card to undo.',
       },
       {
         title: 'Chase a Scout lead: **Move to pipeline**',
@@ -2485,7 +2485,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '🎯',
-        text: 'The monthly **AVM accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
+        text: 'The monthly **Valuation accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
       },
       {
         emoji: '🐕',

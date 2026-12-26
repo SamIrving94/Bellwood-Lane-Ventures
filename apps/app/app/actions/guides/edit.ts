@@ -4,25 +4,31 @@ import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { approveGuide, publishGuide } from './publish';
+import { publishGuide } from './publish';
 
 /**
- * Edit a guide's text before it goes out — how the founders fold Counsel's
- * suggested fixes into the draft. Founder-only, and only while the guide is
- * a draft or approved: a published guide is pulled back (Unpublish) before
- * its words change, so the live page never shifts under a reader.
+ * Change a guide's words before it goes out. Founder-only, and only while it
+ * is off the website: a published guide is taken down before its words
+ * change, so the live page never shifts under a reader.
  *
- * The compliance report is not re-run. It describes the draft as written;
- * the founder's edit is the response to it.
+ * The check is not run again. It describes the draft as it was written, and
+ * the founder's edit is the answer to it.
  */
 
+const words = (what: string, least: number, most: number) =>
+  z
+    .string()
+    .trim()
+    .min(least, `${what} is too short.`)
+    .max(most, `${what} is too long. ${most} letters is the most it can be.`);
+
 const GuideText = z.object({
-  title: z.string().trim().min(5).max(120),
-  h1: z.string().trim().min(5).max(160),
-  metaDescription: z.string().trim().min(20).max(320),
-  hook: z.string().trim().max(1200),
-  bodyMarkdown: z.string().trim().min(200).max(40_000),
-  ctaLine: z.string().trim().min(5).max(300),
+  title: words('The title in Google', 5, 120),
+  h1: words('The headline', 5, 160),
+  metaDescription: words('The two lines under the title in Google', 20, 320),
+  hook: words('The first lines', 0, 1200),
+  bodyMarkdown: words('The guide', 200, 40_000),
+  ctaLine: words('The last line', 5, 300),
 });
 
 export type GuideTextInput = z.infer<typeof GuideText>;
@@ -37,10 +43,9 @@ export async function saveGuideText(
 
   const parsed = GuideText.safeParse(input);
   if (!parsed.success) {
-    const first = parsed.error.issues[0];
     return {
       ok: false,
-      error: `${first?.path.join('.') || 'text'}: ${first?.message ?? 'invalid'}`,
+      error: parsed.error.issues[0]?.message ?? 'Something in it is not right.',
     };
   }
 
@@ -48,11 +53,13 @@ export async function saveGuideText(
     where: { id: guidePostId },
     select: { status: true },
   });
-  if (!current) return { ok: false, error: 'Guide not found.' };
+  if (!current) {
+    return { ok: false, error: 'That guide is not here any more.' };
+  }
   if (current.status !== 'draft' && current.status !== 'approved') {
     return {
       ok: false,
-      error: `A ${current.status} guide can't be edited. Unpublish it first.`,
+      error: 'This guide has moved on since you opened it. Reload the page.',
     };
   }
 
@@ -64,17 +71,6 @@ export async function saveGuideText(
 
   revalidatePath('/marketing/guides');
   revalidatePath('/marketing/guides/[id]', 'page');
-  return { ok: true };
-}
-
-/** Save, then approve — one click from the editor. */
-export async function saveAndApproveGuide(
-  guidePostId: string,
-  input: GuideTextInput
-): Promise<Result> {
-  const saved = await saveGuideText(guidePostId, input);
-  if (!saved.ok) return saved;
-  await approveGuide(guidePostId);
   return { ok: true };
 }
 

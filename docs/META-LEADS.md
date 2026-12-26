@@ -4,7 +4,7 @@ _Written: 2026-11-27 · Meta's app screens checked: 2026-11-28 · Pipeline card 
 
 When someone fills in an **instant form** on a Facebook or Instagram ad,
 the lead is saved to **Quotes** in the dashboard and a card appears in
-the Action Centre. Before this, those leads stayed in Meta's Leads Centre
+To do. Before this, those leads stayed in Meta's Leads Centre
 and were copied over by hand.
 
 ---
@@ -289,7 +289,7 @@ to the Page, up to 30 minutes after Part 5. Before that it says
   there:
   - within **seconds** if Part 2 worked;
   - within **30 minutes** if not.
-- **Also check:** a **"New Meta lead"** card in the Action Centre.
+- **Also check:** a **"New Meta lead"** card in To do.
 - **Do:** delete the test quote and dismiss the card.
 
 ---

@@ -12,7 +12,7 @@ import { revalidatePath } from 'next/cache';
  */
 
 const revalidate = () => {
-  revalidatePath('/marketing/queue');
+  revalidatePath('/marketing');
   revalidatePath('/marketing/guides');
   revalidatePath('/marketing/guides/[id]', 'page');
   revalidatePath('/actions');
@@ -31,17 +31,6 @@ async function resolveLinkedAction(
       data: { status, resolvedBy: userId, resolvedAt: new Date() },
     })
     .catch(() => undefined);
-}
-
-export async function approveGuide(guidePostId: string) {
-  const { userId } = await requireFounder();
-  const row = await database.guidePost.update({
-    where: { id: guidePostId },
-    data: { status: 'approved', approvedAt: new Date() },
-    select: { founderActionId: true },
-  });
-  await resolveLinkedAction(row.founderActionId, userId, 'completed');
-  revalidate();
 }
 
 export async function publishGuide(guidePostId: string) {
@@ -78,5 +67,15 @@ export async function archiveGuide(guidePostId: string) {
     select: { founderActionId: true },
   });
   await resolveLinkedAction(row.founderActionId, userId, 'dismissed');
+  revalidate();
+}
+
+/** Out of the put-away pile, back on the list to read. */
+export async function bringBackGuide(guidePostId: string) {
+  await requireFounder();
+  await database.guidePost.update({
+    where: { id: guidePostId },
+    data: { status: 'draft' },
+  });
   revalidate();
 }

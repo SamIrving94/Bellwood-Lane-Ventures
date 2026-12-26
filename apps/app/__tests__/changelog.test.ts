@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import {
+  MAIN_NAV,
+  NAV_GROUPS,
+} from '../app/(authenticated)/components/shell/nav';
 import {
   ALL_EXTRA,
   ALL_GUIDES,
@@ -11,8 +12,6 @@ import {
 } from '../lib/changelog';
 import { SIDEBAR_TITLES, entryProblems } from '../lib/changelog/validate';
 import { WHATS_NEW } from '../lib/whats-new';
-
-const here = dirname(fileURLToPath(import.meta.url));
 
 describe('changelog', () => {
   it('every What’s New entry has a guide (write one in lib/changelog/guides-YYYY-MM.ts)', () => {
@@ -56,15 +55,12 @@ describe('changelog', () => {
     expect(new Set(months).size).toBe(months.length);
   });
 
-  it('the sidebar names in the guides are the real sidebar items', () => {
-    const sidebar = readFileSync(
-      resolve(here, '../app/(authenticated)/components/sidebar.tsx'),
-      'utf8'
+  it('the menu names in the guides are the real menu items', () => {
+    const titles = [...MAIN_NAV, ...NAV_GROUPS.flatMap((g) => g.items)].map(
+      (item) => item.title
     );
     for (const title of SIDEBAR_TITLES) {
-      expect(sidebar, `sidebar has no item "${title}"`).toMatch(
-        new RegExp(`title:\\s*'${title}'`)
-      );
+      expect(titles, `the menu has no item "${title}"`).toContain(title);
     }
   });
 });

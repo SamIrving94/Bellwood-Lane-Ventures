@@ -53,7 +53,7 @@ From Claude's own docs (sources at the end):
    - a test in Claude as a custom connector.
 3. **Submit to ChatGPT now.** Approval takes about a month, and nothing is public until you press Publish.
 4. **Let a seller ask for a call inside the chat.** Today the only next step is a link out to the website form, and every step out loses people. A new tool would take name, phone or email, postcode and situation, with the seller's say-so. It would save a draft quote and an Action Centre card. It sends nothing to the seller and shows no figure.
-5. **Count it.** Log which assistant each use came from (Claude or ChatGPT), and tag in-chat requests the same way. The dashboard's "Where enquiries came from" card then shows the answer.
+5. **Count it.** Log which assistant each use came from (Claude or ChatGPT), and tag in-chat requests the same way. The dashboard's Marketing report then shows the answer.
 6. **Match the listing to how sellers ask:** "inherited a house", "probate", "house won't sell", "chain fell through". Keep it factual, because Anthropic rejects descriptions that promote.
 
 ## The case against (challenge before building)

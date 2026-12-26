@@ -1,3 +1,4 @@
+import { readablePhone } from '@/lib/seller-people';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import {
@@ -9,7 +10,11 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Header } from '../../components/header';
+import { Suspense } from 'react';
+import { Checks } from '../../components/checks';
+import { FoldRow } from '../../components/fold-row';
+import { Page, Panel, Section, Stat, Stats } from '../../components/page-frame';
+import { Bone } from '../../components/shell/bones';
 import { CallsForm, ConnectButton, TestTextForm } from './forms';
 import { apiBase, webhookUrls } from './urls';
 
@@ -22,21 +27,19 @@ export const dynamic = 'force-dynamic';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Text counts for the last 7 days. Null until the text tables exist. */
+/** Texts in the last 7 days. Null when they cannot be counted. */
 async function weekCounts() {
-  const since = new Date(Date.now() - WEEK_MS);
+  const createdAt = { gte: new Date(Date.now() - WEEK_MS) };
   try {
     const [sent, received, failed] = await Promise.all([
       database.smsMessage.count({
-        where: { direction: 'outbound', createdAt: { gte: since } },
+        where: { direction: 'outbound', createdAt },
       }),
-      database.smsMessage.count({
-        where: { direction: 'inbound', createdAt: { gte: since } },
-      }),
+      database.smsMessage.count({ where: { direction: 'inbound', createdAt } }),
       database.smsMessage.count({
         where: {
           direction: 'outbound',
-          createdAt: { gte: since },
+          createdAt,
           status: { in: ['failed', 'undelivered'] },
         },
       }),
@@ -47,21 +50,72 @@ async function weekCounts() {
   }
 }
 
-function Check({
-  ok,
-  label,
-  fix,
-}: { ok: boolean; label: string; fix?: string }) {
+/** Asks Twilio, the phone company behind the number. Takes a second or two. */
+async function Working() {
+  const config = smsConfig();
+  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER } =
+    process.env;
+  const want = webhookUrls(apiBase());
+  const found = config ? await findTwilioNumber(config) : null;
+  const number = found?.ok ? found.number : null;
+  const linked = {
+    texts: number?.smsUrl === want.smsUrl,
+    calls: number?.voiceUrl === want.voiceUrl,
+  };
+  const checks = [
+    {
+      ok: Boolean(TWILIO_ACCOUNT_SID?.startsWith('AC')),
+      title: 'Our Twilio account',
+      fix: 'Add TWILIO_ACCOUNT_SID in Vercel, on bellwood-api and bellwood-app.',
+    },
+    {
+      ok: Boolean(TWILIO_AUTH_TOKEN),
+      title: 'The key to it',
+      fix: 'Add TWILIO_AUTH_TOKEN in Vercel, on both, then deploy both again.',
+    },
+    {
+      ok: Boolean(TWILIO_FROM_NUMBER),
+      title: 'The Kept number',
+      fix: 'Add TWILIO_FROM_NUMBER in Vercel, on both. It starts +447.',
+    },
+    {
+      ok: Boolean(number),
+      title: 'Twilio knows the number',
+      fix:
+        found && !found.ok
+          ? `Twilio said: ${found.error}`
+          : 'Put the three things above right first.',
+    },
+    {
+      ok: linked.texts,
+      title: 'Texts from sellers reach the app',
+      fix: 'Tap “Connect the number” below.',
+    },
+    {
+      ok: linked.calls,
+      title: 'Calls from sellers reach the app',
+      fix: 'Tap “Connect the number” below.',
+    },
+  ];
+  const wrong = checks.filter((c) => !c.ok).length;
   return (
-    <li className="flex gap-2">
-      <span aria-hidden>{ok ? '✅' : '❌'}</span>
-      <span>
-        {label}
-        {!ok && fix ? (
-          <span className="block text-muted-foreground text-xs">{fix}</span>
-        ) : null}
-      </span>
-    </li>
+    <Panel flush>
+      <FoldRow
+        title={wrong === 0 ? 'The number is working' : 'It is not working'}
+        status={
+          wrong === 0
+            ? 'Texts and calls both reach the app'
+            : `${wrong} ${wrong === 1 ? 'thing' : 'things'} to put right`
+        }
+        look={wrong > 0}
+        open={wrong > 0}
+      >
+        <div className="flex flex-col gap-5">
+          <Checks checks={checks} />
+          {config && <ConnectButton linked={linked.texts && linked.calls} />}
+        </div>
+      </FoldRow>
+    </Panel>
   );
 }
 
@@ -70,145 +124,78 @@ const TextNumberPage = async () => {
   if (!userId) {
     redirect('/sign-in');
   }
-  const config = smsConfig();
-  const env = process.env;
-  const base = apiBase();
-  const want = webhookUrls(base);
-  const [callRow, counts, found] = await Promise.all([
+  const [callRow, counts] = await Promise.all([
     database.setting
       .findUnique({ where: { key: CALL_SETTINGS_KEY } })
       .catch(() => null),
     weekCounts(),
-    config ? findTwilioNumber(config) : Promise.resolve(null),
   ]);
   const calls = parseCallSettings(callRow?.value);
-  const number = found?.ok ? found.number : null;
-  const textsLinked = number?.smsUrl === want.smsUrl;
-  const callsLinked = number?.voiceUrl === want.voiceUrl;
-
+  const from = process.env.TWILIO_FROM_NUMBER;
   return (
-    <>
-      <Header
-        pages={[{ title: 'Settings', url: '/settings' }]}
-        page="Text number"
-      />
-      <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">Text number</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            The Kept number sellers text and call
-            {env.TWILIO_FROM_NUMBER ? (
-              <>
-                : <strong>{env.TWILIO_FROM_NUMBER}</strong>
-              </>
-            ) : null}
-            . Everything about it, in one place. The words we send live in{' '}
-            <Link href="/settings/messages" className="underline">
-              Messages
-            </Link>
-            .
-          </p>
-        </div>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">Is it all working?</h2>
-          <ul className="mt-3 space-y-2 text-sm">
-            <Check
-              ok={Boolean(env.TWILIO_ACCOUNT_SID?.startsWith('AC'))}
-              label="Twilio account ID"
-              fix="Add TWILIO_ACCOUNT_SID in Vercel, on bellwood-api and bellwood-app."
-            />
-            <Check
-              ok={Boolean(env.TWILIO_AUTH_TOKEN)}
-              label="Twilio secret key (Auth Token)"
-              fix="Add TWILIO_AUTH_TOKEN in Vercel, on bellwood-api and bellwood-app, then redeploy both."
-            />
-            <Check
-              ok={Boolean(env.TWILIO_FROM_NUMBER)}
-              label="The Kept number"
-              fix="Add TWILIO_FROM_NUMBER (+447…) in Vercel, on both."
-            />
-            <Check
-              ok={Boolean(number)}
-              label="Twilio knows this number"
-              fix={
-                found && !found.ok
-                  ? `Twilio said: ${found.error}`
-                  : 'Fill in the three keys above first.'
-              }
-            />
-            <Check
-              ok={textsLinked}
-              label="Seller texts come to the app"
-              fix="Tap “Connect the number” below."
-            />
-            <Check
-              ok={callsLinked}
-              label="Seller calls come to the app"
-              fix="Tap “Connect the number” below."
-            />
-            <Check
-              ok={counts !== null}
-              label="Database ready for texts"
-              fix="Run pnpm migrate:add-only once."
-            />
-          </ul>
-          {config ? (
-            <div className="mt-4">
-              <ConnectButton linked={textsLinked && callsLinked} />
-            </div>
-          ) : null}
-        </section>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">Calls to this number</h2>
-          <p className="mt-1 mb-4 text-muted-foreground text-sm">
-            When a seller rings, their call goes to this mobile. Your phone
-            shows the seller’s own number. No answer in 25 seconds, or no one
-            set: they hear “please text us, we’ll reply within 24 hours”.
-          </p>
-          <CallsForm
-            initial={{
-              forwardTo: calls.forwardTo ?? '',
-              forwardName: calls.forwardName ?? '',
-              onlyInHours: calls.onlyInHours,
-            }}
-          />
-        </section>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">Last 7 days</h2>
-          {counts ? (
-            <dl className="mt-3 grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-lg bg-muted/50 p-3">
-                <dt className="text-muted-foreground text-xs">Sent</dt>
-                <dd className="font-semibold text-xl">{counts.sent}</dd>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-3">
-                <dt className="text-muted-foreground text-xs">Replies</dt>
-                <dd className="font-semibold text-xl">{counts.received}</dd>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-3">
-                <dt className="text-muted-foreground text-xs">Didn’t arrive</dt>
-                <dd className="font-semibold text-xl">{counts.failed}</dd>
-              </div>
-            </dl>
+    <Page
+      title="Text number"
+      intro={
+        <p>
+          {from ? (
+            <>
+              <strong className="whitespace-nowrap font-semibold text-foreground">
+                {readablePhone(from)}
+              </strong>{' '}
+              is the number sellers text and call.
+            </>
           ) : (
-            <p className="mt-2 text-muted-foreground text-sm">
-              Shows once the database is ready.
-            </p>
-          )}
-        </section>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">Send a test text</h2>
-          <p className="mt-1 mb-4 text-muted-foreground text-sm">
-            To your own phone, to check it really sends.
-          </p>
-          <TestTextForm disabled={!config} />
-        </section>
-      </div>
-    </>
+            'The number sellers text and call.'
+          )}{' '}
+          The words we send are in{' '}
+          <Link href="/settings/messages" className="font-medium text-link">
+            Messages
+          </Link>
+          .
+        </p>
+      }
+      back={{ title: 'Settings', url: '/settings' }}
+      width="text"
+      className="gap-8"
+    >
+      <Suspense
+        fallback={
+          <Panel className="flex min-h-[4.25rem] flex-col justify-center gap-2 py-3">
+            <Bone className="h-4 w-44" />
+            <Bone className="h-3.5 w-60" />
+          </Panel>
+        }
+      >
+        <Working />
+      </Suspense>
+      <Section
+        title="When a seller rings"
+        intro="Their call goes to this mobile, which shows the seller’s own number. If nobody answers in 25 seconds, they are asked to send a text."
+      >
+        <CallsForm
+          initial={{
+            forwardTo: calls.forwardTo ? readablePhone(calls.forwardTo) : '',
+            forwardName: calls.forwardName ?? '',
+            onlyInHours: calls.onlyInHours,
+          }}
+        />
+      </Section>
+      {counts && (
+        <Section title="Texts in the last 7 days">
+          <Stats>
+            <Stat label="Sent" value={counts.sent} />
+            <Stat label="Replies" value={counts.received} />
+            <Stat label="Did not arrive" value={counts.failed} />
+          </Stats>
+        </Section>
+      )}
+      <Section
+        title="Send a test"
+        intro="To your own phone, to see that it really sends."
+      >
+        <TestTextForm />
+      </Section>
+    </Page>
   );
 };
 

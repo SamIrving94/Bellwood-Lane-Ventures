@@ -1,141 +1,81 @@
 import 'server-only';
 
-import { recordLlmCall } from '@repo/ai/claude';
-
-import { keys } from '../keys';
-import { runMistralOcr, type MistralOcrResult } from './mistral-ocr';
 import {
-  emptyProbateExtract,
+  CLAUDE_SONNET,
+  callClaudeForJson,
+  hasLlmProvider,
+} from '@repo/ai/claude';
+
+import {
   type Citation,
   type CitedExecutor,
   type CitedPropertyAddress,
   type CitedValue,
   type GrantType,
   type ProbateExtract,
+  emptyProbateExtract,
 } from './types';
 
-const env = keys();
-
-/** Claude Sonnet model used for the Citations call. */
-const CLAUDE_SONNET = 'claude-sonnet-4-5';
-
-/** Anthropic API beta headers required for Files + Citations. */
-const ANTHROPIC_BETA_HEADERS = 'files-api-2025-04-14,citations-2025-04-14';
-const ANTHROPIC_VERSION = '2023-06-01';
-const ANTHROPIC_API_BASE = 'https://api.anthropic.com';
-
 /**
- * Input to the probate extract pipeline. Provide either:
- *   - a `pdfUrl` (we fetch it and upload to Anthropic Files / send to Mistral), or
- *   - `pdfBytes` directly (e.g. an upload), with an optional `filename`.
+ * What to read. Either:
+ *   - `pdfBytes`, from an upload or an email, or
+ *   - a `pdfUrl`, which we fetch from the few places allowed below.
  */
 export type ProbatePdfInput =
-  | { pdfUrl: string; pdfBytes?: never; filename?: string }
-  | { pdfBytes: ArrayBuffer | Uint8Array; pdfUrl?: never; filename?: string };
+  | { pdfUrl: string; pdfBytes?: never }
+  | { pdfBytes: ArrayBuffer | Uint8Array; pdfUrl?: never };
 
 export interface ExtractOptions {
-  /** Optional AbortSignal so callers can cancel the whole pipeline. */
+  /** Lets a caller give up on fetching a `pdfUrl`. */
   signal?: AbortSignal;
 }
 
 /**
- * Run the full probate-grant pipeline:
+ * Reads a grant of probate: who died, who can sell, the home, the solicitor.
+ * The PDF goes to a Claude model through OpenRouter, like every other AI job
+ * (Dec 2026; it used to call Anthropic directly, and had read nothing since
+ * that account was closed).
  *
- *   1. Fetch / accept the PDF
- *   2. (Optional) Mistral OCR for grounded markdown per page
- *   3. Upload PDF to Anthropic Files API (beta `files-api-2025-04-14`)
- *   4. Ask Claude Sonnet (beta `citations-2025-04-14`) for structured JSON
- *      with citation spans tied back to the source PDF
- *   5. Return a typed `ProbateExtract`
+ * Every value must come with the words it was read from, and one that does
+ * not is dropped. The quote is the model's own, so the page says to check it.
  *
- * Graceful: never throws. On any failure returns an `emptyProbateExtract`
- * with `errorReason` set. The caller can rely on `extract.confidence === 0`
- * meaning "fall back to manual review".
+ * Never throws. On any failure it returns an `emptyProbateExtract` with
+ * `errorReason` set and `confidence` 0, which means "read it yourself".
  */
 export async function extractProbateFromPdf(
   input: ProbatePdfInput,
-  opts: ExtractOptions = {},
+  opts: ExtractOptions = {}
 ): Promise<ProbateExtract> {
-  // --- 0. Graceful key check ------------------------------------------------
-  if (!env.ANTHROPIC_API_KEY) {
-    console.warn(
-      '[@repo/document-pipeline] no ANTHROPIC_API_KEY — returning empty extract',
-    );
+  if (!hasLlmProvider()) {
     return emptyProbateExtract('no_api_key');
   }
 
-  // --- 1. Resolve PDF bytes --------------------------------------------------
-  let pdfBytes: Uint8Array;
-  let filename: string;
+  let pdf: Uint8Array;
   try {
-    const resolved = await resolvePdfInput(input, opts.signal);
-    pdfBytes = resolved.bytes;
-    filename = resolved.filename;
+    pdf = await resolvePdf(input, opts.signal);
   } catch (err) {
     return emptyProbateExtract(
-      `pdf_fetch_failed:${(err as Error)?.message ?? String(err)}`.slice(0, 200),
+      `pdf_fetch_failed:${(err as Error)?.message ?? String(err)}`.slice(0, 200)
     );
   }
 
-  // --- 2. Mistral OCR (optional, best-effort) -------------------------------
-  let ocr: MistralOcrResult | null = null;
-  if (env.MISTRAL_API_KEY) {
-    try {
-      ocr = await runMistralOcr(
-        input.pdfUrl
-          ? { kind: 'url', url: input.pdfUrl }
-          : {
-              kind: 'base64',
-              base64: bytesToBase64(pdfBytes),
-              filename,
-            },
-        { apiKey: env.MISTRAL_API_KEY, signal: opts.signal },
-      );
-    } catch (err) {
-      console.warn(
-        '[@repo/document-pipeline] Mistral OCR failed, continuing with PDF-only',
-        err,
-      );
-      ocr = null;
-    }
-  }
-
-  // --- 3. Upload PDF to Anthropic Files API ---------------------------------
-  let fileId: string | null = null;
-  try {
-    fileId = await uploadPdfToAnthropic({
-      apiKey: env.ANTHROPIC_API_KEY,
-      bytes: pdfBytes,
-      filename,
-      signal: opts.signal,
-    });
-  } catch (err) {
-    console.warn(
-      '[@repo/document-pipeline] Anthropic Files upload failed, falling back to inline PDF',
-      err,
-    );
-    fileId = null;
-  }
-
-  // --- 4. Ask Claude Sonnet with citations on -------------------------------
-  try {
-    return await callClaudeForProbateExtract({
-      apiKey: env.ANTHROPIC_API_KEY,
-      fileId,
-      pdfBytes,
-      filename,
-      ocr,
-      signal: opts.signal,
-    });
-  } catch (err) {
-    console.error('[@repo/document-pipeline] Claude extract failed', err);
-    return emptyProbateExtract(
-      `claude_extract_failed:${(err as Error)?.message ?? String(err)}`.slice(
-        0,
-        200,
-      ),
-    );
-  }
+  const answer = await callClaudeForJson({
+    system: SYSTEM_PROMPT,
+    user: 'Extract the probate-grant fields from this PDF. Return only the JSON object described in the system prompt.',
+    // Its own name can hold the name of the person who died.
+    files: [
+      {
+        data: Buffer.from(pdf).toString('base64'),
+        mediaType: 'application/pdf',
+        filename: 'grant.pdf',
+      },
+    ],
+    model: CLAUDE_SONNET,
+    maxTokens: 4096,
+    temperature: 0,
+    feature: 'probate_pdf_extract',
+  });
+  return answer ? coerceExtract(answer) : emptyProbateExtract('no_answer');
 }
 
 // ---------------------------------------------------------------------------
@@ -201,7 +141,10 @@ export function assertFetchableUrl(raw: string): void {
 
   const allowed = allowedSuffixes.some((suffix) => {
     const bare = suffix.startsWith('.') ? suffix.slice(1) : suffix;
-    return host === bare || host.endsWith(suffix.startsWith('.') ? suffix : `.${suffix}`);
+    return (
+      host === bare ||
+      host.endsWith(suffix.startsWith('.') ? suffix : `.${suffix}`)
+    );
   });
   if (!allowed) {
     throw new Error(
@@ -210,110 +153,40 @@ export function assertFetchableUrl(raw: string): void {
   }
 }
 
-async function resolvePdfInput(
+async function resolvePdf(
   input: ProbatePdfInput,
-  signal?: AbortSignal,
-): Promise<{ bytes: Uint8Array; filename: string }> {
-  if ('pdfBytes' in input && input.pdfBytes) {
-    const bytes =
-      input.pdfBytes instanceof Uint8Array
-        ? input.pdfBytes
-        : new Uint8Array(input.pdfBytes);
-    return { bytes, filename: input.filename ?? 'probate.pdf' };
+  signal?: AbortSignal
+): Promise<Uint8Array> {
+  if (input.pdfBytes) {
+    return new Uint8Array(input.pdfBytes);
   }
-  if ('pdfUrl' in input && input.pdfUrl) {
-    assertFetchableUrl(input.pdfUrl);
-    const res = await fetch(input.pdfUrl, { signal, redirect: 'error' });
-    if (!res.ok) {
-      throw new Error(`fetch ${input.pdfUrl} -> ${res.status}`);
-    }
-
-    const declared = Number(res.headers.get('content-length') ?? '0');
-    if (declared > MAX_PDF_BYTES) {
-      throw new Error(
-        `pdf too large: ${declared} bytes exceeds ${MAX_PDF_BYTES}`
-      );
-    }
-
-    const buf = await res.arrayBuffer();
-    // Re-check after download: content-length is caller-controlled and may be
-    // absent or a lie.
-    if (buf.byteLength > MAX_PDF_BYTES) {
-      throw new Error(
-        `pdf too large: ${buf.byteLength} bytes exceeds ${MAX_PDF_BYTES}`
-      );
-    }
-
-    return {
-      bytes: new Uint8Array(buf),
-      filename:
-        input.filename ?? deriveFilenameFromUrl(input.pdfUrl) ?? 'probate.pdf',
-    };
-  }
-  throw new Error('no pdfUrl or pdfBytes provided');
-}
-
-function deriveFilenameFromUrl(url: string): string | null {
-  try {
-    const u = new URL(url);
-    const last = u.pathname.split('/').pop();
-    if (!last) return null;
-    return last.endsWith('.pdf') ? last : `${last}.pdf`;
-  } catch {
-    return null;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Anthropic Files API (beta `files-api-2025-04-14`)
-// ---------------------------------------------------------------------------
-
-async function uploadPdfToAnthropic(args: {
-  apiKey: string;
-  bytes: Uint8Array;
-  filename: string;
-  signal?: AbortSignal;
-}): Promise<string> {
-  const form = new FormData();
-  // Wrap bytes in a Blob so FormData treats it as a file part.
-  const blob = new Blob([bytesToArrayBuffer(args.bytes)], {
-    type: 'application/pdf',
-  });
-  form.append('file', blob, args.filename);
-
-  const res = await fetch(`${ANTHROPIC_API_BASE}/v1/files`, {
-    method: 'POST',
-    headers: {
-      'x-api-key': args.apiKey,
-      'anthropic-version': ANTHROPIC_VERSION,
-      'anthropic-beta': ANTHROPIC_BETA_HEADERS,
-    },
-    body: form,
-    signal: args.signal,
-  });
-
+  assertFetchableUrl(input.pdfUrl);
+  const res = await fetch(input.pdfUrl, { signal, redirect: 'error' });
   if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(
-      `Anthropic Files upload failed: ${res.status} ${text.slice(0, 300)}`,
-    );
+    throw new Error(`fetch ${input.pdfUrl} -> ${res.status}`);
   }
-  const json = (await res.json()) as { id?: string };
-  if (!json.id) {
-    throw new Error('Anthropic Files upload returned no id');
-  }
-  return json.id;
+
+  const tooBig = (bytes: number) => {
+    if (bytes > MAX_PDF_BYTES) {
+      throw new Error(`pdf too large: ${bytes} bytes exceeds ${MAX_PDF_BYTES}`);
+    }
+  };
+  tooBig(Number(res.headers.get('content-length') ?? '0'));
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  // Again after the download: that header can be missing, or a lie.
+  tooBig(bytes.byteLength);
+  return bytes;
 }
 
 // ---------------------------------------------------------------------------
-// Claude Citations call
+// What the model is asked for
 // ---------------------------------------------------------------------------
 
 const SYSTEM_PROMPT = `You are a careful UK probate-grant document analyst. The user will give you a Grant of Probate (or Letters of Administration) PDF and you must extract structured fields.
 
 Rules:
 - Return ONLY a single JSON object, no prose, no markdown fences.
-- For every field you populate, point at the EXACT supporting span from the document. The Anthropic citations API will attach citation metadata automatically to text blocks; in addition, include an "excerpt" string of up to 200 characters quoting the supporting text, and a 0-based "pageIndex".
+- For every field you populate, say where it came from: an "excerpt" of up to 200 characters copied exactly as printed, and the 0-based "pageIndex" of the page it is on. A field you cannot quote for is null.
 - Money values are in PENCE (multiply pounds by 100, drop decimals on rounding).
 - Dates are ISO YYYY-MM-DD.
 - If a field is not present in the document, set it to null (or [] for arrays). Do NOT guess.
@@ -335,207 +208,9 @@ Schema (TypeScript):
   "confidence":           number
 }`;
 
-interface ClaudeContentBlock {
-  type: string;
-  text?: string;
-  citations?: Array<{
-    type?: string;
-    cited_text?: string;
-    page_number?: number;
-    start_page_number?: number;
-    end_page_number?: number;
-    start_char_index?: number;
-    end_char_index?: number;
-  }>;
-}
-
-interface ClaudeMessagesResponse {
-  content?: ClaudeContentBlock[];
-  usage?: { input_tokens?: number; output_tokens?: number };
-}
-
-/**
- * Usage-page bucket for this call. It cannot go through the routable
- * client — it needs the Files API + citations betas, which the AI SDK path
- * does not carry — so it logs itself instead.
- */
-const PROBATE_EXTRACT_FEATURE = 'probate_pdf_extract';
-
-async function callClaudeForProbateExtract(args: {
-  apiKey: string;
-  fileId: string | null;
-  pdfBytes: Uint8Array;
-  filename: string;
-  ocr: MistralOcrResult | null;
-  signal?: AbortSignal;
-}): Promise<ProbateExtract> {
-  const userContent: Array<Record<string, unknown>> = [];
-
-  // 1) Provide the source PDF as a document block, with citations enabled.
-  if (args.fileId) {
-    userContent.push({
-      type: 'document',
-      source: { type: 'file', file_id: args.fileId },
-      citations: { enabled: true },
-      title: 'Grant of Probate (source PDF)',
-    });
-  } else {
-    userContent.push({
-      type: 'document',
-      source: {
-        type: 'base64',
-        media_type: 'application/pdf',
-        data: bytesToBase64(args.pdfBytes),
-      },
-      citations: { enabled: true },
-      title: 'Grant of Probate (source PDF)',
-    });
-  }
-
-  // 2) Optionally provide Mistral OCR markdown as a *plain-text* document so
-  //    Claude can ground citations against per-page text too. This is purely
-  //    additive — if Mistral failed we just skip it.
-  if (args.ocr && args.ocr.pages.length > 0) {
-    const ocrText = args.ocr.pages
-      .map((p) => `# Page ${p.pageIndex + 1}\n\n${p.markdown}`)
-      .join('\n\n---\n\n');
-    userContent.push({
-      type: 'document',
-      source: { type: 'text', media_type: 'text/plain', data: ocrText },
-      citations: { enabled: true },
-      title: 'Mistral OCR markdown',
-      context: 'Per-page OCR output. Use to disambiguate hard-to-read text.',
-    });
-  }
-
-  // 3) The actual extraction instruction.
-  userContent.push({
-    type: 'text',
-    text: 'Extract the probate-grant fields from the source PDF. Return only the JSON object described in the system prompt. Use the page numbers from the source PDF for citations.',
-  });
-
-  const body = {
-    model: CLAUDE_SONNET,
-    max_tokens: 4096,
-    system: SYSTEM_PROMPT,
-    metadata: { user_id: 'probate_extract' },
-    messages: [
-      {
-        role: 'user',
-        content: userContent,
-      },
-    ],
-  };
-
-  const startedAt = Date.now();
-  const res = await fetch(`${ANTHROPIC_API_BASE}/v1/messages`, {
-    method: 'POST',
-    headers: {
-      'x-api-key': args.apiKey,
-      'anthropic-version': ANTHROPIC_VERSION,
-      'anthropic-beta': ANTHROPIC_BETA_HEADERS,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-    signal: args.signal,
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    await recordLlmCall({
-      feature: PROBATE_EXTRACT_FEATURE,
-      model: CLAUDE_SONNET,
-      inputTokens: 0,
-      outputTokens: 0,
-      durationMs: Date.now() - startedAt,
-      success: false,
-      errorReason: `http_${res.status}`,
-    });
-    throw new Error(
-      `Claude messages failed: ${res.status} ${text.slice(0, 300)}`,
-    );
-  }
-
-  const json = (await res.json()) as ClaudeMessagesResponse;
-  await recordLlmCall({
-    feature: PROBATE_EXTRACT_FEATURE,
-    model: CLAUDE_SONNET,
-    inputTokens: json.usage?.input_tokens ?? 0,
-    outputTokens: json.usage?.output_tokens ?? 0,
-    durationMs: Date.now() - startedAt,
-    success: true,
-  });
-  return parseClaudeResponse(json);
-}
-
 // ---------------------------------------------------------------------------
-// Response parsing
+// Reading the answer
 // ---------------------------------------------------------------------------
-
-/**
- * Concatenate all text blocks, extract the JSON object, and overlay any
- * Anthropic-provided citations onto fields whose excerpt strings match a
- * cited_text span. The model is asked to inline excerpt+pageIndex itself,
- * so this overlay is an additive correction — we trust API citations over
- * the model's own claim when they conflict.
- */
-function parseClaudeResponse(resp: ClaudeMessagesResponse): ProbateExtract {
-  const blocks = resp.content ?? [];
-  const fullText = blocks
-    .filter((b) => b.type === 'text' && typeof b.text === 'string')
-    .map((b) => b.text as string)
-    .join('');
-
-  const jsonObj = extractJson(fullText);
-  if (!jsonObj) {
-    return emptyProbateExtract('claude_no_json');
-  }
-
-  const extract = coerceExtract(jsonObj);
-
-  // Gather all API-provided citations (text + page numbers) so we can
-  // refine excerpts if the model under-specified them.
-  const apiCitations: Citation[] = [];
-  for (const b of blocks) {
-    if (!Array.isArray(b.citations)) continue;
-    for (const c of b.citations) {
-      if (!c) continue;
-      const page =
-        typeof c.page_number === 'number'
-          ? c.page_number
-          : typeof c.start_page_number === 'number'
-            ? c.start_page_number
-            : null;
-      const excerpt =
-        typeof c.cited_text === 'string'
-          ? c.cited_text.slice(0, 200)
-          : '';
-      if (page === null || !excerpt) continue;
-      apiCitations.push({ pageIndex: Math.max(0, page - 1), excerpt });
-    }
-  }
-
-  if (apiCitations.length > 0) {
-    overlayApiCitations(extract, apiCitations);
-  }
-
-  return extract;
-}
-
-/** Best-effort JSON extractor: strips code fences and grabs first `{...}` block. */
-function extractJson(text: string): Record<string, unknown> | null {
-  const trimmed = text.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-  const candidate = fenced ? (fenced[1] ?? '') : trimmed;
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) return null;
-  try {
-    return JSON.parse(candidate.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
 
 function coerceExtract(raw: Record<string, unknown>): ProbateExtract {
   const out = emptyProbateExtract();
@@ -655,83 +330,5 @@ function coercePropertyAddresses(raw: unknown): CitedPropertyAddress[] {
       citation,
     });
   }
-  return out;
-}
-
-/**
- * If the Anthropic citations API attached cited spans to text blocks,
- * overlay them onto extract fields whose excerpt is a substring of the
- * API-cited text (or vice-versa). Only used to refine page numbers; we
- * never invent fields the model didn't produce.
- */
-function overlayApiCitations(
-  extract: ProbateExtract,
-  apiCitations: Citation[],
-): void {
-  // Substring matching in either direction let a short or generic model
-  // excerpt claim the page number of almost any genuinely cited span, so a
-  // field the document never granted could be shown with a real-looking
-  // citation. Require the model's excerpt to be long enough to be evidence,
-  // and to actually appear inside the API-cited text — never the reverse.
-  const MIN_EXCERPT_CHARS = 24;
-
-  const refine = (c: Citation): Citation => {
-    const excerpt = (c.excerpt ?? '').trim();
-    if (excerpt.length < MIN_EXCERPT_CHARS) return c;
-
-    const match = apiCitations.find((api) => api.excerpt.includes(excerpt));
-    if (!match) return c;
-    // Keep the API's excerpt: it is the text the provider actually cited.
-    return { pageIndex: match.pageIndex, excerpt: match.excerpt };
-  };
-
-  const refineCitedValue = <T>(v: CitedValue<T> | null): CitedValue<T> | null =>
-    v ? { value: v.value, citation: refine(v.citation) } : null;
-
-  extract.deceasedName = refineCitedValue(extract.deceasedName);
-  extract.dateOfDeath = refineCitedValue(extract.dateOfDeath);
-  extract.dateOfGrant = refineCitedValue(extract.dateOfGrant);
-  extract.solicitorFirm = refineCitedValue(extract.solicitorFirm);
-  extract.totalEstateGrossPence = refineCitedValue(
-    extract.totalEstateGrossPence,
-  );
-  extract.totalEstateNetPence = refineCitedValue(extract.totalEstateNetPence);
-  extract.ihtPaidIndicator = refineCitedValue(extract.ihtPaidIndicator);
-  extract.executors = extract.executors.map((e) => ({
-    ...e,
-    citation: refine(e.citation),
-  }));
-  extract.propertyAddresses = extract.propertyAddresses.map((p) => ({
-    ...p,
-    citation: refine(p.citation),
-  }));
-}
-
-// ---------------------------------------------------------------------------
-// Small encoding helpers (Node 20 + edge runtime safe)
-// ---------------------------------------------------------------------------
-
-function bytesToBase64(bytes: Uint8Array): string {
-  // We're server-only, so Node's Buffer is always present. Base64-via-Buffer
-  // is faster and avoids the chunked btoa(String.fromCharCode(...)) dance.
-  if (typeof Buffer !== 'undefined') {
-    return Buffer.from(bytes).toString('base64');
-  }
-  // Defensive fallback for edge-runtime callers that may import this module.
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(
-      ...bytes.subarray(i, Math.min(i + chunk, bytes.length)),
-    );
-  }
-  return btoa(binary);
-}
-
-function bytesToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  // Slice into a brand-new ArrayBuffer so callers can't mutate ours through
-  // the Blob view (and to drop any SharedArrayBuffer typing).
-  const out = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(out).set(bytes);
   return out;
 }

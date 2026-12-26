@@ -4,11 +4,12 @@ import {
   howLong,
   ukAt,
   ukFuture,
+  ukFutureDay,
   ukGreeting,
   ukInputValue,
   ukMonthsAt,
+  ukOn,
   ukPast,
-  ukWorkingAt,
 } from '../lib/uk-time';
 
 const iso = (d: Date) => d.toISOString();
@@ -30,11 +31,6 @@ describe('UK clock times', () => {
     );
   });
 
-  it('skips the weekend for working days', () => {
-    const friday = new Date('2027-01-08T15:00:00Z');
-    expect(iso(ukWorkingAt(friday, 2, 10))).toBe('2027-01-12T10:00:00.000Z');
-  });
-
   it('adds months without spilling into the next one', () => {
     expect(iso(ukMonthsAt(new Date('2027-01-31T09:00:00Z'), 1, 10))).toBe(
       '2027-02-28T10:00:00.000Z'
@@ -46,14 +42,17 @@ describe('UK clock times', () => {
 
   it('says when, in the fewest words', () => {
     const now = new Date('2027-01-06T12:00:00Z');
-    expect(ukFuture(new Date('2027-01-06T14:00:00Z'), now)).toBe(
-      'today, 2:00pm'
-    );
+    expect(ukFuture(new Date('2027-01-06T14:00:00Z'), now)).toBe('today, 2pm');
     expect(ukFuture(new Date('2027-01-07T10:00:00Z'), now)).toBe(
-      'tomorrow, 10:00am'
+      'tomorrow, 10am'
     );
     expect(ukFuture(new Date('2027-01-14T10:00:00Z'), now)).toBe(
-      'Thu 14 Jan, 10:00am'
+      'Thu 14 Jan, 10am'
+    );
+    expect(ukFutureDay(new Date('2027-01-06T14:00:00Z'), now)).toBe('today');
+    expect(ukFutureDay(new Date('2027-01-07T10:00:00Z'), now)).toBe('tomorrow');
+    expect(ukFutureDay(new Date('2027-01-14T10:00:00Z'), now)).toBe(
+      'Thu 14 Jan'
     );
     expect(ukPast(new Date('2027-01-06T09:12:00Z'), now)).toBe('9:12am');
     expect(ukPast(new Date('2027-01-05T23:00:00Z'), now)).toBe('Yesterday');
@@ -74,25 +73,81 @@ describe('UK clock times', () => {
   });
 });
 
+describe('when something happened, in a sentence', () => {
+  it('reads as people say it', () => {
+    const now = new Date('2027-01-08T15:30:00Z');
+    const said = (at: string) => `We looked ${ukOn(new Date(at), now)}.`;
+    expect(said('2027-01-08T10:00:00Z')).toBe('We looked today at 10am.');
+    expect(said('2027-01-07T10:00:00Z')).toBe('We looked yesterday.');
+    expect(said('2027-01-04T10:00:00Z')).toBe('We looked on Monday.');
+    expect(said('2026-12-20T10:00:00Z')).toBe('We looked on 20 Dec.');
+  });
+});
+
 describe('the "when do you talk next" buttons', () => {
   it('offers a named weekday that is not today or tomorrow', () => {
     const labels = (at: string) =>
       nextStepChoices(new Date(at)).map((c) => `${c.label}: ${c.when}`);
     expect(labels('2027-01-04T09:00:00Z')).toEqual([
-      'Later today: 4:00pm',
-      'Tomorrow: 10:00am',
-      'Wednesday: 6 Jan, 10:00am',
-      'In a week: Mon 11 Jan, 10:00am',
-      'In a month: Wed 3 Feb, 10:00am',
+      'Later today: 4pm',
+      'Tomorrow: 10am',
+      'Wednesday: 6 Jan, 10am',
+      'In a week: Mon 11 Jan, 10am',
+      'In a month: Wed 3 Feb, 10am',
     ]);
-    // Friday afternoon: today is over, the next working day is Monday, and a
-    // month on would be a Sunday.
+    // Friday afternoon: today is over, tomorrow is a Saturday and says so,
+    // and a month on would be a Sunday.
     expect(labels('2027-01-08T15:30:00Z')).toEqual([
-      'Tomorrow: 10:00am',
-      'Monday: 11 Jan, 10:00am',
-      'In a week: Fri 15 Jan, 10:00am',
-      'In a month: Mon 8 Feb, 10:00am',
+      'Tomorrow: Saturday, 10am',
+      'Monday: 11 Jan, 10am',
+      'In a week: Fri 15 Jan, 10am',
+      'In a month: Mon 8 Feb, 10am',
     ]);
+    // Saturday: a week on is the Monday after, not another Saturday.
+    expect(labels('2027-01-09T09:00:00Z')).toContain(
+      'In a week: Mon 18 Jan, 10am'
+    );
+  });
+
+  it('keeps off days nobody is at work, and says when we are back', () => {
+    const at = new Date('2026-12-26T09:00:00Z');
+    const labels = (backOn: string | null) =>
+      nextStepChoices(at, { taken: [], backOn }).map(
+        (c) => `${c.label}: ${c.when}`
+      );
+    // Tomorrow is a Sunday, so it says so. Monday is a bank holiday.
+    expect(labels(null)).toEqual([
+      'Later today: 4pm',
+      'Tomorrow: Sunday, 10am',
+      'Tuesday: 29 Dec, 10am',
+      'In a week: Mon 4 Jan, 10am',
+      'In a month: Mon 25 Jan, 10am',
+    ]);
+    // Once each: a week on would be that same Monday.
+    expect(labels('2027-01-04')).toEqual([
+      'Later today: 4pm',
+      'Tomorrow: Sunday, 10am',
+      'When we are back: Mon 4 Jan, 10am',
+      'In a month: Mon 25 Jan, 10am',
+    ]);
+  });
+
+  it('never puts two calls at the same time', () => {
+    const now = new Date('2027-01-04T09:00:00Z');
+    const tomorrow = (...times: string[]) =>
+      nextStepChoices(now, {
+        taken: times.map((t) => `2027-01-05T${t}:00.000Z`),
+        backOn: null,
+      })[1].when;
+    expect(tomorrow()).toBe('10am');
+    expect(tomorrow('10:00')).toBe('10:30am');
+    expect(tomorrow('10:00', '10:30', '11:15')).toBe('12pm');
+    // Somebody at 9:45 is still talking at 10.
+    expect(tomorrow('09:45')).toBe('10:30am');
+    const full = Array.from({ length: 16 }, (_, i) =>
+      new Date(Date.UTC(2027, 0, 5, 10, i * 30)).toISOString().slice(11, 16)
+    );
+    expect(tomorrow(...full)).toBe('10am');
   });
 
   it('never offers a time that has passed', () => {

@@ -1,86 +1,174 @@
+import { getRoutingTable } from '@/app/actions/ai-routing/update';
+import {
+  type Used,
+  costOf,
+  dollars,
+  jobName,
+  jobOf,
+  modelName,
+} from '@/lib/ai-jobs';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Header } from '../../components/header';
-import { getRoutingTable } from '../../../actions/ai-routing/update';
-import { RoutingTable } from './routing-table';
+import { Page, Panel, Section, Stat, Stats } from '../../components/page-frame';
+import { AiJob, type Job, ModelList } from './ai-job';
 
 export const metadata: Metadata = {
-  title: 'AI models — Kept',
-  description: 'Per-feature model routing and shadow evals',
+  title: 'AI — Kept',
+  description: 'What AI does for Kept, which one does it, and what it costs',
 };
 
 export const dynamic = 'force-dynamic';
 
+const DAYS = 30;
+const DAY_MS = 86_400_000;
+
+type Tally = {
+  calls: number;
+  failed: number;
+  used: Used[];
+  /** What the model being tried beside it would have cost. */
+  tried: Used[];
+  models: Map<string, number>;
+};
+
+const tally = (): Tally => ({
+  calls: 0,
+  failed: 0,
+  used: [],
+  tried: [],
+  models: new Map(),
+});
+
+/** Every call in the last month, added up by the job it was for. */
+async function readJobs() {
+  const rows = await database.llmCallLog.groupBy({
+    by: ['feature', 'model', 'success'],
+    where: { createdAt: { gte: new Date(Date.now() - DAYS * DAY_MS) } },
+    _count: { _all: true },
+    _sum: { inputTokens: true, outputTokens: true },
+  });
+  const jobs = new Map<string, Tally>();
+  for (const row of rows) {
+    const { job, tried } = jobOf(row.feature);
+    const t = jobs.get(job) ?? tally();
+    jobs.set(job, t);
+    const used = {
+      model: row.model,
+      in: row._sum.inputTokens ?? 0,
+      out: row._sum.outputTokens ?? 0,
+    };
+    if (tried) {
+      t.tried.push(used);
+      continue;
+    }
+    t.used.push(used);
+    t.calls += row._count._all;
+    t.failed += row.success ? 0 : row._count._all;
+    t.models.set(row.model, (t.models.get(row.model) ?? 0) + row._count._all);
+  }
+  return jobs;
+}
+
+const times = (n: number) =>
+  n === 1 ? 'once' : `${n.toLocaleString('en-GB')} times`;
+
+const statusOf = (t: Tally): string => {
+  if (t.calls === 0) {
+    return 'Not used this month';
+  }
+  const [most] = [...t.models].sort((a, b) => b[1] - a[1]);
+  const line = `${most ? `${modelName(most[0])}. ` : ''}Used ${times(t.calls)}, ${dollars(costOf(t.used))}`;
+  const [other] = t.tried;
+  return other
+    ? `${line}. ${modelName(other.model)} beside it: ${dollars(costOf(t.tried))}`
+    : line;
+};
+
+/** One in twenty is a blip. More than that is worth a look. */
+const TOO_MANY = 0.05;
+
+const troubleOf = (t: Tally): string | null =>
+  t.failed > 0 && t.failed / t.calls > TOO_MANY
+    ? `${t.failed.toLocaleString('en-GB')} of ${t.calls.toLocaleString('en-GB')} did not work this month`
+    : null;
+
 const AiSettingsPage = async () => {
   const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
-
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [featureCounts, routes] = await Promise.all([
-    database.llmCallLog.groupBy({
-      by: ['feature'],
-      where: { createdAt: { gte: since } },
-      _count: { feature: true },
-    }),
-    getRoutingTable(),
-  ]);
-
-  // One row per real feature — internal suffixes are derived views.
-  const counts = new Map<string, number>();
-  for (const f of featureCounts) {
-    const base = f.feature
-      .replace(/__shadow$/, '')
-      .replace(/_via_fallback$/, '');
-    counts.set(base, (counts.get(base) ?? 0) + f._count.feature);
+  if (!userId) {
+    redirect('/sign-in');
   }
+  const [tallies, routes] = await Promise.all([readJobs(), getRoutingTable()]);
   for (const feature of Object.keys(routes)) {
-    if (!counts.has(feature)) counts.set(feature, 0);
+    if (!tallies.has(feature)) {
+      tallies.set(feature, tally());
+    }
   }
-
-  const rows = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([feature, callsLast30d]) => ({
+  const jobs: Job[] = [...tallies]
+    .sort(
+      ([a, x], [b, y]) =>
+        costOf(y.used) - costOf(x.used) || jobName(a).localeCompare(jobName(b))
+    )
+    .map(([feature, t]) => ({
       feature,
-      callsLast30d,
-      codeDefault: null,
+      name: jobName(feature),
+      status: statusOf(t),
+      trouble: troubleOf(t),
       route: routes[feature] ?? {},
     }));
+  const all = [...tallies.values()];
+  const calls = all.reduce((sum, t) => sum + t.calls, 0);
+  const failed = all.reduce((sum, t) => sum + t.failed, 0);
 
   return (
-    <>
-      <Header
-        pages={[{ title: 'Settings', url: '/settings' }]}
-        page="AI models"
-      />
-      <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">AI models</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Choose which model runs each AI feature. <b>Blank = the code
-            default (Claude)</b>. A model id with a slash (e.g.{' '}
-            <span className="font-mono">moonshotai/kimi-k2.6</span>) routes via
-            OpenRouter. Set a <b>shadow model</b> to silently run the same
-            prompts on a challenger — compare cost and quality on the{' '}
-            <a href="/admin/llm-usage" className="text-primary underline">
-              LLM usage
-            </a>{' '}
-            page before switching. Tick <b>PII-safe pinning</b> for any feature
-            that sees vendor names or addresses.
+    <Page
+      title="AI"
+      intro="What AI does for Kept, which one does it, and about what it costs."
+      back={{ title: 'Settings', url: '/settings' }}
+      width="text"
+      className="gap-8"
+    >
+      {jobs.length === 0 ? (
+        <Panel>
+          <p className="font-semibold text-base">
+            AI has not done any work yet.
           </p>
-        </div>
-
-        {rows.length === 0 ? (
-          <div className="rounded-xl border bg-card p-8 text-center text-muted-foreground text-sm">
-            No AI calls logged yet. Features appear here after the first
-            cron cycle runs with API keys set.
-          </div>
-        ) : (
-          <RoutingTable initialRows={rows} />
-        )}
-      </div>
-    </>
+          <p className="text-muted-foreground">
+            Each job shows here once it has been done for the first time.
+          </p>
+        </Panel>
+      ) : (
+        <>
+          <Section title="The last 30 days">
+            <Stats>
+              <Stat
+                label="Spent, about"
+                value={dollars(
+                  costOf(all.flatMap((t) => [...t.used, ...t.tried]))
+                )}
+              />
+              <Stat label="Times used" value={calls.toLocaleString('en-GB')} />
+              <Stat
+                label="Did not work"
+                value={failed.toLocaleString('en-GB')}
+              />
+            </Stats>
+          </Section>
+          <Section
+            title="The jobs it does"
+            intro="The dearest first. You should not need to change these."
+          >
+            <Panel flush>
+              {jobs.map((job) => (
+                <AiJob key={job.feature} job={job} />
+              ))}
+            </Panel>
+            <ModelList />
+          </Section>
+        </>
+      )}
+    </Page>
   );
 };
 

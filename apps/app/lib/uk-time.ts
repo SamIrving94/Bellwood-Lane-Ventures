@@ -45,24 +45,6 @@ export function ukAt(now: Date, days: number, hour: number): Date {
   return readUkTime(`${day}T${pad(hour)}:00:00`) as Date;
 }
 
-/** The same, counting Monday to Friday only. Bank holidays are not skipped. */
-export function ukWorkingAt(
-  now: Date,
-  workingDays: number,
-  hour: number
-): Date {
-  let days = 0;
-  let left = workingDays;
-  while (left > 0) {
-    days += 1;
-    const weekday = ukWeekday(ukAt(now, days, 12));
-    if (weekday !== 'Saturday' && weekday !== 'Sunday') {
-      left -= 1;
-    }
-  }
-  return ukAt(now, days, hour);
-}
-
 /** The same day some months on, or that month's last day if it is shorter. */
 export function ukMonthsAt(now: Date, months: number, hour: number): Date {
   const [y, m, d] = ukDay(now).split('-').map(Number);
@@ -75,7 +57,7 @@ export function ukMonthsAt(now: Date, months: number, hour: number): Date {
 export const ukInputValue = (d: Date): string =>
   `${ukDay(d)}T${d.toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}`;
 
-/** "2:00pm". */
+/** "2pm", "2:15pm": as people say it. */
 export const ukClock = (d: Date): string =>
   d
     .toLocaleTimeString('en-GB', {
@@ -84,7 +66,7 @@ export const ukClock = (d: Date): string =>
       minute: '2-digit',
       hour12: true,
     })
-    .replace(/\s/g, '')
+    .replace(/:00|\s/g, '')
     .toLowerCase();
 
 const daysApart = (a: Date, b: Date) =>
@@ -107,7 +89,7 @@ const yearIfNeeded = (d: Date, now: Date) =>
     : {};
 
 /** "4 Jan". */
-const shortDay = (d: Date, now: Date) =>
+export const shortDay = (d: Date, now: Date = new Date()): string =>
   d.toLocaleDateString('en-GB', {
     timeZone: TZ,
     day: 'numeric',
@@ -127,15 +109,27 @@ export function ukPast(d: Date, now: Date = new Date()): string {
   return days < 7 ? ukWeekday(d) : shortDay(d, now);
 }
 
-/** The date and the time, for beside the name of the day: "4 Jan, 10:00am". */
+/**
+ * The same, for the middle of a sentence: "today at 10am", "yesterday", "on
+ * Monday", "on 4 Jan".
+ */
+export function ukOn(d: Date, now: Date = new Date()): string {
+  const days = daysApart(now, d);
+  if (days <= 0) {
+    return `today at ${ukClock(d)}`;
+  }
+  return days === 1 ? 'yesterday' : `on ${ukPast(d, now)}`;
+}
+
+/** The date and the time, for beside the name of the day: "4 Jan, 10am". */
 export const ukDateTime = (d: Date, now: Date = new Date()): string =>
   `${shortDay(d, now)}, ${ukClock(d)}`;
 
-/** The day and the time, whenever it is read: "Thu 31 Dec, 10:00am". */
+/** The day and the time, whenever it is read: "Thu 31 Dec, 10am". */
 export const ukWhen = (d: Date, now: Date = new Date()): string =>
   `${ukWeekday(d).slice(0, 3)} ${ukDateTime(d, now)}`;
 
-/** When something is due: "tomorrow, 10:00am", "Thu 31 Dec, 10:00am". */
+/** When something is due: "tomorrow, 10am", "Thu 31 Dec, 10am". */
 export function ukFuture(d: Date, now: Date = new Date()): string {
   const days = daysApart(d, now);
   if (days === 0) {
@@ -147,11 +141,25 @@ export function ukFuture(d: Date, now: Date = new Date()): string {
   return ukWhen(d, now);
 }
 
+/** The same with no clock, for a thing to do some time that day. */
+export function ukFutureDay(d: Date, now: Date = new Date()): string {
+  const days = daysApart(d, now);
+  if (days === 0) {
+    return 'today';
+  }
+  return days === 1
+    ? 'tomorrow'
+    : `${ukWeekday(d).slice(0, 3)} ${shortDay(d, now)}`;
+}
+
+/** The heading over everything from today, here and in a conversation. */
+export const TODAY = 'Today';
+
 /** The line between two days of a conversation. */
 export function ukDayTitle(d: Date, now: Date = new Date()): string {
   const days = daysApart(now, d);
   if (days === 0) {
-    return 'Today';
+    return TODAY;
   }
   if (days === 1) {
     return 'Yesterday';
@@ -164,6 +172,16 @@ export function ukDayTitle(d: Date, now: Date = new Date()): string {
     ...yearIfNeeded(d, now),
   });
 }
+
+/** "December", or "December 2025" once it is a different year. */
+export const ukMonth = (d: Date, now: Date = new Date()): string =>
+  d.toLocaleDateString('en-GB', {
+    timeZone: TZ,
+    month: 'long',
+    ...(ukDay(d).slice(0, 4) === ukDay(now).slice(0, 4)
+      ? {}
+      : ({ year: 'numeric' } as const)),
+  });
 
 /** "3 days", for how long someone has waited or how late something is. */
 export function howLong(from: Date, now: Date = new Date()): string {
@@ -181,6 +199,12 @@ export function howLong(from: Date, now: Date = new Date()): string {
   const days = Math.max(1, daysApart(now, from));
   return `${days} day${days === 1 ? '' : 's'}`;
 }
+
+/** "3 days ago", and "just now" for the last minute. */
+export const longAgo = (from: Date, now: Date = new Date()): string =>
+  now.getTime() - from.getTime() < 60_000
+    ? 'just now'
+    : `${howLong(from, now)} ago`;
 
 /** Good morning, by the UK clock. */
 export function ukGreeting(now: Date = new Date()): string {
