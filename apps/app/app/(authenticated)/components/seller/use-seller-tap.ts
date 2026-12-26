@@ -1,15 +1,15 @@
 'use client';
 
 import { recordOutcome, undoLastOutcome } from '@/app/actions/deals/outcome';
+import { leavesTheList } from '@/lib/needs-you';
 import type { OutcomeInput, UndoToken } from '@/lib/seller-outcome';
 import { usePathname } from 'next/navigation';
-import { useTransition } from 'react';
 import { type ExternalToast, toast } from 'sonner';
+import { attempt, sayNotSaved } from '../saving';
+import { useNeeds } from './needs-context';
 
 /** Long enough to read it, look up and tap Undo. */
 const SHOW_MS = 8000;
-
-const OFFLINE = 'No signal, so nothing was saved. Try again.';
 
 /** Pages with the thing to do at the bottom, where a toast would cover it. */
 const BUSY_BELOW = ['/inbox/', '/catch-up'];
@@ -21,51 +21,41 @@ export function useToastPlace(): Pick<ExternalToast, 'position'> {
     : {};
 }
 
-/** Say what happens next, with one tap to take it back. */
-export function sayDone(
-  said: string,
-  undo: UndoToken,
-  place: Pick<ExternalToast, 'position'> = {}
-) {
-  toast(said, {
-    ...place,
-    duration: SHOW_MS,
-    action: {
-      label: 'Undo',
-      onClick: async () => {
-        const r = await undoLastOutcome(undo).catch(() => ({
-          ok: false as const,
-          error: OFFLINE,
-        }));
-        if (r.ok) {
-          toast('Put back as it was.', place);
-        } else {
-          toast.error(r.error, place);
-        }
-      },
-    },
-  });
-}
-
 /**
- * One tap on a seller: save it, say what happens next, offer Undo. The list
- * and the number update themselves (recordOutcome refreshes every page).
+ * One tap on a seller. The list and the number move at once
+ * (needs-context.tsx); then it is saved, what happens next is said, and Undo
+ * is offered. If the save fails they come back, with "Try again".
  */
 export function useSellerTap(dealId: string) {
-  const [isPending, startTransition] = useTransition();
+  const { going, start, saved, putBack } = useNeeds();
   const place = useToastPlace();
-  const tap = (input: OutcomeInput, onSaved?: () => void) =>
-    startTransition(async () => {
-      const r = await recordOutcome(dealId, input).catch(() => ({
-        ok: false as const,
-        error: OFFLINE,
-      }));
-      if (r.ok) {
-        onSaved?.();
-        sayDone(r.said, r.undo, place);
-      } else {
-        toast.error(r.error, place);
-      }
-    });
-  return { isPending, tap };
+
+  const undo = async (token: UndoToken) => {
+    const r = await attempt(undoLastOutcome(token));
+    if (r.ok) {
+      putBack(dealId);
+      toast('Put back as it was.', place);
+    } else {
+      sayNotSaved(r, () => undo(token), place);
+    }
+  };
+
+  const tap = async (input: OutcomeInput, onStart?: () => void) => {
+    onStart?.();
+    start(dealId, leavesTheList(input) ? 'leaving' : 'busy');
+    const r = await attempt(recordOutcome(dealId, input));
+    if (r.ok) {
+      saved(dealId);
+      toast(r.said, {
+        ...place,
+        duration: SHOW_MS,
+        action: { label: 'Undo', onClick: () => undo(r.undo) },
+      });
+    } else {
+      putBack(dealId);
+      sayNotSaved(r, () => tap(input), place);
+    }
+  };
+
+  return { isPending: going.has(dealId), tap };
 }

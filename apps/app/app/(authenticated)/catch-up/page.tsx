@@ -1,6 +1,6 @@
 import { cardStage, isQuiet } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
-import { loadAbout, loadSellerCards } from '@/lib/seller-cards';
+import { loadSellerCards } from '@/lib/seller-cards';
 import { auth } from '@repo/auth/server';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
@@ -27,17 +27,13 @@ const CatchUpPage = async () => {
   const needs = await loadNeedsYou();
   const quiet = needs.items.filter(isQuiet);
   const stages = new Map(quiet.map((n) => [n.card.id, cardStage(n.card)]));
-  const [cards, about] = await Promise.all([
-    loadSellerCards(quiet),
-    loadAbout(quiet.map((n) => n.card.id)),
-  ]);
+  const cards = await loadSellerCards(quiet);
   return (
     <CatchUp
       complete={needs.complete}
       sellers={cards.map((c) => ({
         ...c,
         stage: stages.get(c.dealId) ?? '',
-        about: about.get(c.dealId) ?? null,
       }))}
     />
   );

@@ -53,9 +53,12 @@ const LOG_ACTIONS = [
 
 const LAST_BIT = /[\s,;:]+\S*$/;
 
+/** A whole text fits, so it can be read and answered without opening it. */
+const THEIR_WORDS = 420;
+
 /** Their words, cut between two words when there are too many. */
 const quote = (body: string | null, max: number) => {
-  const line = previewLine(body);
+  const line = previewLine(body, max + 1);
   return line.length > max
     ? `${line.slice(0, max + 1).replace(LAST_BIT, '')}…`
     : line;
@@ -73,7 +76,7 @@ function fromThem(e: UpdateEvent): Omit<TheirWords, 'autoReplied'> | null {
   if (e.kind === 'log') {
     const detail = e.detail ?? '';
     if (e.action === SELLER_MESSAGE) {
-      return { by: 'form', text: `“${quote(detail, 140)}”`, at: e.at };
+      return { by: 'form', text: `“${quote(detail, THEIR_WORDS)}”`, at: e.at };
     }
     if (e.action === 'enquiry_linked') {
       return { by: 'form', text: 'They sent another enquiry.', at: e.at };
@@ -91,7 +94,7 @@ function fromThem(e: UpdateEvent): Omit<TheirWords, 'autoReplied'> | null {
   if (e.direction !== 'inbound' || isStop(e)) {
     return null;
   }
-  const words = quote(e.body, 140);
+  const words = quote(e.body, THEIR_WORDS);
   const said = words ? `“${words}”` : `They sent ${aMessage(e.kind)}.`;
   return {
     by: e.kind,

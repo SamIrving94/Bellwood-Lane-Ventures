@@ -24,9 +24,9 @@ const DAY_NAMES = new Set([
 
 const isWeekday = (d: Date) => DAY_NAMES.has(ukWeekday(d));
 
-/** A month on, or the Monday after when that is a weekend. */
-function inAMonth(now: Date): Date {
-  let days = 30;
+/** So many days on, or the Monday after when that is a weekend. */
+function weekdayIn(now: Date, from: number): Date {
+  let days = from;
   while (!isWeekday(ukAt(now, days, 10))) {
     days += 1;
   }
@@ -57,7 +57,7 @@ export function nextStepChoices(now: Date = new Date()): StepChoice[] {
       break;
     }
   }
-  out.push(dated('In a week', ukAt(now, 7, 10)));
-  out.push(dated('In a month', inAMonth(now)));
+  out.push(dated('In a week', weekdayIn(now, 7)));
+  out.push(dated('In a month', weekdayIn(now, 30)));
   return out;
 }

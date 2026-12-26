@@ -1,9 +1,12 @@
 import { notNowIds } from '@/lib/pipeline-queries';
 import { NOT_NOW, stageLabel } from '@/lib/pipeline-stages';
-import { cardName, dialable, threadPath } from '@/lib/seller-people';
+import {
+  cardName,
+  dialable,
+  threadPath,
+  wholePlace,
+} from '@/lib/seller-people';
 import { type Prisma, database } from '@repo/database';
-import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
-import { outwardCode } from '@repo/push/message';
 
 /**
  * Find a seller from a few letters: their name, address, postcode, phone or
@@ -60,17 +63,6 @@ export function searchWhere(q: string): Prisma.DealWhereInput {
   };
 }
 
-const placeOf = (d: {
-  sellerName: string | null;
-  address: string;
-  postcode: string;
-}): string => {
-  const address =
-    d.sellerName && d.address !== ADDRESS_NOT_GIVEN ? d.address : null;
-  const postcode = outwardCode(d.postcode) ? d.postcode : null;
-  return [address, postcode].filter(Boolean).join(', ') || 'No address yet';
-};
-
 const FOUND = {
   id: true,
   status: true,
@@ -89,7 +81,7 @@ function toFound(
   return {
     id: d.id,
     name: cardName(d),
-    place: placeOf(d),
+    place: wholePlace(d) ?? 'No address yet',
     stage: parked.has(d.id) ? NOT_NOW : stageLabel(d.status),
     closed: CLOSED.has(d.status),
     href: person ? threadPath(d.id) : `/deals/${d.id}`,

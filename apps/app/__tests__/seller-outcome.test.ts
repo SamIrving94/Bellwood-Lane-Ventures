@@ -313,7 +313,7 @@ describe('saving a tap, and Undo', () => {
       userId: 'ant',
       now,
     });
-    expect(done.said).toBe('Fiona is booked for tomorrow, 10:00am.');
+    expect(done.said).toBe('Fiona is booked for tomorrow, 10am.');
     expect(deal).toMatchObject({
       status: 'contacted',
       plan: { nextStepAt: TOMORROW },
@@ -341,7 +341,7 @@ describe('saving a tap, and Undo', () => {
       userId: 'ant',
       now,
     });
-    expect(done.said).toBe('Next try: tomorrow, 10:00am.');
+    expect(done.said).toBe('Next try: tomorrow, 10am.');
     deal.plan = { ...deal.plan, nextStepAt: at('2027-02-01T10:00:00Z') };
     await expect(undoOutcome(db, done.undo, 'sam')).rejects.toThrow(
       /changed since/

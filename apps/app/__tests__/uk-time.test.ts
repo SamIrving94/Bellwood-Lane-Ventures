@@ -46,14 +46,12 @@ describe('UK clock times', () => {
 
   it('says when, in the fewest words', () => {
     const now = new Date('2027-01-06T12:00:00Z');
-    expect(ukFuture(new Date('2027-01-06T14:00:00Z'), now)).toBe(
-      'today, 2:00pm'
-    );
+    expect(ukFuture(new Date('2027-01-06T14:00:00Z'), now)).toBe('today, 2pm');
     expect(ukFuture(new Date('2027-01-07T10:00:00Z'), now)).toBe(
-      'tomorrow, 10:00am'
+      'tomorrow, 10am'
     );
     expect(ukFuture(new Date('2027-01-14T10:00:00Z'), now)).toBe(
-      'Thu 14 Jan, 10:00am'
+      'Thu 14 Jan, 10am'
     );
     expect(ukPast(new Date('2027-01-06T09:12:00Z'), now)).toBe('9:12am');
     expect(ukPast(new Date('2027-01-05T23:00:00Z'), now)).toBe('Yesterday');
@@ -79,20 +77,24 @@ describe('the "when do you talk next" buttons', () => {
     const labels = (at: string) =>
       nextStepChoices(new Date(at)).map((c) => `${c.label}: ${c.when}`);
     expect(labels('2027-01-04T09:00:00Z')).toEqual([
-      'Later today: 4:00pm',
-      'Tomorrow: 10:00am',
-      'Wednesday: 6 Jan, 10:00am',
-      'In a week: Mon 11 Jan, 10:00am',
-      'In a month: Wed 3 Feb, 10:00am',
+      'Later today: 4pm',
+      'Tomorrow: 10am',
+      'Wednesday: 6 Jan, 10am',
+      'In a week: Mon 11 Jan, 10am',
+      'In a month: Wed 3 Feb, 10am',
     ]);
     // Friday afternoon: today is over, the next working day is Monday, and a
     // month on would be a Sunday.
     expect(labels('2027-01-08T15:30:00Z')).toEqual([
-      'Tomorrow: 10:00am',
-      'Monday: 11 Jan, 10:00am',
-      'In a week: Fri 15 Jan, 10:00am',
-      'In a month: Mon 8 Feb, 10:00am',
+      'Tomorrow: 10am',
+      'Monday: 11 Jan, 10am',
+      'In a week: Fri 15 Jan, 10am',
+      'In a month: Mon 8 Feb, 10am',
     ]);
+    // Saturday: a week on is the Monday after, not another Saturday.
+    expect(labels('2027-01-09T09:00:00Z')).toContain(
+      'In a week: Mon 18 Jan, 10am'
+    );
   });
 
   it('never offers a time that has passed', () => {

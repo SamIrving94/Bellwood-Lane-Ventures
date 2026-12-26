@@ -75,7 +75,7 @@ export function ukMonthsAt(now: Date, months: number, hour: number): Date {
 export const ukInputValue = (d: Date): string =>
   `${ukDay(d)}T${d.toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}`;
 
-/** "2:00pm". */
+/** "2pm", "2:15pm": as people say it. */
 export const ukClock = (d: Date): string =>
   d
     .toLocaleTimeString('en-GB', {
@@ -84,7 +84,7 @@ export const ukClock = (d: Date): string =>
       minute: '2-digit',
       hour12: true,
     })
-    .replace(/\s/g, '')
+    .replace(/:00|\s/g, '')
     .toLowerCase();
 
 const daysApart = (a: Date, b: Date) =>
@@ -127,15 +127,15 @@ export function ukPast(d: Date, now: Date = new Date()): string {
   return days < 7 ? ukWeekday(d) : shortDay(d, now);
 }
 
-/** The date and the time, for beside the name of the day: "4 Jan, 10:00am". */
+/** The date and the time, for beside the name of the day: "4 Jan, 10am". */
 export const ukDateTime = (d: Date, now: Date = new Date()): string =>
   `${shortDay(d, now)}, ${ukClock(d)}`;
 
-/** The day and the time, whenever it is read: "Thu 31 Dec, 10:00am". */
+/** The day and the time, whenever it is read: "Thu 31 Dec, 10am". */
 export const ukWhen = (d: Date, now: Date = new Date()): string =>
   `${ukWeekday(d).slice(0, 3)} ${ukDateTime(d, now)}`;
 
-/** When something is due: "tomorrow, 10:00am", "Thu 31 Dec, 10:00am". */
+/** When something is due: "tomorrow, 10am", "Thu 31 Dec, 10am". */
 export function ukFuture(d: Date, now: Date = new Date()): string {
   const days = daysApart(d, now);
   if (days === 0) {

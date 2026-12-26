@@ -1,0 +1,484 @@
+'use client';
+
+import type { NeedKind, WroteBy } from '@/lib/needs-you';
+import {
+  type SellerCardData,
+  type UnknownCardData,
+  dialable,
+  threadPath,
+} from '@/lib/seller-people';
+import { cn } from '@repo/design-system/lib/utils';
+import {
+  CalendarClockIcon,
+  ChevronRightIcon,
+  FileTextIcon,
+  HourglassIcon,
+  Loader2Icon,
+  type LucideIcon,
+  MailIcon,
+  MessageSquareIcon,
+  PhoneIcon,
+  PhoneIncomingIcon,
+  PhoneMissedIcon,
+  UserRoundPlusIcon,
+} from 'lucide-react';
+import Link from 'next/link';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import { Fold } from '../fold';
+import { buttonStyle } from '../seller/button-style';
+import { type Going, useNeeds } from '../seller/needs-context';
+import { SellerButtons } from '../seller/seller-buttons';
+import { type Picked, openRow } from './open-row';
+
+/**
+ * Everyone who needs a person now, as one calm list. One seller is open, with
+ * what they said and what to do about it. The rest are a line each. Deal with
+ * one and their row folds away, and the next one opens.
+ */
+
+export type ListRow =
+  | { type: 'seller'; id: string; seller: SellerCardData }
+  | { type: 'number'; id: string; number: UnknownCardData };
+
+export type ListGroup = { key: string; label: string; rows: ListRow[] };
+
+/** This many of a group show. The rest are one tap away. */
+const SHOW = 8;
+/** "Show 1 more" takes as much room as the one it hides. */
+const WORTH_HIDING = 3;
+
+/**
+ * The seller who was open, and the list then, for coming back from their
+ * conversation. In memory only: a reload starts at the top again.
+ */
+let left: { picked: Picked; order: string[] } = {
+  picked: undefined,
+  order: [],
+};
+
+function useOpenRow(order: string[]) {
+  const { back } = useNeeds();
+  const [picked, setPicked] = useState<Picked>(() => left.picked);
+  const [shownBack, setShownBack] = useState(back);
+  const before = useRef(left.order);
+
+  // Undone, or not saved: open them again, once they are on the list.
+  if (back && back !== shownBack && order.includes(back.dealId)) {
+    setShownBack(back);
+    setPicked(back.dealId);
+  }
+  const open = openRow(picked, before.current, order);
+
+  // Pinned once shown, so a new enquiry landing on top cannot close the one
+  // being read.
+  useEffect(() => {
+    before.current = order;
+    if (picked !== null) {
+      setPicked(open ?? undefined);
+    }
+    left = { picked: picked === null ? null : (open ?? undefined), order };
+  });
+
+  return {
+    open,
+    toggle: (id: string) => setPicked(open === id ? null : id),
+  };
+}
+
+const headOf = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-row-head="${CSS.escape(id)}"]`);
+
+/** Longer than a row takes to fold away (fold.tsx). */
+const MOVING_MS = 300;
+/** Clear of the bar at the top of the page. */
+const BAR_PX = 72;
+/** Room under the name for what is inside, before the bar at the bottom. */
+const ROOM_PX = 280;
+
+/**
+ * Rows above are folding while this one opens. Without this the name that was
+ * tapped slides off the top of the screen, and has to be found again.
+ */
+function keepInSight(el: HTMLElement, tapped: boolean) {
+  const start = el.getBoundingClientRect().top;
+  const until = performance.now() + MOVING_MS;
+  const step = () => {
+    const { top } = el.getBoundingClientRect();
+    const want = tapped
+      ? Math.max(start, BAR_PX)
+      : Math.max(BAR_PX, Math.min(top, window.innerHeight - ROOM_PX));
+    if (Math.abs(top - want) > 0.5) {
+      window.scrollBy({ top: top - want, behavior: 'instant' });
+    }
+    if (performance.now() < until) {
+      requestAnimationFrame(step);
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+/** The next row opened by itself: keep it, and the keyboard, on screen. */
+function useCarryOn(open: string | null, tapped: { current: string | null }) {
+  const was = useRef(open);
+  useEffect(() => {
+    if (open === was.current) {
+      return;
+    }
+    was.current = open;
+    const head = open && headOf(open);
+    if (!head || tapped.current === open) {
+      return;
+    }
+    keepInSight(head, false);
+    const wait = setTimeout(() => {
+      const on = document.activeElement;
+      if (!on || on === document.body || on.closest('[inert]')) {
+        head.focus({ preventScroll: true });
+      }
+    }, MOVING_MS);
+    return () => clearTimeout(wait);
+  }, [open, tapped]);
+}
+
+/** Up and down move between the names. */
+function onArrows(e: KeyboardEvent<HTMLElement>) {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const on = (e.target as HTMLElement).closest('[data-row-head]');
+  if (!(step && on)) {
+    return;
+  }
+  const heads = [
+    ...e.currentTarget.querySelectorAll<HTMLElement>(
+      '[data-row-head]:not([inert] [data-row-head])'
+    ),
+  ];
+  const to = heads[heads.indexOf(on as HTMLElement) + step];
+  if (to) {
+    e.preventDefault();
+    to.focus();
+  }
+}
+
+export function NeedList({
+  groups,
+  empty,
+}: {
+  groups: ListGroup[];
+  /** What to say once the last one is dealt with. */
+  empty: ReactNode;
+}) {
+  const { going } = useNeeds();
+  const here = (row: ListRow) => going.get(row.id) !== 'leaving';
+  const order = groups.flatMap((g) => g.rows.filter(here).map((r) => r.id));
+  const { open, toggle } = useOpenRow(order);
+  const tapped = useRef<string | null>(null);
+  useCarryOn(open, tapped);
+
+  const onToggle = (id: string) => {
+    tapped.current = id;
+    const head = headOf(id);
+    if (head && open !== id) {
+      keepInSight(head, true);
+    }
+    toggle(id);
+  };
+
+  return (
+    <div onKeyDown={onArrows} className="[overflow-anchor:none]">
+      {groups.map((g) => (
+        <Fold key={g.key} open={g.rows.some(here)}>
+          <Group group={g} open={open} onToggle={onToggle} going={going} />
+        </Fold>
+      ))}
+      {order.length === 0 && empty}
+    </div>
+  );
+}
+
+function Group({
+  group,
+  open,
+  onToggle,
+  going,
+}: {
+  group: ListGroup;
+  open: string | null;
+  onToggle: (id: string) => void;
+  going: ReadonlyMap<string, Going>;
+}) {
+  const [all, setAll] = useState(false);
+  // The next to open may be under the fold: then the fold has done its job.
+  const showAll =
+    all ||
+    group.rows.length < SHOW + WORTH_HIDING ||
+    group.rows.findIndex((r) => r.id === open) >= SHOW;
+  const rows = showAll ? group.rows : group.rows.slice(0, SHOW);
+  const count = group.rows.filter((r) => going.get(r.id) !== 'leaving').length;
+  return (
+    <section className="pb-7">
+      <h2 className="flex items-baseline gap-2 pb-2.5 font-semibold text-base">
+        {group.label}
+        <span className="font-normal text-muted-foreground tabular-nums">
+          {count}
+        </span>
+      </h2>
+      <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
+        <ul>
+          {rows.map((row) => (
+            <Row
+              key={row.id}
+              row={row}
+              open={open === row.id}
+              going={going.get(row.id)}
+              onToggle={() => onToggle(row.id)}
+            />
+          ))}
+        </ul>
+        {!showAll && (
+          <button
+            type="button"
+            onClick={() => setAll(true)}
+            className="flex min-h-12 w-full items-center justify-center border-t font-medium text-base text-link hover:bg-accent/60"
+          >
+            Show {group.rows.length - SHOW} more
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const BY: Record<WroteBy, { icon: LucideIcon; label: string }> = {
+  text: { icon: MessageSquareIcon, label: 'Text' },
+  email: { icon: MailIcon, label: 'Email' },
+  form: { icon: FileTextIcon, label: 'Form' },
+  call: { icon: PhoneIncomingIcon, label: 'Call' },
+};
+
+const KIND: Record<
+  Exclude<NeedKind, 'wrote'>,
+  { icon: LucideIcon; label: string }
+> = {
+  new: { icon: UserRoundPlusIcon, label: 'New' },
+  today: { icon: CalendarClockIcon, label: 'Booked' },
+  late: { icon: HourglassIcon, label: 'Gone quiet' },
+  letgo: { icon: PhoneMissedIcon, label: 'No reply' },
+};
+
+type Head = {
+  icon: LucideIcon;
+  iconLabel: string;
+  name: string;
+  place: string | null;
+  when: string;
+  late: boolean;
+  /** Under the name while closed: the latest, on one line. */
+  line: string;
+  /** Under the name while open: the latest is written out below. */
+  where: string | null;
+};
+
+function headFor(row: ListRow): Head {
+  if (row.type === 'number') {
+    const { number } = row;
+    return {
+      icon: BY.text.icon,
+      iconLabel: BY.text.label,
+      name: 'Unknown number',
+      place: null,
+      when: number.when,
+      late: false,
+      line: number.line,
+      where: number.phone,
+    };
+  }
+  const { seller } = row;
+  const how =
+    seller.kind === 'wrote' ? BY[seller.by ?? 'text'] : KIND[seller.kind];
+  return {
+    icon: how.icon,
+    iconLabel: how.label,
+    name: seller.name,
+    place: seller.place,
+    when: seller.when,
+    late: seller.late,
+    line: seller.line,
+    where: seller.where ?? 'No address yet',
+  };
+}
+
+function Row({
+  row,
+  open,
+  going,
+  onToggle,
+}: {
+  row: ListRow;
+  open: boolean;
+  going: Going | undefined;
+  onToggle: () => void;
+}) {
+  const id = useId();
+  const head = headFor(row);
+  return (
+    <li data-seller={row.id} aria-busy={going === 'busy' || undefined}>
+      <Fold open={going !== 'leaving'}>
+        <div
+          inert={going === 'busy'}
+          className={cn(
+            'before:absolute before:top-0 before:right-0 before:left-[4.25rem] in-[li:first-child]:before:hidden before:h-px before:bg-border',
+            'relative transition-opacity',
+            going === 'busy' && 'opacity-60'
+          )}
+        >
+          <button
+            type="button"
+            data-row-head={row.id}
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={onToggle}
+            className={cn(
+              'flex w-full items-center gap-3 px-4 py-3.5 text-left outline-offset-[-3px]',
+              !open && 'hover:bg-accent/50 active:bg-accent'
+            )}
+          >
+            <span
+              className={cn(
+                'flex size-10 shrink-0 items-center justify-center rounded-full transition-colors',
+                open ? 'bg-accent text-link' : 'bg-muted text-muted-foreground'
+              )}
+            >
+              <head.icon
+                role="img"
+                aria-label={head.iconLabel}
+                className="size-[1.125rem]"
+              />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline gap-2">
+                <span
+                  className={cn(
+                    'font-semibold text-base leading-snug',
+                    open ? '[overflow-wrap:anywhere]' : 'truncate'
+                  )}
+                >
+                  {head.name}
+                </span>
+                {head.place && !open && (
+                  <span className="shrink-0 text-muted-foreground text-sm">
+                    {head.place}
+                  </span>
+                )}
+                <span
+                  className={cn(
+                    'ml-auto shrink-0 pl-1 text-sm tabular-nums',
+                    head.late
+                      ? 'font-medium text-bad-ink'
+                      : 'text-muted-foreground'
+                  )}
+                >
+                  {going === 'busy' ? (
+                    <Loader2Icon
+                      aria-label="Saving"
+                      className="size-4 animate-spin"
+                    />
+                  ) : (
+                    head.when
+                  )}
+                </span>
+              </span>
+              <span
+                className={cn(
+                  'block text-muted-foreground text-sm leading-snug',
+                  !open && 'truncate'
+                )}
+              >
+                {open ? head.where : head.line}
+              </span>
+            </span>
+          </button>
+          <Fold open={open} id={id}>
+            {row.type === 'number' ? (
+              <NumberInside number={row.number} />
+            ) : (
+              <SellerInside seller={row.seller} />
+            )}
+          </Fold>
+        </div>
+      </Fold>
+    </li>
+  );
+}
+
+/** What they said, set apart from anything we wrote. */
+const Said = ({ children }: { children: ReactNode }) => (
+  <span className="line-clamp-[10] block rounded-xl bg-muted/70 px-3.5 py-3 text-base">
+    {children}
+  </span>
+);
+
+function SellerInside({ seller }: { seller: SellerCardData }) {
+  const wrote = seller.kind === 'wrote' && seller.by !== 'call';
+  return (
+    <div className="px-4 pb-4">
+      <Link href={threadPath(seller.dealId)} className="group/more block">
+        {wrote ? (
+          <Said>{seller.line}</Said>
+        ) : (
+          <span className="block text-base">{seller.line}</span>
+        )}
+        {seller.small && (
+          <span className="mt-1.5 block text-muted-foreground text-sm">
+            {seller.small}
+          </span>
+        )}
+        {seller.about && (
+          <span className="mt-1.5 block text-muted-foreground text-sm">
+            {seller.about}
+          </span>
+        )}
+        <span className="flex min-h-10 w-fit items-center gap-0.5 font-medium text-link text-sm group-hover/more:underline">
+          See everything
+          <ChevronRightIcon aria-hidden className="size-4" />
+        </span>
+      </Link>
+      <div className="mt-1">
+        <SellerButtons seller={seller} kind={seller.kind} by={seller.by} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A text from a number that is on no card. It used to show on no page at all,
+ * so nobody answered. A person says whose it is: we never guess.
+ */
+function NumberInside({ number }: { number: UnknownCardData }) {
+  const tel = dialable(number.phone);
+  return (
+    <div className="px-4 pb-4">
+      <Said>{number.line}</Said>
+      <div className="mt-3.5 flex gap-2">
+        <Link
+          href={`/inbox/number/${number.threadId}`}
+          className={buttonStyle(true)}
+        >
+          Whose is this?
+        </Link>
+        {tel && (
+          <a href={`tel:${tel}`} className={buttonStyle(false)}>
+            <PhoneIcon aria-hidden className="size-[1.125rem] shrink-0" />
+            Call
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}

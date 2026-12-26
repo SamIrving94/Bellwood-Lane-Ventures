@@ -19,6 +19,7 @@ import {
   type UnknownCardData,
   cardName,
   readablePhone,
+  wholePlace,
 } from './seller-people';
 import { howLong, ukClock, ukDay, ukFuture, ukPast } from './uk-time';
 
@@ -95,6 +96,7 @@ export function toPerson(
     name: cardName({ ...card, sellerName: fullName }),
     first: firstName(fullName),
     place: outwardCode(card.postcode),
+    where: wholePlace({ ...card, sellerName: fullName }),
     phone: use ? use.phone : card.sellerPhone,
     email: use ? use.email : card.sellerEmail,
     whatsapp: use
@@ -263,7 +265,7 @@ async function loadFacts(ids: string[]): Promise<Map<string, string>> {
 }
 
 /** Who each seller is, in a line: the model's read, or what they put. */
-export async function loadAbout(ids: string[]): Promise<Map<string, string>> {
+async function loadAbout(ids: string[]): Promise<Map<string, string>> {
   const [summaries, facts] = await Promise.all([
     loadCardSummaries(ids),
     loadFacts(ids),
@@ -307,13 +309,12 @@ export async function loadSellerCards(
     return [];
   }
   const cards = needs.map((n) => n.card);
-  const fresh = needs.filter((n) => n.kind === 'new').map((n) => n.card.id);
   const waiting = new Set(
     needs.filter((n) => n.kind === 'wrote').map((n) => n.card.id)
   );
   const [updates, about, { people, agents }] = await Promise.all([
     loadUpdates(cards),
-    loadAbout(fresh),
+    loadAbout(cards.map((c) => c.id)),
     loadPeople(cards, (id) => waiting.has(id), now),
   ]);
   return needs.flatMap((need) => {
@@ -331,7 +332,16 @@ export async function loadSellerCards(
       },
       now
     );
-    return [{ ...person, ...words, kind: need.kind, by: need.by }];
+    return [
+      {
+        ...person,
+        ...words,
+        // A new seller has said nothing yet, so this is their line already.
+        about: need.kind === 'new' ? null : (about.get(id) ?? null),
+        kind: need.kind,
+        by: need.by,
+      },
+    ];
   });
 }
 

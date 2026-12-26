@@ -14,15 +14,15 @@ import Link from 'next/link';
  * Ask Kept's pictures: bar, line, table, funnel and a call list. Every
  * number arrives counted by code (lib/ask/views.ts); these only draw.
  * Plain divs and one SVG, no chart library: light on a phone, and the
- * brand colours stay ours. Labels are big and few, for a dyslexic reader.
+ * brand colours stay ours. Labels are big and few, so they are quick to read.
  */
 
-// Forest, leaf, a light leaf and sand. Wax red is kept for the brand dot.
-const COLOURS = ['#1f332b', '#2e7d5b', '#8fbfa5', '#cfc5ab'];
+// Forest, leaf, a light leaf and sand, for light and dark (styles.css).
+const COLOURS = [1, 2, 3, 4].map((n) => `var(--series-${n})`);
 
 export function AskPicture({ view }: { view: AskView }) {
   return (
-    <div className="ml-9 rounded-2xl border bg-card p-4 motion-safe:animate-[fadeUp_.35s_ease-out]">
+    <div className="ml-9 animate-rise rounded-2xl border bg-card p-4">
       {view.kind === 'chart' && <Chart view={view} />}
       {view.kind === 'dropoff' && <Funnel view={view} />}
       {view.kind === 'call_list' && <CallList view={view} />}
@@ -146,13 +146,13 @@ function Line({ view }: { view: ChartView }) {
       >
         <polygon
           points={`0,${h} ${path} ${w},${h}`}
-          fill="#2e7d5b"
+          fill="var(--series-2)"
           opacity="0.08"
         />
         <polyline
           points={path}
           fill="none"
-          stroke="#2e7d5b"
+          stroke="var(--series-2)"
           strokeWidth="2.5"
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -166,7 +166,7 @@ function Line({ view }: { view: ChartView }) {
               cx={pts.at(-1)?.[0]}
               cy={pts.at(-1)?.[1]}
               r="4"
-              fill="#1f332b"
+              fill="var(--series-1)"
             />
             <text
               x={pts.at(-1)?.[0]}
@@ -294,13 +294,15 @@ function CallList({ view }: { view: CallListView }) {
         Today's call list
       </Title>
       {view.items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">All clear. 🎉</p>
+        <p className="text-muted-foreground text-sm">
+          Nobody needs a call. All clear.
+        </p>
       ) : (
         <ol className="flex flex-col gap-1.5">
           {view.items.map((c, i) => (
             <li
               key={c.dealId}
-              className="motion-safe:animate-[fadeUp_.3s_ease-out_both]"
+              className="animate-rise"
               style={{ animationDelay: `${i * 45}ms` }}
             >
               <Link
@@ -335,7 +337,7 @@ function CallList({ view }: { view: CallListView }) {
       {view.more > 0 && (
         <Link
           href="/"
-          className="mt-2 inline-flex min-h-11 items-center font-medium text-base text-primary"
+          className="mt-2 inline-flex min-h-11 items-center font-medium text-base text-link hover:underline"
         >
           See {view.more} more on your list
         </Link>

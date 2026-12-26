@@ -5,6 +5,7 @@ import { cn } from '@repo/design-system/lib/utils';
 import { type LucideIcon, MenuIcon } from 'lucide-react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useNeeds } from './seller/needs-context';
 import { MAIN_NAV, activeUrl } from './shell/nav';
 
 /**
@@ -65,7 +66,8 @@ function LinkTab(props: Parameters<typeof Tab>[0]) {
 const CELL =
   'flex h-16 w-full flex-col items-center justify-center gap-0.5 text-xs outline-offset-[-4px]';
 
-export function MobileTabBar({ needsCount = 0 }: { needsCount?: number }) {
+export function MobileTabBar() {
+  const { count: needsCount } = useNeeds();
   const current = activeUrl(usePathname());
   const { openMobile, setOpenMobile } = useSidebar();
   const inMain = MAIN_NAV.some((t) => t.url === current);
@@ -73,7 +75,7 @@ export function MobileTabBar({ needsCount = 0 }: { needsCount?: number }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5">
         {MAIN_NAV.map((t) => {

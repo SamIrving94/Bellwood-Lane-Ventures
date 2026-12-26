@@ -14,6 +14,7 @@ import {
   whoNeedsYou,
 } from './needs-you';
 import { NOT_NOW, chaseTries } from './pipeline-stages';
+import { ukAt } from './uk-time';
 
 /**
  * The reads behind the "who needs you" list. Light on purpose: the red badge
@@ -438,6 +439,21 @@ async function readNeedsYou(now: Date): Promise<NeedsYou> {
     count: list.items.length + unknown.length,
     complete,
   };
+}
+
+/** How many sellers somebody here has dealt with since midnight. */
+export async function countDoneToday(now: Date = new Date()): Promise<number> {
+  const sellers = await database.dealActivity
+    .groupBy({
+      by: ['dealId'],
+      where: {
+        createdAt: { gte: ukAt(now, 0, 0) },
+        userId: { not: null },
+        action: { in: DEALT_WITH },
+      },
+    })
+    .catch(() => []);
+  return sellers.length;
 }
 
 /**

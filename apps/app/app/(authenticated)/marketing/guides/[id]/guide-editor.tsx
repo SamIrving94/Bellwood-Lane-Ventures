@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState, useTransition } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { useConfirm } from '../../../components/confirm';
 
 export type ComplianceIssue = {
   ruleSet?: string;
@@ -95,18 +96,14 @@ export function GuideEditor({
     text: string;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const confirm = useConfirm();
   const refs = useRef<Partial<Record<Field, HTMLTextAreaElement | null>>>({});
 
   const dirty = (Object.keys(text) as Field[]).some(
     (k) => text[k] !== saved[k]
   );
 
-  const run = (
-    action: typeof saveGuideText,
-    done: string,
-    confirmText?: string
-  ) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+  const run = (action: typeof saveGuideText, done: string) => {
     setMessage(null);
     startTransition(async () => {
       const result = await action(id, text);
@@ -189,13 +186,16 @@ export function GuideEditor({
           size="sm"
           variant="ghost"
           disabled={isPending}
-          onClick={() =>
-            startTransition(async () => {
-              if (!window.confirm('Archive this guide? It will not go out.'))
-                return;
-              await archiveGuide(id);
-            })
-          }
+          onClick={async () => {
+            const sure = await confirm({
+              title: 'Archive this guide?',
+              hint: 'It will not go on the website.',
+              yes: 'Archive it',
+            });
+            if (sure) {
+              startTransition(() => archiveGuide(id));
+            }
+          }}
         >
           Archive
         </Button>
@@ -224,13 +224,19 @@ export function GuideEditor({
         <Button
           size="sm"
           disabled={isPending}
-          onClick={() =>
-            run(
-              saveAndPublishGuide,
-              `Published. Live at /guides/${slug} within five minutes.`,
-              'Publish this guide to the public site now?'
-            )
-          }
+          onClick={async () => {
+            const sure = await confirm({
+              title: 'Publish this guide?',
+              hint: 'It goes on the public website now.',
+              yes: 'Publish it',
+            });
+            if (sure) {
+              run(
+                saveAndPublishGuide,
+                `Published. Live at /guides/${slug} within five minutes.`
+              );
+            }
+          }}
         >
           <GlobeIcon className="mr-1 h-3 w-3" />
           {dirty ? 'Save & publish' : 'Publish'}

@@ -31,10 +31,10 @@ export const splitBody = (
 };
 
 /** One line for a list row. */
-export const previewLine = (body: string | null): string =>
+export const previewLine = (body: string | null, max = 160): string =>
   splitBody(body ?? '')
     .text.replace(/\s+/g, ' ')
-    .slice(0, 160);
+    .slice(0, max);
 
 export const bareSubject = (subject: string): string =>
   subject

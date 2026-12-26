@@ -22,6 +22,7 @@ import { type ReactNode, useEffect, useId, useState } from 'react';
 import { runTourForPath } from '../guide/tour-launcher';
 import { useFind } from './find/find';
 import { MobileTabBar, hasTabBar } from './mobile-tab-bar';
+import { useNeeds } from './seller/needs-context';
 import {
   MAIN_NAV,
   NAV_GROUPS,
@@ -209,7 +210,8 @@ function FindBox() {
   );
 }
 
-function Menu({ needsCount }: { needsCount: number }) {
+function Menu() {
+  const { count: needsCount } = useNeeds();
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const current = activeUrl(pathname);
@@ -301,10 +303,8 @@ function Menu({ needsCount }: { needsCount: number }) {
 
 export const GlobalSidebar = ({
   children,
-  needsCount = 0,
 }: {
   readonly children: ReactNode;
-  readonly needsCount?: number;
 }) => {
   const pathname = usePathname();
   const tabBar = hasTabBar(pathname);
@@ -312,7 +312,7 @@ export const GlobalSidebar = ({
   return (
     <>
       <Sidebar variant="inset">
-        <Menu needsCount={needsCount} />
+        <Menu />
       </Sidebar>
       {/* Room at the bottom on phones for the tab bar, where there is one. */}
       <SidebarInset
@@ -324,7 +324,7 @@ export const GlobalSidebar = ({
       >
         {children}
       </SidebarInset>
-      {tabBar && <MobileTabBar needsCount={needsCount} />}
+      {tabBar && <MobileTabBar />}
     </>
   );
 };

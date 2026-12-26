@@ -18,14 +18,21 @@ export const PAGE_TITLE_ID = 'page-title';
 export function PageBar({
   title,
   back,
+  brand = false,
+  pinned = false,
   children,
 }: {
   title: string;
   back?: { title: string; url: string };
+  /** Home on a phone: our name stands where the title comes in. */
+  brand?: boolean;
+  /** No heading below, so the name is always in the bar. */
+  pinned?: boolean;
   /** The page's own buttons. */
   children?: ReactNode;
 }) {
-  const [past, setPast] = useState(false);
+  const [scrolled, setPast] = useState(false);
+  const past = scrolled || pinned;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new title means a new heading to watch
   useEffect(() => {
@@ -44,10 +51,21 @@ export function PageBar({
 
   return (
     <header
-      data-past={past || undefined}
-      className="group/bar sticky top-0 z-30 border-transparent border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-lg transition-colors data-past:border-border md:rounded-t-xl"
+      data-past={scrolled || undefined}
+      className="group/bar sticky top-0 z-30 border-transparent border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg transition-colors data-past:border-border md:rounded-t-xl"
     >
-      <div className="flex h-14 items-center gap-1 px-2 md:px-4">
+      <div className="relative flex h-14 items-center gap-1 px-2 md:px-4">
+        {brand && (
+          <span
+            aria-hidden={past}
+            className={cn(
+              '-translate-y-1/2 absolute top-1/2 left-4 font-bold text-[1.375rem] tracking-[-0.045em] transition-opacity duration-200 md:hidden',
+              past && 'opacity-0'
+            )}
+          >
+            kept<span className="text-wax">.</span>
+          </span>
+        )}
         <SidebarTrigger
           aria-label="Show or hide the menu"
           className="hidden size-10 rounded-lg text-muted-foreground md:inline-flex"

@@ -1,5 +1,6 @@
 import { withFirstZero } from '@repo/database/phone';
 import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
+import { outwardCode } from '@repo/push/message';
 import type { NeedCard, NeedKind, WroteBy } from './needs-you';
 
 /**
@@ -15,6 +16,21 @@ export const cardName = (
   card.sellerName?.trim() ||
   (card.address === ADDRESS_NOT_GIVEN ? 'Name not known' : card.address);
 
+/**
+ * "9 Mill Lane, CT1 9ZZ", or just the postcode when there is no address or
+ * the address is already standing in for a missing name.
+ */
+export function wholePlace(
+  card: Pick<NeedCard, 'sellerName' | 'address' | 'postcode'>
+): string | null {
+  const address =
+    card.sellerName?.trim() && card.address !== ADDRESS_NOT_GIVEN
+      ? card.address
+      : null;
+  const postcode = outwardCode(card.postcode) ? card.postcode : null;
+  return [address, postcode].filter(Boolean).join(', ') || null;
+}
+
 export type SellerPerson = {
   dealId: string;
   /** The heading (cardName). */
@@ -23,6 +39,8 @@ export type SellerPerson = {
   first: string | null;
   /** "CR2". */
   place: string | null;
+  /** "9 Mill Lane, CR2 9ZZ". */
+  where: string | null;
   phone: string | null;
   email: string | null;
   /** wa.me with the founders' own draft. Null without a usable number. */
@@ -35,13 +53,15 @@ export type SellerPerson = {
 
 export type SellerCardData = SellerPerson & {
   kind: NeedKind;
-  /** Top right: "9:12am", "2:00pm", "3 days late". */
+  /** Top right: "9:12am", "2pm", "3 days late". */
   when: string;
   /** True when `when` is bad news and should look like it. */
   late: boolean;
   line: string;
   /** A second, quieter line. */
   small: string | null;
+  /** Who they are, in a line. Null when `line` already says it. */
+  about: string | null;
   /** How they got in touch, for the icon. */
   by: WroteBy | null;
 };

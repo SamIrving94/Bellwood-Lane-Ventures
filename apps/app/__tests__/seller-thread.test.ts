@@ -215,7 +215,7 @@ describe('calls, notes and the rest', () => {
   it('reads the time out of a booked call', () => {
     expect(
       words(log('call_booked', 'They booked a call: 2026-12-22T14:00:00.000Z'))
-    ).toBe('They booked a call: Tue 22 Dec, 2:00pm.');
+    ).toBe('They booked a call: Tue 22 Dec, 2pm.');
     expect(
       words(log('call_booked', 'They moved their call: 2026-12-23T10:30:00Z'))
     ).toBe('They moved their call: Wed 23 Dec, 10:30am.');

@@ -290,7 +290,7 @@ describe("today's call list", () => {
       'Wrote to us 2 hours ago',
       'Rang us 1 hour ago',
       'New lead, came in 3 hours ago',
-      'Booked for 5:00pm: call back',
+      'Booked for 5pm: call back',
       '2 days late',
       'Nothing is booked',
       '3 tries, no reply',

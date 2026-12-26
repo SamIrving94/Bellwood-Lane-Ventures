@@ -1,0 +1,272 @@
+'use client';
+
+import {
+  Dialog,
+  DialogOverlay,
+  DialogPortal,
+  DialogPrimitive,
+} from '@repo/design-system/components/ui/dialog';
+import { cn } from '@repo/design-system/lib/utils';
+import { XIcon } from 'lucide-react';
+import {
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+/**
+ * A question or a short form over the page: a sheet from the bottom on a
+ * phone, where the thumb is, and a small window in the middle on a computer.
+ * On a phone it can be pulled down by its top edge to put it away.
+ */
+export function PopUp({
+  open,
+  onClose,
+  title,
+  hint,
+  footer,
+  testId,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  hint?: ReactNode;
+  /** Buttons that stay in sight while a long pop-up scrolls above them. */
+  footer?: ReactNode;
+  testId?: string;
+  children?: ReactNode;
+}) {
+  const sheet = useRef<HTMLDivElement>(null);
+  const pull = usePullDown(sheet, onClose);
+  useAboveKeyboard(sheet, open);
+
+  return (
+    <Dialog open={open} onOpenChange={(now) => !now && onClose()}>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPrimitive.Content
+          ref={sheet}
+          data-slot="dialog-content"
+          data-testid={testId}
+          // Said outright when there is no line under the title to read.
+          {...(hint ? {} : { 'aria-describedby': undefined })}
+          // It is still sliding away when the second half of a double tap
+          // lands, and that must not answer twice.
+          onClickCapture={(e) => {
+            if (!open) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          // The question is read out first, and Tab goes to the first answer.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            sheet.current?.focus();
+          }}
+          className={cn(
+            'fixed inset-x-0 bottom-[var(--keyboard,0px)] z-50 flex max-h-[calc(92dvh-var(--keyboard,0px))] flex-col rounded-t-3xl bg-background text-foreground shadow-xl outline-none',
+            'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 data-[state=open]:duration-300 data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)]',
+            'sm:-translate-x-1/2 sm:-translate-y-1/2 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[86dvh] sm:w-[min(28rem,92vw)] sm:rounded-3xl sm:border',
+            'sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=closed]:duration-150 sm:data-[state=open]:duration-200'
+          )}
+        >
+          <div
+            {...pull}
+            className="shrink-0 touch-none px-5 pt-2.5 sm:touch-auto sm:pt-6"
+          >
+            <span
+              aria-hidden
+              className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-foreground/15 sm:hidden"
+            />
+            <div className="flex items-start gap-3">
+              <DialogPrimitive.Title className="min-w-0 flex-1 pt-1 font-serif text-2xl leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]">
+                {title}
+              </DialogPrimitive.Title>
+              <DialogPrimitive.Close
+                aria-label="Close"
+                data-press
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <XIcon aria-hidden className="size-5" />
+              </DialogPrimitive.Close>
+            </div>
+            {hint && (
+              <DialogPrimitive.Description className="mt-1 pr-10 text-base text-muted-foreground">
+                {hint}
+              </DialogPrimitive.Description>
+            )}
+          </div>
+          {children && (
+            <div
+              className={cn(
+                'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5',
+                footer ? 'pb-5' : SAFE_BOTTOM
+              )}
+            >
+              <Glide>{children}</Glide>
+            </div>
+          )}
+          {footer && (
+            <div
+              className={cn(
+                'flex shrink-0 gap-2 px-5',
+                children ? 'border-t pt-3' : 'pt-5',
+                SAFE_BOTTOM
+              )}
+            >
+              {footer}
+            </div>
+          )}
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    </Dialog>
+  );
+}
+
+/** Clear of the line at the foot of an iPhone. */
+const SAFE_BOTTOM = 'pb-[max(1.25rem,env(safe-area-inset-bottom))]';
+
+/** Glides to its new height when what is inside changes, instead of jumping. */
+function Glide({ children }: { children: ReactNode }) {
+  const inside = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    const el = inside.current;
+    if (!el) {
+      return;
+    }
+    const watch = new ResizeObserver(() => setHeight(el.offsetHeight));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    // The margin is room for the ring round whatever has the keyboard.
+    <div
+      style={{ height }}
+      className="-m-1 overflow-hidden transition-[height] duration-[220ms]"
+    >
+      <div ref={inside} className="flex flex-col gap-5 p-1">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const LET_GO_PX = 90;
+/** A quick flick closes it from anywhere: pixels a millisecond. */
+const FLICK = 0.5;
+
+/** Follows the finger down, then closes or springs back. */
+function usePullDown(
+  sheet: { current: HTMLElement | null },
+  onClose: () => void
+) {
+  const from = useRef<{ y: number; at: number } | null>(null);
+  const by = (px: number, spring: boolean) => {
+    const el = sheet.current;
+    if (el) {
+      el.style.transition = spring ? 'translate 200ms ease-out' : 'none';
+      el.style.translate = px > 0 ? `0 ${px}px` : '';
+    }
+  };
+  const end = (e: PointerEvent) => {
+    if (!from.current) {
+      return;
+    }
+    const px = e.clientY - from.current.y;
+    const speed = px / Math.max(1, performance.now() - from.current.at);
+    from.current = null;
+    if (
+      e.type === 'pointerup' &&
+      (px > LET_GO_PX || (px > 24 && speed > FLICK))
+    ) {
+      onClose();
+    } else {
+      by(0, true);
+    }
+  };
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      const onButton = (e.target as HTMLElement).closest('button');
+      if (e.pointerType === 'mouse' || onButton) {
+        return;
+      }
+      from.current = { y: e.clientY, at: performance.now() };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e: PointerEvent) => {
+      if (from.current) {
+        by(e.clientY - from.current.y, false);
+      }
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  };
+}
+
+/** Phones slide the keyboard over the page. This lifts the sheet clear. */
+function useAboveKeyboard(
+  sheet: { current: HTMLElement | null },
+  open: boolean
+) {
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!(open && view)) {
+      return;
+    }
+    const lift = () => {
+      const covered = window.innerHeight - view.height - view.offsetTop;
+      sheet.current?.style.setProperty(
+        '--keyboard',
+        `${covered > 80 ? Math.round(covered) : 0}px`
+      );
+    };
+    view.addEventListener('resize', lift);
+    view.addEventListener('scroll', lift);
+    return () => {
+      view.removeEventListener('resize', lift);
+      view.removeEventListener('scroll', lift);
+    };
+  }, [open, sheet]);
+}
+
+/** One answer to tap: big, with words, never an icon alone. */
+export function Choice({
+  icon: Icon,
+  title,
+  hint,
+  onClick,
+  open,
+}: {
+  icon?: typeof XIcon;
+  title: string;
+  hint?: string;
+  onClick: () => void;
+  /** For an answer that opens something under it: is it open now? */
+  open?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      data-press
+      aria-expanded={open}
+      onClick={onClick}
+      className="flex min-h-16 w-full items-center gap-4 rounded-2xl border bg-card px-4 py-2.5 text-left hover:bg-accent/60 active:bg-accent aria-expanded:border-link aria-expanded:ring-1 aria-expanded:ring-link"
+    >
+      {Icon && <Icon aria-hidden className="size-6 shrink-0 text-link" />}
+      <span className="min-w-0">
+        <span className="block font-semibold text-base leading-snug">
+          {title}
+        </span>
+        {hint && (
+          <span className="block text-muted-foreground text-sm leading-snug">
+            {hint}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}

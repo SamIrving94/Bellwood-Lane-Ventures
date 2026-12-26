@@ -1,30 +1,23 @@
 'use client';
 
-import { type AskResult, askKept, runAskProposal } from '@/app/actions/ask/ask';
-import type { Proposal } from '@/lib/ask/plan';
-import { SidebarTrigger } from '@repo/design-system/components/ui/sidebar';
-import {
-  ArrowLeftIcon,
-  ArrowUpIcon,
-  BellRingIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  Loader2Icon,
-  MicIcon,
-  SparklesIcon,
-} from 'lucide-react';
+import { type AskResult, askKept } from '@/app/actions/ask/ask';
+import { cn } from '@repo/design-system/lib/utils';
+import { BellRingIcon, ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  type FormEvent,
   type ReactNode,
   useCallback,
   useEffect,
   useRef,
   useState,
-  useTransition,
 } from 'react';
-import { AskPicture } from './ask-pictures';
+import { PageBar } from '../page-bar';
+import { buttonStyle } from '../seller/button-style';
+import { KeptAnswer, KeptMark } from './ask-answer';
+import { AskBox } from './ask-box';
+import { ASK_EVENT, takeAskNext } from './ask-next';
+import { HomeHeading, type ListState, useHomeTitle } from './home-heading';
 import { useFreshList } from './use-fresh-list';
 
 /**
@@ -44,86 +37,111 @@ type Message =
 const STORE = 'kept.ask.v1';
 const CHAT_PATH = '/?chat=1';
 
-type SpeechRec = {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  start: () => void;
-  stop: () => void;
-  onresult:
-    | ((e: {
-        results: ArrayLike<
-          ArrayLike<{ transcript: string }> & { isFinal: boolean }
-        >;
-      }) => void)
-    | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-};
-
-function speechRecognition(): (new () => SpeechRec) | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-  const w = window as unknown as {
-    SpeechRecognition?: new () => SpeechRec;
-    webkitSpeechRecognition?: new () => SpeechRec;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
 let counter = 0;
 const nextId = () => `m${Date.now()}${counter++}`;
 
+function savedChat(): Message[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORE) ?? '[]') as Message[];
+  } catch {
+    // Nothing saved, or storage is off: start fresh.
+    return [];
+  }
+}
+
 export function HomeShell({
-  heading,
+  greeting,
+  state,
+  doneToday,
   suggestions,
+  side,
   children,
 }: {
-  /** The greeting and the number. */
-  heading: ReactNode;
-  /** Questions to tap, shown once the box is tapped. */
+  greeting: string;
+  state: ListState;
+  doneToday: number;
   suggestions: string[];
+  /** What can wait. Beside the list where there is room, else under it. */
+  side: ReactNode;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const inChat = useSearchParams().get('chat') === '1';
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [text, setText] = useState('');
-  const [thinking, startThinking] = useTransition();
-  const [listening, setListening] = useState(false);
-  const [canListen, setCanListen] = useState(false);
-  const [alertsOn, setAlertsOn] = useState<boolean | null>(null);
-  const [opening, setOpening] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
-  const recRef = useRef<SpeechRec | null>(null);
-  const endRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  const chatting = inChat && (messages.length > 0 || thinking);
+  const title = useHomeTitle(state);
+  const chat = useChat(inChat);
+  const chatting = inChat && chat.messages.length > 0;
   useFreshList(!chatting);
+
+  if (chatting) {
+    return (
+      <>
+        <PageBar
+          title="Ask Kept"
+          back={{ title: 'Your list', url: '/' }}
+          pinned
+        />
+        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-2 pb-4">
+          <Chat {...chat} />
+          <AskBox
+            onAsk={chat.ask}
+            thinking={chat.thinking}
+            suggestions={suggestions}
+            lifted
+          />
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageBar title={title} brand />
+      <div className="@container w-full flex-1">
+        <div
+          className={cn(
+            'mx-auto flex w-full max-w-2xl flex-col px-4 pt-1 pb-10',
+            '@4xl:grid @4xl:max-w-[66rem] @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-12 @4xl:px-8'
+          )}
+        >
+          <div className="flex min-w-0 flex-col gap-6">
+            <HomeHeading
+              greeting={greeting}
+              state={state}
+              doneToday={doneToday}
+            />
+            <AskBox
+              onAsk={chat.ask}
+              thinking={chat.thinking}
+              suggestions={suggestions}
+              lifted={false}
+            />
+            {children}
+          </div>
+          <aside className="flex min-w-0 flex-col gap-7 @4xl:pt-3">
+            {side}
+            <AlertsHint />
+          </aside>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function useChat(inChat: boolean) {
+  const router = useRouter();
+  const [messages, setMessages] = useState<Message[]>([]);
+  // Plain state, not a transition: a transition would hold back every tap on
+  // a link until the answer was in.
+  const [thinking, setThinking] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const here = useRef(true);
 
   // Keep the chat when a founder taps into a card and comes back.
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(STORE);
-      if (saved) {
-        setMessages(JSON.parse(saved) as Message[]);
-      }
-    } catch {
-      // Nothing saved, or storage is off: start fresh.
-    }
-    setCanListen(speechRecognition() !== null);
-    // Is this device getting alerts? Only a hint: Settings → Phone app
-    // is where it is turned on.
-    (async () => {
-      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-        setAlertsOn(null);
-        return;
-      }
-      const reg = await navigator.serviceWorker.getRegistration();
-      const sub = await reg?.pushManager?.getSubscription();
-      setAlertsOn(Boolean(sub) && Notification.permission === 'granted');
-    })().catch(() => setAlertsOn(null));
+    here.current = true;
+    setMessages((now) => (now.length > 0 ? now : savedChat()));
+    return () => {
+      here.current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -135,11 +153,10 @@ export function HomeShell({
     } catch {
       // Storage full or off: the chat still works, it just is not kept.
     }
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages]);
 
   const ask = useCallback(
-    (question: string) => {
+    async (question: string) => {
       const q = question.trim();
       if (!q || thinking) {
         return;
@@ -156,376 +173,160 @@ export function HomeShell({
         window.history.pushState(null, '', CHAT_PATH);
         window.scrollTo(0, 0);
       }
-      setText('');
-      setAsking(false);
-      inputRef.current?.blur();
-      startThinking(async () => {
-        let answer: AskResult;
-        try {
-          answer = await askKept({ question: q, history });
-        } catch {
-          answer = {
-            reply: 'Something went wrong. Try again in a moment.',
-            open: null,
-            cardIds: [],
-            proposals: [],
-            cards: [],
-            view: null,
-            picture: null,
-          };
-        }
-        setMessages((prev) => [
-          ...prev,
+      setThinking(true);
+      const answer = await askKept({ question: q, history }).catch(() => null);
+      if (!here.current) {
+        return;
+      }
+      setThinking(false);
+      // No answer leaves the question last, which is what offers "Ask again".
+      if (answer) {
+        setMessages((now) => [
+          ...now,
           { id: nextId(), role: 'assistant', answer },
         ]);
         if (answer.open?.now) {
-          setOpening(answer.open.name);
-          const path = answer.open.path;
+          const { path } = answer.open;
+          setOpening(true);
           setTimeout(() => {
+            setOpening(false);
             router.push(path);
           }, 650);
         }
-      });
+      }
     },
     [inChat, messages, thinking, router]
   );
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    ask(text);
-  };
-
-  const toggleMic = () => {
-    if (listening) {
-      recRef.current?.stop();
-      return;
-    }
-    const Rec = speechRecognition();
-    if (!Rec) {
-      return;
-    }
-    const rec = new Rec();
-    rec.lang = 'en-GB';
-    rec.interimResults = true;
-    rec.continuous = false;
-    let finalText = '';
-    rec.onresult = (e) => {
-      let interim = '';
-      for (let i = 0; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) {
-          finalText += r[0].transcript;
-        } else {
-          interim += r[0].transcript;
-        }
-      }
-      setText(`${finalText}${interim}`);
-    };
-    rec.onend = () => {
-      setListening(false);
-      recRef.current = null;
-      if (finalText.trim()) {
-        ask(finalText);
+  // A question typed into the Find box, on this page or another.
+  useEffect(() => {
+    const go = () => {
+      const question = takeAskNext();
+      if (question) {
+        ask(question);
       }
     };
-    rec.onerror = () => {
-      setListening(false);
-    };
-    recRef.current = rec;
-    setListening(true);
-    rec.start();
+    go();
+    window.addEventListener(ASK_EVENT, go);
+    return () => window.removeEventListener(ASK_EVENT, go);
+  }, [ask]);
+
+  const again = () => {
+    const last = messages.at(-1);
+    if (last?.role === 'founder') {
+      setMessages((now) => now.slice(0, -1));
+      ask(last.text);
+    }
   };
 
-  const toList = () => {
-    setOpening(null);
-    router.push('/');
-  };
-
-  return (
-    <div className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-2xl flex-col md:min-h-dvh">
-      {/* Slim top bar: wordmark and alerts, or the way back from a chat */}
-      <div className="flex min-h-12 items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
-        <SidebarTrigger className="-ml-1 hidden md:flex" />
-        {chatting ? (
-          <button
-            type="button"
-            onClick={toList}
-            className="-ml-2 flex min-h-11 items-center gap-1.5 rounded-full px-2 font-medium text-base hover:bg-accent"
-          >
-            <ArrowLeftIcon className="h-5 w-5" />
-            Back to your list
-          </button>
-        ) : (
-          <>
-            <span className="font-semibold text-lg tracking-tight">
-              kept<span className="text-wax">.</span>
-            </span>
-            <Link
-              href="/settings/phone"
-              aria-label="Phone alerts"
-              className="-mr-2 ml-auto flex h-11 w-11 items-center justify-center rounded-full hover:bg-accent"
-            >
-              <BellRingIcon
-                className={`h-5 w-5 ${alertsOn ? 'text-primary' : 'text-muted-foreground'}`}
-              />
-            </Link>
-          </>
-        )}
-      </div>
-
-      <div className="flex flex-1 flex-col gap-6 px-4 pb-6">
-        {!chatting && (
-          <div className="pt-1" data-tour="home-count">
-            {heading}
-          </div>
-        )}
-
-        {/* Conversation */}
-        {chatting && (
-          <div className="flex flex-col gap-4 pt-2" aria-live="polite">
-            {messages.map((m) =>
-              m.role === 'founder' ? (
-                <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-background text-base dark:bg-accent">
-                    {m.text}
-                  </p>
-                </div>
-              ) : (
-                <AssistantBubble key={m.id} answer={m.answer} />
-              )
-            )}
-            {thinking && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <SparklesIcon className="h-4 w-4 text-primary" />
-                <span className="flex gap-1">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60 [animation-delay:-0.3s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60 [animation-delay:-0.15s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60" />
-                </span>
-              </div>
-            )}
-            {opening && (
-              <div className="overflow-hidden rounded-full bg-secondary">
-                <div className="h-1 w-full origin-left animate-[grow_.65s_ease-out_forwards] bg-primary" />
-              </div>
-            )}
-            <div ref={endRef} className="scroll-mb-44" />
-          </div>
-        )}
-
-        {/* The ask box */}
-        <form
-          onSubmit={onSubmit}
-          data-tour="home-ask"
-          className={`sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 md:bottom-4 ${chatting ? 'mt-auto' : ''}`}
-        >
-          <div
-            className={`flex items-end gap-2 rounded-3xl border bg-card p-2 pl-4 focus-within:border-primary ${chatting ? 'shadow-[0_8px_30px_rgba(31,51,43,0.10)]' : ''}`}
-          >
-            <SparklesIcon className="mb-3 h-5 w-5 shrink-0 text-primary" />
-            <textarea
-              ref={inputRef}
-              value={text}
-              onFocus={() => setAsking(true)}
-              onBlur={() => setAsking(false)}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  ask(text);
-                }
-              }}
-              rows={1}
-              enterKeyHint="send"
-              placeholder={listening ? 'Listening…' : 'Ask Kept anything…'}
-              aria-label="Ask Kept anything"
-              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-base outline-none placeholder:text-muted-foreground"
-            />
-            {canListen && !text.trim() ? (
-              <button
-                type="button"
-                onClick={toggleMic}
-                aria-label={listening ? 'Stop listening' : 'Speak'}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${
-                  listening
-                    ? 'animate-pulse bg-wax text-white'
-                    : 'bg-secondary text-foreground hover:bg-accent'
-                }`}
-              >
-                <MicIcon className="h-5 w-5" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!text.trim() || thinking}
-                aria-label="Ask"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"
-              >
-                {thinking ? (
-                  <Loader2Icon className="h-5 w-5 animate-spin" />
-                ) : (
-                  <ArrowUpIcon className="h-5 w-5" />
-                )}
-              </button>
-            )}
-          </div>
-        </form>
-
-        {/* Things to ask, once the box is tapped: out of the way till then */}
-        {!chatting && asking && !text.trim() && (
-          <div className="-mt-3 flex flex-wrap gap-2">
-            {suggestions.map((q) => (
-              <button
-                key={q}
-                type="button"
-                // Keeps the box in focus, or these vanish before the tap lands.
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => ask(q)}
-                className="min-h-11 rounded-full border bg-card px-4 py-2 text-left text-sm transition hover:border-primary hover:bg-accent active:scale-[0.97]"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {!chatting && children}
-
-        {/* Alerts hint, only when this device is not getting them */}
-        {!chatting && alertsOn === false && (
-          <Link
-            href="/settings/phone"
-            className="flex items-center gap-3 rounded-2xl border bg-secondary px-4 py-3"
-          >
-            <BellRingIcon className="h-5 w-5 shrink-0" />
-            <span className="flex-1">
-              <span className="block font-medium">
-                Get alerts on this phone
-              </span>
-              <span className="block text-muted-foreground text-sm">
-                New leads and seller replies, the moment they land.
-              </span>
-            </span>
-            <ChevronRightIcon className="h-5 w-5 text-muted-foreground" />
-          </Link>
-        )}
-      </div>
-    </div>
-  );
+  return { messages, thinking, opening, ask, again };
 }
 
-function AssistantBubble({ answer }: { answer: AskResult }) {
+function Chat({
+  messages,
+  thinking,
+  opening,
+  again,
+}: ReturnType<typeof useChat>) {
+  const end = useRef<HTMLDivElement>(null);
+  const noAnswer = !thinking && messages.at(-1)?.role === 'founder';
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new message or answer is what moves it
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages.length, thinking]);
+
   return (
-    <div className="flex flex-col gap-2 motion-safe:animate-[fadeUp_.3s_ease-out]">
-      <div className="flex gap-2">
-        <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground font-semibold text-background text-xs">
-          k<span className="text-wax">.</span>
-        </span>
-        <p className="max-w-[88%] rounded-2xl rounded-tl-md border bg-card px-4 py-2.5 text-base text-foreground leading-relaxed">
-          {answer.reply}
-        </p>
-      </div>
-      {answer.picture && <AskPicture view={answer.picture} />}
-      {answer.cards.length > 0 && (
-        <ul className="ml-9 flex flex-col gap-1.5">
-          {answer.cards.map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/deals/${c.id}`}
-                className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 active:bg-accent"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-foreground">
-                    {c.name}
-                  </span>
-                  <span className="block truncate text-muted-foreground text-sm">
-                    {c.stageName}
-                    {c.next ? ` · ${c.next}` : ' · no next step'}
-                  </span>
-                </span>
-                <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <div className="flex flex-col gap-4" aria-live="polite">
+      {messages.map((m) =>
+        m.role === 'founder' ? (
+          <p
+            key={m.id}
+            className="max-w-[85%] animate-rise self-end rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-background text-base [overflow-wrap:anywhere] dark:bg-accent dark:text-foreground"
+          >
+            {m.text}
+          </p>
+        ) : (
+          <KeptAnswer key={m.id} answer={m.answer} />
+        )
       )}
-      {answer.open && !answer.open.now && (
-        <Link
-          href={answer.open.path}
-          className="ml-9 inline-flex w-fit items-center gap-1 rounded-full bg-accent px-4 py-2 font-medium text-accent-foreground text-base"
-        >
-          Open {answer.open.name}
-          <ChevronRightIcon className="h-4 w-4" />
-        </Link>
-      )}
-      {answer.proposals.length > 0 && (
-        <div className="ml-9 flex flex-col gap-2">
-          {answer.proposals.map((p) => (
-            <ProposalButton
-              key={`${p.type}-${p.dealId}-${p.label}`}
-              proposal={p}
-            />
-          ))}
+      {thinking && (
+        <div className="flex animate-appear items-center gap-2">
+          <KeptMark />
+          <span className="flex gap-1.5 rounded-2xl rounded-tl-md border bg-card px-4 py-4">
+            <span className="sr-only">Kept is looking</span>
+            {[0, 1, 2].map((dot) => (
+              <span
+                key={dot}
+                aria-hidden
+                style={{ animationDelay: `${dot * 0.15}s` }}
+                className="size-1.5 animate-pulse rounded-full bg-muted-foreground"
+              />
+            ))}
+          </span>
         </div>
       )}
+      {noAnswer && (
+        <div className="flex animate-rise gap-2">
+          <KeptMark />
+          <div className="rounded-2xl rounded-tl-md border bg-card px-4 py-3">
+            <p className="text-base">That did not get an answer.</p>
+            <button
+              type="button"
+              onClick={again}
+              className={cn(buttonStyle(false), 'mt-2.5 px-4')}
+            >
+              Ask again
+            </button>
+          </div>
+        </div>
+      )}
+      {opening && (
+        <div className="overflow-hidden rounded-full bg-secondary">
+          <div className="h-1 w-full origin-left animate-[grow_.65s_ease-out_forwards] bg-primary" />
+        </div>
+      )}
+      <div ref={end} className="scroll-mb-44" />
     </div>
   );
 }
 
-function ProposalButton({ proposal }: { proposal: Proposal }) {
-  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>(
-    'idle'
-  );
-  const [note, setNote] = useState<string | null>(null);
-  const router = useRouter();
-
-  const run = async () => {
-    setState('busy');
-    const { label: _label, ...payload } = proposal;
-    const result = await runAskProposal(payload).catch(() => ({
-      ok: false as const,
-      error: 'That did not work.',
-    }));
-    if (result.ok) {
-      setState('done');
-      setNote(result.done);
-      if ('vibrate' in navigator) {
-        navigator.vibrate?.(15);
+/** Only on a phone that is not getting them. Settings turns them on. */
+function AlertsHint() {
+  const [off, setOff] = useState(false);
+  useEffect(() => {
+    (async () => {
+      if (!('Notification' in window && 'serviceWorker' in navigator)) {
+        return;
       }
-      router.refresh();
-    } else {
-      setState('error');
-      setNote(result.error);
-    }
-  };
-
-  if (state === 'done') {
-    return (
-      <div className="flex items-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-accent-foreground text-base motion-safe:animate-[fadeUp_.25s_ease-out]">
-        <CheckIcon className="h-4 w-4" />
-        {note}
-      </div>
-    );
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager?.getSubscription();
+      setOff(!(sub && Notification.permission === 'granted'));
+    })().catch(() => setOff(false));
+  }, []);
+  if (!off) {
+    return null;
   }
   return (
-    <div className="rounded-xl border border-primary/40 bg-card p-3">
-      <p className="text-base">{proposal.label}</p>
-      {state === 'error' && (
-        <p className="mt-1 text-destructive text-sm">{note}</p>
-      )}
-      <button
-        type="button"
-        onClick={run}
-        disabled={state === 'busy'}
-        className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-5 font-medium text-base text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-      >
-        {state === 'busy' ? (
-          <Loader2Icon className="h-4 w-4 animate-spin" />
-        ) : (
-          <CheckIcon className="h-4 w-4" />
-        )}
-        Do it
-      </button>
-    </div>
+    <Link
+      href="/settings/phone"
+      className="flex animate-appear items-center gap-3 rounded-2xl border bg-secondary/60 px-4 py-3.5 hover:bg-secondary md:hidden"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-link">
+        <BellRingIcon aria-hidden className="size-[1.125rem]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-base leading-snug">
+          Get alerts on this phone
+        </span>
+        <span className="block text-muted-foreground text-sm">
+          New sellers and replies, the moment they land.
+        </span>
+      </span>
+      <ChevronRightIcon
+        aria-hidden
+        className="size-5 shrink-0 text-muted-foreground"
+      />
+    </Link>
   );
 }

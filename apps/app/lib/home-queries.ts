@@ -180,3 +180,10 @@ export async function loadBackground(now: Date = new Date()) {
     ),
   };
 }
+
+/** True before the first enquiry ever, so Home can say what to expect. */
+export const noSellerYet = (): Promise<boolean> =>
+  database.deal
+    .count({ take: 1 })
+    .then((n) => n === 0)
+    .catch(() => false);

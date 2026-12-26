@@ -7,7 +7,9 @@ import { secure } from '@repo/security';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { ConfirmProvider } from './components/confirm';
 import { FindProvider } from './components/find/find';
+import { NeedsProvider } from './components/seller/needs-context';
 import { SellerSheetProvider } from './components/seller/seller-sheet';
 import { ServiceWorker } from './components/service-worker';
 import { OfflineBar } from './components/shell/offline-bar';
@@ -62,7 +64,7 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
 
   // The red badge: sellers who need a person now, the same number and the
   // same list as Home (founder, 24 Dec 2026). A failed read shows no badge.
-  const { count } = await loadNeedsYou();
+  const { count, items } = await loadNeedsYou();
 
   // Hidden on purpose stays hidden: the menu remembers across a refresh.
   const menuOpen = (await cookies()).get('sidebar_state')?.value !== 'false';
@@ -75,12 +77,16 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
       >
         Skip to the page
       </a>
-      <FindProvider>
-        {/* Round every page: "How did it go?" must outlive a list refresh. */}
-        <SellerSheetProvider>
-          <GlobalSidebar needsCount={count}>{children}</GlobalSidebar>
-        </SellerSheetProvider>
-      </FindProvider>
+      <NeedsProvider count={count} ids={items.map((n) => n.card.id)}>
+        <ConfirmProvider>
+          <FindProvider>
+            {/* Round every page: "How did it go?" must outlive a list refresh. */}
+            <SellerSheetProvider>
+              <GlobalSidebar>{children}</GlobalSidebar>
+            </SellerSheetProvider>
+          </FindProvider>
+        </ConfirmProvider>
+      </NeedsProvider>
       <WhatsNewPopup />
       <OfflineBar />
       <ServiceWorker />

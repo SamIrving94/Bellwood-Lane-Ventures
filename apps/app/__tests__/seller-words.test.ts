@@ -191,7 +191,7 @@ describe('a card on Home', () => {
         ],
       })
     ).toEqual({
-      when: '7:00am',
+      when: '7am',
       late: false,
       line: '“Can you ring me today?”',
       small: 'Kept sent an automatic reply. They still need you.',
@@ -218,7 +218,7 @@ describe('a card on Home', () => {
     });
     expect(
       words(card({ nextStepAt: hours(5), nextStepNote: 'Ask about the keys' }))
-    ).toMatchObject({ when: '2:00pm', line: 'Ask about the keys.' });
+    ).toMatchObject({ when: '2pm', line: 'Ask about the keys.' });
     expect(
       words(card({ nextStepAt: days(-3), nextStepNote: 'Call' }), {
         events: [log(days(-4), 'contact', 'Called, spoke to them')],
@@ -277,7 +277,7 @@ describe('who to ring', () => {
   it('offers to keep a later date, never today’s or a close-it note', () => {
     const keep = (c: NeedCard) => toPerson(c, { now }).keep?.label ?? null;
     expect(keep(card({ nextStepAt: days(3), nextStepNote: 'Viewing' }))).toBe(
-      'Thu 7 Jan, 9:00am'
+      'Thu 7 Jan, 9am'
     );
     expect(keep(card({ nextStepAt: hours(3) }))).toBeNull();
     expect(

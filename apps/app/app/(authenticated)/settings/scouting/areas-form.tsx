@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { useConfirm } from '../../components/confirm';
 import { AreaTypeahead } from './area-typeahead';
 import {
   type Area,
@@ -229,6 +230,7 @@ export function AreasForm({ initial, leadStats }: Props) {
   const [pendingAdd, startAdd] = useTransition();
   const [pendingAction, startAction] = useTransition();
   const [pendingScout, startScout] = useTransition();
+  const confirm = useConfirm();
   const [toast, setToast] = useState<Toast>(null);
   /**
    * Optimistic row tracking — when we kick off an add, we insert a
@@ -396,11 +398,13 @@ export function AreasForm({ initial, leadStats }: Props) {
     });
   }
 
-  function handleClearAll() {
-    const confirm = window.confirm(
-      'Delete ALL scouted leads from the database?\n\nThis wipes every ScoutLead row + their feedback. Use this when the schema has been upgraded and existing leads are sparse. After clearing, click "Run scout now" to repopulate.\n\nThis cannot be undone.'
-    );
-    if (!confirm) return;
+  async function handleClearAll() {
+    const sure = await confirm({
+      title: 'Delete every scouted lead?',
+      hint: 'All the leads the scout has found go, with your ratings on them. This cannot be undone. Then tap “Run scout now” to fill the list again.',
+      yes: 'Delete them all',
+    });
+    if (!sure) return;
     showToast(null, 0);
     startScout(async () => {
       const r = await clearAllLeads();

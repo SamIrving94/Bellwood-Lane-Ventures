@@ -42,28 +42,33 @@ export function RowBones({ rows = 6 }: { rows?: number }) {
   );
 }
 
-const Said = () => (
-  <output className="sr-only">Loading</output>
-);
+const Said = () => <output className="sr-only">Loading</output>;
 
 function HomeBones() {
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
-      <Said />
-      <div className="flex min-h-12 items-center">
-        <span className="font-bold text-[1.375rem] tracking-[-0.045em] md:hidden">
-          kept<span className="text-wax">.</span>
-        </span>
-      </div>
-      <div className="animate-late space-y-6">
-        <div className="space-y-3 pt-1">
-          <Bone className="h-4 w-32" />
-          <Bone className="h-9 w-64" />
+    <>
+      <PageBar title="" brand />
+      <div className="@container w-full">
+        <Said />
+        <div className="mx-auto @4xl:grid w-full @4xl:max-w-[66rem] max-w-2xl animate-late @4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-12 @4xl:px-8 px-4 pt-1">
+          <div className="space-y-6">
+            <div className="space-y-2.5 pt-1">
+              <Bone className="h-5 w-40" />
+              <Bone className="h-8 w-64 md:h-10" />
+            </div>
+            <Bone className="h-14 rounded-full" />
+            <div className="space-y-2.5">
+              <Bone className="h-5 w-36" />
+              <RowBones />
+            </div>
+          </div>
+          <div className="@4xl:block hidden space-y-2.5 pt-3">
+            <Bone className="h-5 w-28" />
+            <RowBones rows={3} />
+          </div>
         </div>
-        <Bone className="h-14 w-full rounded-full" />
-        <RowBones />
       </div>
-    </div>
+    </>
   );
 }
 

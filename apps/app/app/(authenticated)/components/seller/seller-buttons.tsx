@@ -28,7 +28,13 @@ function Label({
 }: { icon?: LucideIcon; children: ReactNode }) {
   return (
     <>
-      {Icon && <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" />}
+      {/* On the smallest phones the words need all the room. */}
+      {Icon && (
+        <Icon
+          aria-hidden
+          className="size-[1.125rem] shrink-0 max-[359px]:hidden"
+        />
+      )}
       {children}
     </>
   );
@@ -78,7 +84,7 @@ export function WhatsAppButton({ seller }: { seller: SellerPerson }) {
 export function MessageLink({
   seller,
   main = false,
-  label = seller.waiting ? 'Reply' : 'Open',
+  label = seller.waiting ? 'Reply' : 'Message',
 }: { seller: SellerPerson; main?: boolean; label?: string }) {
   return (
     <Link href={threadPath(seller.dealId)} className={buttonStyle(main)}>
@@ -151,7 +157,7 @@ export function SellerButtons({
       {write && <MessageLink seller={seller} main />}
       <CallButton seller={seller} main={!write} />
       {whatsapp && <WhatsAppButton seller={seller} />}
-      {!(write || whatsapp) && <MessageLink seller={seller} label="Open" />}
+      {!(write || whatsapp) && <MessageLink seller={seller} label="Message" />}
       <DoneButton seller={seller} />
     </div>
   );

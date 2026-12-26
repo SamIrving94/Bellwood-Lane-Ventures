@@ -31,7 +31,7 @@ type Props = {
   seller: SellerPerson;
   status: DealStatus;
   flag: CardFlag | null;
-  /** "Call, tomorrow, 10:00am". */
+  /** "Call, tomorrow, 10am". */
   next: string;
   lostReason: string | null;
   /** Tries so far, while the seller is New. */

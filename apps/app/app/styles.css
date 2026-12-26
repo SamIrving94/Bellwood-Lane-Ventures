@@ -153,6 +153,12 @@
   --input: #d3c9b3; /* a box you can type in reads as one */
   --ring: #2e7d5b; /* leaf — focus is interactive */
   --link: #256a4c;
+  --toast-action: #8fdcb6; /* leaf, light enough for forest behind it */
+  /* The bars in one chart, told apart by lightness as well as by colour. */
+  --series-1: #1f332b;
+  --series-2: #2e7d5b;
+  --series-3: #8fbfa5;
+  --series-4: #cfc5ab;
   --chart-1: #2e7d5b; /* leaf */
   --chart-2: #1f332b; /* forest */
   --chart-3: #6e8b7e; /* sage */
@@ -220,6 +226,11 @@
   --input: #42554a;
   --ring: #57b98a;
   --link: #6cc79c;
+  --toast-action: #6cc79c;
+  --series-1: #dfe8dd;
+  --series-2: #4caf87;
+  --series-3: #2f6f54;
+  --series-4: #9c8f6b;
   --chart-1: #4caf87;
   --chart-2: #8fb8a3;
   --chart-3: #6e8b7e;
@@ -330,16 +341,6 @@
 
 /* Ask Kept (the phone app's home screen): gentle entrances. Under
    prefers-reduced-motion they are skipped (motion-safe: in the markup). */
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 @keyframes grow {
   from {
     transform: scaleX(0);
@@ -354,6 +355,19 @@
   }
   to {
     transform: scaleY(1);
+  }
+}
+
+@keyframes confetti {
+  from {
+    transform: translateY(-12vh) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(106vh) rotate(640deg);
+    opacity: 0;
   }
 }
 

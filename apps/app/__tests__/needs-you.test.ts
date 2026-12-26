@@ -255,7 +255,7 @@ describe('the same reason, in a few words', () => {
     expect(flag(card(), { ...NO_CONTACT, wrote: rang }).text).toBe(
       'Ring them back'
     );
-    expect(flag(card({ nextStepAt: hours(5) })).text).toBe('Today, 2:00pm');
+    expect(flag(card({ nextStepAt: hours(5) })).text).toBe('Today, 2pm');
     expect(flag(card({ nextStepAt: days(-3) })).text).toBe('3 days late');
     expect(flag(card()).text).toBe('No next step');
     const lead = card({ status: 'new_lead', stageEnteredAt: hours(-3) });
@@ -273,7 +273,7 @@ describe('what happens next, in one line', () => {
   it('says the step and the day', () => {
     expect(
       next(card({ nextStepAt: days(1), nextStepNote: 'Ask about the keys' }))
-    ).toBe('Ask about the keys, tomorrow, 9:00am');
+    ).toBe('Ask about the keys, tomorrow, 9am');
     expect(next(card({ nextStepAt: days(-2) }))).toBe('Call. 2 days late');
     expect(next(card())).toBe('Nothing is booked');
     expect(next(card({ status: 'new_lead', stageEnteredAt: hours(-1) }))).toBe(
@@ -284,7 +284,7 @@ describe('what happens next, in one line', () => {
   it('does not put a comma after a question', () => {
     const asked = { nextStepNote: 'Did they reply?' };
     expect(next(card({ ...asked, nextStepAt: days(1) }))).toBe(
-      'Did they reply? Tomorrow, 9:00am'
+      'Did they reply? Tomorrow, 9am'
     );
     expect(next(card({ ...asked, nextStepAt: days(-2) }))).toBe(
       'Did they reply? 2 days late'
@@ -294,7 +294,7 @@ describe('what happens next, in one line', () => {
   it('puts an answer they are waiting for before the booked step', () => {
     const c = card({ nextStepAt: days(1), nextStepNote: 'Viewing' });
     expect(next(c, wrote(hours(-1)))).toBe(
-      'They are waiting for an answer. Then: Viewing, tomorrow, 9:00am'
+      'They are waiting for an answer. Then: Viewing, tomorrow, 9am'
     );
   });
 
@@ -303,7 +303,7 @@ describe('what happens next, in one line', () => {
     expect(next(card({ status: 'completed' }))).toBe('Sale completed');
     const parked = { status: 'withdrawn' as const, parked: true };
     expect(next(card({ ...parked, nextStepAt: days(1) }))).toBe(
-      'Not now. We ask again tomorrow, 9:00am'
+      'Not now. We ask again tomorrow, 9am'
     );
     expect(next(card({ ...parked, nextStepAt: days(-1) }))).toBe(
       'Not now. Time to ask again'

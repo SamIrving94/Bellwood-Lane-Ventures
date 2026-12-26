@@ -231,6 +231,24 @@ export function whoNeedsYou(
   };
 }
 
+/** Taps that always give the seller a later date, or close them. */
+const TAKES_THEM_OFF = new Set(['seen', 'spoke', 'book', 'not_now', 'close']);
+
+/**
+ * Whether a tap is sure to take a seller off the list, so their row can go
+ * before the save is back. A try can leave them on it (a call is still booked
+ * for this afternoon, or that was the third), and so can a time today.
+ */
+export function leavesTheList(
+  input: { kind: string; at?: string | null },
+  now: Date = new Date()
+): boolean {
+  return (
+    TAKES_THEM_OFF.has(input.kind) &&
+    !(input.at && ukDay(new Date(input.at)) === ukDay(now))
+  );
+}
+
 /** The same reason in a few words, for the seller's card on the board. */
 export function needFlag(need: Need, now: Date = new Date()): CardFlag {
   const { card, at } = need;
@@ -266,7 +284,7 @@ export const cardStage = (card: Pick<NeedCard, 'status' | 'parked'>): string =>
 
 const ENDS_ITSELF = /[.!?…]$/;
 
-/** "Call, tomorrow, 10:00am", but "Did they reply? Tomorrow, 10:00am". */
+/** "Call, tomorrow, 10am", but "Did they reply? Tomorrow, 10am". */
 const noteWhen = (note: string, when: string): string =>
   ENDS_ITSELF.test(note)
     ? `${note} ${when.charAt(0).toUpperCase()}${when.slice(1)}`
