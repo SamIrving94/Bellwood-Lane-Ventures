@@ -233,10 +233,22 @@ describe('a time that was agreed', () => {
     expect(isLate(minutes(-5), now)).toBe(false);
     expect(isLate(minutes(-15), now)).toBe(true);
     expect(isLate(null, now)).toBe(false);
-    const missed = card({ nextStepAt: minutes(-25), nextStepNote: 'Viewing' });
+    const missed = card({ nextStepAt: minutes(-25), nextStepNote: 'Call' });
     expect(nextLine(missed, needFor(missed, NO_CONTACT, now), now)).toBe(
-      'Viewing. 25 min late'
+      'Call. 25 min late'
     );
+  });
+
+  it('calls nobody late for a viewing they are standing in', () => {
+    const viewing = (at: Date) =>
+      card({ nextStepAt: at, nextStepNote: 'Viewing with Mo' });
+    const says = (at: Date) =>
+      nextLine(viewing(at), needFor(viewing(at), NO_CONTACT, now), now);
+    // On the way there it is due, like any time somebody agreed.
+    expect(due(minutes(5), { nextStepNote: 'Viewing with Mo' })).not.toBeNull();
+    expect(due(minutes(-30), { nextStepNote: 'Viewing with Mo' })).toBeNull();
+    expect(says(minutes(-30))).toBe('Viewing with Mo, today, 8:30am');
+    expect(says(minutes(-46))).toBe('How did the viewing go?');
   });
 
   it('comes before everything else, the first one promised first', () => {
@@ -287,6 +299,59 @@ describe('a time that was agreed', () => {
   });
 });
 
+describe('a home we have seen, and an offer we promised', () => {
+  const seen = (at: Date, over: Partial<NeedCard> = {}) =>
+    card({ nextStepAt: at, nextStepNote: 'Viewing', ...over });
+  const owed = (at: Date, over: Partial<NeedCard> = {}) =>
+    card({ nextStepAt: at, nextStepNote: OWN_STEPS.sendOffer, ...over });
+  const order = (cards: NeedCard[], contacts = new Map<string, Contact>()) => {
+    const { items } = whoNeedsYou(cards, contacts, now);
+    return homeGroups(items).groups.map((g) => [
+      g.label,
+      g.items.map((n) => n.card.id),
+    ]);
+  };
+
+  it('never count as gone quiet, however long ago', () => {
+    expect(kind(seen(days(-9)))).toBe('today');
+    expect(kind(owed(days(-9)))).toBe('today');
+    // A viewing tomorrow, and an offer due tomorrow, are for tomorrow.
+    expect(kind(seen(days(1)))).toBeNull();
+    expect(kind(owed(days(1)))).toBeNull();
+  });
+
+  it('sit with what is due now, the oldest promise first', () => {
+    expect(
+      order([
+        card({ id: 'call-later', nextStepAt: hours(3) }),
+        owed(hours(1), { id: 'offer-today' }),
+        card({ id: 'call-now', nextStepAt: hours(-0.5) }),
+        seen(days(-1), { id: 'seen-yesterday' }),
+        owed(days(-2), { id: 'offer-late' }),
+      ])
+    ).toEqual([
+      ['Due now', ['offer-late', 'seen-yesterday', 'call-now']],
+      // It has until the end of the day.
+      ['Booked for today', ['call-later', 'offer-today']],
+    ]);
+  });
+
+  it('are over for a seller who is closed or parked', () => {
+    expect(kind(seen(days(-1), { status: 'rejected' }))).toBeNull();
+    const parked = seen(days(-1), { status: 'withdrawn', parked: true });
+    expect(needFor(parked, NO_CONTACT, now)?.viewed).toBeNull();
+  });
+
+  it('are still said when they have written as well', () => {
+    const c = seen(days(-1));
+    const need = needFor(c, wrote(hours(-1)), now);
+    expect(need?.kind).toBe('wrote');
+    expect(nextLine(c, need, now)).toBe(
+      'They are waiting for an answer. How did the viewing go?'
+    );
+  });
+});
+
 describe('somebody waiting longer than we say they will', () => {
   it('is after 24 hours', () => {
     expect(waitedTooLong(hours(-23), now)).toBe(false);
@@ -323,6 +388,17 @@ describe('whether a tap takes them off at once', () => {
     expect(off(moved)).toBe(true);
     // Their message is still not answered.
     expect(off(moved, { waiting: true })).toBe(false);
+  });
+
+  it('does not for a try, while an offer or a viewing is still open', () => {
+    const job = { kind: 'offer' };
+    expect(off({ kind: 'no_answer' }, { job, tries: 0 })).toBe(false);
+    expect(off({ kind: 'spoke' }, { job })).toBe(false);
+    expect(off({ kind: 'seen' }, { job })).toBe(false);
+    // A date, or the end of it, answers it.
+    const later = days(2).toISOString();
+    expect(off({ kind: 'offer_sent', at: later }, { job })).toBe(true);
+    expect(off({ kind: 'close' }, { job })).toBe(true);
   });
 
   it('does not for a message we only saw being opened', () => {

@@ -113,6 +113,7 @@ const offBoard = (card: {
   waiting: false,
   tries: null,
   laterToday: false,
+  job: null,
 });
 
 /** Not ready yet. Soonest first, each with the day we ask again. */

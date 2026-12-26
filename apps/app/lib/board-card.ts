@@ -3,6 +3,7 @@ import type { BackOn } from './days-off';
 import { cutShort } from './inbox-thread';
 import { pounds } from './money';
 import {
+  HOW_WAS_IT,
   type Need,
   type NeedCard,
   isLate,
@@ -70,6 +71,9 @@ export function boardLine(
       text: nextWords(words, { ...need, kind: 'today' }, now).line,
       tone: isLate(need.due, now) ? 'bad' : 'warn',
     };
+  }
+  if (need?.viewed) {
+    return { text: HOW_WAS_IT, tone: 'warn' };
   }
   const { line } = nextWords(words, need, now);
   switch (need?.kind) {

@@ -1,5 +1,6 @@
 'use server';
 
+import { loadBackOn } from '@/lib/away';
 import { TOLD } from '@/lib/enquiry-words';
 import { Say } from '@/lib/say';
 import { applyOutcome } from '@/lib/seller-outcome';
@@ -194,14 +195,43 @@ export async function notGoingAhead(quoteRequestId: string): Promise<Told> {
 }
 
 /**
+ * The card of somebody whose signed offer has just gone goes to Offer sent,
+ * with the figure on the letter and a day to ask about it. The email cannot
+ * be taken back, so a card that will not move is said and never thrown.
+ */
+async function markOfferSent(quoteId: string, userId: string) {
+  try {
+    const { dealId } = await ensureDealForQuote(database, quoteId);
+    if (!dealId) {
+      return false;
+    }
+    await applyOutcome(database, {
+      dealId,
+      outcome: {
+        kind: 'offer_sent',
+        at: null,
+        pence: await sentOfferPence(quoteId),
+        called: false,
+      },
+      userId,
+      backOn: await loadBackOn(),
+    });
+    return true;
+  } catch (err) {
+    log.error('signed offer sent, card not moved', { quoteId, err });
+    return false;
+  }
+}
+
+/**
  * Sends the signed offer the app prepared for an agent. The `quote-ops` job
  * made the document and left its address on the to-do.
  */
 export async function approveAndSendOffer(
   quoteId: string,
   todoId: string
-): Promise<void> {
-  await requireFounder();
+): Promise<{ moved: boolean }> {
+  const { userId } = await requireFounder();
   const todo = await database.founderAction.findUnique({
     where: { id: todoId },
     select: { metadata: true, status: true },
@@ -228,5 +258,7 @@ export async function approveAndSendOffer(
         : 'Sending email is not set up, so it was not sent.'
     );
   }
+  const moved = await markOfferSent(quoteId, userId);
   refresh();
+  return { moved };
 }

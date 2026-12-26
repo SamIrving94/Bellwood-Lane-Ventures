@@ -5,15 +5,17 @@ import type { NeedKind, NextWords, WroteBy } from '@/lib/needs-you';
 import {
   CHASE_LIMIT,
   LOST_REASONS,
+  OWN_STEPS,
   STAGES,
   STAGE_ASKS,
 } from '@/lib/pipeline-stages';
 import type { SellerPerson } from '@/lib/seller-people';
 import type { DealStatus } from '@repo/database/generated/client';
 import { cn } from '@repo/design-system/lib/utils';
-import { CalendarIcon, RotateCcwIcon } from 'lucide-react';
+import { CalendarIcon, FileTextIcon, RotateCcwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { PopUpButton } from '../../components/form-pop-up';
+import { LinkRow } from '../../components/link-row';
 import { Panel } from '../../components/page-frame';
 import { Choice, PopUp } from '../../components/pop-up';
 import { useSave } from '../../components/saving';
@@ -49,6 +51,8 @@ type Props = {
   lostReason: string | null;
   /** Tries so far, while the seller is New. */
   tries: number;
+  /** The enquiry with an offer letter that is written and not sent. */
+  letterFor: string | null;
 };
 
 /** Three tries, then a person closes it (founders, 20 Dec 2026). */
@@ -127,15 +131,15 @@ function PickTheDate({
 }: { seller: SellerPerson; parked?: boolean; booked: boolean }) {
   const ask = useSellerSheet();
   const words = booked ? 'Change the date' : 'Pick a date';
+  const book =
+    seller.job?.kind === 'offer'
+      ? { title: 'When do you send the offer?', note: OWN_STEPS.sendOffer }
+      : STAGE_ASKS.contacted;
   return (
     <button
       type="button"
       onClick={() =>
-        ask(
-          parked
-            ? { seller, step: 'later' }
-            : { seller, step: 'when', book: STAGE_ASKS.contacted }
-        )
+        ask(parked ? { seller, step: 'later' } : { seller, step: 'when', book })
       }
       className={buttonStyle(!(booked || parked))}
     >
@@ -180,6 +184,16 @@ function Buttons({
       <>
         <BackOnTheBoard seller={seller} />
         <ChangeWhy dealId={seller.dealId} reason={lostReason ?? ''} />
+      </>
+    );
+  }
+  if (seller.job) {
+    return (
+      <>
+        <DoneButton seller={seller} main />
+        {seller.job.kind === 'offer' && (
+          <PickTheDate seller={seller} booked={booked} />
+        )}
       </>
     );
   }
@@ -256,6 +270,7 @@ function StageRow({
 export function NextCard(props: Props) {
   const { seller, status, need, next, closed, parked, lostReason, tries } =
     props;
+  const { letterFor } = props;
   const lost = closed && status !== 'completed';
   return (
     <Panel
@@ -291,6 +306,15 @@ export function NextCard(props: Props) {
           </div>
         )}
       </div>
+      {letterFor && !closed && (
+        <LinkRow
+          href={`/quotes/${letterFor}`}
+          icon={FileTextIcon}
+          title="An offer letter is ready"
+        >
+          Read it, then send it
+        </LinkRow>
+      )}
       {!(closed || parked) && <StageRow seller={seller} status={status} />}
     </Panel>
   );

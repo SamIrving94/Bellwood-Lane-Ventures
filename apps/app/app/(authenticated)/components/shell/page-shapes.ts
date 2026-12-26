@@ -92,7 +92,7 @@ export function looksOf(path: string): Looks {
     };
   }
   const inMenu = MENU.find((item) => item.url === path);
-  if (own) {
+  if (own || inMenu) {
     return {
       title: inMenu?.title ?? null,
       width: 'normal',

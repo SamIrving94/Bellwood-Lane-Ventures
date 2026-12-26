@@ -47,7 +47,7 @@ const TRY_EVERY_MS = 30_000;
 
 export type TapSeller = Pick<
   SellerPerson,
-  'dealId' | 'first' | 'waiting' | 'tries' | 'laterToday'
+  'dealId' | 'first' | 'waiting' | 'tries' | 'laterToday' | 'job'
 >;
 
 type Tap = (

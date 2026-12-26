@@ -2,9 +2,8 @@
 
 import type { SellerPerson } from '@/lib/seller-people';
 import { cn } from '@repo/design-system/lib/utils';
-import { CalendarIcon, CheckIcon } from 'lucide-react';
-import { buttonStyle } from '../seller/button-style';
-import { useSellerSheet } from '../seller/seller-sheet';
+import { CalendarIcon } from 'lucide-react';
+import { DoneButton } from '../seller/seller-buttons';
 
 /**
  * What happens next with this seller, straight under the last message: read
@@ -22,7 +21,6 @@ export function NextStrip({
   /** They need a person now. */
   waiting: boolean;
 }) {
-  const ask = useSellerSheet();
   return (
     <div
       data-tour="next"
@@ -40,15 +38,8 @@ export function NextStrip({
           <span className="font-semibold">Next:</span> {next}
         </span>
       </p>
-      <div className="ml-auto flex shrink-0">
-        <button
-          type="button"
-          onClick={() => ask({ seller })}
-          className={cn(buttonStyle(false), 'px-4')}
-        >
-          <CheckIcon aria-hidden className="size-[1.125rem]" />
-          Done
-        </button>
+      <div className="ml-auto flex shrink-0 *:px-4">
+        <DoneButton seller={seller} />
       </div>
     </div>
   );

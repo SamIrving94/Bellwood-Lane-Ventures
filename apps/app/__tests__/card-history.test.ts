@@ -49,6 +49,9 @@ describe('a card’s history in plain words', () => {
       text: 'Kept worked out a figure: £190,000',
       who: 'Kept',
     });
+    expect(say('contact', 'Offer sent: £215,000')).toMatchObject({
+      text: 'Ant sent our offer: £215,000.',
+    });
     expect(
       say('founder_override', 'Founder overrode AVM values: ourOfferPence=1')
         .text

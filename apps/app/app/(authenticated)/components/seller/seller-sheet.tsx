@@ -1,25 +1,10 @@
 'use client';
 
-import { askAgainOn } from '@/lib/days-off';
-import { nextStepChoices } from '@/lib/next-step-choices';
-import { LOST_REASONS, NOT_NOW_CHOICES } from '@/lib/pipeline-stages';
+import { HOW_WAS_IT } from '@/lib/needs-you';
+import { STAGE_ASKS, type StageAsk } from '@/lib/pipeline-stages';
 import type { OutcomeInput, UndoToken } from '@/lib/seller-outcome';
 import { type SellerPerson, readablePhone } from '@/lib/seller-people';
-import {
-  readUkTime,
-  ukAt,
-  ukClock,
-  ukDayTitle,
-  ukInputValue,
-} from '@/lib/uk-time';
-import {
-  CheckIcon,
-  ClockIcon,
-  PhoneIcon,
-  PhoneMissedIcon,
-  PlusIcon,
-  XIcon,
-} from 'lucide-react';
+import { ukClock, ukOn } from '@/lib/uk-time';
 import {
   type ReactNode,
   createContext,
@@ -29,10 +14,16 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Choice, PopUp } from '../pop-up';
-import { buttonStyle } from './button-style';
-import { useNeeds } from './needs-context';
+import { PopUp } from '../pop-up';
 import { useOnScreen } from './on-screen';
+import {
+  AskLater,
+  HowItWent,
+  type Picked,
+  type Step,
+  WhenNext,
+  WhyClose,
+} from './seller-steps';
 import { useSellerTap } from './taps';
 import { forgetCall, rememberCall, unfinishedCall } from './unfinished-call';
 
@@ -43,14 +34,19 @@ import { forgetCall, rememberCall, unfinishedCall } from './unfinished-call';
  * way out leaves a date on the card or closes it, so the list goes down
  * (founders, 24 Dec 2026). It lives in the layout, not on each card: when
  * the list refreshes under it, after the phone call it opened with, the
- * question stays put.
+ * question stays put. What each step looks like is in seller-steps.tsx.
  */
-
-type Step = 'how' | 'when' | 'later' | 'why';
 
 export type SheetSeller = Pick<
   SellerPerson,
-  'dealId' | 'first' | 'phone' | 'keep' | 'waiting' | 'tries' | 'laterToday'
+  | 'dealId'
+  | 'first'
+  | 'phone'
+  | 'keep'
+  | 'waiting'
+  | 'tries'
+  | 'laterToday'
+  | 'job'
 >;
 
 export type SheetRequest = {
@@ -62,7 +58,7 @@ export type SheetRequest = {
   /** The app was closed during that call, and this is when it was made. */
   rangAt?: number;
   /** Only a date is wanted, no call: after a stage move, say. */
-  book?: { title: string; note: string };
+  book?: StageAsk;
   /** The move that asked for a date. One Undo takes both back. */
   move?: UndoToken;
   /** They put the question away without an answer. */
@@ -127,16 +123,24 @@ export function SellerSheetProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** The steps that only pick a day, and what each one asks. */
+const DATED: Partial<Record<Step, StageAsk>> = {
+  talk: STAGE_ASKS.contacted,
+  again: STAGE_ASKS.valuation,
+  sent: STAGE_ASKS.offer_made,
+};
+
+/** What the day is for. Null: the next talk, after a call. */
+const dateFor = (step: Step, ask: SheetRequest): StageAsk | null =>
+  (step === 'when' ? ask.book : DATED[step]) ?? null;
+
 /** What each step asks, and the line under it. */
 function wordsFor(step: Step, ask: SheetRequest) {
-  const { seller, book } = ask;
+  const { seller } = ask;
   const who = seller.first ?? 'This seller';
   switch (step) {
-    case 'when':
-      return {
-        title: book?.title ?? 'When do you talk next?',
-        hint: `${who} is off your list until then.`,
-      };
+    case 'how':
+      return howWords(ask);
     case 'later':
       return {
         title: 'When do we ask again?',
@@ -149,20 +153,27 @@ function wordsFor(step: Step, ask: SheetRequest) {
       };
     default:
       return {
-        title: `How did it go${seller.first ? ` with ${seller.first}` : ''}?`,
-        hint: callLine(ask),
+        title: dateFor(step, ask)?.title ?? 'When do you talk next?',
+        hint: `${who} is off your list until then.`,
       };
   }
 }
 
-function callLine({ seller, called, rangAt }: SheetRequest) {
-  if (!called) {
-    return;
+function howWords({ seller, called, rangAt }: SheetRequest) {
+  const { first, job } = seller;
+  if (job?.kind === 'viewed' && !called) {
+    return {
+      title: HOW_WAS_IT,
+      hint: `${first ? `${first}’s home` : 'This home'}, seen ${ukOn(new Date(job.at))}.`,
+    };
   }
-  if (rangAt) {
-    return `You rang them at ${ukClock(new Date(rangAt))}.`;
+  let hint: string | undefined;
+  if (called && rangAt) {
+    hint = `You rang them at ${ukClock(new Date(rangAt))}.`;
+  } else if (called && seller.phone) {
+    hint = `Ringing ${readablePhone(seller.phone)}`;
   }
-  return seller.phone ? `Ringing ${readablePhone(seller.phone)}` : undefined;
+  return { title: `How did it go${first ? ` with ${first}` : ''}?`, hint };
 }
 
 function Steps({
@@ -170,14 +181,24 @@ function Steps({
   open,
   onDone,
 }: { ask: SheetRequest; open: boolean; onDone: () => void }) {
-  const { seller, called = false } = ask;
+  const { seller, move, called = false } = ask;
   const start = ask.step ?? 'how';
   const [step, setStep] = useState<Step>(start);
   const { tap } = useSellerTap(seller);
+  const book = dateFor(step, ask);
   // The sheet goes at once. A save that fails says so, with "Try again".
   const save = (outcome: OutcomeInput) => {
     onDone();
-    tap(outcome, ask.move);
+    tap(outcome, move);
+  };
+  const onDate = ({ at, note, pence }: Picked) => {
+    if (step === 'sent') {
+      save({ kind: 'offer_sent', at, note, pence, called });
+    } else if (!book) {
+      save({ kind: 'spoke', at, note });
+    } else if (at) {
+      save({ kind: 'book', at, note, pence, moved: Boolean(move) });
+    }
   };
 
   return (
@@ -194,7 +215,9 @@ function Steps({
         {step === 'how' && (
           <HowItWent seller={seller} called={called} save={save} go={setStep} />
         )}
-        {step === 'when' && <WhenNext ask={ask} save={save} />}
+        {(step === 'when' || step in DATED) && (
+          <WhenNext seller={seller} book={book} pick={onDate} />
+        )}
         {step === 'later' && (
           <AskLater
             pick={(months) => save({ kind: 'not_now', months, called })}
@@ -218,213 +241,5 @@ function Steps({
         )}
       </div>
     </PopUp>
-  );
-}
-
-function HowItWent({
-  seller,
-  called,
-  save,
-  go,
-}: {
-  seller: SheetSeller;
-  called: boolean;
-  save: (outcome: OutcomeInput) => void;
-  go: (step: Step) => void;
-}) {
-  return (
-    <div className="grid gap-2">
-      {seller.waiting && !called && (
-        <Choice
-          icon={CheckIcon}
-          title="No reply needed"
-          hint="Take them off the list"
-          onClick={() => save({ kind: 'seen', at: null })}
-        />
-      )}
-      <Choice
-        icon={PhoneMissedIcon}
-        title="No answer"
-        hint="The next try books itself"
-        onClick={() => save({ kind: 'no_answer' })}
-      />
-      <Choice
-        icon={PhoneIcon}
-        title="Spoke to them"
-        hint="Pick when you talk next"
-        onClick={() => go('when')}
-      />
-      <Choice
-        icon={ClockIcon}
-        title="Not now"
-        hint="We ask them again later"
-        onClick={() => go('later')}
-      />
-      <Choice
-        icon={XIcon}
-        title="Not for us"
-        hint="Close this seller"
-        onClick={() => go('why')}
-      />
-    </div>
-  );
-}
-
-const FIELD =
-  'min-h-12 w-full min-w-0 rounded-xl border bg-card px-4 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25';
-
-const PICKED_IN_TWO_DAYS = 2;
-
-function WhenNext({
-  ask: { seller, book, move },
-  save,
-}: {
-  ask: SheetRequest;
-  save: (outcome: OutcomeInput) => void;
-}) {
-  const { diary } = useNeeds();
-  const [now] = useState(() => new Date());
-  const [note, setNote] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
-  const date = picked === null ? null : readUkTime(picked);
-  const said = note?.trim() || null;
-
-  const choose = (at: Date | null) => {
-    if (!book) {
-      save({ kind: 'spoke', at: at?.toISOString() ?? null, note: said });
-    } else if (at) {
-      save({
-        kind: 'book',
-        at: at.toISOString(),
-        note: said ?? book.note,
-        moved: Boolean(move),
-      });
-    }
-  };
-  const { keep } = seller;
-  return (
-    <>
-      {/* Above the days, because a tap on a day is the end of it. */}
-      {note === null ? (
-        <button
-          type="button"
-          onClick={() => setNote('')}
-          className="-mt-2 -ml-1 flex min-h-11 w-fit items-center gap-1.5 rounded-lg px-1 font-medium text-base text-link"
-        >
-          <PlusIcon aria-hidden className="size-[1.125rem]" />
-          Add a note first
-        </button>
-      ) : (
-        <label className="-mt-1 block">
-          <span className="mb-1.5 block text-muted-foreground text-sm">
-            What is it about?
-          </span>
-          <input
-            // biome-ignore lint/a11y/noAutofocus: they just asked for this box
-            autoFocus
-            value={note}
-            maxLength={500}
-            autoComplete="off"
-            enterKeyHint="done"
-            onChange={(e) => setNote(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            className={FIELD}
-          />
-        </label>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        {keep && !book && (
-          <Choice
-            title="As booked"
-            hint={keep.label}
-            // No date sent: the one on the card stands, with its own note.
-            onClick={() => choose(said ? new Date(keep.at) : null)}
-          />
-        )}
-        {nextStepChoices(now, diary).map((c) => (
-          <Choice
-            key={c.label}
-            title={c.label}
-            hint={c.when}
-            onClick={() => choose(c.at)}
-          />
-        ))}
-        <Choice
-          title="Pick a day"
-          hint="Any day, any time"
-          open={picked !== null}
-          onClick={() =>
-            setPicked(
-              picked === null
-                ? ukInputValue(ukAt(now, PICKED_IN_TWO_DAYS, 10))
-                : null
-            )
-          }
-        />
-      </div>
-      {picked !== null && (
-        <div className="-mt-2 flex gap-2">
-          <input
-            type="datetime-local"
-            aria-label="Day and time"
-            value={picked}
-            min={ukInputValue(now)}
-            onChange={(e) => setPicked(e.target.value)}
-            className={FIELD}
-          />
-          <button
-            type="button"
-            disabled={!date}
-            onClick={() => date && choose(date)}
-            className={`${buttonStyle(true)} flex-none px-5`}
-          >
-            Book it
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
-
-function AskLater({ pick }: { pick: (months: 1 | 3 | 6) => void }) {
-  const now = new Date();
-  return (
-    <div className="grid gap-2">
-      {NOT_NOW_CHOICES.map(({ months, label }) => (
-        <Choice
-          key={months}
-          icon={ClockIcon}
-          title={`In ${label}`}
-          hint={ukDayTitle(askAgainOn(now, months), now)}
-          onClick={() => pick(months)}
-        />
-      ))}
-    </div>
-  );
-}
-
-function WhyClose({
-  later,
-  pick,
-}: {
-  later: (() => void) | null;
-  pick: (reason: (typeof LOST_REASONS)[number]) => void;
-}) {
-  return (
-    <>
-      {later && (
-        <Choice
-          icon={ClockIcon}
-          title="Not now"
-          hint="Do not close. We ask them again later"
-          onClick={later}
-        />
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        {LOST_REASONS.map((reason) => (
-          <Choice key={reason} title={reason} onClick={() => pick(reason)} />
-        ))}
-      </div>
-    </>
   );
 }

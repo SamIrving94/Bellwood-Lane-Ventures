@@ -74,6 +74,7 @@ const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                 booked={card.nextStepAt !== null}
                 lostReason={seller.lostReason}
                 tries={seller.tries}
+                letterFor={seller.letterFor}
               />
               <div className={KNOWN_LAST}>
                 <Suspense fallback={<RowBones rows={7} />}>

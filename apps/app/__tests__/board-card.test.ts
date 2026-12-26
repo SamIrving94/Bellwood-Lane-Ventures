@@ -11,6 +11,7 @@ import {
   type NeedCard,
   needFor,
 } from '../lib/needs-you';
+import { OWN_STEPS } from '../lib/pipeline-stages';
 
 vi.mock('@repo/database', () => ({ database: {} }));
 
@@ -65,9 +66,34 @@ describe('what a card on the board says', () => {
   });
 
   it('puts a time that is due over a message', () => {
-    const due = card({ nextStepAt: hours(-0.5), nextStepNote: 'Viewing' });
+    const due = card({ nextStepAt: hours(-0.5) });
     expect(line(due, got(hours(-2), 'text'))).toEqual({
-      text: 'Viewing. 30 min late',
+      text: 'Call. 30 min late',
+      tone: 'bad',
+    });
+  });
+
+  it('asks about a home we have seen, and never calls it late', () => {
+    const seen = card({ nextStepAt: days(-2), nextStepNote: 'Viewing' });
+    expect(line(seen)).toEqual({
+      text: 'How did the viewing go?',
+      tone: 'warn',
+    });
+  });
+
+  it('says when an offer is due, and is loud once we broke our word', () => {
+    const owed = (at: Date) =>
+      line(card({ nextStepAt: at, nextStepNote: OWN_STEPS.sendOffer }));
+    expect(owed(days(1))).toEqual({
+      text: 'Send the offer by tomorrow',
+      tone: null,
+    });
+    expect(owed(hours(1))).toEqual({
+      text: 'Send the offer today',
+      tone: 'warn',
+    });
+    expect(owed(days(-1))).toEqual({
+      text: 'Send the offer. 1 day late',
       tone: 'bad',
     });
   });

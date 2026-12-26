@@ -276,6 +276,7 @@ describe("today's call list", () => {
     tries: 0,
     note: null,
     due: null,
+    viewed: null,
     ...over,
   });
   const list = (items: CallNeed[], over: Partial<CallNeeds> = {}) =>
@@ -305,6 +306,50 @@ describe("today's call list", () => {
       '3 tries, no reply',
     ]);
     expect(v.summary).toBe('7 sellers need you. Start at the top.');
+  });
+
+  it('is red for what we are late with, and amber for the rest', () => {
+    const at = (iso: string) => new Date(iso);
+    const v = list([
+      need({ kind: 'wrote', by: 'text', at: at('2026-12-20T13:00:00Z') }),
+      need({ kind: 'today', due: at('2026-12-20T14:55:00Z') }),
+      need({ kind: 'today', due: at('2026-12-20T14:30:00Z') }),
+      need({ kind: 'late', at: at('2026-12-18T10:00:00Z') }),
+      need({ kind: 'late' }),
+    ]);
+    expect(v.items.map((i) => i.tone)).toEqual([
+      'red',
+      'amber',
+      'red',
+      'red',
+      'amber',
+    ]);
+  });
+
+  it('knows a home we have seen, and an offer we promised', () => {
+    const v = list([
+      need({
+        kind: 'today',
+        at: new Date('2026-12-19T11:00:00Z'),
+        viewed: new Date('2026-12-19T11:00:00Z'),
+        note: 'Viewing',
+      }),
+      need({
+        kind: 'today',
+        due: new Date('2026-12-18T10:00:00Z'),
+        note: 'Send the offer',
+      }),
+      need({
+        kind: 'today',
+        at: new Date('2026-12-20T10:00:00Z'),
+        note: 'Send the offer',
+      }),
+    ]);
+    expect(v.items.map((i) => i.why)).toEqual([
+      'Seen yesterday. How did the viewing go?',
+      'Send the offer, 2 days late',
+      'For today: Send the offer',
+    ]);
   });
 
   it('counts texts from numbers we do not know, as Home does', () => {

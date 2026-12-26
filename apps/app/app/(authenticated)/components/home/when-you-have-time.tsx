@@ -83,12 +83,9 @@ function Jump({
   );
 }
 
-export async function WhenYouHaveTime({
-  offerQuoteIds,
-  now,
-}: { offerQuoteIds: string[]; now: Date }) {
+export async function WhenYouHaveTime({ now }: { now: Date }) {
   const [groups, background] = await Promise.all([
-    loadToReview(offerQuoteIds).catch((err) => {
+    loadToReview().catch((err) => {
       console.error('[home] to-review items could not be read', err);
       return null;
     }),

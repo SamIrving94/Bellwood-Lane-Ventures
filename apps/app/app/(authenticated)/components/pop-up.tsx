@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { onArrow } from './arrows';
 import { useLayer } from './layers';
 import { NoticeSpot } from './notice-spot';
 
@@ -68,6 +69,7 @@ export function PopUp({
               e.stopPropagation();
             }
           }}
+          onKeyDown={onArrow}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             if (sheet.current) {
@@ -97,18 +99,10 @@ export function PopUp({
               aria-hidden
               className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-foreground/15 sm:hidden"
             />
-            <div className="flex items-start gap-3">
-              <DialogPrimitive.Title className="min-w-0 flex-1 pt-1 font-serif text-2xl leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]">
-                {title}
-              </DialogPrimitive.Title>
-              <DialogPrimitive.Close
-                aria-label="Close"
-                data-press
-                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"
-              >
-                <XIcon aria-hidden className="size-5" />
-              </DialogPrimitive.Close>
-            </div>
+            {/* Clear of Close, which comes last (below). */}
+            <DialogPrimitive.Title className="min-h-10 pt-1 pr-[3.25rem] font-serif text-2xl leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]">
+              {title}
+            </DialogPrimitive.Title>
             {hint && (
               <DialogPrimitive.Description className="mt-1 pr-10 text-base text-muted-foreground">
                 {hint}
@@ -136,6 +130,15 @@ export function PopUp({
               {footer}
             </div>
           )}
+          {/* In the corner, and after the answers: Tab goes to those first. */}
+          <DialogPrimitive.Close
+            aria-label="Close"
+            data-close
+            data-press
+            className="absolute top-7 right-5 flex size-10 items-center justify-center rounded-full bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground sm:top-6"
+          >
+            <XIcon aria-hidden className="size-5" />
+          </DialogPrimitive.Close>
           {/* What is said while it is open stands over it, not behind. */}
           {open && (
             <NoticeSpot
@@ -225,7 +228,7 @@ function MindTheRoom({ sheet }: { sheet: { current: HTMLElement | null } }) {
     }
     const look = () => {
       const [head, ...rest] = el.querySelectorAll<HTMLElement>(
-        ':scope > :not([data-notice-spot])'
+        ':scope > :not([data-notice-spot], [data-close])'
       );
       const buttons = rest.length > 1 ? rest.at(-1) : undefined;
       const fixed = (head?.offsetHeight ?? 0) + (buttons?.offsetHeight ?? 0);
@@ -363,6 +366,7 @@ export function Choice({
       href={href}
       download={isFile(href)}
       data-press
+      data-answer
       onClick={onClick}
       className={CHOICE}
     >
@@ -372,6 +376,7 @@ export function Choice({
     <button
       type="button"
       data-press
+      data-answer
       aria-expanded={open}
       onClick={onClick}
       className={CHOICE}

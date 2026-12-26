@@ -49,7 +49,8 @@ function Tab({
           strokeWidth={active ? 2.25 : 1.9}
         />
         {count > 0 && (
-          <span className="-top-1 absolute left-[54%] flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 font-semibold text-destructive-foreground text-xs tabular-nums leading-none ring-2 ring-background">
+          // On the icon's corner, half its width from the middle.
+          <span className="-top-1.5 absolute left-[calc(50%+min(0.6875rem,3.5vw)-0.375rem)] flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 font-semibold text-destructive-foreground text-xs tabular-nums leading-none ring-2 ring-background">
             {badgeText(count)}
             <span className="sr-only"> need you</span>
           </span>

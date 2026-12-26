@@ -1,6 +1,7 @@
 'use server';
 
 import { loadBackOn } from '@/lib/away';
+import { giveItAFolder } from '@/lib/deal-folder';
 import { plainError } from '@/lib/plain-error';
 import {
   type OutcomeInput,
@@ -68,6 +69,9 @@ export async function recordOutcome(
       backOn: await loadBackOn(),
       nameOf,
     });
+    if (done.undo && done.undo.after.status !== done.undo.before.status) {
+      await giveItAFolder(dealId, done.undo.after.status);
+    }
     refresh();
     return { ok: true, ...done };
   } catch (err) {

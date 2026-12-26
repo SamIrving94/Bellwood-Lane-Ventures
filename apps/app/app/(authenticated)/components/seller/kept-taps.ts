@@ -68,7 +68,7 @@ export const bothBack = (
   move
     ? {
         ...date,
-        before: move.before,
+        before: { ...move.before, offerPence: date.before.offerPence },
         logIds: [...move.logIds, ...date.logIds],
         todoIds: [...move.todoIds, ...date.todoIds],
       }

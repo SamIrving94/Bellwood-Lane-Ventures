@@ -3,7 +3,7 @@ import { greetingName } from '@repo/database/person-name';
 import { withFirstZero } from '@repo/database/phone';
 import { type BackOn, workdayFrom } from './days-off';
 import { tidyPostcode } from './postcode';
-import { ukDay, ukFuture, ukFutureDay } from './uk-time';
+import { howLong, howManyDays, ukDay, ukFuture, ukFutureDay } from './uk-time';
 
 /**
  * One pipeline (founder, 5 Dec 2026): the plain names and rules the board,
@@ -47,14 +47,21 @@ export function stageLabel(status: DealStatus): string {
  * move used to leave "No next step", so the seller stayed on the list
  * (founder, 24 Dec 2026). New is not here: a new seller has no date yet.
  */
-export const STAGE_ASKS: Partial<
-  Record<DealStatus, { title: string; note: string }>
-> = {
+export type StageAsk = {
+  title: string;
+  /** What the step says when they write nothing of their own. */
+  note: string;
+  /** A sum of money that is known at the same moment, and what to call it. */
+  money?: string;
+};
+
+export const STAGE_ASKS: Partial<Record<DealStatus, StageAsk>> = {
   contacted: { title: 'When do you talk next?', note: 'Call' },
   valuation: { title: 'When is the viewing?', note: 'Viewing' },
   offer_made: {
     title: 'When do you ask about the offer?',
     note: 'Offer: ask how they feel',
+    money: 'What did we offer?',
   },
   under_offer: {
     title: 'When do you check on the legal work?',
@@ -182,6 +189,9 @@ export const CHASE_LIMIT = 3;
 /** Days to the next try after try 1 and try 2. */
 export const CHASE_GAP_DAYS = [1, 3] as const;
 
+/** How the log line about an offer starts. Its figure comes after. */
+export const OFFER_SENT = 'Offer sent';
+
 const TRY_DETAILS = new Set([
   'Called, no answer',
   'Opened WhatsApp',
@@ -227,6 +237,8 @@ export const OWN_STEPS = {
   followUp: 'Follow up after your call',
   checkOn: 'Check how they are getting on',
   stillSelling: 'Check in: still thinking of selling?',
+  sendOffer: 'Send the offer',
+  askOffer: 'Ask how they feel about the offer',
 } as const;
 
 const ANY_TIME = new Set<string>([
@@ -238,12 +250,42 @@ const ANY_TIME = new Set<string>([
 export const isAnyTime = (stepNote: string | null | undefined): boolean =>
   stepNote ? ANY_TIME.has(stepNote) : false;
 
+/** How late a step is. In whole days, when no time was agreed. */
+export const howLate = (
+  at: Date,
+  stepNote: string | null,
+  now: Date = new Date()
+): string => (isAnyTime(stepNote) ? howManyDays : howLong)(at, now);
+
 /** When a step is: "tomorrow, 10am", or "tomorrow" when no time was agreed. */
 export const stepWhen = (
   at: Date,
   stepNote: string | null,
   now: Date = new Date()
 ): string => (isAnyTime(stepNote) ? ukFutureDay : ukFuture)(at, now);
+
+const ENDS_ITSELF = /[.!?…”]$/;
+
+export const asSentence = (note: string): string =>
+  ENDS_ITSELF.test(note) ? note : `${note}.`;
+
+/**
+ * A step and its day in one line: "Call, tomorrow, 10am", "Did they reply?
+ * Tomorrow", "Send the offer by Tue 5 Jan".
+ */
+export function stepLine(
+  at: Date,
+  note: string,
+  now: Date = new Date()
+): string {
+  const when = stepWhen(at, note, now);
+  if (note === OWN_STEPS.sendOffer) {
+    return `${note} ${when === 'today' ? '' : 'by '}${when}`;
+  }
+  return ENDS_ITSELF.test(note)
+    ? `${note} ${when.charAt(0).toUpperCase()}${when.slice(1)}`
+    : `${note}, ${when}`;
+}
 
 /**
  * What comes after a try: the next try with its day, never one we have off,

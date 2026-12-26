@@ -6,10 +6,14 @@ import type {
 import { firstName } from '@repo/database/person-name';
 import { z } from 'zod';
 import { type BackOn, askAgainOn, workdayFrom, workdaysOn } from './days-off';
+import { pounds } from './money';
+import { isOfferSent } from './offer-label';
 import {
   LOST_REASONS,
   NOT_NOW,
+  OFFER_SENT,
   OWN_STEPS,
+  STAGE_ASKS,
   chaseTries,
   isAnyTime,
   nextChaseStep,
@@ -17,6 +21,7 @@ import {
 } from './pipeline-stages';
 import { openSellerTodos } from './seller-todos';
 import { longAgo, ukDay, ukDayTitle } from './uk-time';
+import { viewedAt } from './viewing-step';
 
 /**
  * What one tap does to a seller's card.
@@ -32,6 +37,8 @@ import { longAgo, ukDay, ukDayTitle } from './uk-time';
 
 const at = z.string().datetime().nullable();
 const note = z.string().trim().max(500).nullish();
+/** What we offered. Left out, the figure on the card stays as it is. */
+const pence = z.number().int().positive().max(10_000_000_000).nullish();
 
 export const outcomeSchema = z.discriminatedUnion('kind', [
   /** Rang, nobody picked up. */
@@ -51,8 +58,17 @@ export const outcomeSchema = z.discriminatedUnion('kind', [
     kind: z.literal('book'),
     at: z.string().datetime(),
     note,
+    pence,
     /** It goes with moving the card to another stage. */
     moved: z.boolean().default(false),
+  }),
+  /** Our written offer went to them. The date is when we ask about it. */
+  z.object({
+    kind: z.literal('offer_sent'),
+    at,
+    note,
+    pence,
+    called: z.boolean().default(false),
   }),
   z.object({
     kind: z.literal('not_now'),
@@ -106,6 +122,10 @@ const CONTACT_LOG: Partial<Record<Outcome['kind'], string>> = {
 const isChase = (stepNote: string | null | undefined): boolean =>
   stepNote === OWN_STEPS.secondTry || stepNote === OWN_STEPS.thirdTry;
 
+/** "Moved from offer made to under offer". Counts and the thread read it. */
+export const moveLog = (from: DealStatus, to: DealStatus): string =>
+  `Moved from ${from.replace('_', ' ')} to ${to.replace('_', ' ')}`;
+
 /**
  * The log line for a date picked while moving a card. Its own name, because
  * a date like that is not an answer to somebody who wrote (needs-you).
@@ -119,13 +139,16 @@ const TEN = 10;
 
 /**
  * Whether a card has no date worth keeping: none, one that has passed, or a
- * chase step for somebody a person has just moved on by hand.
+ * step of the app's own for somebody a person has just moved on by hand.
  */
 export const nothingBooked = (
   plan: { nextStepAt: Date | null; nextStepNote: string | null } | null,
   now: Date = new Date()
 ): boolean =>
-  !plan?.nextStepAt || plan.nextStepAt <= now || isChase(plan.nextStepNote);
+  !plan?.nextStepAt ||
+  plan.nextStepAt <= now ||
+  isChase(plan.nextStepNote) ||
+  plan.nextStepNote === OWN_STEPS.sendOffer;
 
 /** "Next step 5 Jan 2027, 10:00: Call". */
 export function stepLog(date: Date | null, stepNote: string | null): string {
@@ -231,14 +254,16 @@ export function decide(
     plan: {
       nextStepAt,
       nextStepNote,
-      // Talking to them again takes "Not now" or "Lost" off the card.
-      lostReason: status === 'contacted' ? null : state.lostReason,
+      // On the board again, so "Not now" or "Lost" comes off the card.
+      lostReason: status === null ? state.lostReason : null,
     },
     logs,
   });
   const chosen = (value: string | null): Date | null => {
     const date = value ? new Date(value) : null;
-    if (date && date.getTime() < now.getTime() - HOUR) {
+    // The day an offer was promised for stays that day, even once it is over.
+    const promised = 'note' in outcome && outcome.note === OWN_STEPS.sendOffer;
+    if (date && !promised && date.getTime() < now.getTime() - HOUR) {
       throw new Error('Pick a time that has not passed yet.');
     }
     return date;
@@ -271,6 +296,40 @@ export function decide(
     return step(date, text, status);
   };
 
+  if (outcome.kind === 'offer_sent') {
+    if (outcome.called) {
+      logs.push(SPOKE);
+    }
+    logs.push({
+      action: 'contact',
+      detail: outcome.pence
+        ? `${OFFER_SENT}: ${pounds(outcome.pence)}`
+        : OFFER_SENT,
+    });
+    const status = isOfferSent(state.status) ? null : 'offer_made';
+    if (status) {
+      logs.push({
+        action: 'status_change',
+        detail: moveLog(state.status, status),
+      });
+    }
+    const date = chosen(outcome.at);
+    if (date) {
+      const ask = outcome.note || STAGE_ASKS.offer_made?.note;
+      return book(date, ask ?? 'Call', status);
+    }
+    // A later date that a person agreed stands. One of our own is for before
+    // the offer went.
+    const agreed = booked && booked > now && !isAnyTime(state.nextStepNote);
+    return agreed && !(closed || parked)
+      ? step(booked, state.nextStepNote || 'Call', status)
+      : book(
+          workdaysOn(now, TWO_WORKDAYS, TEN, backOn),
+          OWN_STEPS.askOffer,
+          status
+        );
+  }
+
   if (outcome.kind === 'spoke' || outcome.kind === 'book') {
     if (outcome.kind === 'spoke') {
       logs.push(SPOKE);
@@ -280,12 +339,21 @@ export function decide(
     if (date) {
       return book(date, outcome.note || 'Call', status);
     }
-    if (booked && ukDay(booked) > ukDay(now) && !closed) {
+    // A later day stands, and so does the day we promised an offer for.
+    const promised = state.nextStepNote === OWN_STEPS.sendOffer;
+    if (booked && !closed && (promised || ukDay(booked) > ukDay(now))) {
       return step(booked, state.nextStepNote || 'Call', status);
     }
     const followUp = workdaysOn(now, TWO_WORKDAYS, TEN, backOn);
     return book(followUp, OWN_STEPS.followUp, status);
   }
+
+  // How the viewing went, and an offer we owe, are answered by nothing else:
+  // a call they did not pick up must not make us forget the promise.
+  const owed =
+    !(closed || parked) &&
+    (viewedAt(state, now) !== null ||
+      state.nextStepNote === OWN_STEPS.sendOffer);
 
   if (outcome.kind === 'seen') {
     logs.push({ action: 'seen', detail: 'No reply needed' });
@@ -294,13 +362,16 @@ export function decide(
       return book(date, outcome.note || 'Call', null);
     }
     // Closed sellers stay closed, and a date still to come still stands.
-    if (closed || (booked && booked > now)) {
+    if (closed || owed || (booked && booked > now)) {
       return keep;
     }
     return book(workdayFrom(now, WEEK, TEN, backOn), OWN_STEPS.checkOn, null);
   }
 
   // A try: a call with no answer, or a message from us.
+  if (owed) {
+    return keep;
+  }
   if (state.status === 'new_lead') {
     const tries = chaseTries(
       [...state.activities, ...logs.map((l) => ({ ...l, createdAt: now }))],
@@ -355,6 +426,8 @@ export const undoSchema = z.object({
     nextStepAt: dateOrNull,
     nextStepNote: z.string().max(2000).nullable(),
     lostReason: z.string().max(100).nullable(),
+    /** Only when the tap put another figure on the card. */
+    offerPence: z.number().int().nullable().optional(),
   }),
   after: z.object({ status: z.enum(STATUSES), nextStepAt: dateOrNull }),
   logIds: z.array(z.string().max(60)).max(10),
@@ -401,8 +474,16 @@ export function sayWhatNext(
   if (!next || after.status === 'completed') {
     return `Saved for ${them}.`;
   }
+  if (viewedAt(after, now)) {
+    return `Saved for ${them}. How the viewing went is still to say.`;
+  }
   if (after.status === 'new_lead' && next <= now) {
     return `That was try ${tries}. Close ${them}, or try once more.`;
+  }
+  if (after.nextStepNote === OWN_STEPS.sendOffer) {
+    const day = stepWhen(next, after.nextStepNote, now);
+    const by = ukDay(next) > ukDay(now) ? `by ${day}` : 'today';
+    return `Send ${them} the offer ${by}.`;
   }
   const anyTime = isAnyTime(after.nextStepNote);
   const when = anyTime
@@ -410,6 +491,8 @@ export function sayWhatNext(
     : stepWhen(next, after.nextStepNote, now);
   const booked = `${who} is booked for ${when}.`;
   switch (outcome.kind) {
+    case 'offer_sent':
+      return `${OFFER_SENT}. We ask ${them} about it ${when}.`;
     case 'no_answer':
       return anyTime ? `We try ${them} again ${when}.` : booked;
     case 'whatsapp':
@@ -440,6 +523,9 @@ const DID: Record<string, (who: string, detail: string) => string> = {
   contact: (who, d) => {
     if (d.startsWith('Called')) {
       return d.includes('spoke') ? `spoke to ${who}` : `rang ${who}`;
+    }
+    if (d.startsWith(OFFER_SENT)) {
+      return `sent ${who} our offer`;
     }
     // We see WhatsApp being opened, not whether anything was sent.
     return d.startsWith('Opened')
@@ -576,6 +662,7 @@ export async function applyOutcome(
       status: true,
       stageEnteredAt: true,
       sellerName: true,
+      ourOfferPence: true,
       plan: PLAN,
     },
   });
@@ -606,6 +693,7 @@ export async function applyOutcome(
     lostReason: deal.plan?.lostReason ?? null,
   };
   const wanted = decide({ ...before, activities }, outcome, now, backOn);
+  const offerPence = 'pence' in outcome && outcome.pence ? outcome.pence : null;
   // It waited on a phone, and meanwhile somebody else has seen to them. An
   // old tap never wipes a newer date, no more than an old Undo does.
   const overtaken =
@@ -634,11 +722,14 @@ export async function applyOutcome(
     })
   );
   const writes: Prisma.PrismaPromise<unknown>[] = [];
-  if (change.status) {
+  if (change.status || (offerPence && !overtaken)) {
     writes.push(
       db.deal.update({
         where: { id: dealId },
-        data: { status: change.status, stageEnteredAt: now },
+        data: {
+          ...(change.status && { status: change.status, stageEnteredAt: now }),
+          ...(offerPence && !overtaken && { ourOfferPence: offerPence }),
+        },
       })
     );
   }
@@ -703,7 +794,9 @@ export async function applyOutcome(
     said: whoElse ? `${said} ${whoElse}` : said,
     undo: {
       dealId,
-      before,
+      before: offerPence
+        ? { ...before, offerPence: deal.ourOfferPence }
+        : before,
       after,
       logIds: results
         .slice(0, logs.length)
@@ -752,7 +845,13 @@ export async function undoOutcome(
   await db.$transaction([
     db.deal.update({
       where: { id: dealId },
-      data: { status: before.status, stageEnteredAt: before.stageEnteredAt },
+      data: {
+        status: before.status,
+        stageEnteredAt: before.stageEnteredAt,
+        ...(before.offerPence !== undefined && {
+          ourOfferPence: before.offerPence,
+        }),
+      },
     }),
     db.dealPlan.upsert({
       where: { dealId },

@@ -125,9 +125,13 @@ export function ukOn(d: Date, now: Date = new Date()): string {
 export const ukDateTime = (d: Date, now: Date = new Date()): string =>
   `${shortDay(d, now)}, ${ukClock(d)}`;
 
-/** The day and the time, whenever it is read: "Thu 31 Dec, 10am". */
+/** The day, whenever it is read: "Thu 31 Dec". */
+export const ukDate = (d: Date, now: Date = new Date()): string =>
+  `${ukWeekday(d).slice(0, 3)} ${shortDay(d, now)}`;
+
+/** The same with the time: "Thu 31 Dec, 10am". */
 export const ukWhen = (d: Date, now: Date = new Date()): string =>
-  `${ukWeekday(d).slice(0, 3)} ${ukDateTime(d, now)}`;
+  `${ukDate(d, now)}, ${ukClock(d)}`;
 
 /** When something is due: "tomorrow, 10am", "Thu 31 Dec, 10am". */
 export function ukFuture(d: Date, now: Date = new Date()): string {
@@ -147,9 +151,7 @@ export function ukFutureDay(d: Date, now: Date = new Date()): string {
   if (days === 0) {
     return 'today';
   }
-  return days === 1
-    ? 'tomorrow'
-    : `${ukWeekday(d).slice(0, 3)} ${shortDay(d, now)}`;
+  return days === 1 ? 'tomorrow' : ukDate(d, now);
 }
 
 /** The heading over everything from today, here and in a conversation. */
@@ -196,6 +198,11 @@ export function howLong(from: Date, now: Date = new Date()): string {
   if (hours < 24) {
     return `${hours} hour${hours === 1 ? '' : 's'}`;
   }
+  return howManyDays(from, now);
+}
+
+/** The same in whole days, whatever the clock: "1 day" since yesterday. */
+export function howManyDays(from: Date, now: Date = new Date()): string {
   const days = Math.max(1, daysApart(now, from));
   return `${days} day${days === 1 ? '' : 's'}`;
 }

@@ -15,30 +15,38 @@ import {
 } from './latest-update';
 import { getWhatsappTemplate } from './message-settings';
 import {
+  HOW_WAS_IT,
   type Need,
   type NeedCard,
   type UnknownNumber,
   type WroteBy,
+  isClosed,
   isLate,
+  nextWords,
   waitedTooLong,
 } from './needs-you';
+import { isOfferSent } from './offer-label';
 import { loadCardSummaries } from './pipeline-queries';
 import {
   CHASE_DONE_NOTE,
+  OWN_STEPS,
+  asSentence,
+  howLate,
   isAnyTime,
-  stepWhen,
   whatsappLink,
 } from './pipeline-stages';
 import { REASONS, formName } from './seller-facts';
 import {
   type SellerCardData,
+  type SellerJob,
   type SellerPerson,
   type UnknownCardData,
   cardName,
   readablePhone,
   wholePlace,
 } from './seller-people';
-import { howLong, longAgo, ukClock, ukDay, ukOn, ukPast } from './uk-time';
+import { longAgo, ukClock, ukDay, ukFutureDay, ukOn, ukPast } from './uk-time';
+import { offerDueBy, viewedAt } from './viewing-step';
 
 /**
  * What one seller's card says on Home, Catch up and in their thread: who,
@@ -110,7 +118,7 @@ export function toPerson(
     keep: laterDay
       ? {
           at: laterDay.toISOString(),
-          label: stepWhen(laterDay, card.nextStepNote, now),
+          label: nextWords(card, null, now).line,
         }
       : null,
     waiting: opts.waiting ?? false,
@@ -122,7 +130,22 @@ export function toPerson(
       step !== null &&
       step.getTime() - now.getTime() > HOUR &&
       !(laterDay || isAnyTime(card.nextStepNote)),
+    job: jobOf(card, now),
   };
+}
+
+function jobOf(card: NeedCard, now: Date): SellerJob | null {
+  if (isClosed(card) || card.parked) {
+    return null;
+  }
+  const offer = !isOfferSent(card.status);
+  const viewed = viewedAt(card, now);
+  if (viewed) {
+    return { kind: 'viewed', at: viewed.toISOString(), offer };
+  }
+  return offer && card.nextStepNote === OWN_STEPS.sendOffer
+    ? { kind: 'offer' }
+    : null;
 }
 
 const HOUR = 60 * 60 * 1000;
@@ -133,8 +156,6 @@ const WROTE_FALLBACK: Record<WroteBy, string> = {
   form: 'They sent another enquiry.',
   call: 'They rang the Kept number.',
 };
-
-const sentence = (text: string) => (/[.!?…”]$/.test(text) ? text : `${text}.`);
 
 /** When they wrote: "9:12am", and "2 days ago" once that is too long. */
 const wroteWhen = (at: Date, now: Date, backOn: BackOn) =>
@@ -159,22 +180,43 @@ export function cardWords(
   backOn: BackOn = null
 ): CardWords {
   const words = wordsByKind(need, facts, now, backOn);
-  const { due, card, kind } = need;
+  const { due, viewed, card, kind } = need;
+  // They may have written as well: that is what the card says first.
+  const wroteToo = kind !== 'today';
+  if (viewed) {
+    return wroteToo
+      ? { ...words, small: `We saw it ${ukOn(viewed, now)}. ${HOW_WAS_IT}` }
+      : words;
+  }
   if (!due) {
     return words;
   }
   const late = isLate(due, now);
+  const step = card.nextStepNote ?? 'Call';
   return {
     ...words,
-    when: late ? `${howLong(due, now)} late` : ukClock(due),
+    when: late ? `${howLate(due, step, now)} late` : ukClock(due),
     late,
-    // They may have written as well: that is what the card says first.
-    small:
-      kind === 'today'
-        ? words.small
-        : sentence(
-            `Booked for ${ukClock(due)}: ${card.nextStepNote ?? 'call'}`
-          ),
+    small: wroteToo
+      ? asSentence(
+          isAnyTime(step)
+            ? `Late as well: ${step}`
+            : `Booked for ${ukClock(due)}: ${step}`
+        )
+      : words.small,
+  };
+}
+
+/** What we have told them about an offer, for a home we have just seen. */
+function offerWords(viewed: Date, now: Date, backOn: BackOn) {
+  const by = offerDueBy(viewed, backOn);
+  const day = ukFutureDay(by, now);
+  if (ukDay(by) < ukDay(now)) {
+    return { late: true, small: `Our offer was due ${ukOn(by, now)}.` };
+  }
+  return {
+    late: false,
+    small: `If we want it, our offer is due ${day === 'today' ? '' : 'by '}${day}.`,
   };
 }
 
@@ -188,7 +230,7 @@ function wordsByKind(
   const events = facts.events;
   const last = events ? latestUpdate(events) : null;
   const agent = facts.agent
-    ? sentence(
+    ? asSentence(
         ['Agent', facts.agent.firm]
           .filter(Boolean)
           .join(', ')
@@ -215,19 +257,31 @@ function wordsByKind(
         small: null,
       };
     case 'today':
+      if (need.viewed) {
+        return {
+          when: ukPast(need.viewed, now),
+          line: HOW_WAS_IT,
+          ...(isOfferSent(card.status)
+            ? { late: false, small: agent }
+            : offerWords(need.viewed, now, backOn)),
+        };
+      }
       return {
         when: at && !isAnyTime(card.nextStepNote) ? ukClock(at) : 'Today',
         late: false,
-        line: sentence(card.nextStepNote ?? 'Call'),
-        small: agent,
+        line: asSentence(card.nextStepNote ?? 'Call'),
+        small:
+          at && card.nextStepNote === OWN_STEPS.sendOffer
+            ? `We promised it ${ukDay(at) === ukDay(now) ? 'by the end of today' : ukOn(at, now)}.`
+            : agent,
       };
     case 'late':
       return {
-        when: at ? `${howLong(at, now)} late` : '',
+        when: at ? `${howLate(at, card.nextStepNote, now)} late` : '',
         late: at !== null,
         line: last?.text ?? 'Open to see the latest.',
         small: at
-          ? sentence(`You planned: ${card.nextStepNote ?? 'call'}`)
+          ? asSentence(`You planned: ${card.nextStepNote ?? 'call'}`)
           : 'Nothing is booked.',
       };
     default:

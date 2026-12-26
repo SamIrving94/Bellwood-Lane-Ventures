@@ -118,15 +118,20 @@ export function MessageLink({
   );
 }
 
-export function DoneButton({ seller }: { seller: SellerPerson }) {
+export function DoneButton({
+  seller,
+  main = false,
+}: { seller: SellerPerson; main?: boolean }) {
   const ask = useSellerSheet();
   return (
     <button
       type="button"
       onClick={() => ask({ seller })}
-      className={buttonStyle(false)}
+      className={buttonStyle(main)}
     >
-      <Label icon={CheckIcon}>Done</Label>
+      <Label icon={CheckIcon}>
+        {seller.job?.kind === 'viewed' ? 'Say how it went' : 'Done'}
+      </Label>
     </button>
   );
 }
@@ -171,6 +176,15 @@ export function SellerButtons({
     return (
       <div className="flex flex-wrap gap-2">
         <LetGoButtons seller={seller} />
+      </div>
+    );
+  }
+  if (seller.job && kind !== 'wrote') {
+    // The home is seen, or the offer is due: saying so is the thing to do.
+    return (
+      <div className="flex flex-wrap gap-2">
+        <DoneButton seller={seller} main />
+        <CallButton seller={seller} />
       </div>
     );
   }

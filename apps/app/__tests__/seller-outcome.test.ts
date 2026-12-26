@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@repo/database/generated/client';
 import { describe, expect, it } from 'vitest';
 import { NO_CONTACT, needFor } from '../lib/needs-you';
-import { CHASE_DONE_NOTE, NOT_NOW } from '../lib/pipeline-stages';
+import { CHASE_DONE_NOTE, NOT_NOW, OWN_STEPS } from '../lib/pipeline-stages';
 import {
   type Outcome,
   type SellerState,
@@ -227,6 +227,139 @@ describe('every tap leaves a date, or closes the card', () => {
   });
 });
 
+describe('after a viewing, and until our offer has gone', () => {
+  const YESTERDAY = at('2027-01-03T11:00:00Z');
+  const seen = (over: Partial<SellerState> = {}) =>
+    state({
+      status: 'valuation',
+      nextStepAt: YESTERDAY,
+      nextStepNote: 'Viewing with Mo',
+      ...over,
+    });
+  const WEDNESDAY = at('2027-01-06T10:00:00Z');
+  const owed = (over: Partial<SellerState> = {}) =>
+    seen({
+      nextStepAt: WEDNESDAY,
+      nextStepNote: OWN_STEPS.sendOffer,
+      ...over,
+    });
+  const sent = (over: Partial<Outcome> = {}) =>
+    ({
+      kind: 'offer_sent',
+      at: null,
+      pence: 21_500_000,
+      called: false,
+      ...over,
+    }) as Outcome;
+
+  it('no try makes us forget either of them', () => {
+    const tries: Outcome[] = [
+      { kind: 'no_answer' },
+      { kind: 'whatsapp' },
+      { kind: 'email_opened' },
+      { kind: 'texted' },
+      { kind: 'emailed' },
+      { kind: 'seen', at: null },
+    ];
+    for (const card of [seen(), owed(), owed({ nextStepAt: YESTERDAY })]) {
+      for (const tap of tries) {
+        const { plan, status, logs } = decide(card, tap, now);
+        expect([tap.kind, plan, status]).toEqual([tap.kind, null, null]);
+        // The call or the message is still written down.
+        expect(logs.length + Number(tap.kind === 'texted')).toBe(1);
+      }
+    }
+  });
+
+  it('keeps the day we promised, even when that is over', () => {
+    const late = at('2027-01-02T10:00:00Z').toISOString();
+    const want: Outcome = {
+      kind: 'book',
+      at: late,
+      note: OWN_STEPS.sendOffer,
+      moved: false,
+    };
+    expect(decide(seen(), want, now).plan).toMatchObject({
+      nextStepAt: at(late),
+      nextStepNote: 'Send the offer',
+    });
+    // Any other date in the past is a slip of the thumb.
+    expect(() => decide(seen(), { ...want, note: 'Call' }, now)).toThrow(
+      /not passed/
+    );
+  });
+
+  it('"The offer is sent" moves the card and asks about it', () => {
+    const c = decide(owed(), sent(), now);
+    expect(c.status).toBe('offer_made');
+    expect(c.plan).toMatchObject({
+      nextStepAt: WEDNESDAY,
+      nextStepNote: OWN_STEPS.askOffer,
+    });
+    expect(c.logs).toEqual([
+      { action: 'contact', detail: 'Offer sent: £215,000' },
+      { action: 'status_change', detail: 'Moved from valuation to offer made' },
+      {
+        action: 'next_step',
+        detail: `Next step 6 Jan 2027, 10:00: ${OWN_STEPS.askOffer}`,
+      },
+    ]);
+  });
+
+  it('writes down the call too, and the day somebody picked', () => {
+    const c = decide(
+      owed(),
+      sent({ called: true, pence: null, at: TOMORROW.toISOString() }),
+      now
+    );
+    expect(c.logs.map((l) => l.detail)).toEqual([
+      'Called, spoke to them',
+      'Offer sent',
+      'Moved from valuation to offer made',
+      'Next step 5 Jan 2027, 10:00: Offer: ask how they feel',
+    ]);
+    expect(c.plan?.nextStepAt).toEqual(TOMORROW);
+  });
+
+  it('a chat about something else does not put the offer off', () => {
+    for (const nextStepAt of [WEDNESDAY, YESTERDAY]) {
+      const c = decide(owed({ nextStepAt }), spoke(), now);
+      expect(c.plan).toMatchObject({
+        nextStepAt,
+        nextStepNote: OWN_STEPS.sendOffer,
+      });
+      expect(c.logs.map((l) => l.detail)).toEqual(['Called, spoke to them']);
+    }
+  });
+
+  it('replaces a follow-up of our own, which was for before the offer', () => {
+    const c = decide(owed({ nextStepNote: OWN_STEPS.replied }), sent(), now);
+    expect(c.plan?.nextStepNote).toBe(OWN_STEPS.askOffer);
+  });
+
+  it('a second offer keeps the stage, and a date still to come', () => {
+    const later = {
+      nextStepAt: at('2027-01-20T14:00:00Z'),
+      nextStepNote: 'Call',
+    };
+    const c = decide(owed({ status: 'under_offer', ...later }), sent(), now);
+    expect(c.status).toBeNull();
+    expect(c.plan).toMatchObject(later);
+  });
+
+  it('puts a closed seller back on the board at Offer sent', () => {
+    const c = decide(
+      state({ status: 'rejected', lostReason: 'Wants more money' }),
+      sent(),
+      now
+    );
+    expect(c).toMatchObject({
+      status: 'offer_made',
+      plan: { lostReason: null, nextStepAt: WEDNESDAY },
+    });
+  });
+});
+
 type Row = Record<string, unknown> & { id: string };
 
 /** Just enough of the database to save a tap and take it back. */
@@ -305,6 +438,8 @@ describe('nothingBooked: ask for a date after a move by hand', () => {
     expect(booked('2027-01-02T10:00:00Z', 'Call')).toBe(true);
     // "3rd try" was for somebody nobody had spoken to.
     expect(booked('2027-01-07T10:00:00Z', '3rd try')).toBe(true);
+    // Moved to Offer sent, so there is nothing left to send.
+    expect(booked('2027-01-07T10:00:00Z', 'Send the offer')).toBe(true);
   });
 
   it('does not ask when a person has already picked one', () => {
@@ -348,6 +483,59 @@ describe('saving a tap, and Undo', () => {
       new Set(['undone'])
     );
     expect(todos[0].status).toBe('pending');
+  });
+
+  it('puts what we offered on the card, and Undo puts the old figure back', async () => {
+    const { db, deal } = fakeDb({
+      id: 'd1',
+      status: 'valuation',
+      sellerName: 'Fiona Gale',
+      stageEnteredAt: at('2027-01-03T09:00:00Z'),
+      ourOfferPence: 19_000_000,
+      plan: { nextStepAt: TOMORROW, nextStepNote: OWN_STEPS.sendOffer },
+    });
+    const done = await applyOutcome(db, {
+      dealId: 'd1',
+      outcome: {
+        kind: 'offer_sent',
+        at: null,
+        pence: 21_500_000,
+        called: false,
+      },
+      userId: 'ant',
+      now,
+    });
+    expect(done.said).toBe('Offer sent. We ask Fiona about it on Wed 6 Jan.');
+    expect(deal).toMatchObject({
+      status: 'offer_made',
+      ourOfferPence: 21_500_000,
+    });
+    await undoOutcome(db, done.undo as UndoToken, 'ant');
+    expect(deal).toMatchObject({
+      status: 'valuation',
+      ourOfferPence: 19_000_000,
+      plan: { nextStepAt: TOMORROW, nextStepNote: OWN_STEPS.sendOffer },
+    });
+  });
+
+  it.each([
+    [{ kind: 'no_answer' }, 'Send Fiona the offer by tomorrow.'],
+    [{ kind: 'seen', at: null }, 'Send Fiona the offer by tomorrow.'],
+  ] as const)('says what is still owed after %j', async (outcome, said) => {
+    const { db } = fakeDb({
+      id: 'd1',
+      status: 'valuation',
+      sellerName: 'Fiona Gale',
+      stageEnteredAt: at('2027-01-03T09:00:00Z'),
+      plan: { nextStepAt: TOMORROW, nextStepNote: OWN_STEPS.sendOffer },
+    });
+    const done = await applyOutcome(db, {
+      dealId: 'd1',
+      outcome,
+      userId: 'ant',
+      now,
+    });
+    expect(done.said).toBe(said);
   });
 
   it('will not undo over something newer', async () => {

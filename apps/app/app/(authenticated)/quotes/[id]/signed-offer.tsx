@@ -14,7 +14,7 @@ export function SignedOffer({
   letter,
   name,
   email,
-  due,
+  unseen,
 }: {
   quoteId: string;
   todoId: string;
@@ -22,26 +22,38 @@ export function SignedOffer({
   letter: string;
   name: string;
   email: string;
-  /** "We promised it by 3pm today." */
-  due: string;
+  /** Nobody has been to the home. We say we always go before we offer. */
+  unseen: boolean;
 }) {
   const confirm = useConfirm();
   const { busy, save } = useSave();
   const onSend = async () => {
     const yes = await confirm({
       title: `Send the offer to ${name}?`,
-      hint: `It goes to ${email} now. It is a signed offer, so Kept has to stand by it.`,
+      hint: `It goes to ${email} now. It is a signed offer, so Kept has to stand by it.${
+        unseen ? ' Nobody has been to see this home yet.' : ''
+      }`,
       yes: 'Send it',
       no: 'Not yet',
     });
     if (yes) {
-      save(() => approveAndSendOffer(quoteId, todoId), { say: 'Offer sent.' });
+      save(() => approveAndSendOffer(quoteId, todoId), {
+        say: ({ moved }) =>
+          moved
+            ? 'Offer sent. Their card is at Offer sent.'
+            : 'Offer sent. Their card did not move, so move it by hand.',
+      });
     }
   };
   return (
     <Panel className="border-warn-line bg-warn-soft">
       <h2 className="font-semibold text-lg">A signed offer is ready to send</h2>
-      <p className="mt-0.5">Read it before it goes. {due}</p>
+      <p className="mt-0.5">
+        Read it before it goes.{' '}
+        {unseen
+          ? 'Nobody has been to see this home yet, and we say we go first.'
+          : 'We say it comes within two working days of our visit.'}
+      </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <OutsideLink
           href={letter}

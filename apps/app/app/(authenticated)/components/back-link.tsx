@@ -3,7 +3,9 @@
 import { cn } from '@repo/design-system/lib/utils';
 import { ChevronLeftIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useLayoutEffect, useState } from 'react';
+import { type WayBack, wayBack } from './came-from';
 import { lastPage } from './look-again';
 
 /** The browser's own list of where they have been, in browsers that have it. */
@@ -14,16 +16,15 @@ type Navigation = {
 
 const pathOf = (url: string) => new URL(url, window.location.href).pathname;
 
-/** The page that Back would open. Null when that is somebody else's page. */
-function pageBefore(): string | null {
+/** The page that Back would open, in browsers that can say. */
+function entryBefore(): string | null {
   const { navigation } = window as { navigation?: Navigation };
-  if (!navigation?.currentEntry) {
-    return lastPage();
-  }
-  const { index } = navigation.currentEntry;
-  const url = index > 0 ? navigation.entries()[index - 1]?.url : null;
+  const index = navigation?.currentEntry?.index ?? 0;
+  const url = index > 0 ? navigation?.entries()[index - 1]?.url : null;
   return url ? pathOf(url) : null;
 }
+
+const pageBefore = () => ('navigation' in window ? entryBefore() : lastPage());
 
 /**
  * "‹ Scout". When that is where they came from it goes back there, to the same
@@ -33,17 +34,24 @@ export function BackLink({
   to,
   className,
 }: {
-  to: { title: string; url: string };
+  /** The page this one belongs to. */
+  to: WayBack;
   className?: string;
 }) {
   const router = useRouter();
+  const here = usePathname();
+  const [before, setBefore] = useState<string | null>(null);
+  // Before it is drawn, so its words never change under their eyes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page can have another one before it
+  useLayoutEffect(() => setBefore(entryBefore()), [here]);
+  const { title, url } = wayBack(to, { here, before });
   return (
     <Link
-      href={to.url}
-      aria-label={`Back to ${to.title}`}
+      href={url}
+      aria-label={`Back to ${title}`}
       onClick={(e) => {
         const plain = !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
-        if (plain && pageBefore() === pathOf(to.url)) {
+        if (plain && pageBefore() === pathOf(url)) {
           e.preventDefault();
           router.back();
         }
@@ -58,7 +66,7 @@ export function BackLink({
       <span>
         <ChevronLeftIcon aria-hidden className="size-[24px]" />
       </span>
-      <span className="whitespace-nowrap">{to.title}</span>
+      <span className="whitespace-nowrap">{title}</span>
     </Link>
   );
 }

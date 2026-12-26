@@ -2,13 +2,16 @@ import { enquiryPlace } from '@/lib/enquiry-queries';
 import { enquiryReason, howSure, listOf } from '@/lib/enquiry-words';
 import { type FormAnswers, formAnswers } from '@/lib/form-answers';
 import { aboutPounds, pounds } from '@/lib/money';
+import { isOfferSent } from '@/lib/offer-label';
+import { waitingLetter } from '@/lib/offer-letter';
 import type { Fact } from '@/lib/scout-facts';
 import { dialable, readablePhone } from '@/lib/seller-people';
-import { ukClock, ukDateTime, ukDay, ukOn, ukPast } from '@/lib/uk-time';
+import { ukDateTime, ukOn, ukPast } from '@/lib/uk-time';
 import { together } from '@/lib/words';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
+import type { DealStatus } from '@repo/database/generated/client';
 import { firstName } from '@repo/database/person-name';
 import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates/src/constants';
@@ -30,54 +33,42 @@ export const metadata: Metadata = {
   title: 'An enquiry — Kept',
 };
 
-const HOUR = 60 * 60 * 1000;
-/** An agent is promised a signed offer this long after they ask. */
-const OFFER_HOURS = 24;
-
-const loadEnquiry = (id: string) =>
-  Promise.all([
-    database.quoteRequest.findUnique({
-      where: { id },
-      include: {
-        offer: true,
-        trackToken: { select: { token: true } },
-        dealUpdates: { orderBy: { createdAt: 'desc' } },
-        dealLink: { select: { dealId: true } },
-        // Which advert, search or site brought them.
-        visitSource: true,
+const loadEnquiry = (id: string, now: Date) =>
+  database.quoteRequest.findUnique({
+    where: { id },
+    include: {
+      offer: true,
+      trackToken: { select: { token: true } },
+      dealUpdates: { orderBy: { createdAt: 'desc' } },
+      dealLink: {
+        select: {
+          dealId: true,
+          deal: {
+            select: {
+              status: true,
+              viewings: {
+                where: {
+                  status: { not: 'cancelled' },
+                  scheduledAt: { lt: now },
+                },
+                select: { id: true },
+                take: 1,
+              },
+            },
+          },
+        },
       },
-    }),
-    database.founderAction.findFirst({
-      where: {
-        type: 'approve_offer',
-        status: 'pending',
-        metadata: { path: ['quoteRequestId'], equals: id },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true, metadata: true },
-    }),
-  ]);
+      // Which advert, search or site brought them.
+      visitSource: true,
+    },
+  });
 
-type Loaded = Awaited<ReturnType<typeof loadEnquiry>>;
-type Enquiry = NonNullable<Loaded[0]>;
+type Enquiry = NonNullable<Awaited<ReturnType<typeof loadEnquiry>>>;
+
+/** Before a visit. Moving a card to Viewing says one is booked or done. */
+const NOT_SEEN = new Set<DealStatus>(['new_lead', 'contacted']);
 
 const site = () => process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:3001';
-
-const letterOf = (todo: Loaded[1]): string | null => {
-  const url = (todo?.metadata as { signedOfferUrl?: unknown } | null)
-    ?.signedOfferUrl;
-  return typeof url === 'string' ? url : null;
-};
-
-/** "We promised it by 3pm today." */
-function promised(createdAt: Date, now: Date): string {
-  const by = new Date(createdAt.getTime() + OFFER_HOURS * HOUR);
-  if (by <= now) {
-    return `We promised it ${ukOn(by, now)}, so it is late.`;
-  }
-  const day = ukDay(by) === ukDay(now) ? 'today' : 'tomorrow';
-  return `We promised it by ${ukClock(by)} ${day}.`;
-}
 
 const known = (label: string, value: string | null | undefined): Fact[] =>
   value ? [{ label, value }] : [];
@@ -85,7 +76,10 @@ const known = (label: string, value: string | null | undefined): Fact[] =>
 const EnquiryPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
   const now = new Date();
-  const [quote, todo] = await loadEnquiry(id);
+  const [quote, letter] = await Promise.all([
+    loadEnquiry(id, now),
+    waitingLetter([id]),
+  ]);
   if (!quote) {
     notFound();
   }
@@ -97,7 +91,7 @@ const EnquiryPage = async ({ params }: { params: Promise<{ id: string }> }) => {
     : null;
 
   const form = formAnswers(quote);
-  const letter = letterOf(todo);
+  const deal = quote.dealLink?.deal;
   const dealId = quote.dealLink?.dealId;
   const first = firstName(quote.contactName) ?? 'them';
   const noAddress = quote.address === ADDRESS_NOT_GIVEN;
@@ -121,14 +115,16 @@ const EnquiryPage = async ({ params }: { params: Promise<{ id: string }> }) => {
         )
       }
     >
-      {todo && letter && (
+      {letter && !(deal && isOfferSent(deal.status)) && (
         <SignedOffer
           quoteId={quote.id}
-          todoId={todo.id}
-          letter={letter}
+          todoId={letter.todoId}
+          letter={letter.url}
           name={first}
           email={quote.contactEmail}
-          due={promised(quote.createdAt, now)}
+          unseen={
+            !deal || (NOT_SEEN.has(deal.status) && deal.viewings.length === 0)
+          }
         />
       )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">

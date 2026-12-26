@@ -1,7 +1,11 @@
 import { type BackOn, isDayOff, workdayFrom } from './days-off';
+import { isAnyTime } from './pipeline-stages';
 import {
+  TODAY,
+  shortDay,
   ukAt,
   ukClock,
+  ukDate,
   ukDateTime,
   ukDay,
   ukFuture,
@@ -50,39 +54,37 @@ function freeFrom(start: Date, taken: number[]): Date {
 
 export function nextStepChoices(
   now: Date = new Date(),
-  { taken, backOn }: Diary = EMPTY_DIARY
+  { taken, backOn }: Diary = EMPTY_DIARY,
+  /** What it is for. Some things need a day and no clock (OWN_STEPS). */
+  note: string | null = null
 ): StepChoice[] {
-  const busy = taken.map((t) => new Date(t).getTime());
+  const anyTime = isAnyTime(note);
+  const busy = anyTime ? [] : taken.map((t) => new Date(t).getTime());
   const out: StepChoice[] = [];
   const days = new Set<string>();
-  const offer = (
-    label: string,
-    from: Date,
-    say: (at: Date) => string = (at) => ukFuture(at, now)
-  ) => {
+  const offer = (label: string, from: Date, clock = ukFuture, day = ukDate) => {
     const at = freeFrom(from, busy);
     // Away until Monday week: "In a week" would be the same day again.
     if (!days.has(ukDay(at))) {
       days.add(ukDay(at));
-      out.push({ label, at, when: say(at) });
+      out.push({ label, at, when: (anyTime ? day : clock)(at, now) });
     }
   };
 
   // Four o'clock is only "later" while there is time to do something first.
   if (ukHour(now) < LATER - 1) {
-    offer('Later today', ukAt(now, 0, LATER), ukClock);
+    offer(anyTime ? TODAY : 'Later today', ukAt(now, 0, LATER), ukClock);
   }
   // Theirs to pick, even on a Sunday. Then it says that it is one.
-  const tomorrow = ukAt(now, 1, OPENS);
-  offer('Tomorrow', tomorrow, (at) =>
+  offer('Tomorrow', ukAt(now, 1, OPENS), (at) =>
     isDayOff(at, backOn) ? `${ukWeekday(at)}, ${ukClock(at)}` : ukClock(at)
   );
   const next = workdayFrom(now, TWO_DAYS, OPENS, backOn);
-  offer(
-    ukDay(next) === backOn ? 'When we are back' : ukWeekday(next),
-    next,
-    ukDay(next) === backOn ? undefined : (at) => ukDateTime(at, now)
-  );
+  if (ukDay(next) === backOn) {
+    offer('When we are back', next);
+  } else {
+    offer(ukWeekday(next), next, ukDateTime, shortDay);
+  }
   offer('In a week', workdayFrom(now, WEEK, OPENS, backOn));
   offer('In a month', workdayFrom(now, MONTH, OPENS, backOn));
   return out;

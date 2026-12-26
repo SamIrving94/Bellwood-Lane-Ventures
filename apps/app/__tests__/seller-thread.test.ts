@@ -205,6 +205,10 @@ describe('calls, notes and the rest', () => {
     expect(words(log('contact', 'Called, no answer'))).toBe(
       'Ant rang. No answer.'
     );
+    expect(words(log('contact', 'Offer sent: £215,000'))).toBe(
+      'Ant sent our offer: £215,000.'
+    );
+    expect(words(log('contact', 'Offer sent'))).toBe('Ant sent our offer.');
     expect(log('note', 'Keys are with a friend')).toMatchObject({
       text: 'Keys are with a friend',
       who: 'Ant',

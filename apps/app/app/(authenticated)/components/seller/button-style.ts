@@ -1,12 +1,12 @@
 /**
  * How the big buttons look. In a file of its own, with no 'use client', so
- * a page built on the server can use it too. `flex-auto`: the longer word
- * gets the wider button, so three in a row fit the smallest phone. Put them
- * in a `flex flex-wrap gap-2`: with large text they need a second line.
+ * a page built on the server can use it too. Buttons in a row are the same
+ * width, until a long word needs more room than the others. Put them in a
+ * `flex flex-wrap gap-2`: with large text they need a second line.
  */
 
 const BASE =
-  'inline-flex min-h-12 flex-auto items-center justify-center gap-1.5 rounded-xl border px-2 text-center font-semibold text-sm leading-tight transition active:scale-[0.98] disabled:opacity-50';
+  'inline-flex min-h-12 min-w-fit flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-center font-semibold text-sm leading-tight transition active:scale-[0.98] disabled:opacity-50';
 const MAIN =
   'border-primary bg-primary text-primary-foreground hover:bg-primary/90';
 const PLAIN = 'bg-background text-foreground hover:bg-accent';

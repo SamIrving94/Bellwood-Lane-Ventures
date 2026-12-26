@@ -7,6 +7,7 @@ import {
 import { gmailThreadUrl } from './deal-email-view';
 import { type FormAnswers, type FormRow, formAnswers } from './form-answers';
 import { bareSubject, splitBody } from './inbox-thread';
+import { OFFER_SENT } from './pipeline-stages';
 import { VIA_WORD } from './seller-people';
 import { textTrouble } from './text-trouble';
 import { ukClock, ukDay, ukDayTitle, ukWhen } from './uk-time';
@@ -360,6 +361,8 @@ const CONTACT: Record<string, [ThreadIcon, (who: string) => string]> = {
   'Opened email': ['email', (who) => `${who} opened a new email.`],
 };
 
+const MONEY = /£[\d,]+/;
+
 /** The stored detail ends in a raw timestamp, so read the time out of it. */
 const ISO_TIME = /\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z/;
 
@@ -406,6 +409,10 @@ export function logItem(row: LogRow, names: Names): ThreadItem | null {
     case 'contact': {
       if (detail.startsWith(SELLER_RANG)) {
         return event('rang', 'They rang the Kept number.');
+      }
+      if (detail.startsWith(OFFER_SENT)) {
+        const sum = MONEY.exec(detail)?.[0];
+        return event('done', `${who} sent our offer${sum ? `: ${sum}` : ''}.`);
       }
       const known = CONTACT[detail];
       return known ? event(known[0], known[1](who)) : null;

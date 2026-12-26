@@ -68,7 +68,7 @@ const NOBODY: CallNeeds = { items: [], unknown: 0, complete: true };
 async function callNeeds(): Promise<CallNeeds> {
   const needs = await loadNeedsYou();
   return {
-    items: needs.items.map(({ card, kind, at, by, tries, due }) => ({
+    items: needs.items.map(({ card, kind, at, by, tries, due, viewed }) => ({
       dealId: card.id,
       name: cardName(card),
       stageName: cardStage(card),
@@ -78,6 +78,7 @@ async function callNeeds(): Promise<CallNeeds> {
       tries,
       note: card.nextStepNote,
       due,
+      viewed,
     })),
     unknown: needs.unknown.length,
     complete: needs.complete,

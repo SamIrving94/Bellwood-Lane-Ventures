@@ -1,4 +1,4 @@
-import { loadOffersDue, noSellerYet } from '@/lib/home-queries';
+import { noSellerYet } from '@/lib/home-queries';
 import { countDoneToday, loadNeedsYou } from '@/lib/needs-you-queries';
 import { ukGreeting } from '@/lib/uk-time';
 import { auth, currentUser } from '@repo/auth/server';
@@ -33,10 +33,9 @@ export default async function HomePage() {
     redirect('/sign-in');
   }
   const now = new Date();
-  const [user, needs, offers, doneToday] = await Promise.all([
+  const [user, needs, doneToday] = await Promise.all([
     currentUser().catch(() => null),
     loadNeedsYou(),
-    loadOffersDue(now),
     countDoneToday(now),
   ]);
   const firstDay =
@@ -66,15 +65,12 @@ export default async function HomePage() {
         <>
           <ComingUp booked={needs.booked} now={now} />
           <Suspense fallback={<WaitingForLater />}>
-            <WhenYouHaveTime
-              offerQuoteIds={offers.map((o) => o.quoteId)}
-              now={now}
-            />
+            <WhenYouHaveTime now={now} />
           </Suspense>
         </>
       }
     >
-      <SellerList needs={needs} offers={offers} firstDay={firstDay} now={now} />
+      <SellerList needs={needs} firstDay={firstDay} now={now} />
     </HomeShell>
   );
 }

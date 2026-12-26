@@ -1,21 +1,15 @@
 'use server';
 
+import { giveItAFolder } from '@/lib/deal-folder';
+import { isOfferSent } from '@/lib/offer-label';
+import { OWN_STEPS } from '@/lib/pipeline-stages';
 import { Say } from '@/lib/say';
-import { type UndoToken, nothingBooked } from '@/lib/seller-outcome';
+import { type UndoToken, moveLog, nothingBooked } from '@/lib/seller-outcome';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { DealStatus } from '@repo/database/generated/client';
 import { LEGAL_STEPS } from '@repo/database/legal-steps';
-import { ensureDealFolder } from '@repo/google';
-import { log } from '@repo/observability/log';
 import { revalidatePath } from 'next/cache';
-
-const DRIVE_FOLDER_STAGES = new Set<DealStatus>([
-  'valuation',
-  'offer_made',
-  'under_offer',
-  'exchanged',
-]);
 
 export type Moved = {
   /** Nothing is booked, so the screen asks for a date (STAGE_ASKS). */
@@ -45,6 +39,9 @@ export async function updateDealStatus(
     throw new Say('That card is gone.');
   }
   const { status, stageEnteredAt, plan } = deal;
+  // The offer went out, so "Send the offer" is done.
+  const offerDone =
+    isOfferSent(newStatus) && plan?.nextStepNote === OWN_STEPS.sendOffer;
 
   // All or nothing: a card that moved with no line about it cannot be undone.
   const [moved] = await database.$transaction([
@@ -52,7 +49,7 @@ export async function updateDealStatus(
       data: {
         dealId,
         action: 'status_change',
-        detail: `Moved from ${status.replace('_', ' ')} to ${newStatus.replace('_', ' ')}`,
+        detail: moveLog(status, newStatus),
         userId,
       },
       select: { id: true },
@@ -62,6 +59,14 @@ export async function updateDealStatus(
       data: { status: newStatus, stageEnteredAt: new Date() },
       select: { id: true },
     }),
+    ...(offerDone
+      ? [
+          database.dealPlan.update({
+            where: { dealId },
+            data: { nextStepAt: null, nextStepNote: null, updatedBy: userId },
+          }),
+        ]
+      : []),
     // Agreed starts the legal clock: seed the checklist so the legal-chaser
     // cron has something to drive. (dealId, stepKey) is unique, so a second
     // time adds nothing.
@@ -75,18 +80,7 @@ export async function updateDealStatus(
       : []),
   ]);
 
-  // From the viewing onwards a deal collects paperwork, so it gets its Drive
-  // folder (Photos, Legal, Offer, Comps). Skips when Google is not
-  // connected; never blocks the move.
-  if (DRIVE_FOLDER_STAGES.has(newStatus)) {
-    await ensureDealFolder(dealId).catch((err) => {
-      log.warn('deal drive folder failed', {
-        dealId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    });
-  }
-
+  await giveItAFolder(dealId, newStatus);
   revalidatePath('/', 'layout');
   const nextStepAt = plan?.nextStepAt ?? null;
   return {
@@ -100,7 +94,7 @@ export async function updateDealStatus(
         nextStepNote: plan?.nextStepNote ?? null,
         lostReason: plan?.lostReason ?? null,
       },
-      after: { status: newStatus, nextStepAt },
+      after: { status: newStatus, nextStepAt: offerDone ? null : nextStepAt },
       logIds: [moved.id],
       todoIds: [],
     },

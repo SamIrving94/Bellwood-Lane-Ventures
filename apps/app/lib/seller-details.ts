@@ -8,6 +8,8 @@ import { formAnswers, homeWords } from './form-answers';
 import { pounds } from './money';
 import type { Need, NeedCard } from './needs-you';
 import { NEED_CARD, toNeedCard } from './needs-you-queries';
+import { isOfferSent } from './offer-label';
+import { waitingLetter } from './offer-letter';
 import { loadCardSummaries } from './pipeline-queries';
 import { chaseTries } from './pipeline-stages';
 import { type Agent, loadPeople } from './seller-cards';
@@ -58,6 +60,8 @@ export type SellerDetailsPage = {
   lostReason: string | null;
   /** Tries so far, while the seller is New. */
   tries: number;
+  /** The enquiry with an offer letter that is written and not sent. */
+  letterFor: string | null;
   about: About;
 };
 
@@ -158,15 +162,20 @@ export async function loadSellerDetails(
     return null;
   }
   const card = toNeedCard(deal);
-  const [{ people, agents }, summaries, texts, booking, tries] =
+  const requests = deal.enquiryLinks.map((l) => l.quoteRequest);
+  // The app writes letters for agents only.
+  const fromAgents = requests.filter((q) => q.source === 'agent_quick_form');
+  const [{ people, agents }, summaries, texts, booking, tries, letter] =
     await Promise.all([
       loadPeople([card], () => need, now),
       loadCardSummaries([dealId]),
       loadTexts(dealId),
       getBookingSettings().catch(() => null),
       loadTries(card),
+      isOfferSent(card.status)
+        ? null
+        : waitingLetter(fromAgents.map((q) => q.id)).catch(() => null),
     ]);
-  const requests = deal.enquiryLinks.map((l) => l.quoteRequest);
   const forms = requests.map(formAnswers);
   const notes = splitNotes(
     deal.notes,
@@ -178,6 +187,7 @@ export async function loadSellerDetails(
     person: people.get(dealId) as SellerPerson,
     lostReason: deal.plan?.lostReason ?? null,
     tries,
+    letterFor: letter?.quoteId ?? null,
     about: {
       summary: summaries.get(dealId) ?? null,
       agent: agents.get(dealId) ?? null,

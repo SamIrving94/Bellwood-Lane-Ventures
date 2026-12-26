@@ -1,13 +1,7 @@
-import type { OfferDue } from '@/lib/home-queries';
 import { homeGroups } from '@/lib/needs-you';
 import type { NeedsYou } from '@/lib/needs-you-queries';
 import { loadSellerCards, loadUnknownCards } from '@/lib/seller-cards';
-import {
-  ChevronRightIcon,
-  HourglassIcon,
-  type LucideIcon,
-  SendIcon,
-} from 'lucide-react';
+import { ChevronRightIcon, HourglassIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { DidNotLoad } from '../did-not-load';
 import { AllDone, FirstDay } from './all-done';
@@ -50,12 +44,10 @@ function BigRow({
 
 export async function SellerList({
   needs,
-  offers,
   firstDay,
   now,
 }: {
   needs: NeedsYou;
-  offers: OfferDue[];
   /** No seller has ever been in the app. */
   firstDay: boolean;
   now: Date;
@@ -125,22 +117,6 @@ export async function SellerList({
             title={`${quiet} sellers went quiet`}
             hint="Go through them one at a time"
           />
-        </section>
-      )}
-      {offers.length > 0 && (
-        <section className="pb-7">
-          <h2 className="pb-1.5 font-semibold text-lg">Offers to send</h2>
-          <div>
-            {offers.map((o) => (
-              <BigRow
-                key={o.quoteId}
-                href={`/quotes/${o.quoteId}`}
-                icon={SendIcon}
-                title={o.address}
-                hint={`${o.due}. ${o.who}`}
-              />
-            ))}
-          </div>
         </section>
       )}
     </div>

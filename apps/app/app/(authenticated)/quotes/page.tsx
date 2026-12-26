@@ -1,9 +1,7 @@
 import { MOST_ENQUIRIES, loadEnquiries } from '@/lib/enquiry-queries';
-import { loadOffersDue } from '@/lib/home-queries';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LinkRow } from '../components/link-row';
-import { Page, Panel, Section } from '../components/page-frame';
+import { Page } from '../components/page-frame';
 import { EnquiryList } from './enquiry-list';
 
 export const metadata: Metadata = {
@@ -24,11 +22,7 @@ function howMany(month: number, today: number): string | null {
 }
 
 const EnquiryLogPage = async () => {
-  const now = new Date();
-  const [{ rows, all, thisMonth, today }, offers] = await Promise.all([
-    loadEnquiries(now),
-    loadOffersDue(now),
-  ]);
+  const { rows, all, thisMonth, today } = await loadEnquiries(new Date());
 
   return (
     <Page
@@ -44,25 +38,6 @@ const EnquiryLogPage = async () => {
         </>
       }
     >
-      {offers.length > 0 && (
-        <Section
-          title="Agents waiting for an offer"
-          intro="We promise an agent a signed offer within 24 hours."
-        >
-          <Panel flush>
-            {offers.map((o) => (
-              <LinkRow
-                key={o.quoteId}
-                href={`/quotes/${o.quoteId}`}
-                title={o.address}
-                look={o.late}
-              >
-                {o.due}. {o.who}
-              </LinkRow>
-            ))}
-          </Panel>
-        </Section>
-      )}
       <EnquiryList rows={rows} />
       {all > MOST_ENQUIRIES && (
         <p className="text-muted-foreground text-sm">

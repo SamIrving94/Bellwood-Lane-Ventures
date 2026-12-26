@@ -13,12 +13,13 @@ export type UnfinishedCall = { seller: SheetSeller; at: number };
 
 export function rememberCall(seller: SheetSeller, now = Date.now()): void {
   // A card carries more than this, and what a seller wrote is not kept.
-  const { dealId, first, phone, keep, waiting, tries, laterToday } = seller;
+  const { dealId, first, phone, keep, waiting, tries, laterToday, job } =
+    seller;
   try {
     localStorage.setItem(
       KEY,
       JSON.stringify({
-        seller: { dealId, first, phone, keep, waiting, tries, laterToday },
+        seller: { dealId, first, phone, keep, waiting, tries, laterToday, job },
         at: now,
       } satisfies UnfinishedCall)
     );

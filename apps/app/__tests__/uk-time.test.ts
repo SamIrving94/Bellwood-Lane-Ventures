@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nextStepChoices } from '../lib/next-step-choices';
+import { OWN_STEPS } from '../lib/pipeline-stages';
 import {
   howLong,
   ukAt,
@@ -148,6 +149,23 @@ describe('the "when do you talk next" buttons', () => {
       new Date(Date.UTC(2027, 0, 5, 10, i * 30)).toISOString().slice(11, 16)
     );
     expect(tomorrow(...full)).toBe('10am');
+  });
+
+  it('shows days and no clock for a thing to do some time that day', () => {
+    const now = new Date('2027-01-04T09:00:00Z');
+    const diary = { taken: ['2027-01-05T10:00:00.000Z'], backOn: null };
+    expect(
+      nextStepChoices(now, diary, OWN_STEPS.sendOffer).map(
+        (c) => `${c.label}: ${c.when}`
+      )
+    ).toEqual([
+      'Today: Mon 4 Jan',
+      // A call at 10 is not in the way of an email.
+      'Tomorrow: Tue 5 Jan',
+      'Wednesday: 6 Jan',
+      'In a week: Mon 11 Jan',
+      'In a month: Wed 3 Feb',
+    ]);
   });
 
   it('never offers a time that has passed', () => {

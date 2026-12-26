@@ -32,6 +32,17 @@ export function wholePlace(
   return [address, postcode].filter(Boolean).join(', ') || null;
 }
 
+/** A step that ends in more than a talk. */
+export type SellerJob =
+  | {
+      kind: 'viewed';
+      /** When we saw their home, as ISO text. */
+      at: string;
+      /** They have no offer from us yet, so this is when we say. */
+      offer: boolean;
+    }
+  | { kind: 'offer' };
+
 export type SellerPerson = {
   dealId: string;
   /** The heading (cardName). */
@@ -56,6 +67,7 @@ export type SellerPerson = {
   tries: number | null;
   /** A call or a visit is agreed for later today. */
   laterToday: boolean;
+  job: SellerJob | null;
 };
 
 export type SellerCardData = SellerPerson & {
