@@ -366,8 +366,8 @@
   }
 }
 
-/* A card on the Pipeline, on its way from one column to another
-   (pipeline/components/glide.ts). In the hand it lifts and tips a little. */
+/* A card on its way from one place to another
+   (components/glide.ts). In the hand it lifts and tips a little. */
 [data-float] {
   position: absolute;
   z-index: 40;

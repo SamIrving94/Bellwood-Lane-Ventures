@@ -2,7 +2,7 @@
 
 import { cn } from '@repo/design-system/lib/utils';
 import Link, { useLinkStatus } from 'next/link';
-import { useEffect, useRef } from 'react';
+import { type MouseEvent, useEffect, useRef } from 'react';
 
 /**
  * The halves of one page: Messages and Details, or Open and Not now. The line
@@ -10,9 +10,15 @@ import { useEffect, useRef } from 'react';
  * text the row slides sideways, and starts at the one you are on.
  */
 
-export type Tab = { key: string; title: string; href: string };
+export type Tab = {
+  key: string;
+  title: string;
+  href: string;
+  /** How many are behind it. Nought is not worth saying. */
+  count?: number;
+};
 
-function TabText({ active, children }: { active: boolean; children: string }) {
+function TabText({ tab, active }: { tab: Tab; active: boolean }) {
   const { pending } = useLinkStatus();
   const on = active || pending;
   return (
@@ -25,16 +31,26 @@ function TabText({ active, children }: { active: boolean; children: string }) {
           : 'font-medium text-muted-foreground after:scale-x-50 after:opacity-0 group-hover:text-foreground'
       )}
     >
-      {children}
+      {tab.title}
+      {tab.count ? (
+        <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">
+          {tab.count}
+        </span>
+      ) : null}
     </span>
   );
 }
+
+/** A click that asks for a new window is the browser's to answer. */
+const isPlain = (e: MouseEvent) =>
+  !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
 
 export function Tabs({
   label,
   tabs,
   now,
   replace = false,
+  onGo,
   className,
 }: {
   /** What they are the halves of: "This seller". */
@@ -43,6 +59,8 @@ export function Tabs({
   now: string;
   /** Back leaves the page, and does not walk through its tabs. */
   replace?: boolean;
+  /** The page changes by itself, and keeps what is on it until it can. */
+  onGo?: (tab: Tab) => void;
   className?: string;
 }) {
   const row = useRef<HTMLElement>(null);
@@ -65,10 +83,16 @@ export function Tabs({
           key={t.key}
           href={t.href}
           replace={replace}
+          onClick={(e) => {
+            if (onGo && isPlain(e)) {
+              e.preventDefault();
+              onGo(t);
+            }
+          }}
           aria-current={t.key === now ? 'page' : undefined}
           className="group flex-auto shrink-0 rounded-lg outline-offset-[-2px] md:flex-none"
         >
-          <TabText active={t.key === now}>{t.title}</TabText>
+          <TabText tab={t} active={t.key === now} />
         </Link>
       ))}
     </nav>

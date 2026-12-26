@@ -32,9 +32,9 @@ export async function setLeadTriage(leadId: string, status: TriageStatus) {
     where: { id: leadId },
     select: { status: true },
   });
-  if (!lead) throw new Say('That lead is gone.');
+  if (!lead) throw new Say('That home is no longer on Scout.');
   if (lead.status === 'converted') {
-    throw new Say('That lead is already in the pipeline.');
+    throw new Say('That home is already in the Pipeline.');
   }
 
   await database.scoutLead.update({

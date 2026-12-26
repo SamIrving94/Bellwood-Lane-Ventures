@@ -2,6 +2,7 @@
 
 import { sellerAt } from '@/lib/seller-people';
 import { usePathname } from 'next/navigation';
+import { CardBones } from '../../leads/components/card-bones';
 import { PageBar } from '../page-bar';
 import { Panel } from '../page-frame';
 import { PersonLoading } from '../person/person-loading';
@@ -55,7 +56,7 @@ function PanelBones() {
   );
 }
 
-const LISTS = new Set(['/pipeline', '/inbox', '/leads', '/auctions']);
+const LISTS = new Set(['/pipeline', '/inbox', '/auctions']);
 
 export function PageLoading() {
   const pathname = usePathname();
@@ -88,7 +89,9 @@ export function PageLoading() {
             <Bone className="h-9 w-56 animate-late" />
           )}
         </div>
-        {LISTS.has(pathname) ? (
+        {pathname === '/leads' ? (
+          <CardBones />
+        ) : LISTS.has(pathname) ? (
           <div className="animate-late">
             <RowBones rows={8} />
           </div>

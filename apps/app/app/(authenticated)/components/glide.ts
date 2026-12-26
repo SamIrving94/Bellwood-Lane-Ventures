@@ -1,9 +1,10 @@
 import { flushSync } from 'react-dom';
 
 /**
- * Moves the board's cards to where they now belong, so an eye can follow
- * them: cards in a column close up, and one that changed column flies there.
- * Every card is marked `data-card`, and every column `data-stage`.
+ * Moves cards to where they now belong, so an eye can follow them: the rest
+ * close up, one that changed column on the board flies there, one that left
+ * fades where it stood, and one that came back fades in. Every card is marked
+ * `data-card`, and every column of the board `data-stage`.
  */
 
 const MS = 240;
@@ -20,13 +21,13 @@ const cardsIn = (root: HTMLElement) =>
 const columnOf = (el: HTMLElement) =>
   el.closest<HTMLElement>('[data-stage]')?.dataset.stage;
 
-type Spot = { box: DOMRect; column: string | undefined };
+type Spot = { el: HTMLElement; box: DOMRect; column: string | undefined };
 
 const measure = (root: HTMLElement) =>
   new Map<string, Spot>(
     cardsIn(root).map((el) => [
       el.dataset.card ?? '',
-      { box: el.getBoundingClientRect(), column: columnOf(el) },
+      { el, box: el.getBoundingClientRect(), column: columnOf(el) },
     ])
   );
 
@@ -35,8 +36,11 @@ const measure = (root: HTMLElement) =>
  * so the card's own styles still reach it, but outside the columns, which
  * would cut it off at their edge.
  */
-export function floatCard(root: HTMLElement, card: HTMLElement): HTMLElement {
-  const box = card.getBoundingClientRect();
+export function floatCard(
+  root: HTMLElement,
+  card: HTMLElement,
+  box = card.getBoundingClientRect()
+): HTMLElement {
   const from = root.getBoundingClientRect();
   const copy = document.createElement('div');
   const inside = card.cloneNode(true) as HTMLElement;
@@ -81,6 +85,19 @@ function land(copy: HTMLElement, card: HTMLElement) {
   flight.finished.then(done, done);
 }
 
+const LEAVE_MS = 160;
+
+/** One that is gone from the page, fading where it was. */
+function leave(root: HTMLElement, was: Spot) {
+  const copy = floatCard(root, was.el, was.box);
+  const fade = copy.animate(
+    { opacity: [1, 0], transform: ['none', 'scale(0.97)'] },
+    { duration: LEAVE_MS, easing: EASE, fill: 'forwards' }
+  );
+  const done = () => copy.remove();
+  fade.finished.then(done, done);
+}
+
 /**
  * `change` is what moves them. `held` is the card in somebody's hand: it
  * lands wherever the change put it, or goes back where it came from.
@@ -104,22 +121,31 @@ export function glide(
       continue;
     }
     const was = before.get(id);
+    before.delete(id);
     if (!was) {
+      card.animate(
+        { opacity: [0, 1], transform: ['scale(0.97)', 'none'] },
+        { duration: MS, easing: EASE }
+      );
       continue;
     }
     const box = card.getBoundingClientRect();
+    const x = was.box.left - box.left;
+    const y = was.box.top - box.top;
     if (was.column !== columnOf(card)) {
       const copy = floatCard(root, card);
-      copy.style.transform = `translate(${was.box.left - box.left}px, ${was.box.top - box.top}px)`;
+      copy.style.transform = `translate(${x}px, ${y}px)`;
       land(copy, card);
-    } else if (Math.abs(was.box.top - box.top) > 1) {
+    } else if (Math.abs(x) > 1 || Math.abs(y) > 1) {
       card.animate(
-        [
-          { transform: `translateY(${was.box.top - box.top}px)` },
-          { transform: 'none' },
-        ],
+        { transform: [`translate(${x}px, ${y}px)`, 'none'] },
         { duration: MS, easing: EASE }
       );
+    }
+  }
+  for (const [id, was] of before) {
+    if (id !== held?.id) {
+      leave(root, was);
     }
   }
 }

@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { floatCard } from './glide';
+import { floatCard } from '../../components/glide';
 
 /**
  * Drags a card to another column with a mouse. A thumb scrolls instead, and

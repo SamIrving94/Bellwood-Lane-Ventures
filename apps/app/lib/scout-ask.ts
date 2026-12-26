@@ -1,0 +1,203 @@
+/**
+ * What somebody asked Scout to show, kept in the page's address so that
+ * Back, a refresh and a shared link all come to the same list. Pure, used on
+ * the server and in the browser, and tested (__tests__/scout-ask.test.ts).
+ */
+
+export type ScoutStatus =
+  | 'new'
+  | 'shortlisted'
+  | 'watching'
+  | 'passed'
+  | 'converted';
+
+/** The tabs. `status` null is every one of them. */
+export const SCOUT_LISTS = [
+  { key: 'new', title: 'New', status: 'new' },
+  { key: 'shortlist', title: 'Shortlist', status: 'shortlisted' },
+  { key: 'watching', title: 'Watching', status: 'watching' },
+  { key: 'passed', title: 'Passed', status: 'passed' },
+  { key: 'all', title: 'All', status: null },
+] as const;
+export type ListKey = (typeof SCOUT_LISTS)[number]['key'];
+
+export const SCORES = [
+  { key: 'strong', title: 'Strong', verdict: 'STRONG' },
+  { key: 'viable', title: 'Viable', verdict: 'VIABLE' },
+  { key: 'thin', title: 'Thin', verdict: 'THIN' },
+] as const;
+export type ScoreKey = (typeof SCORES)[number]['key'];
+
+const starts =
+  (...with_: string[]) =>
+  (source: string) =>
+    with_.some((s) => source.startsWith(s));
+
+/** Where the scout looked. A source that fits none is only in "Anywhere". */
+export const PLACES = [
+  { key: 'market', title: 'For sale now', is: starts('propertydata_') },
+  {
+    key: 'probate',
+    title: 'Probate notices',
+    is: (source: string) => source === 'gazette' || source === 'hmcts_probate',
+  },
+  {
+    key: 'planning',
+    title: 'Planning',
+    is: starts('planning_', 'brownfield_register'),
+  },
+  { key: 'shared', title: 'Shared houses', is: starts('hmo_') },
+  {
+    key: 'company',
+    title: 'Companies in trouble',
+    is: starts('companies_house_', 'gazette_receivership'),
+  },
+  { key: 'lease', title: 'Short leases', is: starts('short_lease') },
+] as const;
+export type PlaceKey = (typeof PLACES)[number]['key'];
+
+export type ScoutAsk = {
+  list: ListKey;
+  /** Best score first. Otherwise newest first. */
+  best: boolean;
+  score: ScoreKey | null;
+  place: PlaceKey | null;
+  /** Only prime homes and whole blocks: our own book. */
+  prime: boolean;
+  /** Only the ones we have put a figure on. */
+  valued: boolean;
+  /** How many to show. Grows by STEP. */
+  show: number;
+};
+
+/** Enough for a good look, and light enough for a phone on 4G. */
+export const STEP = 30;
+const MOST = 600;
+
+type Params = Record<string, string | string[] | undefined>;
+
+/** Links from before Dec 2026 used one word for every kind of filter. */
+const OLD_LINKS: Record<string, Partial<ScoutAsk>> = {
+  STRONG: { list: 'new', score: 'strong' },
+  VIABLE: { list: 'new', score: 'viable' },
+  primeblock: { list: 'all', prime: true },
+};
+
+const keyIn = <T extends { key: string }>(
+  list: readonly T[],
+  value: string | undefined
+): T['key'] | null => list.find((x) => x.key === value)?.key ?? null;
+
+/** The address, read. Anything it does not know is left out. */
+export function readAsk(params: Params): ScoutAsk {
+  const one = (name: string) => {
+    const v = params[name];
+    return Array.isArray(v) ? v[0] : v;
+  };
+  const show = Number(one('show'));
+  return {
+    list: keyIn(SCOUT_LISTS, one('filter')) ?? 'new',
+    best: one('sort') === 'best',
+    score: keyIn(SCORES, one('score')),
+    place: keyIn(PLACES, one('from')),
+    prime: one('prime') === '1',
+    valued: one('valued') === '1',
+    show:
+      Number.isInteger(show) && show > STEP
+        ? Math.min(Math.ceil(show / STEP) * STEP, MOST)
+        : STEP,
+    ...OLD_LINKS[one('filter') ?? ''],
+  };
+}
+
+/** The same, written. Only what differs from the plain list is in it. */
+export function askHref(ask: ScoutAsk): string {
+  const q = new URLSearchParams();
+  const put = (name: string, value: string | false | null) => {
+    if (value) {
+      q.set(name, value);
+    }
+  };
+  put('filter', ask.list !== 'new' && ask.list);
+  put('sort', ask.best && 'best');
+  put('score', ask.score);
+  put('from', ask.place);
+  put('prime', ask.prime && '1');
+  put('valued', ask.valued && '1');
+  put('show', ask.show > STEP && String(ask.show));
+  const words = q.toString();
+  return words ? `/leads?${words}` : '/leads';
+}
+
+/** Nothing picked in "Sort and filter". */
+export const PLAIN = {
+  best: false,
+  score: null,
+  place: null,
+  prime: false,
+  valued: false,
+} satisfies Partial<ScoutAsk>;
+
+/** What is picked, each with the way to take it off again. */
+export function picked(ask: ScoutAsk): { title: string; off: ScoutAsk }[] {
+  const without = (part: Partial<ScoutAsk>) => ({
+    ...ask,
+    ...part,
+    show: STEP,
+  });
+  const out: { title: string; off: ScoutAsk }[] = [];
+  if (ask.best) {
+    out.push({ title: 'Best score first', off: without({ best: false }) });
+  }
+  const score = SCORES.find((s) => s.key === ask.score);
+  if (score) {
+    out.push({ title: score.title, off: without({ score: null }) });
+  }
+  const place = PLACES.find((p) => p.key === ask.place);
+  if (place) {
+    out.push({ title: place.title, off: without({ place: null }) });
+  }
+  if (ask.prime) {
+    out.push({ title: 'Prime and blocks', off: without({ prime: false }) });
+  }
+  if (ask.valued) {
+    out.push({ title: 'We have valued', off: without({ valued: false }) });
+  }
+  return out;
+}
+
+/** How many homes are alike in all the ways the page can sort them by. */
+export type Cell = {
+  status: string;
+  source: string;
+  verdict: string;
+  prime: boolean;
+  valued: boolean;
+  count: number;
+};
+
+const fits = (cell: Cell, ask: ScoutAsk): boolean => {
+  const status = SCOUT_LISTS.find((l) => l.key === ask.list)?.status ?? null;
+  const verdict = SCORES.find((s) => s.key === ask.score)?.verdict;
+  const place = PLACES.find((p) => p.key === ask.place);
+  return (
+    (status === null || cell.status === status) &&
+    (!verdict || cell.verdict === verdict) &&
+    (!place || place.is(cell.source)) &&
+    (!ask.prime || cell.prime) &&
+    (!ask.valued || cell.valued)
+  );
+};
+
+/** How many homes an ask would show, without going back to the database. */
+export const countFor = (cells: readonly Cell[], ask: ScoutAsk): number =>
+  cells.reduce((n, cell) => (fits(cell, ask) ? n + cell.count : n), 0);
+
+/** The sources that belong to a place, out of the ones there are. */
+export const sourcesFor = (
+  cells: readonly Cell[],
+  place: PlaceKey
+): string[] => {
+  const is = PLACES.find((p) => p.key === place)?.is;
+  return [...new Set(cells.map((c) => c.source))].filter((s) => is?.(s));
+};

@@ -3,6 +3,7 @@
 import { type BoardCard, type Tone, stageToShow } from '@/lib/board-card';
 import { STAGES, STAGE_ASKS, type Stage } from '@/lib/pipeline-stages';
 import { dialable } from '@/lib/seller-people';
+import { together } from '@/lib/words';
 import type { DealStatus } from '@repo/database/generated/client';
 import { cn } from '@repo/design-system/lib/utils';
 import {
@@ -20,12 +21,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { glide } from '../../components/glide';
 import { MoreButton, type MoreItem } from '../../components/more-button';
 import { SellerLink } from '../../components/person/seller-link';
 import { MoveSheet } from '../../components/seller/move-sheet';
 import { useSellerSheet } from '../../components/seller/seller-sheet';
 import { useMoveCard } from '../../components/seller/use-stage-move';
-import { glide } from './glide';
 import { type Held, useDrag } from './use-drag';
 
 /**
@@ -161,9 +162,6 @@ function Card({
     </li>
   );
 }
-
-/** "4 days late" does not leave its 4 at the end of a line. */
-const together = (text: string) => text.replace(/(\d) (?=[a-z])/g, '$1\u00a0');
 
 /** How many are at each stage, and the way to look at one. */
 function Tiles({

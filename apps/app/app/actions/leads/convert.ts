@@ -6,16 +6,19 @@ import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
 
-export async function convertLeadToDeal(leadId: string) {
+/** Gives a scouted home its card in the Pipeline. Answers with the card's id. */
+export async function convertLeadToDeal(
+  leadId: string
+): Promise<{ id: string }> {
   const { userId } = await requireFounder();
 
   const lead = await database.scoutLead.findUnique({
     where: { id: leadId },
   });
 
-  if (!lead) throw new Say('That lead is gone.');
+  if (!lead) throw new Say('That home is no longer on Scout.');
   if (lead.status === 'converted')
-    throw new Say('That lead is already in the pipeline.');
+    throw new Say('That home is already in the Pipeline.');
 
   // One pipeline: if this property already has an open card (the owner
   // enquired themselves), the scouted lead joins that card instead of making
@@ -102,5 +105,5 @@ export async function convertLeadToDeal(leadId: string) {
   revalidatePath('/leads');
   revalidatePath('/');
 
-  return deal;
+  return { id: deal.id };
 }
