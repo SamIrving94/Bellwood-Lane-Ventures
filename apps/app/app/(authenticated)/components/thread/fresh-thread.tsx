@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useLookAgain } from '../look-again';
 
 const LOOK_EVERY_MS = 20_000;
 
@@ -10,11 +10,11 @@ const LOOK_EVERY_MS = 20_000;
  * at once when the app comes back to the front.
  */
 export function FreshThread() {
-  const router = useRouter();
+  const lookAgain = useLookAgain();
   useEffect(() => {
     const look = () => {
       if (document.visibilityState === 'visible') {
-        router.refresh();
+        lookAgain();
       }
     };
     const timer = window.setInterval(look, LOOK_EVERY_MS);
@@ -23,6 +23,6 @@ export function FreshThread() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', look);
     };
-  }, [router]);
+  }, [lookAgain]);
   return null;
 }

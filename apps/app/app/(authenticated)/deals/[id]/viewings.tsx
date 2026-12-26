@@ -86,18 +86,31 @@ function Book({
           : 'You get a link to a short form. Send it to whoever is going.'
       }
       yes="Book it"
-      say={
-        name
-          ? 'Booked. The link to the form is copied too.'
-          : 'Booked. The link is copied, ready to send.'
-      }
+      say={({ emailed, copied }) => {
+        if (emailed) {
+          return `Booked, and ${name} has the email.`;
+        }
+        const next = copied
+          ? 'The link is copied, ready to send.'
+          : 'Now copy the form link and send it.';
+        return name
+          ? `Booked, but the email to ${name} did not go. ${next}`
+          : `Booked. ${next}`;
+      }}
       onSave={async () => {
-        const { link } = await assignViewing(dealId, {
+        const { link, emailed } = await assignViewing(dealId, {
           partnerId: who || null,
           scheduledAt: (when && readUkTime(when)?.toISOString()) || null,
           accessNotes: notes.trim() || null,
         });
-        await navigator.clipboard.writeText(link).catch(() => undefined);
+        // An iPhone can say no, because the tap was a moment ago.
+        const copied =
+          !emailed &&
+          (await navigator.clipboard.writeText(link).then(
+            () => true,
+            () => false
+          ));
+        return { emailed, copied };
       }}
     >
       <SelectField
@@ -279,11 +292,11 @@ export function Viewings({
       )}
       {partners.length === 0 && (
         <p className="mb-4 text-base text-muted-foreground">
-          Add the builders you trust to{' '}
+          Add somebody you trust to{' '}
           <Link href="/network" className="font-medium text-link">
-            your network
+            Builders
           </Link>{' '}
-          and you can pick one here.
+          and you can pick them here.
         </p>
       )}
       <PopUpButton label="Book a viewing" icon={PlusIcon}>

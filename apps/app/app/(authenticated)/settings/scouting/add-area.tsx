@@ -90,7 +90,7 @@ export function AddArea({
         }
       }}
     >
-      <div className="min-w-56 flex-1">
+      <div className="min-w-[min(100%,14rem)] flex-1">
         <label htmlFor={id} className="mb-1.5 block font-medium text-sm">
           Add a town or a postcode
         </label>

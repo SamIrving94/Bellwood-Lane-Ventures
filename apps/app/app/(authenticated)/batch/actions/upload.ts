@@ -27,14 +27,15 @@ export type UploadResult =
  */
 export async function uploadBatch(formData: FormData): Promise<UploadResult> {
   const userId = (await getFounderSession())?.userId;
-  if (!userId) return { ok: false, error: 'Unauthorized' };
+  if (!userId)
+    return { ok: false, error: 'Your sign-in has run out. Sign in again.' };
 
   const file = formData.get('file');
   if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, error: 'Pick a spreadsheet (.xls or .xlsx) first.' };
+    return { ok: false, error: 'Choose a spreadsheet first.' };
   }
-  if (file.size > 10 * 1024 * 1024) {
-    return { ok: false, error: 'File must be under 10MB.' };
+  if (file.size > 4 * 1024 * 1024) {
+    return { ok: false, error: 'That file is too big. The most is 4 MB.' };
   }
 
   let parsed;
@@ -45,14 +46,16 @@ export async function uploadBatch(formData: FormData): Promise<UploadResult> {
   } catch (e) {
     return {
       ok: false,
-      error: `Could not read the spreadsheet: ${(e as Error).message}`,
+      error:
+        'That file could not be read. Open it in Excel, save it again, and try once more.',
     };
   }
 
   if (parsed.rows.length === 0) {
     return {
       ok: false,
-      error: 'No property rows found. Is "Opportunity Name" the first column?',
+      error:
+        'There are no homes on that sheet. It needs a column called “Opportunity Name” with the address and the postcode.',
     };
   }
   // Logged so a blanked cell is findable in Vercel logs even though the form
@@ -126,11 +129,10 @@ export async function uploadBatch(formData: FormData): Promise<UploadResult> {
       }),
     });
   } catch (e) {
-    const message = (e as Error)?.message ?? String(e);
     console.error('[batch/upload] failed to save batch', e);
     return {
       ok: false,
-      error: `Parsed ${parsed.rows.length} rows, but saving them failed: ${message.slice(0, 200)}`,
+      error: 'The list was read, but it could not be saved.',
     };
   }
 

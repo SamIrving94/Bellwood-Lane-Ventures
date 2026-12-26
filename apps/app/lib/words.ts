@@ -32,6 +32,8 @@ const startsHere = (before: string): boolean => /(^|\d\S*)\s*$/.test(before);
  */
 export const calmAddress = (address: string): string =>
   address
+    // "34A, North Green": a sheet puts the number in a box of its own.
+    .replace(/^(\d+[a-z]?),\s*(?=[a-z])/i, '$1 ')
     .split(',')
     .map((part) =>
       SHOUTED.test(part)
@@ -41,6 +43,10 @@ export const calmAddress = (address: string): string =>
         : part
     )
     .join(',');
+
+/** Could this be an email address? Two in one box is not one. */
+export const isEmail = (text: string): boolean =>
+  /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(text.trim());
 
 /**
  * Every word typed is somewhere in it, in any order: "hazel mill" finds Hazel

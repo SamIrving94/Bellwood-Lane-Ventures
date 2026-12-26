@@ -1,5 +1,5 @@
-import { dialable, readablePhone } from './seller-people';
-import { hasWords } from './words';
+import { readablePhone, wholePhone } from './seller-people';
+import { hasWords, isEmail } from './words';
 
 /**
  * People we work with who are not sellers: estate agents, solicitors and
@@ -49,17 +49,15 @@ export const NO_CONTACT: ContactForm = {
 
 export type ContactWrong = Partial<Record<keyof ContactForm, string>>;
 
-const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
-
 export function checkContact(form: ContactForm): ContactWrong {
   const wrong: ContactWrong = {};
   if (!(form.name.trim() || form.company.trim())) {
     wrong.name = 'Who are they? A name or a firm will do.';
   }
-  if (form.phone.trim() && !dialable(form.phone)) {
-    wrong.phone = 'That does not look like a phone number.';
+  if (form.phone.trim() && !wholePhone(form.phone)) {
+    wrong.phone = 'That is not a whole phone number.';
   }
-  if (form.email.trim() && !EMAIL.test(form.email.trim())) {
+  if (form.email.trim() && !isEmail(form.email)) {
     wrong.email = 'That does not look like an email address.';
   }
   return wrong;
@@ -72,7 +70,7 @@ export function contactRow(form: ContactForm, tags: string[]) {
     type: form.type,
     name: form.name.trim() || form.company.trim(),
     company: words(form.company),
-    phone: form.phone.trim() ? dialable(form.phone) : null,
+    phone: wholePhone(form.phone),
     email: words(form.email)?.toLowerCase() ?? null,
     location: words(form.location),
     notes: words(form.notes),

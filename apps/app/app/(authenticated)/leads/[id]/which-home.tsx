@@ -52,7 +52,7 @@ export function WhichHome({
   const load = () =>
     save(() => getPinCandidates(id), {
       say: null,
-      then: (r) => setFound({ homes: r.homes, suggested: r.suggestedUprn }),
+      after: (r) => setFound({ homes: r.homes, suggested: r.suggestedUprn }),
     });
 
   const pick = async (home: PinCandidate) => {

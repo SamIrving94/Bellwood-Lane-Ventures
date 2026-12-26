@@ -3,7 +3,7 @@ import { parseWorstMisses } from '@/lib/worst-misses-view';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import { Facts } from '../../components/facts';
-import { Page, Panel, Section, Stat } from '../../components/page-frame';
+import { Page, Panel, Section, Stat, Stats } from '../../components/page-frame';
 import { ShowMore } from '../../components/show-more';
 import { Note } from '../../components/tone';
 import { Groups, type Report, type Summary, lean, percent } from './groups';
@@ -113,7 +113,7 @@ function Verdict({ overall }: { overall: Report | undefined }) {
 
 function Numbers({ overall }: { overall: Report }) {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <Stats>
       <Stat
         label="Usual miss"
         value={percent(overall.medianApe, 1)}
@@ -134,7 +134,7 @@ function Numbers({ overall }: { overall: Report }) {
         value={percent(overall.intervalCoverage)}
         hint={`We aim for 80%. From ${overall.intervalSampleCount}`}
       />
-    </div>
+    </Stats>
   );
 }
 

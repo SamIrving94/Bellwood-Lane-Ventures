@@ -125,7 +125,7 @@ function Finished({
         </p>
       )}
       <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
-        <Link href="/" className={buttonStyle(true)}>
+        <Link href="/" className={`${buttonStyle(true)} px-5`}>
           Back to Home
         </Link>
         {skipped > 0 && (

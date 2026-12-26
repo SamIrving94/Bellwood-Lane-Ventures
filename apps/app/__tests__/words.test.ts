@@ -23,6 +23,8 @@ describe('an address in capitals', () => {
       ["5 KING'S LANE", "5 King's Lane"],
       ["5 O'CONNOR STREET", "5 O'Connor Street"],
       ['14 Orchard Road, MAIDSTONE', '14 Orchard Road, Maidstone'],
+      ['34A, NORTH GREEN, STAINDROP', '34A North Green, Staindrop'],
+      ['12, 14 High Street', '12, 14 High Street'],
     ];
     for (const [from, to] of calmed) {
       expect(calmAddress(from)).toBe(to);

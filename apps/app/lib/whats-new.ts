@@ -1576,7 +1576,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'The limit is about £21.4m per cell. Anything above it is skipped, never guessed — fix the cell in the sheet and re-upload.',
       },
     ],
-    cta: { label: 'Open Batch', href: '/batch' },
+    cta: { label: 'Open Value a list', href: '/batch' },
   },
   {
     id: '2026-09-12-price-per-square-foot',
@@ -2042,7 +2042,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     bullets: [
       {
         emoji: '👷',
-        text: '**Field network** — add builders and retired contractors at /network. Assign one to a viewing and they get a **magic-link report form** for their phone: photos, condition scores, refurb gut-feel, how keen the seller is.',
+        text: '**Builders** — add builders and retired contractors at /network. Assign one to a viewing and they get a **magic-link report form** for their phone: photos, condition scores, refurb gut-feel, how keen the seller is.',
       },
       {
         emoji: '📱',
@@ -2058,14 +2058,14 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '🔨',
-        text: '**Works tracker** — once a property is yours, open a refurb project: budget vs quoted vs actual, one work order per trade, late flags. Your field network doubles as the contractor pool.',
+        text: '**Works tracker** — once a property is yours, open a refurb project: budget vs quoted vs actual, one work order per trade, late flags. Your builders double as the contractor pool.',
       },
       {
         emoji: '📋',
         text: "**Ant: a proposal awaits you in Strategy** — go Farringdon-first (Orbital's AI-native law firm) for conveyancing. Read it, pick the backup firm, decide who makes the call.",
       },
     ],
-    cta: { label: 'Open the field network', href: '/network' },
+    cta: { label: 'Open Builders', href: '/network' },
   },
   {
     id: '2026-08-01-sell-page-shows-its-maths',

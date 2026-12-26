@@ -1,6 +1,8 @@
+import { covers } from '@/lib/builders';
 import { cardHistory } from '@/lib/card-history';
 import { loadDealEmails } from '@/lib/deal-emails';
 import { getEmailLogState } from '@/lib/email-log-db';
+import { paperTitle } from '@/lib/grant-words';
 import { legalStatus, legalSteps } from '@/lib/legal-words';
 import { pounds } from '@/lib/money';
 import { isOfferSent } from '@/lib/offer-label';
@@ -15,6 +17,7 @@ import { CONDITION_AREAS } from '@repo/database/viewing-report';
 import { getDealFolderUrl, getGoogleStatus } from '@repo/google';
 import {
   EyeIcon,
+  FileTextIcon,
   HammerIcon,
   HistoryIcon,
   MailsIcon,
@@ -24,6 +27,8 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import { FoldRow } from '../../components/fold-row';
+import { LinkRow } from '../../components/link-row';
+import { OpenLinkedRow } from '../../components/open-linked-row';
 import { Panel } from '../../components/page-frame';
 import { RateForm, VIEWS } from '../../components/rate-form';
 import { ShowMore } from '../../components/show-more';
@@ -262,21 +267,40 @@ export async function MoreRows({
   now,
 }: { seller: SellerDetailsPage; now: Date }) {
   const { card, person } = seller;
-  const [deal, partners, chaser, emails, google, folderUrl, dealRating] =
-    await Promise.all([
-      readDeal(card.id),
-      database.fieldPartner.findMany({
-        where: { active: true },
-        orderBy: { viewingsCompleted: 'desc' },
-        select: { id: true, name: true, postcodeAreas: true },
-      }),
-      readChaser(card.id),
-      // Never throws: null until its table exists and is current.
-      loadDealEmails(card.id),
-      getGoogleStatus(),
-      getDealFolderUrl(card.id),
-      lastRating('deal', card.id),
-    ]);
+  const [
+    deal,
+    partners,
+    chaser,
+    papers,
+    emails,
+    google,
+    folderUrl,
+    dealRating,
+  ] = await Promise.all([
+    readDeal(card.id),
+    database.fieldPartner.findMany({
+      where: { active: true },
+      orderBy: { viewingsCompleted: 'desc' },
+      select: { id: true, name: true, postcodeAreas: true },
+    }),
+    readChaser(card.id),
+    database.documentExtract.findMany({
+      where: { dealId: card.id, errorReason: null },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        filename: true,
+        deceasedName: true,
+        primaryAddress: true,
+        errorReason: true,
+      },
+    }),
+    // Never throws: null until its table exists and is current.
+    loadDealEmails(card.id),
+    getGoogleStatus(),
+    getDealFolderUrl(card.id),
+    lastRating('deal', card.id),
+  ]);
   const avm = deal.avmResults[0];
   const [avmRating, staff, logState] = await Promise.all([
     lastRating('avm_result', avm?.id),
@@ -298,12 +322,13 @@ export async function MoreRows({
     sellerEmail: card.sellerEmail?.trim().toLowerCase() || null,
     staff,
   });
-  const outward = card.postcode.split(' ')[0]?.toUpperCase();
+  const outward = card.postcode.split(' ')[0]?.toUpperCase() ?? '';
   const works = deal.worksProject;
   const spent = works?.workOrders.reduce((n, o) => n + (o.actualPence ?? 0), 0);
 
   return (
     <Panel flush className="animate-appear">
+      <OpenLinkedRow />
       <FoldRow
         id="money"
         icon={PoundSterlingIcon}
@@ -361,7 +386,7 @@ export async function MoreRows({
             .map((p) => ({
               id: p.id,
               name: p.name,
-              local: p.postcodeAreas.includes(outward),
+              local: covers(p.postcodeAreas, outward),
             }))
             .sort((a, b) => Number(b.local) - Number(a.local))}
         />
@@ -387,6 +412,16 @@ export async function MoreRows({
           chaser={chaser}
         />
       </FoldRow>
+      {papers.map((paper) => (
+        <LinkRow
+          key={paper.id}
+          href={`/documents/${paper.id}`}
+          icon={FileTextIcon}
+          title={paperTitle(paper)}
+        >
+          Who can sell, from the grant
+        </LinkRow>
+      ))}
       <FoldRow
         id="emails"
         icon={MailsIcon}

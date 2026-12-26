@@ -104,7 +104,7 @@ export function TestTextForm() {
           required
           value={to}
           onChange={(e) => setTo(e.target.value)}
-          className="min-w-48 flex-1"
+          className="min-w-[min(100%,12rem)] flex-1"
         />
         <button
           type="submit"

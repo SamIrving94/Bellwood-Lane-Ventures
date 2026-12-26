@@ -492,28 +492,28 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '📥',
-        text: '**Download Excel** gives back your own file, every column kept, with Estimated Market Value and % Discount added.',
+        text: '**Download** gives back your own file, every column kept, with Estimated Market Value and % Discount added.',
       },
     ],
-    cta: { label: 'Open Batch', href: '/batch' },
+    cta: { label: 'Open Value a list', href: '/batch' },
     area: 'Valuation',
     who: 'Sam or Ant, every two weeks when the pipeline sheet arrives',
     value:
       'A whole sheet is valued in one go instead of one property at a time. The best discounts rise to the top, so the first calls go to the right homes.',
     steps: [
       {
-        title: 'Open **Batch** and upload the sheet',
+        title: 'Open **Value a list** and upload the sheet',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Batch Appraisals' },
+          { kind: 'heading', text: 'Value a list' },
           { kind: 'text', text: 'Upload pipeline spreadsheet' },
           { kind: 'input', label: 'File', value: 'pipeline-example.xlsx' },
           {
             kind: 'button',
-            label: 'Upload & parse',
+            label: 'Read this list',
             variant: 'primary',
             target: true,
           },
@@ -521,16 +521,16 @@ export const EXTRA: ChangelogEntry[] = [
         result: 'Every row is read. The batch opens.',
       },
       {
-        title: 'Press **Run appraisals**',
+        title: 'Press **Value them**',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch/b1c2d3',
         action: 'click',
         screen: [
           { kind: 'heading', text: 'pipeline-example.xlsx' },
           {
             kind: 'button',
-            label: 'Run appraisals (24 left)',
+            label: 'Value them',
             variant: 'primary',
             target: true,
           },
@@ -541,7 +541,7 @@ export const EXTRA: ChangelogEntry[] = [
       {
         title: 'Read the ranked list',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch/b1c2d3',
         action: 'look',
         screen: [
@@ -557,15 +557,15 @@ export const EXTRA: ChangelogEntry[] = [
         result: 'Biggest discount to market first.',
       },
       {
-        title: 'Press **Download Excel**',
+        title: 'Press **Download**',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch/b1c2d3',
         action: 'click',
         screen: [
           {
             kind: 'button',
-            label: 'Download Excel',
+            label: 'Download',
             variant: 'outline',
             target: true,
           },

@@ -49,7 +49,7 @@ export function PlaceEmail({
         label="Who is it about?"
         value={dealId}
         onChange={(e) => setDealId(e.target.value)}
-        className="min-w-56 flex-1"
+        className="min-w-[min(100%,14rem)] flex-1"
       >
         <Homes homes={homes} />
       </SelectField>

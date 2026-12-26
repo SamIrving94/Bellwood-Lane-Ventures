@@ -1,99 +1,68 @@
-import { auth } from '@repo/auth/server';
+import { ukPast } from '@/lib/uk-time';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { Header } from '../components/header';
+import { LinkRow } from '../components/link-row';
+import { Page, Panel, Section } from '../components/page-frame';
 import { UploadForm } from './components/upload-form';
 
 export const metadata: Metadata = {
-  title: 'Batch Appraisals — Kept',
-  description:
-    'Upload a pipeline spreadsheet and rank every property by discount to market.',
+  title: 'Value a list — Kept',
 };
 
 export const dynamic = 'force-dynamic';
 
-const BatchPage = async () => {
-  const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
+const MOST = 30;
 
-  const batches = await database.propertyBatch.findMany({
+type List = { totalItems: number; processedItems: number };
+
+const howFar = ({ totalItems: all, processedItems: done }: List) => {
+  const homes = `${all} home${all === 1 ? '' : 's'}`;
+  if (done >= all) {
+    return `${homes}, all looked at.`;
+  }
+  return done === 0
+    ? `${homes}, none valued yet.`
+    : `${homes}, ${all - done} still to value.`;
+};
+
+/** A partner's spreadsheet of homes, valued one by one and put in order. */
+const ListsPage = async () => {
+  const now = new Date();
+  const lists = await database.propertyBatch.findMany({
     orderBy: { createdAt: 'desc' },
-    take: 30,
+    take: MOST,
     select: {
       id: true,
       createdAt: true,
       label: true,
-      status: true,
       totalItems: true,
       processedItems: true,
     },
   });
-
   return (
-    <>
-      <Header pages={[]} page="Batch Appraisals" />
-      <div className="flex flex-1 flex-col gap-6 p-6">
-        <div>
-          <h1 className="font-bold text-xl">Batch Appraisals</h1>
-          <p className="text-muted-foreground text-sm">
-            Upload the bi-weekly pipeline list. We value every property and rank
-            by discount to market — biggest discount first.
-          </p>
-        </div>
-
-        <UploadForm />
-
-        <div className="space-y-2">
-          <h2 className="font-medium text-muted-foreground text-sm">
-            Previous uploads
-          </h2>
-          {batches.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              No batches yet. Upload your first spreadsheet above.
-            </p>
-          ) : (
-            <div className="overflow-hidden rounded-lg border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left font-medium text-muted-foreground text-sm">
-                  <tr>
-                    <th className="px-3 py-2">Uploaded</th>
-                    <th className="px-3 py-2">Label</th>
-                    <th className="px-3 py-2">Properties</th>
-                    <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {batches.map((b) => (
-                    <tr key={b.id} className="border-t">
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {new Date(b.createdAt).toLocaleDateString('en-GB')}
-                      </td>
-                      <td className="px-3 py-2 font-medium">{b.label}</td>
-                      <td className="px-3 py-2">
-                        {b.processedItems}/{b.totalItems}
-                      </td>
-                      <td className="px-3 py-2 capitalize">{b.status}</td>
-                      <td className="px-3 py-2 text-right">
-                        <Link
-                          href={`/batch/${b.id}`}
-                          className="text-primary hover:underline"
-                        >
-                          Open
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    </>
+    <Page
+      title="Value a list"
+      intro="Upload a spreadsheet of homes. The app values each one and puts the biggest discounts first."
+    >
+      <UploadForm />
+      {lists.length > 0 && (
+        <Section title="Lists so far">
+          <Panel flush>
+            {lists.map((list) => (
+              <LinkRow
+                key={list.id}
+                href={`/batch/${list.id}`}
+                title={list.label}
+                look={list.processedItems < list.totalItems}
+              >
+                {howFar(list)} {ukPast(list.createdAt, now)}
+              </LinkRow>
+            ))}
+          </Panel>
+        </Section>
+      )}
+    </Page>
   );
 };
 
-export default BatchPage;
+export default ListsPage;

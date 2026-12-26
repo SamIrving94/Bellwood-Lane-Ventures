@@ -218,7 +218,7 @@ function AreaRow({
         now.lastProbe?.error
           ? `${now.label} still could not be checked.`
           : `${now.label}: ${homes(now.lastProbe?.listingCount ?? 0)} to pick from.`,
-      then: ({ area: now }) => onChange(now),
+      after: ({ area: now }) => onChange(now),
     });
 
   const setAlways = async (on: boolean) => {
@@ -311,7 +311,7 @@ function StartAgain({ onDone }: { onDone: () => void }) {
     if (yes) {
       save(clearAllLeads, {
         say: (r) => `${homes(r.deletedLeads)} deleted.`,
-        then: onDone,
+        after: onDone,
       });
     }
   };

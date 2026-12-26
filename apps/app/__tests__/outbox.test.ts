@@ -45,6 +45,7 @@ describe('a message on its way out', () => {
     expect(box.outboxFor(PATH)).toMatchObject([
       { body: 'On my way', state: 'sending' },
     ]);
+    await settled();
     answer({ ok: true });
     await settled();
     expect(box.outboxFor(PATH)).toMatchObject([{ state: 'sent' }]);

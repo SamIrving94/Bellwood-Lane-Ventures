@@ -1,19 +1,31 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
+import { freshPass } from './pass';
+
+/** Reads the page again, when there is a signal to read it with. */
+export function useLookAgain() {
+  const router = useRouter();
+  return useCallback(async () => {
+    if (navigator.onLine) {
+      await freshPass();
+      router.refresh();
+    }
+  }, [router]);
+}
 
 let refresh: (() => void) | null = null;
 
 /** Lends the page's own refresh to what is not on a page: a notice's button. */
 export function LookAgain() {
-  const router = useRouter();
+  const lookAgain = useLookAgain();
   useEffect(() => {
-    refresh = () => router.refresh();
+    refresh = lookAgain;
     return () => {
       refresh = null;
     };
-  }, [router]);
+  }, [lookAgain]);
   return null;
 }
 

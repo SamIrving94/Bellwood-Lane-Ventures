@@ -11,7 +11,7 @@ import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Page, Panel, Section, Stat } from '../../components/page-frame';
+import { Page, Panel, Section, Stat, Stats } from '../../components/page-frame';
 import { AiJob, type Job, ModelList } from './ai-job';
 
 export const metadata: Metadata = {
@@ -141,7 +141,7 @@ const AiSettingsPage = async () => {
       ) : (
         <>
           <Section title="The last 30 days">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Stats>
               <Stat
                 label="Spent, about"
                 value={dollars(
@@ -153,7 +153,7 @@ const AiSettingsPage = async () => {
                 label="Did not work"
                 value={failed.toLocaleString('en-GB')}
               />
-            </div>
+            </Stats>
           </Section>
           <Section
             title="The jobs it does"

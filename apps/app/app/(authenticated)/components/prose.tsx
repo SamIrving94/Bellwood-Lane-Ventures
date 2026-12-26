@@ -1,6 +1,7 @@
 import { cn } from '@repo/design-system/lib/utils';
 import Link from 'next/link';
 import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 /**
  * Longer words that come with their own headings, lists and links: a brief,
@@ -28,8 +29,8 @@ const PARTS: Components = {
       </a>
     ),
   table: ({ children }) => (
-    <div className="overflow-x-auto">
-      <table>{children}</table>
+    <div className="overflow-x-auto [overflow-wrap:normal]">
+      <table className="min-w-full">{children}</table>
     </div>
   ),
 };
@@ -46,11 +47,13 @@ export function Prose({
         '[&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6',
         '[&_li::marker]:text-muted-foreground [&_strong]:font-semibold',
         '[&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground',
-        '[&_td]:border-t [&_td]:py-2 [&_td]:pr-4 [&_th]:py-2 [&_th]:pr-4 [&_th]:text-left [&_th]:font-semibold',
+        '[&_td]:border-t [&_td]:py-2 [&_td]:pr-5 [&_td]:align-top [&_th]:py-2 [&_th]:pr-5 [&_th]:text-left [&_th]:align-bottom [&_th]:font-semibold',
         className
       )}
     >
-      <ReactMarkdown components={PARTS}>{children}</ReactMarkdown>
+      <ReactMarkdown components={PARTS} remarkPlugins={[remarkGfm]}>
+        {children}
+      </ReactMarkdown>
     </div>
   );
 }

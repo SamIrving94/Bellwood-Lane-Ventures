@@ -10,6 +10,7 @@ import {
   uploadPackImage,
 } from '@/app/actions/investors/packs';
 import { penceFrom, pounds, poundsText } from '@/lib/money';
+import { smallerPhoto } from '@/lib/smaller-photo';
 import type { InvestorPack } from '@repo/database/generated/client';
 import {
   EyeIcon,
@@ -236,7 +237,7 @@ export function PackEditor({
         }),
       {
         say: 'Written. Read it, change it, then save.',
-        then: (d) => {
+        after: (d) => {
           setF((was) => ({
             ...was,
             headline: d.headline,
@@ -262,7 +263,7 @@ export function PackEditor({
       },
       {
         say: null,
-        then: (r) => {
+        after: (r) => {
           setChanged(false);
           const { url } = r as { url: string };
           if (tab) {
@@ -295,7 +296,7 @@ export function PackEditor({
         },
         {
           say: null,
-          then: (answer) => {
+          after: (answer) => {
             setChanged(false);
             const r = answer as Awaited<ReturnType<typeof sendInvestorPack>>;
             if (r.failed.length > 0) {
@@ -583,7 +584,7 @@ export function PackEditor({
             disabled={busy}
             onClick={() =>
               whenWhole(() =>
-                save(saveFirst, { then: () => setChanged(false) })
+                save(saveFirst, { after: () => setChanged(false) })
               )
             }
             className={`${buttonStyle(true)} flex-none px-6`}
@@ -651,13 +652,11 @@ function PictureGroup({
     setLeft(files.length);
     for (const file of files) {
       const data = new FormData();
-      data.append('file', file);
-      const r = await attempt(
-        uploadPackImage(dealId, data).then(({ url }) => ({
-          ok: true as const,
-          url,
-        }))
-      );
+      data.append('file', await smallerPhoto(file));
+      const r = await attempt(async () => ({
+        ok: true as const,
+        url: (await uploadPackImage(dealId, data)).url,
+      }));
       if (r.ok) {
         onChange((was) => (one ? [r.url] : [...was, r.url]));
       } else {

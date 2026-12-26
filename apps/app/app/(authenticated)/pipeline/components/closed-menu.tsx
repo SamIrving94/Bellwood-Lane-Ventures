@@ -47,7 +47,7 @@ export function OffBoardMenu({
               save(() => bringBack(seller.dealId), {
                 say: null,
                 // So they do not come back with nothing booked.
-                then: () =>
+                after: () =>
                   ask({ seller, step: 'when', book: STAGE_ASKS.contacted }),
               });
             },

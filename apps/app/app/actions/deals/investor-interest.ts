@@ -1,12 +1,11 @@
 'use server';
 
 import { Say } from '@/lib/say';
+import { isEmail } from '@/lib/words';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { recordDealUpdate } from '@repo/deal-updates';
 import { revalidatePath } from 'next/cache';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * B-3 — register an investor's interest in a released deal. The interest row
@@ -24,7 +23,7 @@ export async function registerInvestorInterest(
   const { userId } = await requireFounder();
 
   if (!investorName.trim()) throw new Say('Add the investor’s name first.');
-  if (!EMAIL_RE.test(investorEmail.trim())) {
+  if (!isEmail(investorEmail)) {
     throw new Say('That email looks wrong.');
   }
 

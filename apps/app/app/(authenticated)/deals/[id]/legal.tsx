@@ -225,7 +225,7 @@ export function Legal({
     <>
       {chaser && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-warn-line bg-warn-soft py-3 pr-3 pl-4">
-          <p className="min-w-48 flex-1 text-base leading-snug">
+          <p className="min-w-[min(100%,12rem)] flex-1 text-base leading-snug">
             <span className="font-semibold">A step is late.</span> An email to
             chase our solicitor is ready.
           </p>

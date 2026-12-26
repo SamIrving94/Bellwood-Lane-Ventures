@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
+import { openNext } from './open-next';
 
 const load = createRequire(import.meta.url);
 const repair = load('../next-late-answer.cjs') as (code: string) => string;
@@ -13,35 +14,9 @@ const code = readFileSync(where, 'utf8');
 type Tree = [string | string[], Record<string, Tree>, null?, null?, boolean?];
 type Shown = { tree: Tree; canonicalUrl: string; cache: Cache };
 type Cache = { rsc: unknown; parallelRoutes: Map<string, Map<string, Cache>> };
-/** Opens one of Next's files, and the ones it needs, outside a browser. */
-function open(path: string, source: string, seen = new Map<string, unknown>()) {
-  const made = { exports: {} as Record<string, unknown> };
-  seen.set(path, made.exports);
-  const near = createRequire(path);
-  const need = (name: string): unknown => {
-    if (name.startsWith('react-server-dom')) {
-      return {}; // only there once the app is built, and never called here
-    }
-    if (!name.startsWith('.')) {
-      return near(name);
-    }
-    const next = near.resolve(name);
-    return seen.get(next) ?? open(next, readFileSync(next, 'utf8'), seen);
-  };
-  new Function('require', 'module', 'exports', source)(
-    need,
-    made,
-    made.exports
-  );
-  seen.set(path, made.exports);
-  return made.exports;
-}
-
 const reducerFrom = (source: string) =>
-  open(where, source).serverPatchReducer as (
-    state: unknown,
-    action: unknown
-  ) => Shown;
+  openNext(where, (file, was) => (file === where ? source : was))
+    .serverPatchReducer as (state: unknown, action: unknown) => Shown;
 
 const page = (name: string): Tree => [name, {}];
 const seller = (id: string): Tree => [

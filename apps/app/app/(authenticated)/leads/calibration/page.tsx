@@ -181,7 +181,7 @@ function NoneYet() {
           how often the two of you agree with the scout.
         </p>
       </div>
-      <Link href="/leads" className={buttonStyle(true)}>
+      <Link href="/leads" className={`${buttonStyle(true)} px-5`}>
         Go to Scout
       </Link>
     </Panel>

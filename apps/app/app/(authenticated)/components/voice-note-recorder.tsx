@@ -10,7 +10,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { buttonStyle } from './seller/button-style';
+import { freshPass } from './pass';
+import { QUIET_BUTTON, buttonStyle } from './seller/button-style';
 
 /**
  * One-tap voice note → transcript. Records from the mic (MediaRecorder),
@@ -41,14 +42,11 @@ export const SpeechProvider = ({
 
 type RecorderState = 'idle' | 'recording' | 'transcribing';
 
-/**
- * Why it could not be written down. 503 means the server has no key for it:
- * the server log names the key, and the person who tapped can only type.
- */
-const describeFailure = (res: Response): string =>
-  res.status === 503
-    ? 'Kept cannot write down speech yet. Please type it.'
-    : 'That did not work. Try once more, or type it.';
+/** Why it could not be written down, and whether another go could help. */
+type Failure = { why: string; said: Blob | null };
+
+/** Something to tell them, in words. */
+class NoWords extends Error {}
 
 type VoiceNoteProps = { onTranscript: (text: string) => void };
 
@@ -57,7 +55,7 @@ export const VoiceNoteRecorder = (props: VoiceNoteProps) =>
 
 function Recorder({ onTranscript }: VoiceNoteProps) {
   const [state, setState] = useState<RecorderState>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -80,7 +78,9 @@ function Recorder({ onTranscript }: VoiceNoteProps) {
   const transcribe = useCallback(
     async (blob: Blob) => {
       setState('transcribing');
+      setFailure(null);
       try {
+        await freshPass();
         const form = new FormData();
         // Name must match the bytes: iOS Safari records audio/mp4, not webm.
         const ext = blob.type.startsWith('audio/mp4') ? 'm4a' : 'webm';
@@ -89,21 +89,36 @@ function Recorder({ onTranscript }: VoiceNoteProps) {
           method: 'POST',
           body: form,
         });
-        if (!res.ok) {
-          throw new Error(describeFailure(res));
+        // The server has no key for it, and its log names the key. The person
+        // who tapped can only type.
+        if (res.status === 503) {
+          throw new NoWords(
+            'Kept cannot write down speech yet. Please type it.'
+          );
         }
         const data = (await res.json()) as { text?: string };
         const text = (data.text ?? '').trim();
-        if (!text) {
-          throw new Error('Nothing heard. Try again.');
+        if (res.ok && !text) {
+          throw new NoWords('Kept did not hear anything. Try once more.');
+        }
+        if (!res.ok) {
+          throw new Error(`transcribe answered ${res.status}`);
         }
         onTranscript(text);
-        setState('idle');
-        setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'That did not work.');
-        setState('idle');
+        // Two minutes of talking is not lost to a bad signal.
+        setFailure(
+          err instanceof NoWords
+            ? { why: err.message, said: null }
+            : {
+                why: navigator.onLine
+                  ? 'That did not work. What you said is kept.'
+                  : 'No internet just now. What you said is kept.',
+                said: blob,
+              }
+        );
       }
+      setState('idle');
     },
     [onTranscript]
   );
@@ -116,7 +131,7 @@ function Recorder({ onTranscript }: VoiceNoteProps) {
   }, []);
 
   const startRecording = useCallback(async () => {
-    setError(null);
+    setFailure(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
@@ -144,7 +159,10 @@ function Recorder({ onTranscript }: VoiceNoteProps) {
       timerRef.current = setInterval(() => setElapsedSec((s) => s + 1), 1000);
       capRef.current = setTimeout(stopRecording, MAX_RECORDING_MS);
     } catch {
-      setError('Kept cannot hear you. Let it use the microphone in Settings.');
+      setFailure({
+        why: 'Kept cannot hear you. Let it use the microphone in your settings.',
+        said: null,
+      });
       setState('idle');
     }
   }, [cleanup, stopRecording, transcribe]);
@@ -181,9 +199,21 @@ function Recorder({ onTranscript }: VoiceNoteProps) {
         )}
         {state === 'transcribing' ? 'Writing it down…' : 'Say it'}
       </button>
-      {error && (
-        <p role="alert" className="w-full font-medium text-bad-ink text-sm">
-          {error}
+      {failure && (
+        <p
+          role="alert"
+          className="flex w-full flex-wrap items-center gap-x-1 font-medium text-bad-ink text-sm"
+        >
+          {failure.why}
+          {failure.said && (
+            <button
+              type="button"
+              onClick={() => failure.said && transcribe(failure.said)}
+              className={QUIET_BUTTON}
+            >
+              Write it down now
+            </button>
+          )}
         </p>
       )}
     </>

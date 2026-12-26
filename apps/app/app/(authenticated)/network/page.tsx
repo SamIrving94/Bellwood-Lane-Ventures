@@ -1,74 +1,63 @@
+import { type Builder, builderSum } from '@/lib/builders';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
-import { Header } from '../components/header';
-import { PartnerForm } from './partner-form';
-import { PartnerRow } from './partner-row';
+import { Nothing } from '../components/nothing';
+import { Page } from '../components/page-frame';
+import { AddBuilder } from './builder-form';
+import { Builders } from './builders';
 
 export const metadata: Metadata = {
-  title: 'Field network — Kept',
+  title: 'Builders — Kept',
 };
 
 export const dynamic = 'force-dynamic';
 
-// The field-partner network: builders / retired contractors who view
-// properties for us and take refurb work orders. This page is the roster;
-// assignment happens from each deal's page.
-
-export default async function NetworkPage() {
+/**
+ * Builders and retired contractors who view homes for us and take on the
+ * work. A viewing or a job is given to one from the seller's Details page.
+ */
+export default async function BuildersPage() {
   const partners = await database.fieldPartner.findMany({
-    orderBy: [{ active: 'desc' }, { viewingsCompleted: 'desc' }],
-    include: {
-      _count: { select: { viewings: true, workOrders: true } },
-    },
+    orderBy: [
+      { active: 'desc' },
+      { viewingsCompleted: 'desc' },
+      { name: 'asc' },
+    ],
+    include: { _count: { select: { workOrders: true } } },
     take: 200,
   });
-
-  const activeCount = partners.filter((p) => p.active).length;
-  const areasCovered = new Set(
-    partners.filter((p) => p.active).flatMap((p) => p.postcodeAreas)
-  );
+  const builders: Builder[] = partners.map((p) => ({
+    id: p.id,
+    name: p.name,
+    email: p.email,
+    phone: p.phone ?? '',
+    background: p.background ?? '',
+    areas: p.postcodeAreas.join(', '),
+    notes: p.notes ?? '',
+    working: p.active,
+    viewings: p.viewingsCompleted,
+    jobs: p._count.workOrders,
+  }));
 
   return (
-    <>
-      <Header pages={[]} page="Field network" />
-      <div className="flex flex-1 flex-col gap-6 p-6">
-        <div>
-          <h1 className="font-bold text-xl">Field network</h1>
-          <p className="mt-1 text-muted-foreground text-sm">
-            Builders and retired contractors who view properties and take refurb
-            work orders. <strong>{activeCount} active</strong> ·{' '}
-            <strong>{areasCovered.size}</strong> postcode areas covered.
-          </p>
-        </div>
-
-        <PartnerForm />
-
-        {partners.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
-            No field partners yet. Add your first builder above — they get a
-            magic link per viewing, no account needed.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {partners.map((p) => (
-              <PartnerRow
-                key={p.id}
-                partner={{
-                  id: p.id,
-                  name: p.name,
-                  email: p.email,
-                  phone: p.phone,
-                  background: p.background,
-                  postcodeAreas: p.postcodeAreas,
-                  active: p.active,
-                  viewingsCompleted: p.viewingsCompleted,
-                  workOrderCount: p._count.workOrders,
-                }}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </>
+    <Page
+      title="Builders"
+      intro={[
+        'People who view homes for us, and do the work on ours.',
+        builderSum(builders),
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      actions={<AddBuilder />}
+    >
+      {builders.length === 0 ? (
+        <Nothing
+          title="No builders yet."
+          hint="Add one you trust. When you book a viewing you can pick them, and they fill in a short form on their phone while they look round. They need no account."
+        />
+      ) : (
+        <Builders builders={builders} />
+      )}
+    </Page>
   );
 }

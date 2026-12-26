@@ -120,7 +120,7 @@ const NAMES: [RegExp, string][] = [
   [/^\/outreach/, 'Open Outreach'],
   [/^\/marketing\/guides\/./, 'Open the guide'],
   [/^\/marketing/, 'Open Marketing'],
-  [/^\/network/, 'Open the field network'],
+  [/^\/network/, 'Open Builders'],
   [/^\/investors/, 'Open Investors'],
   [/^\/settings/, 'Open Settings'],
 ];

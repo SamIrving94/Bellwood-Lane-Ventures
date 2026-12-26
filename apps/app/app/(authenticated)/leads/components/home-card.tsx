@@ -217,7 +217,7 @@ export function HomeCard({
   const moveIn = () =>
     save(() => convertLeadToDeal(card.id), {
       say: null,
-      then: ({ id }) => {
+      after: ({ id }) => {
         onGone();
         toast('In the Pipeline.', {
           action: {

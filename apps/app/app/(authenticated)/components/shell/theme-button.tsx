@@ -28,7 +28,11 @@ export function ThemeButton() {
         <SunIcon className="size-5 dark:hidden" />
         <MoonIcon className="hidden size-5 dark:block" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="top" className="min-w-52">
+      <DropdownMenuContent
+        align="end"
+        side="top"
+        className="min-w-[min(13rem,80vw)]"
+      >
         <DropdownMenuRadioGroup
           value={theme ?? 'system'}
           onValueChange={setTheme}

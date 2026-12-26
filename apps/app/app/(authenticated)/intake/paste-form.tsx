@@ -28,7 +28,7 @@ export function PasteForm() {
         }),
       {
         say: null,
-        then: ({ scoutLeadId, founderActionId }) => {
+        after: ({ scoutLeadId, founderActionId }) => {
           setMessage('');
           setSender('');
           setGroup('');

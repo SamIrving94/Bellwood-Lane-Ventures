@@ -60,7 +60,11 @@ export const APP_PAGES: AppPage[] = [
     name: 'Marketing report',
     what: 'Enquiries by advert, for the ads',
   },
-  { path: '/book', name: 'Book', what: 'Deals bought and their numbers' },
+  {
+    path: '/book',
+    name: 'Homes we bought',
+    what: 'Deals bought and their numbers',
+  },
   { path: '/investors', name: 'Investors', what: 'Investor list and packs' },
   { path: '/marketing', name: 'Marketing', what: 'Guides, campaigns, content' },
   { path: '/research', name: 'Research', what: 'Area and property research' },

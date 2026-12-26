@@ -6,10 +6,10 @@ import {
   contactLine,
   isContact,
 } from '@/lib/contacts';
-import { MailIcon, PhoneIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Nothing } from '../../components/nothing';
 import { Panel } from '../../components/page-frame';
+import { PersonRow } from '../../components/person-row';
 import { Pick } from '../../components/picks';
 import { SearchField } from '../../components/search-field';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -17,9 +17,6 @@ import { ContactPopUp } from './contact-form';
 
 /** Enough to look through. The search finds the rest. */
 const STEP = 40;
-
-const ICON =
-  'flex size-11 shrink-0 items-center justify-center rounded-xl text-link hover:bg-accent';
 
 export function People({ people }: { people: Contact[] }) {
   const [typed, setTyped] = useState('');
@@ -93,47 +90,20 @@ export function People({ people }: { people: Contact[] }) {
         <Panel flush>
           <ul>
             {here.slice(0, shown).map((p) => (
-              <li
+              <PersonRow
                 key={p.id}
-                className="flex items-center gap-1 border-t pr-2 first:border-t-0"
+                name={p.name}
+                line={contactLine(p)}
+                phone={p.phone}
+                email={p.email}
+                onOpen={() => setOpen({ who: p, now: true })}
               >
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => setOpen({ who: p, now: true })}
-                  className="min-h-[4.25rem] min-w-0 flex-1 px-5 py-3 text-left outline-offset-[-3px] hover:bg-accent/50"
-                >
-                  <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">
-                    {p.name}
+                {!p.contacted && (
+                  <span className="block font-medium text-sm text-warn-ink">
+                    Not contacted yet
                   </span>
-                  <span className="block text-muted-foreground text-sm leading-snug [overflow-wrap:anywhere]">
-                    {contactLine(p)}
-                  </span>
-                  {!p.contacted && (
-                    <span className="block font-medium text-sm text-warn-ink">
-                      Not contacted yet
-                    </span>
-                  )}
-                </button>
-                {p.phone && (
-                  <a
-                    href={`tel:${p.phone}`}
-                    aria-label={`Call ${p.name}`}
-                    className={ICON}
-                  >
-                    <PhoneIcon aria-hidden className="size-5" />
-                  </a>
                 )}
-                {p.email && (
-                  <a
-                    href={`mailto:${p.email}`}
-                    aria-label={`Email ${p.name}`}
-                    className={ICON}
-                  >
-                    <MailIcon aria-hidden className="size-5" />
-                  </a>
-                )}
-              </li>
+              </PersonRow>
             ))}
           </ul>
         </Panel>

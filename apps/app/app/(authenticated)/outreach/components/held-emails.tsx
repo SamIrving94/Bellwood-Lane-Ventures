@@ -129,7 +129,7 @@ function Email({
     if (sure) {
       save(() => sendHeldEmail(email.id, words), {
         say: `Sent to ${email.name}.`,
-        then: onGone,
+        after: onGone,
       });
     }
   };
@@ -167,7 +167,7 @@ function Email({
             onClick={() =>
               save(() => draftHoldInGmail(email.id, words), {
                 say: 'In your Gmail drafts. Not sent yet.',
-                then: onGone,
+                after: onGone,
               })
             }
             className={cn(buttonStyle(false), wide)}

@@ -85,12 +85,12 @@ export function WhoseIsThis({
     save(work, {
       say: null,
       // Their own page now, with these texts on it.
-      then: (r) => r.ok && r.dealId && router.replace(threadPath(r.dealId)),
+      after: (r) => r.ok && r.dealId && router.replace(threadPath(r.dealId)),
     });
   const hide = () =>
     save(() => notASeller(threadId), {
       say: null,
-      then: () => {
+      after: () => {
         router.push('/');
         toast('Hidden. It comes back if they text again.', {
           duration: 8000,

@@ -5,6 +5,7 @@ import { unstable_isUnrecognizedActionError } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { type ExternalToast, toast } from 'sonner';
 import { thenLookAgain } from './look-again';
+import { freshPass } from './pass';
 
 /**
  * A save that never got an answer: no internet, a server that fell over, or a
@@ -39,9 +40,12 @@ const wentWrong = (err: unknown, words = NOT_SAVED): NotSaved => {
 
 /** Runs a save. What goes wrong on the way comes back, it is never thrown. */
 export const attempt = <T extends { ok: boolean }>(
-  save: Promise<T>,
+  save: () => Promise<T>,
   words?: LostWords
-): Promise<T | NotSaved> => save.catch((err) => wentWrong(err, words));
+): Promise<T | NotSaved> =>
+  freshPass()
+    .then(save)
+    .catch((err) => wentWrong(err, words));
 
 /** A save that failed is still theirs to do, so this stays up for longer. */
 const SHOW_MS = 20_000;
@@ -75,7 +79,9 @@ export type Good<T> = Exclude<T, { ok: false }>;
 export async function tried<T>(
   work: () => Promise<T>
 ): Promise<{ ok: true; answer: Good<T> } | NotSaved> {
-  const answer = await work().catch((err) => wentWrong(err));
+  const answer = await freshPass()
+    .then(work)
+    .catch((err) => wentWrong(err));
   return refused(answer) ? answer : { ok: true, answer: answer as Good<T> };
 }
 
@@ -105,7 +111,7 @@ export function useSave() {
       done: {
         /** Null when the page already shows that it worked. */
         say?: SavedWords<Good<T>>;
-        then?: (answer: Good<T>) => void;
+        after?: (answer: Good<T>) => void;
       } = {}
     ): Promise<boolean> => {
       if (running.current) {
@@ -120,7 +126,7 @@ export function useSave() {
         sayNotSaved(r, () => save(work, done));
         return false;
       }
-      done.then?.(r.answer);
+      done.after?.(r.answer);
       saySaved(done.say === undefined ? 'Saved.' : done.say, r.answer);
       return true;
     },

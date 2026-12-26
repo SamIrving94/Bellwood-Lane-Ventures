@@ -53,7 +53,7 @@ export function AccessForm({
     if (yes) {
       save(() => revokeMarketingAccess(who), {
         say: 'They can no longer open the report.',
-        then: (r) => setViewers(r.viewers),
+        after: (r) => setViewers(r.viewers),
       });
     }
   };
@@ -107,7 +107,7 @@ export function AccessForm({
           e.preventDefault();
           save(() => grantMarketingAccess(email), {
             say: 'Added. Now invite that email (step 2 below).',
-            then: (r) => {
+            after: (r) => {
               setViewers(r.viewers);
               setEmail('');
             },
@@ -122,7 +122,7 @@ export function AccessForm({
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="min-w-56 flex-1"
+          className="min-w-[min(100%,14rem)] flex-1"
         />
         <button
           type="submit"

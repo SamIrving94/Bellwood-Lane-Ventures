@@ -99,7 +99,10 @@ const NOT_SENT: LostWords = {
 
 async function go(path: string, m: Outgoing, send: Sender, again: boolean) {
   const { via, body, subject, key } = m;
-  const answer = await attempt(send({ via, body, subject, again }), NOT_SENT);
+  const answer = await attempt(
+    () => send({ via, body, subject, again }),
+    NOT_SENT
+  );
   // "Sent" stays on screen until the page has the real one: no gap.
   mark(
     path,

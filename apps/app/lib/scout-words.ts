@@ -105,7 +105,7 @@ const HOUSES: Record<string, string> = {
 };
 
 /** "end-of-terrace_house" is "end of terrace house". */
-const houseWords = (type: string) =>
+export const houseWords = (type: string) =>
   HOUSES[canonicalPropertyType(type) ?? ''] ??
   type.replace(/[-_]/g, ' ').toLowerCase();
 

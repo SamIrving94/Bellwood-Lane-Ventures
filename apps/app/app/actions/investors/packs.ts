@@ -138,13 +138,14 @@ export async function uploadPackImage(dealId: string, formData: FormData) {
   await requireFounder();
 
   const file = formData.get('file');
-  if (!file || !(file instanceof Blob)) throw new Say('No file provided.');
+  if (!file || !(file instanceof Blob)) throw new Say('Choose a photo first.');
   const allowed = ['image/jpeg', 'image/png', 'image/webp'];
   if (!allowed.includes(file.type)) {
-    throw new Say('Use JPEG, PNG or WebP images.');
+    throw new Say('That is not a photo. Use a JPEG, PNG or WebP picture.');
   }
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Say('Images must be under 10MB.');
+  // They are made smaller on the way up (lib/smaller-photo.ts).
+  if (file.size > 4 * 1024 * 1024) {
+    throw new Say('That picture is too big. The most is 4 MB.');
   }
 
   const ext = file.type.split('/')[1] ?? 'jpg';

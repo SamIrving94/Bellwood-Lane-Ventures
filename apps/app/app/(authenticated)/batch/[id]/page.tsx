@@ -1,381 +1,220 @@
-import { auth } from '@repo/auth/server';
+import { homeWords, whyNot } from '@/lib/batch/words';
+import { aboutPounds } from '@/lib/money';
+import { ukOn } from '@/lib/uk-time';
+import { getFounderSession } from '@repo/auth/server';
 import { database } from '@repo/database';
+import { DownloadIcon } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
-import { Header } from '../../components/header';
-import { RunButton } from './run-button';
+import { notFound } from 'next/navigation';
+import { Fragment } from 'react';
+import { FoldRow } from '../../components/fold-row';
+import { Nothing } from '../../components/nothing';
+import { Page, Panel, Section } from '../../components/page-frame';
+import { BAR_BUTTON } from '../../components/seller/button-style';
+import { type Valued, ValuedHomes, whereIs } from './rows';
+import { TryAgain, ValueThem } from './value-them';
 
 export const metadata: Metadata = {
-  title: 'Batch review — Kept',
+  title: 'A list of homes — Kept',
 };
 
 export const dynamic = 'force-dynamic';
 
-function formatGBP(pence?: number | null): string {
-  if (pence == null) return '—';
-  return `£${Math.round(pence / 100).toLocaleString('en-GB')}`;
-}
+const homes = (n: number) => `${n} home${n === 1 ? '' : 's'}`;
 
-const CONF_STYLE: Record<string, string> = {
-  high: 'bg-good-tint text-good-ink',
-  medium: 'bg-info-tint text-info-ink',
-  low: 'bg-warn-tint text-warn-ink',
-};
-
-/**
- * Highlight elevated flood risk. The flood string looks like
- * "Rivers/sea: High" — we colour High red and Medium amber, everything else
- * stays muted.
- */
-function floodBadgeStyle(floodRisk: string): string {
-  const v = floodRisk.toLowerCase();
-  if (v.includes('high')) {
-    return 'bg-bad-tint text-bad-ink';
-  }
-  if (v.includes('medium')) {
-    return 'bg-warn-tint text-warn-ink';
-  }
-  return 'bg-muted text-muted-foreground';
-}
-
-const BatchReviewPage = async ({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) => {
-  const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
-  const { id } = await params;
-
-  const batch = await database.propertyBatch.findUnique({
+async function loadList(id: string) {
+  const list = await database.propertyBatch.findUnique({
     where: { id },
     select: {
       id: true,
       label: true,
       createdAt: true,
-      status: true,
       totalItems: true,
       processedItems: true,
       priorBatchId: true,
+      uploadedBy: true,
     },
   });
-  if (!batch) notFound();
-
-  const items = await database.propertyBatchItem.findMany({
-    where: { batchId: id },
-    orderBy: { rowIndex: 'asc' },
-  });
-
-  // "Gone out" — properties in the prior batch that are absent from this one.
-  let goneOut: { address: string; postcode: string | null }[] = [];
-  if (batch.priorBatchId) {
-    const currentKeys = new Set(items.map((i) => i.dedupeKey));
-    const prior = await database.propertyBatchItem.findMany({
-      where: { batchId: batch.priorBatchId },
-      select: { dedupeKey: true, address: true, postcode: true },
-    });
-    goneOut = prior
-      .filter((p) => !currentKeys.has(p.dedupeKey))
-      .map((p) => ({ address: p.address, postcode: p.postcode }));
+  if (!list) {
+    return null;
   }
+  const [items, before] = await Promise.all([
+    database.propertyBatchItem.findMany({
+      where: { batchId: id },
+      orderBy: { rowIndex: 'asc' },
+      omit: { resultJson: true, signalsJson: true },
+    }),
+    list.priorBatchId
+      ? database.propertyBatchItem.findMany({
+          where: { batchId: list.priorBatchId },
+          select: { id: true, dedupeKey: true, address: true, postcode: true },
+        })
+      : [],
+  ]);
+  const here = new Set(items.map((i) => i.dedupeKey));
+  return {
+    list,
+    items,
+    gone: before.filter((home) => !here.has(home.dedupeKey)),
+  };
+}
 
-  // Rank: priced rows by discount desc; unpriced/flagged rows held separately.
-  const priced = items
-    .filter((i) => i.discountPercent != null)
-    .sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0));
-  const flagged = items.filter(
-    (i) => i.discountPercent == null && i.status === 'done'
-  );
-  const unprocessed = items.filter(
-    (i) =>
-      i.status === 'pending' || i.status === 'error' || i.status === 'skipped'
-  );
+type Item = NonNullable<Awaited<ReturnType<typeof loadList>>>['items'][number];
 
-  const newCount = items.filter((i) => i.changeStatus === 'new').length;
-  const carriedCount = items.filter((i) => i.changeStatus === 'carried').length;
-  const allDone = batch.processedItems >= batch.totalItems;
+const isValued = (i: Item): i is Item & Valued =>
+  i.discountPercent !== null && i.estimatedMarketValuePence !== null;
 
+/** One uploaded list: what is left to value, then the best discounts. */
+const ListPage = async ({ params }: { params: Promise<{ id: string }> }) => {
+  const [found, session] = await Promise.all([
+    loadList((await params).id),
+    getFounderSession(),
+  ]);
+  if (!found) {
+    notFound();
+  }
+  const { list, items, gone } = found;
+  const valued = items
+    .filter(isValued)
+    .sort((a, b) => b.discountPercent - a.discountPercent);
+  const noPrice = items.filter((i) => i.status === 'done' && !isValued(i));
+  const waiting = items.filter((i) => i.status === 'pending');
+  const failed = items.filter((i) => ['error', 'skipped'].includes(i.status));
+  const job = {
+    id: list.id,
+    all: items.length,
+    done: items.length - waiting.length,
+  };
+  const fresh = items.filter((i) => i.changeStatus === 'new').length;
   return (
-    <>
-      <Header
-        pages={[{ title: 'Batch Appraisals', url: '/batch' }]}
-        page={batch.label}
-      />
-      <div className="flex flex-1 flex-col gap-6 p-6">
-        {/* Header + actions */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="font-bold text-xl">{batch.label}</h1>
-            <p className="text-muted-foreground text-sm">
-              {batch.totalItems} properties · uploaded{' '}
-              {new Date(batch.createdAt).toLocaleDateString('en-GB')} ·{' '}
-              <span className="capitalize">{batch.status}</span>
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <RunButton
-              batchId={batch.id}
-              totalItems={batch.totalItems}
-              processedItems={batch.processedItems}
+    <Page
+      title={list.label}
+      intro={[
+        `${homes(items.length)}, uploaded ${ukOn(list.createdAt, new Date())}.`,
+        list.priorBatchId && `${fresh} new since the list before.`,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      back={{ title: 'Value a list', url: '/batch' }}
+      // The sheet itself can only be fetched by whoever uploaded it.
+      actions={
+        waiting.length === 0 &&
+        list.uploadedBy === session?.userId && (
+          <a
+            href={`/api/admin/batch-export/${list.id}`}
+            download
+            className={BAR_BUTTON}
+          >
+            <DownloadIcon aria-hidden className="size-[1.125rem]" />
+            Download
+          </a>
+        )
+      }
+    >
+      <ValueThem list={job} />
+      {items.length === 0 && (
+        <Nothing title="There are no homes on this list." />
+      )}
+      {valued.length > 0 && (
+        <Section
+          title="Biggest discount first"
+          intro="Our figures are on the careful side: each is marked down for the condition the home is in."
+        >
+          <ValuedHomes homes={valued} hasLast={Boolean(list.priorBatchId)} />
+        </Section>
+      )}
+      <Rest>
+        {waiting.length > 0 && (
+          <FoldRow
+            title="Still to value"
+            status={homes(waiting.length)}
+            open={job.done === 0}
+          >
+            <Homes
+              homes={waiting}
+              say={(home) => homeWords(home)}
+              label="What the app read"
             />
-            {allDone && (
-              <a
-                href={`/api/admin/batch-export/${batch.id}`}
-                className="rounded-md border px-3 py-2 font-medium text-sm hover:bg-muted"
-              >
-                Download Excel
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/* Summary chips */}
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-muted px-3 py-1">
-            Appraised{' '}
-            <strong>
-              {batch.processedItems}/{batch.totalItems}
-            </strong>
-          </span>
-          <span className="rounded-full bg-good-tint px-3 py-1 text-good-ink">
-            New <strong>{newCount}</strong>
-          </span>
-          <span className="rounded-full bg-muted px-3 py-1">
-            Carried over <strong>{carriedCount}</strong>
-          </span>
-          {goneOut.length > 0 && (
-            <span className="rounded-full bg-bad-tint px-3 py-1 text-bad-ink">
-              Gone out <strong>{goneOut.length}</strong>
-            </span>
-          )}
-          {flagged.length > 0 && (
-            <span className="rounded-full bg-warn-tint px-3 py-1 text-warn-ink">
-              No benchmark <strong>{flagged.length}</strong>
-            </span>
-          )}
-        </div>
-
-        {!allDone && (
-          <div className="rounded-lg border border-info-line bg-info-soft p-3 text-sm">
-            Click <strong>Run appraisals</strong> to value every property. It
-            processes in batches and can take a minute or two for a full sheet.
-          </div>
+          </FoldRow>
         )}
-
-        {/* Ranked table */}
-        <div className="space-y-2">
-          <h2 className="font-medium text-muted-foreground text-sm">
-            Ranked by discount to market
-          </h2>
-          {priced.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              No appraised properties yet.
-            </p>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left font-medium text-muted-foreground text-sm">
-                  <tr>
-                    <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">Property</th>
-                    <th className="px-3 py-2">Type · Beds</th>
-                    <th className="px-3 py-2">Condition</th>
-                    <th className="px-3 py-2 text-right">Est. market value</th>
-                    <th className="px-3 py-2 text-right">Benchmark</th>
-                    <th className="px-3 py-2 text-right">Discount</th>
-                    <th className="px-3 py-2">Conf.</th>
-                    <th className="px-3 py-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {priced.map((i, idx) => {
-                    const benchmark =
-                      i.benchmarkUsed === 'sign_off'
-                        ? i.signOffPricePence
-                        : i.acceptableTradeOfferPence;
-                    const moved =
-                      i.priorTradeOfferPence != null &&
-                      i.acceptableTradeOfferPence != null &&
-                      i.priorTradeOfferPence !== i.acceptableTradeOfferPence;
-                    return (
-                      <tr key={i.id} className="border-t align-top">
-                        <td className="px-3 py-2 text-muted-foreground">
-                          {idx + 1}
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="font-medium">{i.address}</div>
-                          <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
-                            {i.postcode}
-                            {i.changeStatus === 'new' && (
-                              <span className="rounded bg-good-tint px-1 text-good-ink">
-                                new
-                              </span>
-                            )}
-                            {moved && (
-                              <span className="rounded bg-warn-tint px-1 text-warn-ink">
-                                price moved
-                              </span>
-                            )}
-                          </div>
-                          {(i.floodRisk ||
-                            i.demandRating ||
-                            i.grossYieldPct != null) && (
-                            <div className="mt-1 flex flex-wrap items-center gap-1">
-                              {i.floodRisk && (
-                                <span
-                                  className={`rounded px-1.5 py-0.5 text-xs ${floodBadgeStyle(i.floodRisk)}`}
-                                >
-                                  {i.floodRisk}
-                                </span>
-                              )}
-                              {i.demandRating && (
-                                <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
-                                  {i.demandRating}
-                                </span>
-                              )}
-                              {i.grossYieldPct != null && (
-                                <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
-                                  {i.grossYieldPct.toFixed(1)}% yield
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-muted-foreground capitalize">
-                          {i.mappedType ?? i.propertyType}
-                          {i.bedrooms != null ? ` · ${i.bedrooms} bed` : ''}
-                        </td>
-                        <td className="px-3 py-2 text-muted-foreground">
-                          {i.condition ?? '—'}
-                        </td>
-                        <td className="px-3 py-2 text-right font-semibold">
-                          {formatGBP(i.estimatedMarketValuePence)}
-                        </td>
-                        <td className="px-3 py-2 text-right text-muted-foreground">
-                          {formatGBP(benchmark)}
-                          {i.benchmarkUsed === 'sign_off' && (
-                            <span className="ml-1 font-medium text-sm">
-                              (sign-off)
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right font-bold">
-                          {i.discountPercent != null
-                            ? `${i.discountPercent.toFixed(1)}%`
-                            : '—'}
-                        </td>
-                        <td className="px-3 py-2">
-                          {i.avmConfidence && (
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-xs ${CONF_STYLE[i.avmConfidence] ?? 'bg-muted'}`}
-                            >
-                              {i.avmConfidence}
-                              {i.comparableCount != null
-                                ? ` · ${i.comparableCount}`
-                                : ''}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <Link
-                            href={`/research?q=${encodeURIComponent(
-                              `Comparable sold prices near ${i.postcode} for ${i.mappedType ?? ''}`
-                            )}`}
-                            className="text-primary text-xs hover:underline"
-                          >
-                            Research
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        {/* Flagged: appraised but no underwriting benchmark to compare against */}
-        {flagged.length > 0 && (
-          <div className="space-y-2">
-            <h2 className="font-medium text-sm text-warn-ink">
-              No benchmark — discount not calculated
-            </h2>
-            <p className="text-muted-foreground text-xs">
-              These rows have no Acceptable Trade Offer (and no Sign-off price).
-              Add a figure in the sheet and re-upload to rank them.
-            </p>
-            <div className="overflow-hidden rounded-lg border">
-              <table className="w-full text-sm">
-                <tbody>
-                  {flagged.map((i) => (
-                    <tr key={i.id} className="border-t">
-                      <td className="px-3 py-2 font-medium">{i.address}</td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {i.postcode}
-                      </td>
-                      <td className="px-3 py-2 text-right font-semibold">
-                        {formatGBP(i.estimatedMarketValuePence)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        {noPrice.length > 0 && (
+          <FoldRow
+            title="No price on the sheet"
+            status={`${homes(noPrice.length)}. Add a price and upload the sheet again to see the discount.`}
+            open={valued.length === 0}
+          >
+            <Homes
+              homes={noPrice}
+              say={(home) =>
+                home.estimatedMarketValuePence
+                  ? `Worth about ${aboutPounds(home.estimatedMarketValuePence)}`
+                  : homeWords(home)
+              }
+            />
+          </FoldRow>
         )}
-
-        {/* Could not appraise */}
-        {unprocessed.filter((i) => i.status !== 'pending').length > 0 && (
-          <div className="space-y-2">
-            <h2 className="font-medium text-muted-foreground text-sm">
-              Could not appraise
-            </h2>
-            <div className="overflow-hidden rounded-lg border">
-              <table className="w-full text-sm">
-                <tbody>
-                  {unprocessed
-                    .filter((i) => i.status !== 'pending')
-                    .map((i) => (
-                      <tr key={i.id} className="border-t">
-                        <td className="px-3 py-2 font-medium">{i.address}</td>
-                        <td className="px-3 py-2 text-muted-foreground">
-                          {i.error ?? i.status}
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        {failed.length > 0 && (
+          <FoldRow title="Could not be valued" status={homes(failed.length)}>
+            <Homes homes={failed} say={(home) => whyNot(home.error).why} />
+            <Again job={job} failed={failed} />
+          </FoldRow>
         )}
-
-        {/* Gone out vs last upload */}
-        {goneOut.length > 0 && (
-          <div className="space-y-2">
-            <h2 className="font-medium text-muted-foreground text-sm">
-              Gone out since last upload
-            </h2>
-            <div className="overflow-hidden rounded-lg border">
-              <table className="w-full text-sm">
-                <tbody>
-                  {goneOut.map((g) => (
-                    <tr key={`${g.address}-${g.postcode}`} className="border-t">
-                      <td className="px-3 py-2">{g.address}</td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {g.postcode}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        {gone.length > 0 && (
+          <FoldRow
+            title="Gone since the list before"
+            status={homes(gone.length)}
+          >
+            <Homes homes={gone} />
+          </FoldRow>
         )}
-      </div>
-    </>
+      </Rest>
+    </Page>
   );
 };
 
-export default BatchReviewPage;
+export default ListPage;
+
+/** One card for all of them, or none when there is nothing to say. */
+function Rest({ children }: { children: (React.ReactNode | false)[] }) {
+  return children.some(Boolean) ? (
+    <Panel flush>
+      {children.map((row, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: four fixed places
+        <Fragment key={i}>{row}</Fragment>
+      ))}
+    </Panel>
+  ) : null;
+}
+
+function Homes<
+  H extends { id: string; address: string; postcode: string | null },
+>({
+  homes: list,
+  say,
+  label,
+}: { homes: H[]; say?: (home: H) => string; label?: string }) {
+  return (
+    <ul aria-label={label} className="flex flex-col gap-3">
+      {list.map((home) => (
+        <li key={home.id} className="leading-snug [overflow-wrap:anywhere]">
+          <span className="block font-medium">{whereIs(home)}</span>
+          {say && (
+            <span className="block text-muted-foreground text-sm">
+              {say(home)}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Again({
+  job,
+  failed,
+}: { job: { id: string; all: number; done: number }; failed: Item[] }) {
+  const count = failed.filter(
+    (i) => i.status === 'error' && whyNot(i.error).again
+  ).length;
+  return count > 0 ? <TryAgain list={job} count={count} /> : null;
+}

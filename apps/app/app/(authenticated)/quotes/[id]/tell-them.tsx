@@ -56,7 +56,7 @@ export function TellThem({ quoteId, who, canSayYes, canSayNo }: Props) {
     if (yes) {
       save(() => sellerSaidYes(quoteId), {
         say: said,
-        then: ({ dealId }) => router.push(`/deals/${dealId}`),
+        after: ({ dealId }) => router.push(`/deals/${dealId}`),
       });
     }
   };

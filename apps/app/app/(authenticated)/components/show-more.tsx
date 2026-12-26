@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@repo/design-system/lib/utils';
 import { Children, type ReactNode, useState } from 'react';
 import { buttonStyle } from './seller/button-style';
 
@@ -11,6 +12,7 @@ export function ShowMore({
   first,
   what,
   className,
+  more: moreStyle = 'mt-3 w-full',
   children,
 }: {
   /** How many to show before the button. */
@@ -19,6 +21,8 @@ export function ShowMore({
   what: string;
   /** For the list. */
   className?: string;
+  /** For the button. */
+  more?: string;
   children: ReactNode;
 }) {
   const [all, setAll] = useState(false);
@@ -33,7 +37,7 @@ export function ShowMore({
         <button
           type="button"
           onClick={() => setAll(true)}
-          className={`${buttonStyle(false)} mt-3 w-full`}
+          className={cn(buttonStyle(false), moreStyle)}
         >
           Show {more} more {what}
         </button>

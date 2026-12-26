@@ -16,6 +16,8 @@
  * allowlist in packages/auth/require-founder.ts.
  */
 
+import { isEmail } from './words';
+
 export const MARKETING_ACCESS_KEY = 'access.marketing';
 
 /** A freelancer or two. A long list means this is the wrong tool. */
@@ -29,7 +31,6 @@ export type MarketingViewer = {
   addedBy: string | null;
 };
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL = 254;
 
 /** Lower-cased and trimmed, or null when it is not an email address. */
@@ -38,7 +39,7 @@ export const normaliseViewerEmail = (raw: unknown): string | null => {
     return null;
   }
   const email = raw.trim().toLowerCase();
-  return email.length <= MAX_EMAIL && EMAIL.test(email) ? email : null;
+  return email.length <= MAX_EMAIL && isEmail(email) ? email : null;
 };
 
 /**

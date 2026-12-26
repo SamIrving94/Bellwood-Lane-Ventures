@@ -124,13 +124,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [126],
     steps: [
       {
-        title: 'Open **Batch** and upload the pipeline sheet',
+        title: 'Open **Value a list** and upload the pipeline sheet',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Batch Appraisals' },
+          { kind: 'heading', text: 'Value a list' },
           {
             kind: 'card',
             title: 'Upload pipeline spreadsheet',
@@ -138,7 +138,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
           {
             kind: 'button',
-            label: 'Upload & parse',
+            label: 'Read this list',
             variant: 'primary',
             target: true,
           },
@@ -146,16 +146,16 @@ export const GUIDES: Record<string, ChangeGuide> = {
         result: 'The batch page opens with every row loaded.',
       },
       {
-        title: 'Press **Run appraisals**',
+        title: 'Press **Value them**',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch/example',
         action: 'click',
         screen: [
           { kind: 'heading', text: 'Example pipeline sheet' },
           {
             kind: 'button',
-            label: 'Run appraisals (24 left)',
+            label: 'Value them',
             variant: 'primary',
             target: true,
           },
@@ -165,11 +165,11 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read the **flood, demand and yield** tags under each address',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch/example',
         action: 'look',
         screen: [
-          { kind: 'heading', text: 'Ranked by discount to market' },
+          { kind: 'heading', text: 'Biggest discount first' },
           {
             kind: 'row',
             cells: ['14 Sample Street', 'Low', 'Balanced market', '4.1% yield'],
@@ -635,15 +635,15 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Upload the sheet again',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Batch Appraisals' },
+          { kind: 'heading', text: 'Value a list' },
           { kind: 'card', title: 'Upload pipeline spreadsheet' },
           {
             kind: 'button',
-            label: 'Upload & parse',
+            label: 'Read this list',
             variant: 'primary',
             target: true,
           },
@@ -651,22 +651,22 @@ export const GUIDES: Record<string, ChangeGuide> = {
         result: 'Every row loads, even with one oversized figure.',
       },
       {
-        title: 'Spot the **No benchmark** count',
+        title: 'Spot **No price on the sheet**',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch/example',
         action: 'look',
         screen: [
           { kind: 'badge', label: 'Carried over 20', tone: 'grey' },
           {
             kind: 'badge',
-            label: 'No benchmark 1',
+            label: 'No price on the sheet: 1 home',
             tone: 'amber',
             target: true,
           },
           {
             kind: 'button',
-            label: 'Run appraisals (24 left)',
+            label: 'Value them',
             variant: 'primary',
           },
         ],
@@ -1282,11 +1282,11 @@ export const EXTRA: ChangelogEntry[] = [
     emoji: '📄',
     title: 'Fixed: bigger sheets upload, and a failed upload says why',
     intro:
-      'Pipeline sheets over 1MB failed with a blank “something went wrong” page. The limit is now 10MB, and any failure tells you what happened.',
+      'Pipeline sheets over 1MB failed with a blank “something went wrong” page. The limit is now 4MB, and any failure tells you what happened.',
     bullets: [
       {
         emoji: '📄',
-        text: '**Sheets up to 10MB** now upload.',
+        text: '**Sheets up to 4MB** now upload.',
       },
       {
         emoji: '⚡',
@@ -1297,7 +1297,7 @@ export const EXTRA: ChangelogEntry[] = [
         text: '**Any other failure** shows its reason on the page, not a blank error.',
       },
     ],
-    cta: { label: 'Open Batch', href: '/batch' },
+    cta: { label: 'Open Value a list', href: '/batch' },
     area: 'Valuation',
     who: 'Sam and Ant, on batch upload day',
     value:
@@ -1305,34 +1305,34 @@ export const EXTRA: ChangelogEntry[] = [
     prs: [109],
     steps: [
       {
-        title: 'Pick the sheet and press **Upload & parse**',
+        title: 'Pick the sheet and press **Read this list**',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Batch Appraisals' },
+          { kind: 'heading', text: 'Value a list' },
           { kind: 'input', label: 'File', value: 'example-pipeline.xlsx' },
           {
             kind: 'button',
-            label: 'Upload & parse',
+            label: 'Read this list',
             variant: 'primary',
             target: true,
           },
         ],
-        result: 'A sheet up to 10MB goes straight through to the batch page.',
+        result: 'A sheet up to 4MB goes straight through to the batch page.',
       },
       {
         title: 'Too big? Read the message',
         surface: 'dashboard',
-        nav: 'Batch',
+        nav: 'Value a list',
         path: '/batch',
         action: 'look',
         screen: [
           { kind: 'card', title: 'Upload pipeline spreadsheet' },
           {
             kind: 'text',
-            text: 'That file is 12.4MB and the limit is 10MB. Delete unused sheets or save as .xlsx to shrink it.',
+            text: 'That file is 5.2MB and the limit is 4MB. Delete unused sheets or save as .xlsx to shrink it.',
             target: true,
           },
         ],

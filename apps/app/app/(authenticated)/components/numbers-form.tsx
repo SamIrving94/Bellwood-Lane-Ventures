@@ -138,7 +138,7 @@ export function NumbersForm({
         if (why) {
           setAsking(true);
         } else {
-          save(() => keep(''), { say, then: () => setEdits({}) });
+          save(() => keep(''), { say, after: () => setEdits({}) });
         }
       }}
       className="flex flex-col gap-4"

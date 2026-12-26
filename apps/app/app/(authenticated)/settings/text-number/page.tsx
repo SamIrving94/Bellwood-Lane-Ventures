@@ -13,7 +13,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { Checks } from '../../components/checks';
 import { FoldRow } from '../../components/fold-row';
-import { Page, Panel, Section, Stat } from '../../components/page-frame';
+import { Page, Panel, Section, Stat, Stats } from '../../components/page-frame';
 import { Bone } from '../../components/shell/bones';
 import { CallsForm, ConnectButton, TestTextForm } from './forms';
 import { apiBase, webhookUrls } from './urls';
@@ -182,11 +182,11 @@ const TextNumberPage = async () => {
       </Section>
       {counts && (
         <Section title="Texts in the last 7 days">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-3">
+          <Stats>
             <Stat label="Sent" value={counts.sent} />
             <Stat label="Replies" value={counts.received} />
             <Stat label="Did not arrive" value={counts.failed} />
-          </div>
+          </Stats>
         </Section>
       )}
       <Section

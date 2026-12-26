@@ -27,6 +27,7 @@ export function PopUp({
   title,
   hint,
   footer,
+  question = false,
   testId,
   children,
 }: {
@@ -36,6 +37,8 @@ export function PopUp({
   hint?: ReactNode;
   /** Buttons that stay in sight while a long pop-up scrolls above them. */
   footer?: ReactNode;
+  /** It wants an answer before anything else: "Are you sure?". */
+  question?: boolean;
   testId?: string;
   children?: ReactNode;
 }) {
@@ -51,6 +54,7 @@ export function PopUp({
           ref={sheet}
           data-slot="dialog-content"
           data-testid={testId}
+          {...(question ? { role: 'alertdialog' } : {})}
           // Said outright when there is no line under the title to read.
           {...(hint ? {} : { 'aria-describedby': undefined })}
           // It is still sliding away when the second half of a double tap
@@ -61,12 +65,11 @@ export function PopUp({
               e.stopPropagation();
             }
           }}
-          // The question is read out first, and Tab goes to the first answer.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             if (sheet.current) {
               openedBy.set(sheet.current, opener());
-              sheet.current.focus();
+              startingPlace(sheet.current).focus();
             }
           }}
           onCloseAutoFocus={(e) => {
@@ -134,6 +137,20 @@ export function PopUp({
       </DialogPortal>
     </Dialog>
   );
+}
+
+/**
+ * Where the keyboard goes when it opens. On a computer a form starts in its
+ * first box, ready to type. Anywhere else it is the pop-up itself: the question
+ * is read out, Tab goes to the first answer, and a phone's keyboard does not
+ * jump up over what you came to read.
+ */
+function startingPlace(sheet: HTMLElement): HTMLElement {
+  const typing = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const box = sheet.querySelector<HTMLElement>(
+    'form :is(input:not([type=hidden], [type=file]), textarea, select)'
+  );
+  return (typing.matches && box) || sheet;
 }
 
 /** What had the keyboard when each one opened, to give it back at the end. */

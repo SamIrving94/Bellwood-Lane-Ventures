@@ -32,7 +32,7 @@ export function useSellerTap(dealId: string) {
   const place = useToastPlace();
 
   const undo = async (token: UndoToken) => {
-    const r = await attempt(undoLastOutcome(token));
+    const r = await attempt(() => undoLastOutcome(token));
     if (r.ok) {
       putBack(dealId);
       toast('Put back as it was.', place);
@@ -44,7 +44,7 @@ export function useSellerTap(dealId: string) {
   const tap = async (input: OutcomeInput, onStart?: () => void) => {
     onStart?.();
     start(dealId, leavesTheList(input) ? 'leaving' : 'busy');
-    const r = await attempt(recordOutcome(dealId, input));
+    const r = await attempt(() => recordOutcome(dealId, input));
     if (r.ok) {
       saved(dealId);
       toast(r.said, {

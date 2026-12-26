@@ -63,7 +63,7 @@ export function MessageRow({
           e.preventDefault();
           save(() => onSave(text), {
             say: 'Saved. It goes out like that from now on.',
-            then: () => setSaved(text),
+            after: () => setSaved(text),
           });
         }}
       >

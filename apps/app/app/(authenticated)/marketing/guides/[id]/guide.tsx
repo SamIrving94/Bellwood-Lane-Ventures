@@ -106,7 +106,7 @@ export function Guide({
     if (sure) {
       save(() => saveAndPublishGuide(id, text), {
         say: 'Published. It is on the website within five minutes.',
-        then: () => setSaved(text),
+        after: () => setSaved(text),
       });
     }
   };
@@ -250,7 +250,7 @@ export function Guide({
               onClick={() =>
                 save(() => saveGuideText(id, text), {
                   say: 'Saved. It is not on the website yet.',
-                  then: () => setSaved(text),
+                  after: () => setSaved(text),
                 })
               }
               className={`${buttonStyle(true)} px-6 sm:flex-none`}

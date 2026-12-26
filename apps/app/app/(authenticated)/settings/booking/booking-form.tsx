@@ -37,7 +37,7 @@ export function BookingForm({ initial }: { initial: BookingSettings | null }) {
         e.preventDefault();
         save(() => saveBookingSettings(now), {
           say: (r) => said(r.settings),
-          then: (r) => setNow(wordsOf(r.settings)),
+          after: (r) => setNow(wordsOf(r.settings)),
         });
       }}
     >

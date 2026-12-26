@@ -58,7 +58,7 @@ function SuggestionRow({ name, because, suggestion }: Suggestion) {
                 applyScorerSuggestion({ change, value: suggestedValue, title }),
               {
                 say: 'Changed. The next scout uses it.',
-                then: () => setDone(true),
+                after: () => setDone(true),
               }
             )
           }

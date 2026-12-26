@@ -5,7 +5,8 @@ import {
 } from '@repo/property-data/src/property-type';
 import { penceFrom, poundsText } from './money';
 import { REASONS } from './seller-facts';
-import { dialable, readablePhone } from './seller-people';
+import { readablePhone, wholePhone } from './seller-people';
+import { isEmail } from './words';
 
 /**
  * The form that changes who a seller is and what their home is like. The
@@ -45,7 +46,6 @@ export const WHY_SELLING = [
   ...Object.entries(REASONS).map(([value, label]) => ({ value, label })),
 ];
 
-const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 const SPACES = /\s+/g;
 /** A whole postcode, or only its first half: "CT1 2AB", "CT1". */
 const POSTCODE = /^([A-Z]{1,2}\d[A-Z\d]?)(?: ?(\d[A-Z]{2}))?$/;
@@ -81,15 +81,6 @@ export type Checked = {
   wrong: Partial<Record<SellerField, string>>;
 };
 
-const UK_PHONE = /^0\d{9,10}$/;
-const PHONE_ABROAD = /^(?:\+|00)\d{8,15}$/;
-
-/** The digits alone, so a search or a text from them finds the card. */
-const wholePhone = (text: string): string | null => {
-  const digits = dialable(text) ?? '';
-  return UK_PHONE.test(digits) || PHONE_ABROAD.test(digits) ? digits : null;
-};
-
 export function checkSeller(form: SellerForm): Checked {
   const wrong: Checked['wrong'] = {};
   const tidy = (text: string, most: number) =>
@@ -100,7 +91,7 @@ export function checkSeller(form: SellerForm): Checked {
     wrong.phone = 'That is not a whole phone number.';
   }
   const email = form.email.trim().toLowerCase().slice(0, 200);
-  if (email && !EMAIL.test(email)) {
+  if (email && !isEmail(email)) {
     wrong.email = 'That email is not quite right.';
   }
   const postcode = tidyPostcode(form.postcode);

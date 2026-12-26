@@ -54,7 +54,7 @@ function FindOlder({ dealId }: { dealId: string }) {
       onClick={() =>
         save(() => findOlderDealEmails(dealId), {
           say: null,
-          then: (found) => toast(found),
+          after: (found) => toast(found),
         })
       }
       className={`${buttonStyle(false)} flex-none px-4`}

@@ -56,6 +56,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {children}
       {asked && (
         <PopUp
+          question
           open={open}
           onClose={() => reply(false)}
           title={asked.question.title}

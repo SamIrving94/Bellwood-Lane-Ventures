@@ -105,6 +105,18 @@ export function dialable(phone: string | null): string | null {
   return digits.length >= 6 ? digits : null;
 }
 
+const UK_PHONE = /^0\d{9,10}$/;
+const PHONE_ABROAD = /^(?:\+|00)\d{8,15}$/;
+
+/**
+ * For a form: the digits of a whole number, or null for half of one. Only the
+ * digits are kept, so a search or a text from them finds the person.
+ */
+export function wholePhone(typed: string): string | null {
+  const digits = dialable(typed) ?? '';
+  return UK_PHONE.test(digits) || PHONE_ABROAD.test(digits) ? digits : null;
+}
+
 /** London and the other 02 numbers, then the big cities, then the rest. */
 const UK_NUMBERS: [RegExp, string][] = [
   [/^(?:\+44|0)(2\d)(\d{4})(\d{4})$/, '0$1 $2 $3'],

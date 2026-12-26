@@ -155,7 +155,7 @@ export function RateForm({
           notes: notes.trim() || undefined,
           voiceNote: spoken || undefined,
         }),
-      { say: 'Thank you. Kept learns from this.', then: onSaved }
+      { say: 'Thank you. Kept learns from this.', after: onSaved }
     );
   };
 

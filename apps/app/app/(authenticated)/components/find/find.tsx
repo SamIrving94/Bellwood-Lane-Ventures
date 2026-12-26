@@ -31,8 +31,10 @@ import {
 } from 'react';
 import { SETTINGS } from '../../settings/pages';
 import { askNext } from '../home/ask-next';
+import { freshPass } from '../pass';
 import { remember } from '../person/remember';
 import { MAIN_NAV, NAV_GROUPS, type NavItem } from '../shell/nav';
+import { cannotOpen } from '../shell/offline-bar';
 
 /**
  * One box that finds anything: a seller by name, place or number, or any page
@@ -143,7 +145,11 @@ function FindBody({ close }: { close: () => void }) {
     const wait = setTimeout(
       async () => {
         try {
-          const res = await fetch(`/api/find?q=${encodeURIComponent(key)}`, {
+          await freshPass();
+          const res = await fetch('/api/find', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ q: key }),
             signal: stop.signal,
           });
           if (!res.ok) {
@@ -169,7 +175,9 @@ function FindBody({ close }: { close: () => void }) {
   const pages = useMemo(() => matchPages(q), [q]);
   const go = (href: string) => {
     close();
-    router.push(href);
+    if (!cannotOpen()) {
+      router.push(href);
+    }
   };
   const openPage = (page: NavItem) => {
     if (page.external) {

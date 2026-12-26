@@ -83,7 +83,8 @@ function BackOnTheBoard({ seller }: { seller: SellerPerson }) {
       onClick={() =>
         save(() => bringBack(seller.dealId), {
           say: null,
-          then: () => ask({ seller, step: 'when', book: STAGE_ASKS.contacted }),
+          after: () =>
+            ask({ seller, step: 'when', book: STAGE_ASKS.contacted }),
         })
       }
       className={buttonStyle(false)}

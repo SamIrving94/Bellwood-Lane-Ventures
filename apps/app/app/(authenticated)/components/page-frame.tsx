@@ -1,5 +1,5 @@
 import { cn } from '@repo/design-system/lib/utils';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { PAGE_TITLE_ID, PageBar } from './page-bar';
 
 /**
@@ -68,7 +68,7 @@ export function Page({
               {title}
             </h1>
             {intro && (
-              <div className="mt-1.5 max-w-2xl text-base text-muted-foreground">
+              <div className="mt-1.5 max-w-2xl text-pretty text-base text-muted-foreground">
                 {intro}
               </div>
             )}
@@ -140,6 +140,33 @@ export function Panel({
       )}
     >
       {children}
+    </div>
+  );
+}
+
+/** How many fit side by side before each is too narrow for its number. */
+const ONE_ROW = {
+  three: '@lg:auto-cols-fr @lg:grid-flow-col @lg:grid-cols-none',
+  four: '@2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none',
+};
+
+/**
+ * Big numbers side by side: two to a row on a phone, one row where there is
+ * room, and one under another when the text is very large.
+ */
+export function Stats({ children }: { children: ReactNode }) {
+  const many = Children.toArray(children).length > 3;
+  return (
+    <div className="@container">
+      <div
+        className={cn(
+          'grid grid-cols-[repeat(auto-fit,minmax(min(max(8.5rem,34%),100%),1fr))] gap-3 md:gap-4',
+          '@lg:[&>:last-child:nth-child(odd)]:col-span-1 [&>:last-child:nth-child(odd)]:col-span-full @lg:[&>:only-child]:max-w-72',
+          many ? ONE_ROW.four : ONE_ROW.three
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }

@@ -116,10 +116,10 @@ export const NAV_GROUPS: NavGroup[] = [
         tour: 'appraisals',
       },
       {
-        title: 'Batch',
+        title: 'Value a list',
         url: '/batch',
         icon: SheetIcon,
-        hint: 'Value a whole spreadsheet of homes',
+        hint: 'Upload a spreadsheet of homes, biggest discount first',
         tour: 'batch',
       },
       {
@@ -136,10 +136,10 @@ export const NAV_GROUPS: NavGroup[] = [
         hint: 'A home somebody mentioned on WhatsApp, put on Scout',
       },
       {
-        title: 'Field network',
+        title: 'Builders',
         url: '/network',
         icon: UsersIcon,
-        hint: 'Builders and people who view homes for us',
+        hint: 'Who views homes for us, and does the work',
       },
     ],
   },
@@ -148,10 +148,10 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: LineChartIcon,
     items: [
       {
-        title: 'Book',
+        title: 'Homes we bought',
         url: '/book',
         icon: LineChartIcon,
-        hint: 'Homes we bought, and what we made',
+        hint: 'What we put in, and what we made',
         tour: 'book',
       },
       {

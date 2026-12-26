@@ -86,7 +86,7 @@ function Menu({ label, className, items }: Props) {
         align="end"
         // The pop-up that an answer opens takes the keyboard, not the dots.
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="min-w-52 rounded-xl p-1.5 shadow-lg"
+        className="min-w-[min(13rem,80vw)] rounded-xl p-1.5 shadow-lg"
       >
         {items.map((item, i) => (
           <Fragment key={item.title}>

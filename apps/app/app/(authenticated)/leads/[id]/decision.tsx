@@ -84,7 +84,7 @@ export function DecideOn({
   const moveIn = () =>
     save(() => convertLeadToDeal(home.id), {
       say: null,
-      then: ({ id }) => {
+      after: ({ id }) => {
         setShown('converted');
         router.push(`/deals/${id}`);
         toast.success('In the Pipeline.');

@@ -295,7 +295,7 @@ function Results({
     if (yes) {
       save(() => pickFirstTextWinner(variant), {
         say: `Version ${variant} is now the first text.`,
-        then: () => onKept(variant),
+        after: () => onKept(variant),
       });
     }
   };

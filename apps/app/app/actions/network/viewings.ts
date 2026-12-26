@@ -62,9 +62,9 @@ const dropTheStep = async (dealId: string, at: Date | null) => {
 };
 
 /**
- * Assign a viewing to a field partner. Creates the magic-link report form and
- * emails it to the partner (graceful skip when Resend isn't configured — the
- * link is always shown on the deal page so it can be WhatsApped instead).
+ * Books a viewing: makes the link to the report form, and emails it to the
+ * builder who is going. Says whether that email went, because the link then has
+ * to be sent by hand.
  */
 export async function assignViewing(
   dealId: string,
@@ -109,9 +109,10 @@ export async function assignViewing(
 
   const link = `${webUrl()}/viewing/${token}`;
 
+  let emailed = false;
   if (viewing.partner?.email) {
-    // Partner-facing, not vendor-facing — safe to send directly.
-    await sendEmail({
+    // To somebody who works with us, not a seller, so it goes straight out.
+    emailed = await sendEmail({
       to: viewing.partner.email,
       subject: `Viewing request: ${deal.address}, ${deal.postcode}`,
       text: [
@@ -120,19 +121,21 @@ export async function assignViewing(
         `Can you view ${deal.address}, ${deal.postcode} for us?`,
         viewing.scheduledAt
           ? `Proposed time: ${ukWhen(viewing.scheduledAt)}`
-          : 'Timing: please arrange directly — details below.',
+          : 'Please agree a time with them. The details are below.',
         input.accessNotes ? `Access: ${input.accessNotes}` : null,
         '',
-        'Fill in the report on your phone while you walk the property:',
+        'Fill in this short form on your phone while you look round:',
         link,
         '',
-        'Thanks — Kept',
+        'Thanks,',
+        'Kept',
       ]
         .filter((l) => l !== null)
         .join('\n'),
-    }).catch(() => {
-      // Email is best-effort; the link on the deal page is the fallback.
-    });
+    }).then(
+      (r) => !r.skipped,
+      () => false
+    );
   }
 
   if (viewing.scheduledAt) {
@@ -145,7 +148,7 @@ export async function assignViewing(
   await mirrorToCalendar(viewing.id);
 
   revalidatePath('/', 'layout');
-  return { viewingId: viewing.id, link };
+  return { link, emailed };
 }
 
 export async function cancelViewing(viewingId: string) {

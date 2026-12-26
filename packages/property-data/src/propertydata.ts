@@ -13,9 +13,9 @@
 
 import 'server-only';
 import { type PropertyDataType, toPropertyDataType } from './property-type';
-import { sameHome } from './uprn';
 import { acquireRateSlot } from './rate-limiter';
 import { type PersistentCacheStore, getPersistentStore } from './store';
+import { sameHome } from './uprn';
 
 export { toPropertyDataType };
 export type { PropertyDataType };
@@ -3361,8 +3361,8 @@ export type GeorgeMessage = { role: 'user' | 'assistant'; content: string };
 /**
  * Pull a string answer out of whatever shape PropertyData /george returns.
  * Their docs don't pin it down so we try the most likely paths in order.
- * Falls back to JSON-stringifying the whole response if nothing matches —
- * the user gets *something* useful while we discover the real shape.
+ * Null when nothing matches: the caller logs what came back, and a person is
+ * told there was no answer rather than being shown the raw reply.
  */
 function extractGeorgeAnswer(json: unknown): {
   answer: string | null;
@@ -3394,10 +3394,7 @@ function extractGeorgeAnswer(json: unknown): {
       return { answer: c, conversationId };
     }
   }
-  // Last resort — return the whole thing so we can see what came back.
-  return {
-    answer: `(unexpected response shape — raw payload below)\n\n\`\`\`json\n${JSON.stringify(json, null, 2).slice(0, 1500)}\n\`\`\``,
-  };
+  return { answer: null };
 }
 
 /**
@@ -3409,8 +3406,7 @@ function extractGeorgeAnswer(json: unknown): {
  * that need fresh state.
  *
  * Permissive parsing — PropertyData's response shape isn't documented, so
- * we try multiple field paths and fall back to surfacing the raw response
- * if we can't find a clean answer string.
+ * we try multiple field paths.
  */
 export async function askGeorge(input: {
   question: string;

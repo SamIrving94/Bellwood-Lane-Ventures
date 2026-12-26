@@ -286,7 +286,7 @@ function Released({ dealId, why }: { dealId: string; why: string | null }) {
   const { busy, save } = useSave();
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-secondary/70 py-3 pr-3 pl-4">
-      <p className="min-w-48 flex-1 text-base leading-snug">
+      <p className="min-w-[min(100%,12rem)] flex-1 text-base leading-snug">
         <span className="font-semibold">On the investors’ list.</span>{' '}
         {why && `We passed because: ${why}`}
       </p>
