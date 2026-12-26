@@ -328,7 +328,11 @@ function Row({
   const id = useId();
   const head = headFor(row);
   return (
-    <li data-seller={row.id} aria-busy={going === 'busy' || undefined}>
+    <li
+      data-seller={row.id}
+      data-tour={open ? 'home-first' : undefined}
+      aria-busy={going === 'busy' || undefined}
+    >
       <Fold open={going !== 'leaving'}>
         <div
           inert={going === 'busy'}
@@ -454,7 +458,7 @@ function SellerInside({ seller }: { seller: SellerCardData }) {
           <ChevronRightIcon aria-hidden className="size-4" />
         </span>
       </SellerLink>
-      <div className="mt-1">
+      <div className="mt-1" data-tour="home-do">
         <SellerButtons seller={seller} kind={seller.kind} by={seller.by} />
       </div>
     </div>

@@ -102,6 +102,7 @@ function Card({
   return (
     <li
       data-card={card.id}
+      data-tour="pipeline-card"
       data-held={held || undefined}
       onPointerDown={onPointerDown}
       className={cn(
@@ -175,7 +176,10 @@ function Tiles({
 }) {
   return (
     <div className="@container board:hidden">
-      <div className="grid @min-[17rem]:grid-cols-3 grid-cols-2 gap-2">
+      <div
+        data-tour="pipeline-tiles"
+        className="grid @min-[17rem]:grid-cols-3 grid-cols-2 gap-2"
+      >
         {STAGES.map((s) => {
           const on = s.key === now;
           const count = counts.get(s.key) ?? 0;
@@ -307,6 +311,7 @@ export function Board({ cards }: { cards: BoardCard[] }) {
             <section
               key={s.key}
               data-stage={s.key}
+              data-tour="pipeline-column"
               aria-label={s.label}
               className={cn(
                 'board:flex min-h-0 flex-col board:rounded-2xl board:bg-well board:p-1.5 transition-[background-color,box-shadow]',

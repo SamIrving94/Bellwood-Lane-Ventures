@@ -111,7 +111,10 @@ export function PersonBar({
         </div>
         {dealId && <Halves dealId={dealId} tab={tab} />}
         {action && (
-          <div className="ml-1 flex @min-[16rem]/bar:min-w-24 shrink-0">
+          <div
+            data-tour="call"
+            className="ml-1 flex @min-[16rem]/bar:min-w-24 shrink-0"
+          >
             {action}
           </div>
         )}

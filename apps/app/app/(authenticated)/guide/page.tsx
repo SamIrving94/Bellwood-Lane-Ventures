@@ -1,123 +1,106 @@
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/design-system/components/ui/card';
-import {
-  CompassIcon,
-  GavelIcon,
-  InboxIcon,
-  type LucideIcon,
-  MegaphoneIcon,
-  SparklesIcon,
-  TargetIcon,
-} from 'lucide-react';
+import { loadNeedsYou } from '@/lib/needs-you-queries';
+import { threadPath } from '@/lib/seller-people';
+import { database } from '@repo/database';
 import type { Metadata } from 'next';
-import { Header } from '../components/header';
-import { TourCard } from './tour-card';
+import type { ReactNode } from 'react';
+import { Page, Panel, Section } from '../components/page-frame';
+import { TourRows } from './tour-rows';
+import { TOURS, type TourId } from './tours';
 
 export const metadata: Metadata = {
   title: 'Guide — Kept',
-  description: 'Launch a guided tour of any section in the app.',
+  description: 'A short tour of each part of the app.',
 };
 
-type TourEntry = {
-  id: string;
-  title: string;
-  description: string;
-  icon: LucideIcon;
-};
+export const dynamic = 'force-dynamic';
 
-// Mirrors TOUR_META in ./tours.ts. Kept inline so this server component
-// does not pull the client-only launcher into the server bundle.
-const TOURS: TourEntry[] = [
-  {
-    id: 'onboarding',
-    title: 'Onboarding',
-    description: 'A guided walk through every section in the sidebar.',
-    icon: CompassIcon,
-  },
-  {
-    id: 'today',
-    title: 'Home',
-    description: 'Your list of sellers, and how each one comes off it.',
-    icon: InboxIcon,
-  },
-  {
-    id: 'leads',
-    title: 'Leads',
-    description:
-      'Daily triage with Shortlist, Watch and Pass — and how it differs from scorer stars.',
-    icon: TargetIcon,
-  },
-  {
-    id: 'appraisals',
-    title: 'Appraisals',
-    description: 'The nine sections of a deep appraisal, explained.',
-    icon: GavelIcon,
-  },
-  {
-    id: 'marketing',
-    title: 'Marketing',
-    description: 'How the draft queue, anonymisation gate and calendar work.',
-    icon: MegaphoneIcon,
-  },
+/** Somebody real to show a seller's page with: first on the list, or newest. */
+async function anySeller(): Promise<string | null> {
+  const { items } = await loadNeedsYou();
+  const first = items[0]?.card.id;
+  if (first) {
+    return first;
+  }
+  const newest = await database.deal
+    .findFirst({ orderBy: { createdAt: 'desc' }, select: { id: true } })
+    .catch(() => null);
+  return newest?.id ?? null;
+}
+
+const Keys = ({ children }: { children: ReactNode }) => (
+  <kbd className="whitespace-nowrap rounded-md border bg-secondary/60 px-2 py-0.5 font-medium font-sans text-sm">
+    {children}
+  </kbd>
+);
+
+const KEYS: { keys: string[]; does: string }[] = [
+  { keys: ['Ctrl K', '/'], does: 'Find a seller, a page or a setting' },
+  { keys: ['Ctrl Enter'], does: 'Send the message you are writing' },
+  { keys: ['Esc'], does: 'Close what is open' },
 ];
 
-const GuidePage = () => {
+export default async function GuidePage() {
+  const seller = await anySeller();
+  const row = (id: TourId, url?: string) => ({
+    id,
+    title: TOURS[id].title,
+    line: TOURS[id].line,
+    url,
+  });
+
   return (
-    <>
-      <Header pages={[]} page="Guide" />
-      <main className="mx-auto w-full max-w-4xl space-y-8 p-6">
-        <div>
-          <p className="font-medium text-muted-foreground text-sm">
-            Guided tours
-          </p>
-          <h1 className="mt-1 font-semibold text-2xl tracking-tight">Guide</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Pick a tour to see what a section is for. Each one overlays the real
-            app, so you can follow along on a live page. You can also launch a
-            tour from the Tour button in the top bar — it picks the one that
-            matches the page you are on.
-          </p>
-        </div>
-
-        <section>
-          <h2 className="mb-4 font-medium text-muted-foreground text-sm">
-            Tours
-          </h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {TOURS.map((t) => (
-              <TourCard
-                key={t.id}
-                tourId={t.id}
-                title={t.title}
-                description={t.description}
-                icon={<t.icon className="h-4 w-4" />}
-              />
+    <Page
+      title="Guide"
+      width="text"
+      intro="Short tours of the real app. Each one opens the page and points at what is on it. Nothing gets changed."
+    >
+      <Panel flush>
+        <TourRows rows={[row('menu')]} />
+      </Panel>
+      <Section title="Every day">
+        <Panel flush>
+          <TourRows
+            rows={[
+              row('home'),
+              // Nobody to show yet: that one waits for the first seller.
+              ...(seller ? [row('seller', threadPath(seller))] : []),
+              row('pipeline'),
+              row('scout'),
+            ]}
+          />
+        </Panel>
+      </Section>
+      <Section title="Now and then">
+        <Panel flush>
+          <TourRows rows={[row('appraisals'), row('marketing')]} />
+        </Panel>
+      </Section>
+      <Section
+        title="On a keyboard"
+        className="mouse:flex hidden"
+        intro="On a Mac, use ⌘ in place of Ctrl."
+      >
+        <Panel flush>
+          <dl className="divide-y">
+            {KEYS.map(({ keys, does }) => (
+              <div
+                key={does}
+                className="flex min-h-14 items-center justify-between gap-4 px-5 py-2"
+              >
+                <dt>{does}</dt>
+                <dd className="flex shrink-0 items-center gap-2 text-muted-foreground text-sm">
+                  {keys.map((k, i) => (
+                    <span key={k} className="flex items-center gap-2">
+                      {i > 0 && 'or'}
+                      <Keys>{k}</Keys>
+                    </span>
+                  ))}
+                </dd>
+              </div>
             ))}
-            <Card className="flex h-full flex-col gap-3 border-dashed bg-muted/30">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                    <SparklesIcon className="h-4 w-4" />
-                  </span>
-                  <CardTitle className="text-muted-foreground">
-                    More tours, coming soon
-                  </CardTitle>
-                </div>
-                <CardDescription>
-                  Pipeline, Investors, Research, Outreach and Documents will get
-                  their own tours as each section settles.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          </div>
-        </section>
-      </main>
-    </>
+          </dl>
+        </Panel>
+      </Section>
+    </Page>
   );
-};
-
-export default GuidePage;
+}

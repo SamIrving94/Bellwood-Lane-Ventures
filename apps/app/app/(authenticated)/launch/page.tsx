@@ -1,44 +1,57 @@
-import { auth } from '@repo/auth/server';
+import {
+  LAUNCH_TASKS,
+  type LaunchOwner,
+  OWNER_LABELS,
+} from '@/lib/launch-checklist';
+import { loadTicked } from '@/lib/launch-ticked';
+import { currentUser } from '@repo/auth/server';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Header } from '../components/header';
-import { getLaunchState } from './actions';
-import { LaunchChecklist } from './checklist-view';
+import { Page } from '../components/page-frame';
+import { Tabs } from '../components/tabs';
+import { LaunchBoard } from './board';
 
 export const metadata: Metadata = {
   title: 'Launch — Kept',
-  description: 'The October launch board: one next step per person.',
+  description: 'The jobs from the October launch, one at a time.',
 };
 
 export const dynamic = 'force-dynamic';
 
-/**
- * /launch — the October launch board. One shared tickable list (state in
- * the Setting table), task definitions shipped in code
- * (lib/launch-checklist.ts). Built ADHD-first: each person sees ONE
- * "do this now" card with literal steps; everything else stays quiet.
- */
-const LaunchPage = async () => {
-  const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
+const OWNERS = Object.keys(OWNER_LABELS) as LaunchOwner[];
 
-  const state = await getLaunchState();
+export default async function LaunchPage({
+  searchParams,
+}: { searchParams: Promise<{ for?: string }> }) {
+  const user = await currentUser();
+  if (!user) {
+    redirect('/sign-in');
+  }
+  const asked = (await searchParams).for;
+  const me = user.firstName?.toLowerCase().startsWith('ant') ? 'ant' : 'sam';
+  const owner = OWNERS.find((o) => o === asked) ?? me;
+  const ticked = Object.keys(await loadTicked());
 
   return (
-    <>
-      <Header page="Launch" pages={[]} />
-      <div className="flex flex-1 flex-col gap-4 p-6">
-        <div>
-          <h1 className="font-bold text-xl">October launch board</h1>
-          <p className="text-muted-foreground text-sm">
-            One next step each. Do the green card, press Done, the next one
-            appears. Both of you see the same live board.
-          </p>
-        </div>
-        <LaunchChecklist initialState={state} />
-      </div>
-    </>
+    <Page
+      title="Launch"
+      width="text"
+      intro="The jobs from the October launch, one at a time. Press Done, and the next one comes up."
+    >
+      <Tabs
+        label="Whose jobs"
+        now={owner}
+        replace
+        tabs={OWNERS.map((o) => ({
+          key: o,
+          title: OWNER_LABELS[o],
+          href: `/launch?for=${o}`,
+          count: LAUNCH_TASKS.filter(
+            (t) => t.owner === o && !ticked.includes(t.id)
+          ).length,
+        }))}
+      />
+      <LaunchBoard key={owner} owner={owner} ticked={ticked} />
+    </Page>
   );
-};
-
-export default LaunchPage;
+}

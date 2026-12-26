@@ -115,6 +115,7 @@ function About({
     <Link
       href={href}
       aria-labelledby={id}
+      data-tour="scout-card"
       className="flex flex-1 flex-col gap-3 rounded-t-2xl px-4 pt-4 pb-3 outline-offset-[-3px]"
     >
       {/* With very large text there is no room beside the picture. */}
@@ -193,7 +194,6 @@ export function HomeCard({
   at,
   tagged,
   showDay,
-  tour,
   onDecide,
   onGone,
 }: {
@@ -204,8 +204,6 @@ export function HomeCard({
   /** Say where it is: on "All", where they are mixed. */
   tagged: boolean;
   showDay: boolean;
-  /** The first card is the one the tour points at. */
-  tour: boolean;
   onDecide: (to: TriageStatus, byKey: boolean) => void;
   /** It is in the Pipeline now. */
   onGone: () => void;
@@ -269,7 +267,7 @@ export function HomeCard({
       )}
       <div
         inert={busy}
-        data-tour={tour ? 'leads-triage' : undefined}
+        data-tour="scout-answers"
         className="flex flex-wrap @min-[17rem]:flex-nowrap gap-2 px-4 pb-4"
       >
         {buttons.map((c) => (

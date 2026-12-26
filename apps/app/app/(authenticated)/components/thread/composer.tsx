@@ -137,6 +137,7 @@ export function Composer({
         <div className="mb-2 px-1 text-muted-foreground text-sm">{notice}</div>
       )}
       <div
+        data-tour="write"
         className={cn(
           'group rounded-[1.375rem] border border-input bg-card shadow-sm transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring',
           isNote && 'border-warn-line bg-warn-soft'

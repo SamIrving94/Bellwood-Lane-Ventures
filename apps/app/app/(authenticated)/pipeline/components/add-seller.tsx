@@ -92,6 +92,7 @@ export function AddSeller({ start }: { start: boolean }) {
       <button
         type="button"
         data-press
+        data-tour="add-seller"
         aria-haspopup="dialog"
         onClick={() => setState((s) => ({ open: true, turn: s.turn + 1 }))}
         className={BAR_BUTTON}

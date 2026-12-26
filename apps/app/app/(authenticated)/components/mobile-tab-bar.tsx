@@ -8,7 +8,7 @@ import { type LucideIcon, MenuIcon } from 'lucide-react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useNeeds } from './seller/needs-context';
-import { MAIN_NAV, activeUrl } from './shell/nav';
+import { MAIN_NAV, activeUrl, menuTour } from './shell/nav';
 
 /**
  * The phone app's tab bar (founders, 20 Dec 2026). Phones only: on a computer
@@ -86,10 +86,7 @@ export function MobileTabBar() {
         {MAIN_NAV.map((t) => {
           const active = t.url === current;
           return (
-            <li
-              key={t.url}
-              data-tour={t.tour ? `sidebar-${t.tour}` : undefined}
-            >
+            <li key={t.url} data-tour={menuTour(t)}>
               <Link
                 href={t.url}
                 aria-current={active ? 'page' : undefined}

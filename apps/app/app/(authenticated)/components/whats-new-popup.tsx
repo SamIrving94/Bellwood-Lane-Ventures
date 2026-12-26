@@ -2,7 +2,8 @@
 
 import { latestWhatsNew } from '@/lib/whats-new';
 import Link from 'next/link';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Rich } from '../changelog/components/rich-text';
 import { PopUp } from './pop-up';
 import { buttonStyle } from './seller/button-style';
 
@@ -121,7 +122,9 @@ export function WhatsNewPopup() {
               >
                 {b.emoji}
               </span>
-              <span className="pt-1">{withBold(b.text)}</span>
+              <span className="pt-1">
+                <Rich text={b.text} />
+              </span>
             </li>
           ))}
         </ul>
@@ -138,20 +141,3 @@ export function WhatsNewPopup() {
     </>
   );
 }
-
-const PAIR = /(\*\*[^*]+\*\*)/g;
-
-/** Entries mark key words with **pairs** (lib/whats-new.ts). */
-const withBold = (text: string): ReactNode[] =>
-  text
-    .split(PAIR)
-    .filter(Boolean)
-    .map((part) =>
-      part.startsWith('**') && part.endsWith('**') ? (
-        <strong key={part} className="font-semibold">
-          {part.slice(2, -2)}
-        </strong>
-      ) : (
-        part
-      )
-    );

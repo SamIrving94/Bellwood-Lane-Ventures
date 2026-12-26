@@ -94,6 +94,7 @@ export function DraftRows({
             <li
               key={item.id}
               data-card={item.id}
+              data-tour="row"
               className="border-t bg-card first:border-t-0"
             >
               <FoldRow

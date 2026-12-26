@@ -52,8 +52,6 @@ export type NavItem = {
   hasBadge?: boolean;
   /** On another site: opens in a new tab. */
   external?: boolean;
-  /** Anchor for the guided tours (guide/tours.ts). */
-  tour?: string;
 };
 
 export type NavGroup = { label: string; icon: LucideIcon; items: NavItem[] };
@@ -71,7 +69,6 @@ export const MAIN_NAV: NavItem[] = [
     icon: HomeIcon,
     hint: 'Who needs you today, and Ask Kept',
     hasBadge: true,
-    tour: 'home',
   },
   // One pipeline (founder, 5 Dec 2026): every enquiry lands here as a card.
   {
@@ -79,7 +76,6 @@ export const MAIN_NAV: NavItem[] = [
     url: '/pipeline',
     icon: KanbanIcon,
     hint: 'Every seller, by stage',
-    tour: 'pipeline',
   },
   {
     title: 'Inbox',
@@ -93,9 +89,12 @@ export const MAIN_NAV: NavItem[] = [
     url: '/leads',
     icon: TargetIcon,
     hint: 'Homes we found that may need a fast sale',
-    tour: 'leads',
   },
 ];
+
+/** What the tour of the menu calls each of those (guide/tours.ts). */
+export const menuTour = (item: NavItem): string =>
+  `menu-${item.title.toLowerCase()}`;
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -113,21 +112,18 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/appraisals',
         icon: GavelIcon,
         hint: 'A long look at each strong home, and what to pay',
-        tour: 'appraisals',
       },
       {
         title: 'Value a list',
         url: '/batch',
         icon: SheetIcon,
         hint: 'Upload a spreadsheet of homes, biggest discount first',
-        tour: 'batch',
       },
       {
         title: 'Research',
         url: '/research',
         icon: SearchIcon,
         hint: 'Ask about any area: prices, agents, flood risk',
-        tour: 'research',
       },
       {
         title: 'Paste a message',
@@ -152,14 +148,12 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/book',
         icon: LineChartIcon,
         hint: 'What we put in, and what we made',
-        tour: 'book',
       },
       {
         title: 'Investors',
         url: '/investors',
         icon: BuildingIcon,
         hint: 'Deals passed on to investors, and fees',
-        tour: 'investors',
       },
     ],
   },
@@ -172,7 +166,6 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/marketing',
         icon: MegaphoneIcon,
         hint: 'Posts and guides waiting to go out',
-        tour: 'marketing',
       },
       // The one page a marketer can open (lib/dashboard-role.ts).
       {
@@ -187,14 +180,12 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/quotes',
         icon: FileTextIcon,
         hint: 'Every enquiry, as it arrived',
-        tour: 'quotes',
       },
       {
         title: 'Outreach',
         url: '/outreach',
         icon: MailIcon,
         hint: 'Letters and emails to possible sellers',
-        tour: 'outreach',
       },
       // The professional report tool, on the public site.
       {
@@ -222,7 +213,6 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/documents',
         icon: FileTextIcon,
         hint: 'Read a probate grant, lease or contract',
-        tour: 'documents',
       },
     ],
   },
@@ -235,14 +225,12 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/settings',
         icon: Settings2Icon,
         hint: 'Alerts, messages, booking, Google and more',
-        tour: 'settings',
       },
       {
         title: 'Guide',
         url: '/guide',
         icon: CompassIcon,
         hint: 'Be shown round, one page at a time',
-        tour: 'guide',
       },
       {
         title: 'Changelog',
@@ -261,14 +249,12 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/launch',
         icon: RocketIcon,
         hint: 'The launch to-do board',
-        tour: 'launch',
       },
       {
         title: 'Strategy',
         url: '/strategy',
         icon: MapIcon,
         hint: 'The plan, and ideas to decide on',
-        tour: 'strategy',
       },
     ],
   },

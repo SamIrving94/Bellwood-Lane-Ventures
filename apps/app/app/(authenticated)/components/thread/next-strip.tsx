@@ -25,6 +25,7 @@ export function NextStrip({
   const ask = useSellerSheet();
   return (
     <div
+      data-tour="next"
       className={cn(
         'flex animate-rise flex-wrap items-center gap-x-3 rounded-2xl border py-1.5 pr-1.5 pl-4',
         waiting ? 'border-warn-line bg-warn-soft' : 'bg-secondary/60'

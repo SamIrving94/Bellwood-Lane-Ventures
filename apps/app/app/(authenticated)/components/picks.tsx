@@ -21,6 +21,7 @@ export function FilterButton({
     <button
       type="button"
       data-press
+      data-tour="sort"
       aria-haspopup="dialog"
       onClick={onClick}
       className={cn(

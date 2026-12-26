@@ -112,13 +112,9 @@ export function Scout({
     );
   };
 
-  let shown = 0;
   return (
     <>
-      <div
-        className="-mt-2 flex items-end gap-1 border-b"
-        data-tour="leads-filters"
-      >
+      <div className="-mt-2 flex items-end gap-1 border-b">
         <Tabs
           label="Scouted homes"
           tabs={tabs}
@@ -154,27 +150,23 @@ export function Scout({
               </h2>
             )}
             <ul className="grid @min-[46rem]:grid-cols-2 @min-[46rem]:gap-4 gap-3">
-              {day.cards.map((card) => {
-                shown += 1;
-                return (
-                  <HomeCard
-                    key={card.id}
-                    card={card}
-                    href={homeHref(card.id, ask)}
-                    at={at(card)}
-                    tagged={status === null}
-                    showDay={ask.best}
-                    tour={shown === 1}
-                    onDecide={(to, byKey) => onDecide(card, to, byKey)}
-                    onGone={() =>
-                      glide(root.current, () => {
-                        put(card.id, 'converted');
-                        onSaved(card.id);
-                      })
-                    }
-                  />
-                );
-              })}
+              {day.cards.map((card) => (
+                <HomeCard
+                  key={card.id}
+                  card={card}
+                  href={homeHref(card.id, ask)}
+                  at={at(card)}
+                  tagged={status === null}
+                  showDay={ask.best}
+                  onDecide={(to, byKey) => onDecide(card, to, byKey)}
+                  onGone={() =>
+                    glide(root.current, () => {
+                      put(card.id, 'converted');
+                      onSaved(card.id);
+                    })
+                  }
+                />
+              ))}
             </ul>
           </section>
         ))}

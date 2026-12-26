@@ -75,6 +75,7 @@ export function Tabs({
   return (
     <nav
       ref={row}
+      data-tour="tabs"
       aria-label={label}
       className={cn('scrollbar-none flex gap-2 overflow-x-auto', className)}
     >

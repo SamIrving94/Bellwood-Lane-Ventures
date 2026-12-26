@@ -1,193 +1,164 @@
-import { CHANGELOG, getChange } from '@/lib/changelog';
+import { CHANGELOG, type ChangelogEntry, getChange } from '@/lib/changelog';
 import { loadEntryComments } from '@/lib/changelog/comments-db';
+import { shortDay, ukPast } from '@/lib/uk-time';
 import { getFounderSession } from '@repo/auth/server';
-import { Badge } from '@repo/design-system/components/ui/badge';
-import { Button } from '@repo/design-system/components/ui/button';
+import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Header } from '../../components/header';
-import {
-  type CommentItem,
-  Comments,
-  SwitchOnComments,
-} from '../components/comments';
+import { OutsideLink } from '../../components/outside-link';
+import { Page, Section } from '../../components/page-frame';
+import { buttonStyle } from '../../components/seller/button-style';
+import { Note } from '../../components/tone';
+import { Comments, SwitchOnComments } from '../components/comments';
 import { GuidePlayer } from '../components/guide-player';
 import { Rich, plain } from '../components/rich-text';
 
 export const dynamic = 'force-dynamic';
 
-const REPO_PULLS = 'https://github.com/SamIrving94/Bellwood-Lane-Ventures/pull';
+const PULLS = 'https://github.com/SamIrving94/Bellwood-Lane-Ventures/pull';
+
+/** Every page got its new look on this day, and some buttons a new name. */
+const NEW_LOOK = '2026-12-26';
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { id } = await params;
-  const entry = getChange(id);
-  return {
-    title: entry
-      ? `${plain(entry.title)} — Changelog — Kept`
-      : 'Changelog — Kept',
-  };
+  const entry = getChange((await params).id);
+  return { title: entry ? `${plain(entry.title)} — Kept` : 'Changelog — Kept' };
 }
 
-const formatDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Europe/London',
-  });
-
-const formatWhen = (d: Date) =>
-  d.toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Europe/London',
-  });
-
 export default async function ChangePage({ params }: Params) {
-  // Checked here as well as in the layout: a layout does not re-run on
-  // every navigation.
+  // Checked here as well as in the layout, which does not run on every tap.
   const session = await getFounderSession();
-  if (!session) {
+  const entry = getChange((await params).id);
+  if (!(session && entry)) {
     notFound();
   }
-
-  const { id } = await params;
-  const entry = getChange(id);
-  if (!entry) {
-    notFound();
-  }
-
-  const position = CHANGELOG.findIndex((e) => e.id === entry.id);
-  const newer = position > 0 ? CHANGELOG[position - 1] : undefined;
-  const older = CHANGELOG[position + 1];
-
-  const state = await loadEntryComments(entry.id);
-  const comments: CommentItem[] = state.on
-    ? state.comments.map((c) => ({
-        id: c.id,
-        authorName: c.authorName,
-        body: c.body,
-        when: formatWhen(c.createdAt),
-        mine: c.authorId === session.userId,
-      }))
-    : [];
+  const at = CHANGELOG.indexOf(entry);
+  const comments = await loadEntryComments(entry.id);
+  const looksOld =
+    entry.date < NEW_LOOK && entry.steps.some((s) => s.surface === 'dashboard');
 
   return (
-    <>
-      <Header
-        pages={[{ title: 'Changelog', url: '/changelog' }]}
-        page={plain(entry.title)}
-      />
-      <article className="mx-auto w-full max-w-3xl space-y-8 p-4 pt-0">
-        <Link
-          href="/changelog"
-          className="text-muted-foreground text-sm hover:underline"
-        >
-          ← All changes
-        </Link>
-
-        <header className="space-y-3">
-          <p className="text-4xl" aria-hidden="true">
-            {entry.emoji}
-          </p>
-          <h1 className="font-semibold text-2xl">{plain(entry.title)}</h1>
-          <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
-            <span>{formatDate(entry.date)}</span>
-            <Badge variant="outline">{entry.area}</Badge>
-            <span>· For: {entry.who}</span>
-          </div>
-          <p className="text-lg">
+    <Page
+      title={plain(entry.title)}
+      width="text"
+      back={{ title: 'Changelog', url: '/changelog' }}
+      intro={
+        <>
+          <p>
             <Rich text={entry.intro} />
           </p>
-        </header>
-
-        <section className="space-y-2 rounded-xl border-wax border-l-4 bg-wax/5 p-4">
-          <h2 className="font-semibold">Why it matters</h2>
-          <p>
-            <Rich text={entry.value} />
+          <p className="mt-2 text-sm">
+            {shortDay(new Date(`${entry.date}T12:00:00Z`))} · {entry.area} ·
+            For: {entry.who}
           </p>
-        </section>
+        </>
+      }
+    >
+      <Note tone="good" title="Why it matters">
+        <p className="text-base">
+          <Rich text={entry.value} />
+        </p>
+      </Note>
 
-        {entry.steps.length > 0 ? (
-          <section className="space-y-3">
-            <h2 className="font-semibold text-xl">How to use it</h2>
-            <GuidePlayer steps={entry.steps} />
-          </section>
-        ) : null}
+      {entry.steps.length > 0 && (
+        <Section
+          title="How to use it"
+          intro={
+            looksOld &&
+            'The app has had a new look since. A button or two may have a new name.'
+          }
+        >
+          <GuidePlayer steps={entry.steps} />
+        </Section>
+      )}
 
-        <section className="space-y-3">
-          <h2 className="font-semibold text-xl">What changed</h2>
-          <ul className="space-y-2">
-            {entry.bullets.map((b) => (
-              <li key={b.text} className="flex gap-3">
-                <span aria-hidden="true">{b.emoji}</span>
-                <span>
-                  <Rich text={b.text} />
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap items-center gap-3">
-            {entry.cta ? (
-              <Button asChild>
-                <Link href={entry.cta.href}>{entry.cta.label} →</Link>
-              </Button>
-            ) : null}
-            {entry.prs?.length ? (
-              <span className="text-muted-foreground text-xs">
-                The detail:{' '}
-                {entry.prs.map((n, i) => (
-                  <span key={n}>
-                    {i > 0 ? ', ' : ''}
-                    <a
-                      href={`${REPO_PULLS}/${n}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline-offset-2 hover:underline"
-                    >
-                      #{n}
-                    </a>
-                  </span>
-                ))}
+      <Section title="What changed">
+        <ul className="flex flex-col gap-3.5">
+          {entry.bullets.map((b) => (
+            <li key={b.text} className="flex gap-3">
+              <span
+                aria-hidden
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl border bg-card text-lg"
+              >
+                {b.emoji}
               </span>
-            ) : null}
-          </div>
-        </section>
-
-        <section id="comments" className="scroll-mt-20 space-y-3 border-t pt-6">
-          <h2 className="font-semibold text-xl">Comments</h2>
-          {state.on ? (
-            <Comments entryId={entry.id} comments={comments} />
-          ) : (
-            <SwitchOnComments />
-          )}
-        </section>
-
-        <nav className="flex justify-between gap-4 border-t pt-6 text-sm">
-          {older ? (
-            <Link href={`/changelog/${older.id}`} className="hover:underline">
-              ← Older: {plain(older.title)}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {newer ? (
+              <span className="min-w-0 pt-1 [overflow-wrap:anywhere]">
+                <Rich text={b.text} />
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {entry.cta && (
             <Link
-              href={`/changelog/${newer.id}`}
-              className="text-right hover:underline"
+              href={entry.cta.href}
+              className={`${buttonStyle(true)} px-5 sm:flex-none`}
             >
-              Newer: {plain(newer.title)} →
+              {entry.cta.label}
             </Link>
-          ) : null}
-        </nav>
-      </article>
-    </>
+          )}
+          {entry.prs?.map((n) => (
+            <OutsideLink key={n} href={`${PULLS}/${n}`}>
+              The code, number {n}
+            </OutsideLink>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="comments" title="Comments" className="scroll-mt-20">
+        {comments.on ? (
+          <Comments
+            entryId={entry.id}
+            comments={comments.comments.map((c) => ({
+              id: c.id,
+              who: c.authorName,
+              body: c.body,
+              when: ukPast(c.createdAt),
+              mine: c.authorId === session.userId,
+            }))}
+          />
+        ) : (
+          <SwitchOnComments />
+        )}
+      </Section>
+
+      <nav
+        aria-label="Other changes"
+        className="grid gap-2 border-t pt-4 sm:grid-cols-2"
+      >
+        <Other entry={CHANGELOG[at + 1]} way="older" />
+        <Other entry={CHANGELOG[at - 1]} way="newer" />
+      </nav>
+    </Page>
+  );
+}
+
+function Other({
+  entry,
+  way,
+}: { entry?: ChangelogEntry; way: 'older' | 'newer' }) {
+  if (!entry) {
+    return null;
+  }
+  const older = way === 'older';
+  const Arrow = older ? ArrowLeftIcon : ArrowRightIcon;
+  return (
+    <Link
+      href={`/changelog/${entry.id}`}
+      className={`flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-accent ${older ? '' : 'flex-row-reverse text-right sm:col-start-2'}`}
+    >
+      <Arrow aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0">
+        <span className="block text-muted-foreground text-sm">
+          {older ? 'Before this' : 'After this'}
+        </span>
+        <span className="block font-medium leading-snug [overflow-wrap:anywhere]">
+          {plain(entry.title)}
+        </span>
+      </span>
+    </Link>
   );
 }

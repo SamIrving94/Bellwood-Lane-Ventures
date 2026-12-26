@@ -7,6 +7,7 @@ import {
   isContact,
 } from '@/lib/contacts';
 import { useMemo, useState } from 'react';
+import { useKeptHere } from '../../components/kept-here';
 import { Nothing } from '../../components/nothing';
 import { Panel } from '../../components/page-frame';
 import { PersonRow } from '../../components/person-row';
@@ -19,9 +20,9 @@ import { ContactPopUp } from './contact-form';
 const STEP = 40;
 
 export function People({ people }: { people: Contact[] }) {
-  const [typed, setTyped] = useState('');
-  const [type, setType] = useState<string | null>(null);
-  const [shown, setShown] = useState(STEP);
+  const [typed, setTyped] = useKeptHere<string>('words', '');
+  const [type, setType] = useKeptHere<string | null>('type', null);
+  const [shown, setShown] = useKeptHere<number>('shown', STEP);
   const [open, setOpen] = useState<{ who: Contact; now: boolean } | null>(null);
 
   const kinds = useMemo(
@@ -64,7 +65,7 @@ export function People({ people }: { people: Contact[] }) {
               on={type === k.value}
               count={k.count}
               onPick={() => {
-                setType((was) => (was === k.value ? null : k.value));
+                setType(type === k.value ? null : k.value);
                 setShown(STEP);
               }}
             >

@@ -351,6 +351,7 @@ export function FindButton({ className }: { className?: string }) {
   return (
     <button
       type="button"
+      data-tour="find-icon"
       onClick={find}
       aria-label="Find a seller or page"
       data-press

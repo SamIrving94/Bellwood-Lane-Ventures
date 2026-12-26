@@ -60,9 +60,13 @@ const AppraisalsPage = async ({
         />
       ) : (
         <Panel flush>
-          <ul data-tour="appraisal-header">
+          <ul>
             {rows.map((row) => (
-              <li key={row.id} className="border-t first:border-t-0">
+              <li
+                key={row.id}
+                data-tour="row"
+                className="border-t first:border-t-0"
+              >
                 <Row row={row} now={now} />
               </li>
             ))}

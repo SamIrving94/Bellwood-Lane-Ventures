@@ -10,6 +10,7 @@ import { SellerSheetProvider } from '../seller/seller-sheet';
 import { ServiceWorker } from '../service-worker';
 import { GlobalSidebar } from '../sidebar';
 import { UnsentWatch } from '../thread/unsent-watch';
+import { TourProvider } from '../tour/tour-provider';
 import { SpeechProvider } from '../voice-note-recorder';
 import { WhatsNewPopup } from '../whats-new-popup';
 import { OfflineBar } from './offline-bar';
@@ -40,7 +41,9 @@ export async function FounderShell({ children }: { children: ReactNode }) {
             {/* Round every page: "How did it go?" must outlive a list refresh. */}
             <SellerSheetProvider>
               <SpeechProvider ready={Boolean(process.env.OPENAI_API_KEY)}>
-                <GlobalSidebar>{children}</GlobalSidebar>
+                <TourProvider>
+                  <GlobalSidebar>{children}</GlobalSidebar>
+                </TourProvider>
               </SpeechProvider>
             </SellerSheetProvider>
           </FindProvider>

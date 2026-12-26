@@ -15,7 +15,7 @@ const PARTS: Components = {
   // A page has one main heading already.
   h1: ({ children }) => <h3>{children}</h3>,
   h2: ({ children }) => <h3>{children}</h3>,
-  h3: ({ children }) => <h3>{children}</h3>,
+  h3: ({ children }) => <h4>{children}</h4>,
   // Slanted letters are hard to read.
   em: ({ children }) => <strong>{children}</strong>,
   a: ({ href = '', children }) =>
@@ -43,7 +43,9 @@ export function Prose({
     <div
       className={cn(
         'max-w-[38rem] space-y-3 text-base leading-relaxed [overflow-wrap:anywhere]',
-        '[&_h3]:pt-2 [&_h3]:font-semibold [&_h3]:text-lg [&_h3]:leading-snug first:[&_h3]:pt-0',
+        '[&>:first-child]:pt-0 [&_:is(h3,h4)]:pt-2 [&_:is(h3,h4)]:font-semibold [&_:is(h3,h4)]:text-lg [&_:is(h3,h4)]:leading-snug',
+        // Two sizes only where the words really have two kinds of heading.
+        '[&:has(h3):has(h4)_h3]:pt-5 [&:has(h3):has(h4)_h3]:text-xl [&_hr]:my-6',
         '[&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6',
         '[&_li::marker]:text-muted-foreground [&_strong]:font-semibold',
         '[&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground',

@@ -6,147 +6,120 @@ import {
   switchOnChangelogComments,
 } from '@/app/actions/changelog/comments';
 import { MAX_COMMENT_LENGTH } from '@/lib/changelog/comments-setup';
-import { Button } from '@repo/design-system/components/ui/button';
-import { Textarea } from '@repo/design-system/components/ui/textarea';
-import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
-import { toast } from 'sonner';
+import { useState } from 'react';
+import { useConfirm } from '../../components/confirm';
+import { AreaField } from '../../components/form';
+import { Panel } from '../../components/page-frame';
+import { useSave } from '../../components/saving';
+import {
+  QUIET_BUTTON,
+  buttonStyle,
+} from '../../components/seller/button-style';
 
-export type CommentItem = {
+export type Comment = {
   id: string;
-  authorName: string;
+  who: string;
   body: string;
-  /** Pre-formatted on the server, in UK time. */
+  /** "yesterday", worked out on the server in UK time. */
   when: string;
   mine: boolean;
 };
 
-/**
- * The comment thread under a change. Founders only (the actions check).
- * Plain text: line breaks are kept, nothing is rendered as HTML.
- */
 export function Comments({
   entryId,
   comments,
-}: {
-  entryId: string;
-  comments: CommentItem[];
-}) {
-  const router = useRouter();
+}: { entryId: string; comments: Comment[] }) {
   const [body, setBody] = useState('');
-  const [pending, startTransition] = useTransition();
+  const { busy, save } = useSave();
+  const confirm = useConfirm();
 
-  const submit = () =>
-    startTransition(async () => {
-      const result = await addChangelogComment(entryId, body);
-      if (result.ok) {
-        setBody('');
-        toast.success(result.message);
-        router.refresh();
-      } else {
-        toast.error(result.message);
-      }
-    });
-
-  const remove = (id: string) =>
-    startTransition(async () => {
-      const result = await removeChangelogComment(id);
-      if (result.ok) {
-        toast.success(result.message);
-        router.refresh();
-      } else {
-        toast.error(result.message);
-      }
-    });
+  const remove = async (id: string) => {
+    if (await confirm({ title: 'Remove your comment?', yes: 'Remove it' })) {
+      save(() => removeChangelogComment(id), { say: 'Removed.' });
+    }
+  };
 
   return (
-    <div className="space-y-4">
-      {comments.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          No comments yet. Is it useful? Is something confusing? Say so here.
-        </p>
-      ) : (
-        <ul className="space-y-3">
-          {comments.map((c) => (
-            <li key={c.id} className="rounded-lg border p-3">
-              <div className="mb-1 flex items-center gap-2 text-sm">
-                <span className="font-semibold">{c.authorName}</span>
-                <span className="text-muted-foreground text-xs">{c.when}</span>
-                {c.mine ? (
-                  <button
-                    type="button"
-                    className="ml-auto text-muted-foreground text-xs underline-offset-2 hover:underline"
-                    disabled={pending}
-                    onClick={() => remove(c.id)}
-                  >
-                    Remove
-                  </button>
-                ) : null}
-              </div>
-              <p className="whitespace-pre-wrap text-sm">{c.body}</p>
-            </li>
-          ))}
-        </ul>
+    <>
+      {comments.length > 0 && (
+        <Panel flush>
+          <ul>
+            {comments.map((c) => (
+              <li key={c.id} className="border-t px-5 py-3.5 first:border-t-0">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-semibold">{c.who}</span>
+                  <span className="text-muted-foreground text-sm">
+                    {c.when}
+                  </span>
+                  {c.mine && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => remove(c.id)}
+                      className={`${QUIET_BUTTON} -my-2 -mr-2 ml-auto`}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {c.body}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
-
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <label htmlFor="changelog-comment" className="font-medium text-sm">
-          Add a comment
-        </label>
-        <Textarea
-          id="changelog-comment"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          maxLength={MAX_COMMENT_LENGTH}
-          rows={3}
-          placeholder="What works, what doesn't, what you'd change"
-        />
-        <Button type="submit" disabled={pending || !body.trim()}>
-          {pending ? 'Saving…' : 'Post comment'}
-        </Button>
-      </form>
-    </div>
+      <Panel>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(() => addChangelogComment(entryId, body), {
+              say: null,
+              after: () => setBody(''),
+            });
+          }}
+        >
+          <AreaField
+            label="Add a comment"
+            hint="What works, what does not, and what you would change."
+            maxLength={MAX_COMMENT_LENGTH}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          <button
+            type="submit"
+            disabled={busy || !body.trim()}
+            className={`${buttonStyle(true)} px-6 sm:self-start`}
+          >
+            {busy ? 'Adding…' : 'Add it'}
+          </button>
+        </form>
+      </Panel>
+    </>
   );
 }
 
-/**
- * Shown instead of the thread while the comments table does not exist.
- * One click creates it (`switchOnChangelogComments`), no terminal needed.
- */
+/** In place of the comments until there is somewhere to keep them. */
 export function SwitchOnComments() {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { busy, save } = useSave();
   return (
-    <div className="space-y-2 text-sm">
+    <Panel className="flex flex-col items-start gap-3">
       <p>
-        <strong>Comments are not switched on yet.</strong> They need one new
-        table in the database.
+        Comments are not switched on yet. This adds one empty table to the
+        database, and changes nothing else.
       </p>
-      <Button
-        disabled={pending}
+      <button
+        type="button"
+        disabled={busy}
         onClick={() =>
-          startTransition(async () => {
-            const result = await switchOnChangelogComments();
-            if (result.ok) {
-              toast.success(result.message);
-              router.refresh();
-            } else {
-              toast.error(result.message);
-            }
-          })
+          save(() => switchOnChangelogComments(), { say: 'Comments are on.' })
         }
+        className={`${buttonStyle(true)} px-5`}
       >
-        {pending ? 'Switching on…' : 'Switch on comments'}
-      </Button>
-      <p className="text-muted-foreground text-xs">
-        Adds one empty table. Nothing else in the database changes.
-      </p>
-    </div>
+        {busy ? 'Switching on…' : 'Switch on comments'}
+      </button>
+    </Panel>
   );
 }

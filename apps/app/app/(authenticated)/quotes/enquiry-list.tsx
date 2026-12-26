@@ -3,7 +3,7 @@
 import type { EnquiryRow } from '@/lib/enquiry-queries';
 import { hasWords } from '@/lib/words';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useKeptHere } from '../components/kept-here';
 import { Nothing } from '../components/nothing';
 import { Panel } from '../components/page-frame';
 import { SearchField } from '../components/search-field';
@@ -13,8 +13,8 @@ import { buttonStyle } from '../components/seller/button-style';
 const STEP = 40;
 
 export function EnquiryList({ rows }: { rows: EnquiryRow[] }) {
-  const [typed, setTyped] = useState('');
-  const [shown, setShown] = useState(STEP);
+  const [typed, setTyped] = useKeptHere<string>('words', '');
+  const [shown, setShown] = useKeptHere<number>('shown', STEP);
   const here = rows.filter((row) => hasWords(row.words, typed.trim()));
   const more = here.length - shown;
 

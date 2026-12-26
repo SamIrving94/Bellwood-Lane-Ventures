@@ -19,7 +19,6 @@ import {
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useId, useState } from 'react';
-import { runTourForPath } from '../guide/tour-launcher';
 import { useFind } from './find/find';
 import { MobileTabBar, hasTabBar } from './mobile-tab-bar';
 import { useNeeds } from './seller/needs-context';
@@ -29,8 +28,10 @@ import {
   type NavGroup,
   type NavItem,
   activeUrl,
+  menuTour,
 } from './shell/nav';
 import { ThemeButton } from './shell/theme-button';
+import { useTour } from './tour/tour-provider';
 
 /**
  * The menu (the list itself is shell/nav.ts). Four pages do the day's work and
@@ -89,10 +90,10 @@ function NavRow({
       <span className="min-w-0 flex-1 truncate">{item.title}</span>
     </>
   );
-  const tour = item.tour ? `sidebar-${item.tour}` : undefined;
+  const tour = inset ? undefined : menuTour(item);
   if (item.external) {
     return (
-      <li data-tour={tour}>
+      <li>
         <a
           href={item.url}
           target="_blank"
@@ -214,6 +215,7 @@ function Menu() {
   const { count: needsCount } = useNeeds();
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
+  const tour = useTour();
   const current = activeUrl(pathname);
   const home = NAV_GROUPS.find((g) => g.items.some((i) => i.url === current));
   const [open, setOpen] = useState<string | null>(home?.label ?? null);
@@ -250,7 +252,10 @@ function Menu() {
               />
             ))}
           </ul>
-          <ul className="mt-4 flex flex-col gap-0.5 border-sidebar-border border-t pt-4">
+          <ul
+            data-tour="menu-more"
+            className="mt-4 flex flex-col gap-0.5 border-sidebar-border border-t pt-4"
+          >
             {NAV_GROUPS.map((group) => (
               <NavFold
                 key={group.label}
@@ -268,10 +273,10 @@ function Menu() {
       <SidebarFooter className="gap-1 border-sidebar-border border-t px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
         <button
           type="button"
+          data-tour="show-round"
           onClick={() => {
             setOpenMobile(false);
-            // After the phone's menu has slid away, or it covers the page.
-            setTimeout(() => runTourForPath(pathname), 320);
+            tour('this page');
           }}
           className={cn(ROW, 'min-h-10 text-sidebar-foreground/85 text-sm')}
         >
