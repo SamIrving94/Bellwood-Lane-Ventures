@@ -4,7 +4,9 @@ import { cn } from '@repo/design-system/lib/utils';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { MobileTabBar, hasTabBar } from '../mobile-tab-bar';
+import { NoticeSpot } from '../notice-spot';
 import { MenuSheet } from './menu-sheet';
+import { OfflineStrip } from './offline-strip';
 
 /**
  * The page sits one step inside <main>, never straight in it.
@@ -22,16 +24,28 @@ export function PageArea({ children }: { readonly children: ReactNode }) {
   const tabBar = hasTabBar(usePathname());
   return (
     <>
-      <main
-        id="main"
+      <div className="flex min-w-0 flex-1 flex-col">
+        <OfflineStrip />
+        <main
+          id="main"
+          className={cn(
+            'flex flex-1 flex-col',
+            // Room at the bottom for the tabs, where there are any.
+            tabBar && 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0'
+          )}
+        >
+          <Inside>{children}</Inside>
+        </main>
+      </div>
+      <NoticeSpot
+        level="bottom"
         className={cn(
-          'flex min-w-0 flex-1 flex-col',
-          // Room at the bottom for the tabs, where there are any.
-          tabBar && 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0'
+          'fixed inset-x-3 z-[45] md:right-auto md:bottom-6 md:left-[calc(var(--rail)+2.5rem)] md:w-[26rem]',
+          tabBar
+            ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'
+            : 'bottom-[max(0.75rem,env(safe-area-inset-bottom))]'
         )}
-      >
-        <Inside>{children}</Inside>
-      </main>
+      />
       {tabBar && <MobileTabBar />}
       <MenuSheet />
     </>

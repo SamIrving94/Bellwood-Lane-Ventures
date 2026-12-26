@@ -11,7 +11,6 @@ import { cn } from '@repo/design-system/lib/utils';
 import { CheckIcon, CopyIcon, FlagIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { useConfirm } from '../../components/confirm';
 import { AreaField, SelectField, TextField } from '../../components/form';
 import {
@@ -19,6 +18,7 @@ import {
   PopUpButton,
   type PopUpState,
 } from '../../components/form-pop-up';
+import { tell } from '../../components/notice';
 import { useSave } from '../../components/saving';
 import {
   QUIET_BUTTON,
@@ -63,7 +63,7 @@ const STATUS: Record<string, string> = {
 
 const copyLink = (link: string) =>
   navigator.clipboard.writeText(link).then(
-    () => toast.success('Copied. Paste it in a text or WhatsApp.'),
+    () => tell('Copied. Paste it in a text or WhatsApp.'),
     () => window.open(link, '_blank', 'noopener')
   );
 

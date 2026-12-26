@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { useConfirm } from '../../../components/confirm';
 import {
   AreaField,
@@ -30,6 +29,8 @@ import {
   SelectField,
   TextField,
 } from '../../../components/form';
+import { tell } from '../../../components/notice';
+import { NoticeSpot } from '../../../components/notice-spot';
 import { Panel, Section } from '../../../components/page-frame';
 import { attempt, sayNotSaved, useSave } from '../../../components/saving';
 import { buttonStyle } from '../../../components/seller/button-style';
@@ -189,7 +190,7 @@ export function PackEditor({
       return;
     }
     setChecked(true);
-    toast.error('Not yet. Some boxes still need filling in.');
+    tell('Not yet. Some boxes still need filling in.', { as: 'bad' });
     requestAnimationFrame(() =>
       form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     );
@@ -300,11 +301,12 @@ export function PackEditor({
             setChanged(false);
             const r = answer as Awaited<ReturnType<typeof sendInvestorPack>>;
             if (r.failed.length > 0) {
-              toast.error(
-                `Sent to ${r.sent} of ${r.total}. It did not reach ${r.failed.join(', ')}.`
+              tell(
+                `Sent to ${r.sent} of ${r.total}. It did not reach ${r.failed.join(', ')}.`,
+                { as: 'bad' }
               );
             } else {
-              toast.success(`Sent to ${people(r.sent)}.`);
+              tell(`Sent to ${people(r.sent)}.`);
             }
           },
         }
@@ -594,6 +596,7 @@ export function PackEditor({
           >
             {busy && !doing ? 'Saving…' : 'Save'}
           </button>
+          <NoticeSpot className="absolute inset-x-0 bottom-full mb-2" />
         </div>
       )}
     </div>

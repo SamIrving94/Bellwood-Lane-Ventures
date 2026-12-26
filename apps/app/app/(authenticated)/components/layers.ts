@@ -257,9 +257,6 @@ const watch = (watcher: () => void) => {
 };
 
 /** How many are open. */
+export const howManyLayers = () => layers.length;
 export const useLayers = () =>
-  useSyncExternalStore(
-    watch,
-    () => layers.length,
-    () => 0
-  );
+  useSyncExternalStore(watch, howManyLayers, () => 0);

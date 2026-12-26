@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calmAddress, oneSpaced, together } from '../lib/words';
+import { calmAddress, firstLine, oneSpaced, together } from '../lib/words';
 
 describe('words on a line', () => {
   it('keeps a number with the word it counts', () => {
@@ -47,5 +47,26 @@ describe('an address in capitals', () => {
     ]) {
       expect(calmAddress(address)).toBe(address);
     }
+  });
+});
+
+describe('which home, in a few words', () => {
+  it('is the first line of its address', () => {
+    expect(firstLine('12 Mill Lane, Canterbury, CT1 2AB')).toBe('12 Mill Lane');
+    expect(firstLine('Rose Cottage, High Street, Deal')).toBe('Rose Cottage');
+    expect(firstLine('12 Mill Lane')).toBe('12 Mill Lane');
+  });
+
+  it('has the street too when the first line is only a number', () => {
+    expect(firstLine('Flat 5, 22 Mill Lane, London')).toBe(
+      'Flat 5, 22 Mill Lane'
+    );
+    expect(firstLine('12, 14 High Street')).toBe('12, 14 High Street');
+    expect(firstLine('Flat 5')).toBe('Flat 5');
+  });
+
+  it('says something when there is no address', () => {
+    expect(firstLine('')).toBe('This home');
+    expect(firstLine(' , ')).toBe('This home');
   });
 });

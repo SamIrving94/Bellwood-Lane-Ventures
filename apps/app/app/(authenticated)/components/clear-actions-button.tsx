@@ -2,12 +2,10 @@
 
 import { setTodos } from '@/app/actions/founder-actions/set-todos';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { useConfirm } from './confirm';
 import { thenLookAgain } from './look-again';
+import { tell } from './notice';
 import { sayNotSaved, tried } from './saving';
-
-const SHOW_MS = 10_000;
 
 /**
  * Clears the "when you have time" items in one go, keeping guides to read.
@@ -17,9 +15,8 @@ const SHOW_MS = 10_000;
 export function ClearActionsButton({ ids }: { readonly ids: string[] }) {
   const [busy, setBusy] = useState(false);
   const confirm = useConfirm();
-  const count = ids.length;
 
-  if (count === 0 && !busy) {
+  if (ids.length === 0 && !busy) {
     return null;
   }
 
@@ -30,10 +27,9 @@ export function ClearActionsButton({ ids }: { readonly ids: string[] }) {
     if (!r.ok) {
       sayNotSaved(r, () => set(which, to));
     } else if (to === 'open') {
-      toast('All put back.');
+      tell('All put back.');
     } else {
-      toast(which.length === 1 ? 'Cleared.' : `Cleared all ${which.length}.`, {
-        duration: SHOW_MS,
+      tell('Cleared.', {
         action: {
           label: 'Undo',
           onClick: thenLookAgain(() => set(which, 'open')),
@@ -44,9 +40,10 @@ export function ClearActionsButton({ ids }: { readonly ids: string[] }) {
 
   const onClick = async () => {
     const sure = await confirm({
-      title: `Clear ${count} thing${count === 1 ? '' : 's'}?`,
-      hint: 'Everything under “When you have time” goes, but guides to read stay. Sellers are not touched.',
-      yes: 'Clear them',
+      // No number: "20 emails to agents" is one line there, and 20 to clear.
+      title: 'Clear this list?',
+      hint: 'Everything under “When you have time” goes. Guides to read stay, and sellers are not touched.',
+      yes: 'Clear it',
     });
     if (sure) {
       set(ids, 'dismissed');

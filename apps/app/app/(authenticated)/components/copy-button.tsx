@@ -2,7 +2,7 @@
 
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { tell } from './notice';
 import { QUIET_BUTTON } from './seller/button-style';
 
 const COPIED_MS = 2000;
@@ -21,7 +21,7 @@ export function CopyButton({
         setTimeout(() => setCopied(false), COPIED_MS);
       },
       // The phone said no, so show it to copy by hand.
-      () => toast(text)
+      () => tell(text, { as: 'stays' })
     );
   return (
     <button type="button" onClick={copy} className={className}>

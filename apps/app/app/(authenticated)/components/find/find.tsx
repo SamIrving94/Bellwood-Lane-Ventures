@@ -34,7 +34,8 @@ import { onceClosed, openPage, useLayer } from '../layers';
 import { freshPass } from '../pass';
 import { remember } from '../person/remember';
 import { MAIN_NAV, NAV_GROUPS, type NavItem } from '../shell/nav';
-import { cannotOpen } from '../shell/offline-bar';
+import { cannotOpen } from '../shell/offline-strip';
+import { isTyping } from '../typing';
 
 /**
  * One box that finds anything: a seller by name, place or number, or any page
@@ -75,11 +76,6 @@ type Search =
   | { state: 'loading'; sellers: FoundSeller[] }
   | { state: 'ready'; sellers: FoundSeller[] }
   | { state: 'failed'; sellers: FoundSeller[] };
-
-const isTyping = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 export function FindProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);

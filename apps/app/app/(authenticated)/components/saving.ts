@@ -3,8 +3,8 @@
 import { saidBy } from '@/lib/say';
 import { unstable_isUnrecognizedActionError } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
-import { type ExternalToast, toast } from 'sonner';
 import { lookAgain, thenLookAgain, thisVisit } from './look-again';
+import { tell } from './notice';
 import { freshPass } from './pass';
 
 /**
@@ -80,17 +80,9 @@ export const attempt = <T extends { ok: boolean }>(
   words?: LostWords
 ): Promise<T | NotSaved> => send(save).catch((err) => wentWrong(err, words));
 
-/** A save that failed is still theirs to do, so this stays up for longer. */
-const SHOW_MS = 20_000;
-
-export function sayNotSaved(
-  { error, stale }: NotSaved,
-  again?: () => void,
-  place: Pick<ExternalToast, 'position'> = {}
-) {
-  toast.error(error, {
-    ...place,
-    duration: SHOW_MS,
+export function sayNotSaved({ error, stale }: NotSaved, again?: () => void) {
+  tell(error, {
+    as: 'bad',
     action: stale
       ? { label: 'Reload', onClick: () => window.location.reload() }
       : again && { label: 'Try again', onClick: thenLookAgain(again) },
@@ -122,7 +114,7 @@ export type SavedWords<T> = string | null | ((answer: T) => string | null);
 export function saySaved<T>(say: SavedWords<T>, answer: T) {
   const words = typeof say === 'function' ? say(answer) : say;
   if (words) {
-    toast.success(words);
+    tell(words);
   }
 }
 

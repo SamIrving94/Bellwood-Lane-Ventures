@@ -2,6 +2,7 @@ import type { ThreadDay } from '@/lib/seller-thread-items';
 import { TODAY } from '@/lib/uk-time';
 import type { ReactNode } from 'react';
 import { DidNotLoad } from '../did-not-load';
+import { NoticeSpot } from '../notice-spot';
 import { FreshThread } from './fresh-thread';
 import { FULL_HEIGHT } from './full-height';
 import { OutgoingMessages, type Sending } from './outgoing';
@@ -45,6 +46,10 @@ export function ThreadFrame({
     <div data-thread className={`flex min-h-0 flex-col ${FULL_HEIGHT}`}>
       <FreshThread />
       {bar}
+      {/* The box to type in is at the bottom, and Call at the top. */}
+      <div className="relative z-20">
+        <NoticeSpot className="absolute inset-x-3 top-2 mx-auto max-w-[26rem]" />
+      </div>
       <div
         data-thread-scroll
         className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain"

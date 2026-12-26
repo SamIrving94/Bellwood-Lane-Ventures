@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect } from 'react';
+import { NoticeSpot } from './notice-spot';
 
 /**
  * Comes up at the bottom when something on a long page has changed, and stays
@@ -32,6 +33,7 @@ export function SaveBar({
         {words}
       </p>
       {children}
+      <NoticeSpot className="absolute inset-x-0 bottom-full mb-2" />
     </div>
   );
 }

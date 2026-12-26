@@ -318,10 +318,7 @@ export function Rail() {
   return (
     <nav
       aria-label="Menu"
-      className={cn(
-        'sticky top-0 z-20 hidden h-dvh shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex',
-        wide ? 'w-62' : 'w-17'
-      )}
+      className="sticky top-0 z-20 hidden h-dvh w-(--rail) shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex"
     >
       <div className="flex flex-col gap-3 px-3 pt-4 pb-1">
         <div

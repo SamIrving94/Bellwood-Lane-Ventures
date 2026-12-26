@@ -105,25 +105,71 @@ const headOf = (id: string) =>
 const MOVING_MS = 300;
 /** Clear of the bar at the top of the page. */
 const BAR_PX = 72;
-/** Room under the name for what is inside, before the bar at the bottom. */
-const ROOM_PX = 280;
+/** A notice on two lines, and the air round it. */
+const NOTICE_PX = 92;
+
+/** From the bar at the top to where notices stand at the bottom. */
+function roomFor(notice: boolean) {
+  const html = document.documentElement;
+  const spot = document.querySelector('[data-notice-spot=bottom]');
+  const floor = spot?.getBoundingClientRect().bottom ?? window.innerHeight;
+  const strip = Number.parseFloat(html.style.getPropertyValue('--strip'));
+  return {
+    top: BAR_PX + (strip || 0),
+    bottom: floor - (notice ? NOTICE_PX : 0),
+  };
+}
+
+/** How tall it is with everything out, also while it is still opening. */
+function openHeight(head: HTMLElement) {
+  const inside = document.getElementById(
+    head.getAttribute('aria-controls') ?? ''
+  );
+  return head.offsetHeight + (inside?.firstElementChild?.scrollHeight ?? 0);
+}
+
+/** What is above it and on its way out, as tall as it still is. */
+function leavingAbove(head: HTMLElement) {
+  const list = head.closest('[data-need-list]');
+  return [...(list?.querySelectorAll<HTMLElement>('[inert]') ?? [])]
+    .filter(
+      (el) =>
+        el.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING &&
+        !el.parentElement?.closest('[inert]')
+    )
+    .reduce((px, el) => px + el.offsetHeight, 0);
+}
 
 /**
  * Rows above are folding while this one opens. Without this the name that was
  * tapped slides off the top of the screen, and has to be found again.
+ *
+ * The one that opens by itself only moves if it would end up off the screen.
+ * It leaves room under it for "Fiona is booked. Undo", so that never lies over
+ * the buttons they need next.
  */
-function keepInSight(el: HTMLElement, tapped: boolean) {
-  const start = el.getBoundingClientRect().top;
-  const until = performance.now() + MOVING_MS;
+function keepInSight(head: HTMLElement, tapped: boolean) {
+  const start = head.getBoundingClientRect().top;
+  const from = performance.now();
+  let last = from;
   const step = () => {
-    const { top } = el.getBoundingClientRect();
+    const now = performance.now();
+    const { top } = head.getBoundingClientRect();
+    const room = roomFor(!tapped);
+    const lowest = Math.max(room.top, room.bottom - openHeight(head));
+    const at = tapped ? top : top - leavingAbove(head);
     const want = tapped
-      ? Math.max(start, BAR_PX)
-      : Math.max(BAR_PX, Math.min(top, window.innerHeight - ROOM_PX));
-    if (Math.abs(top - want) > 0.5) {
-      window.scrollBy({ top: top - want, behavior: 'instant' });
+      ? Math.max(room.top, Math.min(start, lowest))
+      : Math.max(room.top, Math.min(at, lowest));
+    // Under the finger it holds still. By itself it glides, with the rows.
+    const part = tapped
+      ? 1
+      : Math.min(1, (now - last) / Math.max(1, from + MOVING_MS - last));
+    last = now;
+    if (Math.abs(at - want) > 0.5) {
+      window.scrollBy({ top: (at - want) * part, behavior: 'instant' });
     }
-    if (performance.now() < until) {
+    if (now < from + MOVING_MS) {
       requestAnimationFrame(step);
     }
   };
@@ -198,6 +244,7 @@ export function NeedList({
 
   return (
     <div
+      data-need-list
       onKeyDown={onArrows}
       // Wider than the page's column by the card's own margin, so the open
       // one's words stay in line with everybody else's.
@@ -372,8 +419,11 @@ function Row({
             onClick={onToggle}
             className={cn(
               INSET,
-              'flex w-full items-center gap-3 rounded-2xl py-3.5 text-left outline-offset-[-3px]',
-              !open && 'hover:bg-card/70 active:bg-card'
+              'flex w-full gap-3 rounded-2xl py-3.5 text-left outline-offset-[-3px]',
+              // A long name goes on under itself, and the picture stays put.
+              open
+                ? 'items-start'
+                : 'items-center hover:bg-card/70 active:bg-card'
             )}
           >
             <span

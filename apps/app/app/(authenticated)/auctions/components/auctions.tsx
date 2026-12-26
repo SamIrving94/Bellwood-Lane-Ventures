@@ -14,6 +14,7 @@ import {
   readLotAsk,
 } from '@/lib/auction-ask';
 import type { LotCard as Lot } from '@/lib/auction-cards';
+import { firstLine } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -32,9 +33,9 @@ import { LotFilter } from './lot-filter';
  */
 
 const decide = decider<LotStatus>(setUnsoldLotStatus, {
-  contacted: 'Marked as contacted.',
-  passed: 'Passed.',
-  new: 'Back on the list.',
+  contacted: (home) => `${home} is marked as contacted.`,
+  passed: (home) => `Passed on ${home}.`,
+  new: (home) => `${home} is back on the list.`,
 });
 
 /** Enough for a good look, and light enough for a phone. */
@@ -103,7 +104,7 @@ export function Auctions({
     const index = here.indexOf(lot);
     let first = true;
     decide(
-      lot,
+      { id: lot.id, status: lot.status, name: firstLine(lot.address) },
       to,
       (where) => {
         glide(root.current, () => put(lot.id, where));

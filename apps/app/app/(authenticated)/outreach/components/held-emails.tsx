@@ -39,7 +39,8 @@ const decide = decider<Status>(
   (id, to) => setHeldEmail(id, to === 'held' ? 'held' : 'rejected'),
   {
     held: 'Back on the list.',
-    rejected: 'Taken off the list. It was not sent.',
+    rejected: (name) =>
+      `The email to ${name} is off the list. It was not sent.`,
     gone: 'Done.',
   }
 );

@@ -14,9 +14,9 @@ import {
   UserPlusIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { openPage } from '../../../components/layers';
 import { thenLookAgain } from '../../../components/look-again';
+import { tell } from '../../../components/notice';
 import { Choice, PopUp } from '../../../components/pop-up';
 import { useSave } from '../../../components/saving';
 import { buttonStyle } from '../../../components/seller/button-style';
@@ -92,8 +92,7 @@ export function WhoseIsThis({
       say: null,
       after: () => {
         openPage('/');
-        toast('Hidden. It comes back if they text again.', {
-          duration: 8000,
+        tell('Hidden. It comes back if they text again.', {
           action: {
             label: 'Undo',
             onClick: thenLookAgain(() =>

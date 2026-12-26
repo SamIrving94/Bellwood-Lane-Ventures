@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { FilePick, fileProblem } from '../../components/file-pick';
 import { openPage } from '../../components/layers';
+import { tell } from '../../components/notice';
 import { Panel } from '../../components/page-frame';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -37,7 +37,7 @@ export function UploadForm() {
       say: null,
       after: ({ batchId, warnings }) => {
         if (warnings.length > 0) {
-          toast(
+          tell(
             warnings.length === 1
               ? 'One price on the sheet could not be right, so it is left out.'
               : `${warnings.length} prices on the sheet could not be right, so they are left out.`

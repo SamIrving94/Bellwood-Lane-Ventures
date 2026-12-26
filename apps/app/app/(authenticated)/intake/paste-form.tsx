@@ -2,14 +2,12 @@
 
 import { pasteWhatsAppMessage } from '@/app/actions/intake/paste';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { AreaField, TextField } from '../components/form';
 import { openPage } from '../components/layers';
+import { tell } from '../components/notice';
 import { Panel } from '../components/page-frame';
 import { useSave } from '../components/saving';
 import { buttonStyle } from '../components/seller/button-style';
-
-const LONG_MS = 12_000;
 
 export function PasteForm() {
   const [message, setMessage] = useState('');
@@ -32,13 +30,12 @@ export function PasteForm() {
           setSender('');
           setGroup('');
           const open = (href: string, label: string) => ({
-            duration: LONG_MS,
             action: { label, onClick: () => openPage(href) },
           });
           if (scoutLeadId) {
-            toast('It is on Scout.', open(`/leads/${scoutLeadId}`, 'Open it'));
+            tell('It is on Scout.', open(`/leads/${scoutLeadId}`, 'Open it'));
           } else {
-            toast(
+            tell(
               'Kept, but we could not tell which home it is.',
               founderActionId
                 ? open(`/actions#${founderActionId}`, 'Sort it out')

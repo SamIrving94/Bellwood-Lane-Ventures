@@ -13,7 +13,7 @@ import {
   SearchIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { tell } from '../../components/notice';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
 import { ShowMore } from '../../components/show-more';
@@ -54,7 +54,7 @@ function FindOlder({ dealId }: { dealId: string }) {
       onClick={() =>
         save(() => findOlderDealEmails(dealId), {
           say: null,
-          after: (found) => toast(found),
+          after: (found) => tell(found),
         })
       }
       className={`${buttonStyle(false)} flex-none px-4`}

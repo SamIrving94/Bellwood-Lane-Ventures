@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type CSSProperties,
   type ReactNode,
   createContext,
   useCallback,
@@ -37,6 +38,9 @@ export const useFrame = () => useContext(FrameContext);
 
 const A_YEAR_S = 60 * 60 * 24 * 365;
 
+/** How wide the rail is, for it and for what stands beside it. */
+const RAIL = { wide: '15.5rem', small: '4.25rem' };
+
 export function Frame({
   wideAtStart,
   children,
@@ -70,7 +74,12 @@ export function Frame({
   );
   return (
     <FrameContext.Provider value={state}>
-      <div className="flex min-h-dvh w-full">{children}</div>
+      <div
+        style={{ '--rail': wide ? RAIL.wide : RAIL.small } as CSSProperties}
+        className="flex min-h-dvh w-full"
+      >
+        {children}
+      </div>
     </FrameContext.Provider>
   );
 }

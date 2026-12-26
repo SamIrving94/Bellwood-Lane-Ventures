@@ -29,7 +29,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { toast } from 'sonner';
 import { Choice, PopUp } from '../pop-up';
 import { buttonStyle } from './button-style';
 import { useNeeds } from './needs-context';
@@ -91,8 +90,6 @@ export function SellerSheetProvider({ children }: { children: ReactNode }) {
       return;
     }
     isOpen.current = true;
-    // The last "Saved, Undo" sits where this sheet's answers are.
-    toast.dismiss();
     if (ask.called && !ask.rangAt) {
       rememberCall(ask.seller);
     }

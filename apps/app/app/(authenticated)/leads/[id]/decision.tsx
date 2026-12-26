@@ -9,6 +9,7 @@ import {
 } from '@/lib/scout-ask';
 import type { Around } from '@/lib/scout-queries';
 import type { OutsideLink } from '@/lib/scout-words';
+import { firstLine } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import {
   ChevronLeftIcon,
@@ -18,9 +19,10 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, createContext, useContext, useState } from 'react';
-import { toast } from 'sonner';
 import { openPage } from '../../components/layers';
 import { MoreButton, type MoreItem } from '../../components/more-button';
+import { tell } from '../../components/notice';
+import { NoticeSpot } from '../../components/notice-spot';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
 import { decide } from '../components/decide';
@@ -86,7 +88,7 @@ export function DecideOn({
       after: ({ id }) => {
         setShown('converted');
         openPage(`/deals/${id}`);
-        toast.success('In the Pipeline.');
+        tell(`${firstLine(home.address)} is in the Pipeline.`);
       },
     });
 
@@ -103,7 +105,7 @@ export function DecideOn({
     }
     const leaving = MOVES_ON.has(to);
     decide(
-      { id: home.id, status: at },
+      { id: home.id, status: at, name: firstLine(home.address) },
       to,
       setShown,
       undefined,
@@ -228,6 +230,7 @@ export function DecideBar() {
       className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-background/95 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden"
     >
       <Buttons stacked={false} />
+      <NoticeSpot className="absolute inset-x-3 bottom-full mb-3" />
     </div>
   );
 }

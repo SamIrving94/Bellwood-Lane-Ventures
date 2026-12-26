@@ -31,8 +31,6 @@ type RootLayoutProperties = {
 const RootLayout = ({ children }: RootLayoutProperties) => (
   <html lang="en" className={appFonts} suppressHydrationWarning>
     <body>
-      {/* The provider brings the toasts. A second Toaster here showed every
-          message twice, and left a copy behind after Undo. */}
       <DesignSystemProvider>{children}</DesignSystemProvider>
     </body>
   </html>

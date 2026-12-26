@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { thisDevice } from '../../components/this-device';
 import { forgetPushDevice, savePushDevice, sendTestAlert } from './actions';
 
 /**
@@ -95,7 +96,7 @@ async function sendTest(key: string): Promise<string> {
   }
   const second = await sendTestAlert();
   return second.repair
-    ? 'We still could not reach this phone. Turn alerts off here, then on again.'
+    ? `We still could not reach this ${thisDevice()}. Turn alerts off here, then on again.`
     : second.text;
 }
 

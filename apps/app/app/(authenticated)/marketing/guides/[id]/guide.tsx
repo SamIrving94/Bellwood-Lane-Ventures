@@ -16,9 +16,9 @@ import type { GuideStatus } from '@repo/database/generated/client';
 import { cn } from '@repo/design-system/lib/utils';
 import { ArrowDownIcon, SearchIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { useConfirm } from '../../../components/confirm';
 import { AreaField } from '../../../components/form';
+import { tell } from '../../../components/notice';
 import { OutsideLink } from '../../../components/outside-link';
 import { Panel } from '../../../components/page-frame';
 import { Prose } from '../../../components/prose';
@@ -115,7 +115,7 @@ export function Guide({
   const find = (excerpt: string) => {
     const spot = whereIs(text, excerpt);
     if (!spot) {
-      toast('Those words are not in the guide any more, so it may be fixed.');
+      tell('Those words are not in the guide any more, so it may be fixed.');
       return;
     }
     setWriting(true);

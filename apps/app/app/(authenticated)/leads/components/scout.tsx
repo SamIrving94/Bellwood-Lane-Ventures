@@ -13,6 +13,7 @@ import {
   picked,
 } from '@/lib/scout-ask';
 import type { ScoutCard, ScoutPage } from '@/lib/scout-queries';
+import { firstLine } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -99,7 +100,7 @@ export function Scout({
     const index = here.indexOf(card);
     let first = true;
     decide(
-      { id: card.id, status: at(card) },
+      { id: card.id, status: at(card), name: firstLine(card.address) },
       to,
       (where) => {
         glide(root.current, () => put(card.id, where));

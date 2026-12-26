@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { toast } from 'sonner';
+import { tell } from '../../components/notice';
 import { freshPass } from '../../components/pass';
 import { sayNotSaved } from '../../components/saving';
 
@@ -16,7 +16,6 @@ import { sayNotSaved } from '../../components/saving';
  * one home takes up to 20 seconds and more at once would be no quicker.
  */
 const AT_A_TIME = 1;
-const LONG_MS = 10_000;
 
 /** Each list being valued from this device, and how many are done. */
 const going = new Map<string, number>();
@@ -79,8 +78,8 @@ export async function valueList(
   setDone(id, null);
   if (step) {
     const url = `/batch/${id}`;
-    toast.success('Every home on the list has been looked at.', {
-      duration: LONG_MS,
+    tell('Every home on the list has been looked at.', {
+      as: 'news',
       action:
         window.location.pathname === url
           ? undefined

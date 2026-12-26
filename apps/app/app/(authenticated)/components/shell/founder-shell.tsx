@@ -17,7 +17,7 @@ import { SpeechProvider } from '../voice-note-recorder';
 import { WhatsNewPopup } from '../whats-new-popup';
 import { Frame } from './frame';
 import { RAIL_COOKIE } from './nav';
-import { OfflineBar } from './offline-bar';
+import { Notices } from './notices';
 import { PageArea } from './page-area';
 import { Rail } from './rail';
 
@@ -67,7 +67,7 @@ export async function FounderShell({ children }: { children: ReactNode }) {
       <LookAgain />
       <UnsentWatch />
       <WhatsNewPopup />
-      <OfflineBar />
+      <Notices />
       <ServiceWorker />
     </Frame>
   );

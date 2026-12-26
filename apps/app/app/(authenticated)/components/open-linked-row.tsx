@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { toast } from 'sonner';
+import { tell } from './notice';
 
 /**
  * Opens the folded row a link to this page points at (`/actions#abc`), and
@@ -25,7 +25,7 @@ export function OpenLinkedRow({
         row.scrollIntoView({ block: 'start' });
         row.querySelector('summary')?.focus({ preventScroll: true });
       } else if (!row && gone) {
-        toast(gone);
+        tell(gone);
       }
     };
     open();

@@ -7,10 +7,10 @@ export const decide = decider<ScoutStatus>(
   // The Pipeline is not a choice here: it is a move of its own (convert.ts).
   async (id, to) => to !== 'converted' && setLeadTriage(id, to),
   {
-    shortlisted: 'On your shortlist.',
-    watching: 'You are watching it.',
-    passed: 'Passed.',
-    new: 'Back with the new ones.',
-    converted: 'In the Pipeline.',
+    shortlisted: (home) => `${home} is on your shortlist.`,
+    watching: (home) => `You are watching ${home}.`,
+    passed: (home) => `Passed on ${home}.`,
+    new: (home) => `${home} is back with the new ones.`,
+    converted: (home) => `${home} is in the Pipeline.`,
   }
 );

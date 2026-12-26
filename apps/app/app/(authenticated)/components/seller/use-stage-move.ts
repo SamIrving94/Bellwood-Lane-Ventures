@@ -6,17 +6,13 @@ import { STAGE_ASKS, stageLabel } from '@/lib/pipeline-stages';
 import type { UndoToken } from '@/lib/seller-outcome';
 import type { DealStatus } from '@repo/database/generated/client';
 import { useCallback, useState } from 'react';
-import { toast } from 'sonner';
 import { thenLookAgain } from '../look-again';
+import { tell } from '../notice';
 import { sayNotSaved, tried } from '../saving';
 import { type SheetSeller, useSellerSheet } from './seller-sheet';
-import { noticePlace } from './taps';
 
 /** Where to show the card. Null: where the database has it. */
 type Show = (at: DealStatus | null) => void;
-
-/** Long enough to look up, see it is wrong, and tap Undo. */
-const SHOW_MS = 8000;
 
 /** A question over the board would knock the next card out of your hand. */
 const handsFree = async () => {
@@ -41,10 +37,10 @@ export function useMoveCard() {
         show(token.before.status);
         const r = await tried(() => undoLastOutcome(token));
         if (r.ok) {
-          toast('Put back as it was.', noticePlace());
+          tell('Put back as it was.');
         } else {
           show(null);
-          sayNotSaved(r, () => undo(token), noticePlace());
+          sayNotSaved(r, () => undo(token));
         }
       };
       const move = async () => {
@@ -52,15 +48,13 @@ export function useMoveCard() {
         const r = await tried(() => updateDealStatus(seller.dealId, to));
         if (!r.ok) {
           show(null);
-          sayNotSaved(r, move, noticePlace());
+          sayNotSaved(r, move);
           return;
         }
         const token = r.answer.undo;
         const moved = `${seller.first ?? 'This seller'} is at ${stageLabel(to)}.`;
         const say = (words: string) =>
-          toast(words, {
-            ...noticePlace(),
-            duration: SHOW_MS,
+          tell(words, {
             action: {
               label: 'Undo',
               onClick: thenLookAgain(() => undo(token)),

@@ -77,7 +77,7 @@ function Jump({
       <span className="text-muted-foreground tabular-nums">{count}</span>
       <ChevronRightIcon
         aria-hidden
-        className="size-4 shrink-0 text-muted-foreground"
+        className="size-5 shrink-0 text-muted-foreground"
       />
     </Link>
   );
@@ -136,7 +136,7 @@ export async function WhenYouHaveTime({
                     </span>
                     <ChevronRightIcon
                       aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground"
+                      className="size-5 shrink-0 text-muted-foreground"
                     />
                   </Link>
                 </li>

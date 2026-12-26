@@ -16,9 +16,10 @@ import {
   useEffect,
   useMemo,
 } from 'react';
-import { type ExternalToast, toast } from 'sonner';
 import { thenLookAgain } from '../look-again';
+import { tell } from '../notice';
 import { type NotSaved, attempt, sayNotSaved } from '../saving';
+import { thisDevice } from '../this-device';
 import {
   type KeptTap,
   bothBack,
@@ -40,17 +41,6 @@ import { useNeeds } from './needs-context';
  * stays on the phone (kept-taps.ts), they stay off the list, and it is sent
  * again as soon as there is a signal.
  */
-
-/** Long enough to read it, look up and tap Undo. */
-const SHOW_MS = 8000;
-
-/** Pages with the thing to do at the bottom, where a notice would cover it. */
-const BUSY_BELOW = ['/inbox/', '/catch-up'];
-
-export const noticePlace = (): Pick<ExternalToast, 'position'> =>
-  BUSY_BELOW.some((p) => window.location.pathname.startsWith(p))
-    ? { position: 'top-center' }
-    : {};
 
 /** With no answer the first time, how often to try again. */
 const TRY_EVERY_MS = 30_000;
@@ -79,7 +69,7 @@ async function takeBack(answer: OutcomeResult) {
   const token = answer.undo;
   const r = token && (await attempt(() => undoLastOutcome(token)));
   if (!r?.ok) {
-    toast.error('That was saved before you took it back.', noticePlace());
+    tell('That was saved before you took it back.', { as: 'bad' });
   }
 }
 
@@ -124,10 +114,13 @@ function sendAll(heard: Heard): Promise<NotSaved | null> {
   return running;
 }
 
-const KEPT = {
-  offline: 'No signal. It is kept on this phone, and saved when there is one.',
-  lost: 'Kept did not answer. It is safe on this phone, and we try again.',
-};
+/** Takes "It is kept" down again, by the tap it was about. */
+const saidKept = new Map<string, () => void>();
+
+const keptWords = () =>
+  navigator.onLine
+    ? `Kept did not answer. It is safe on this ${thisDevice()}, and we try again.`
+    : `No signal. It is kept on this ${thisDevice()}, and saved when there is one.`;
 
 export function TapsProvider({ children }: { children: ReactNode }) {
   const { start, saved, putBack } = useNeeds();
@@ -137,9 +130,9 @@ export function TapsProvider({ children }: { children: ReactNode }) {
       const r = await attempt(() => undoLastOutcome(token));
       if (r.ok) {
         putBack(dealId);
-        toast('Put back as it was.', noticePlace());
+        tell('Put back as it was.');
       } else {
-        sayNotSaved(r, () => undo(dealId, token), noticePlace());
+        sayNotSaved(r, () => undo(dealId, token));
       }
     },
     [putBack]
@@ -151,24 +144,18 @@ export function TapsProvider({ children }: { children: ReactNode }) {
       if (!answer.ok) {
         putBack(tap.dealId);
         const who = tap.waiting ? `${tap.first ?? 'A seller'}: ` : '';
-        toast.dismiss(tap.key);
-        sayNotSaved(
-          { ok: false, error: `${who}${answer.error}` },
-          again,
-          noticePlace()
-        );
+        saidKept.get(tap.key)?.();
+        sayNotSaved({ ok: false, error: `${who}${answer.error}` }, again);
         return;
       }
       const token = answer.undo && bothBack(tap.move, answer.undo);
-      toast(answer.said, {
-        ...noticePlace(),
-        // In the place of "It is kept on this phone", if that is still up.
-        id: tap.key,
-        duration: SHOW_MS,
-        action: token && {
-          label: 'Undo',
-          onClick: thenLookAgain(() => undo(tap.dealId, token)),
-        },
+      tell(answer.said, {
+        action: token
+          ? {
+              label: 'Undo',
+              onClick: thenLookAgain(() => undo(tap.dealId, token)),
+            }
+          : undefined,
       });
     },
     [putBack, undo]
@@ -195,35 +182,33 @@ export function TapsProvider({ children }: { children: ReactNode }) {
       });
       const landed = late.filter((l) => l.answer.ok).length;
       for (const l of late) {
-        if (l.answer.ok && landed > 1) {
-          toast.dismiss(l.tap.key);
-        } else {
+        if (!l.answer.ok || landed === 1) {
           say(l.tap, l.answer, again(l.tap));
         }
       }
       if (landed > 1) {
-        toast(`${landed} results saved.`, noticePlace());
+        tell(`${landed} results saved.`);
       }
       if (!(lost && own && isKept(own.key))) {
         return;
       }
       start(own.dealId, 'leaving');
       if (lost.stale) {
-        sayNotSaved(lost, undefined, noticePlace());
+        sayNotSaved(lost);
         return;
       }
-      toast(navigator.onLine ? KEPT.lost : KEPT.offline, {
-        ...noticePlace(),
-        id: own.key,
-        duration: SHOW_MS,
-        action: {
-          label: 'Undo',
-          onClick: () => {
-            dropTap(own.key);
-            putBack(own.dealId);
+      saidKept.set(
+        own.key,
+        tell(keptWords(), {
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              dropTap(own.key);
+              putBack(own.dealId);
+            },
           },
-        },
-      });
+        })
+      );
     },
     [putBack, saved, say, start]
   );

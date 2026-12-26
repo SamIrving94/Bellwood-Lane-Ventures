@@ -4,9 +4,10 @@ import type { SellerCardData } from '@/lib/seller-people';
 import { cn } from '@repo/design-system/lib/utils';
 import { CalendarIcon, ClockIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { DidNotLoad } from '../components/did-not-load';
 import { Tick } from '../components/home/all-done';
+import { NoticeSpot } from '../components/notice-spot';
 import { PageBar } from '../components/page-bar';
 import { MARGINS, WIDTHS } from '../components/page-widths';
 import { Choice } from '../components/pop-up';
@@ -31,19 +32,31 @@ export type QuietSeller = SellerCardData & {
   stage: string;
 };
 
+/** By then a pop-up has gone, and given the keyboard back. */
+const POP_UP_CLOSED_MS = 300;
+
 const WHEN = { title: 'When do you talk next?', note: 'Call' };
 
 function OneSeller({
   seller,
+  name,
   onSkip,
-}: { seller: QuietSeller; onSkip: () => void }) {
+}: {
+  seller: QuietSeller;
+  name: RefObject<HTMLHeadingElement | null>;
+  onSkip: () => void;
+}) {
   const ask = useSellerSheet();
   const { tap } = useSellerTap(seller);
   const gaveUp = seller.kind === 'letgo';
   return (
     <div className="flex animate-rise flex-col gap-7">
       <article className="rounded-2xl border bg-card p-5 shadow-xs">
-        <h2 className="font-serif text-2xl leading-tight [overflow-wrap:anywhere]">
+        <h2
+          ref={name}
+          tabIndex={-1}
+          className="font-serif text-2xl leading-tight outline-none [overflow-wrap:anywhere]"
+        >
           {seller.name}
         </h2>
         <p className="mt-1 text-base text-muted-foreground">
@@ -158,6 +171,24 @@ export function CatchUp({
   const done = total - left.length;
   const seller = left[0];
 
+  // The buttons are at the bottom, so on a phone they had scrolled down, and
+  // the one the keyboard was on has gone with the seller before.
+  const name = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(seller?.dealId);
+  useEffect(() => {
+    if (shown.current === seller?.dealId) {
+      return;
+    }
+    shown.current = seller?.dealId;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const wait = setTimeout(() => {
+      if (document.activeElement === document.body) {
+        name.current?.focus({ preventScroll: true });
+      }
+    }, POP_UP_CLOSED_MS);
+    return () => clearTimeout(wait);
+  }, [seller?.dealId]);
+
   return (
     <>
       <PageBar
@@ -172,11 +203,22 @@ export function CatchUp({
           </p>
         )}
       </PageBar>
+      {/* The next answer is at the bottom, so what became of the last one is
+          said here, in the room over the next name. */}
       <div
         className={cn(
           MARGINS,
           WIDTHS.text,
-          'flex flex-1 flex-col gap-6 pt-1 pb-10'
+          'sticky top-[calc(var(--strip)+var(--safe-top)+3.5rem)] z-20'
+        )}
+      >
+        <NoticeSpot className="absolute inset-x-4 top-0 md:inset-x-10 md:max-w-[26rem]" />
+      </div>
+      <div
+        className={cn(
+          MARGINS,
+          WIDTHS.text,
+          'flex flex-1 flex-col gap-11 pt-1 pb-10'
         )}
       >
         {total > 0 && (
@@ -196,6 +238,7 @@ export function CatchUp({
           <OneSeller
             key={seller.dealId}
             seller={seller}
+            name={name}
             onSkip={() => {
               setSkipped((ids) => [...ids, seller.dealId]);
               window.scrollTo(0, 0);

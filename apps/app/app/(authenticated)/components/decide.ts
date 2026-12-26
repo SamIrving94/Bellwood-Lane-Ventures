@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { thenLookAgain } from './look-again';
+import { tell } from './notice';
 import { sayNotSaved, tried } from './saving';
 
 /**
@@ -13,16 +13,16 @@ import { sayNotSaved, tried } from './saving';
 /** Null: where the database has it. */
 export type Show<S> = (at: S | null) => void;
 
-const SHOW_MS = 8000;
-/** One at a time: going down a list quickly must not stack them up. */
-const TOAST = 'decision';
+/** What it is, for the words after: "12 Mill Lane". */
+type Item<S> = { id: string; status: S; name?: string };
 
 export function decider<S extends string>(
   save: (id: string, to: S) => Promise<unknown>,
-  said: Record<S, string>
+  /** "Done.", or words with its name in: a list moves on under the finger. */
+  said: Record<S, string | ((name: string) => string)>
 ) {
   return async function decide(
-    item: { id: string; status: S },
+    item: Item<S>,
     to: S,
     show: Show<S>,
     onSaved?: () => void,
@@ -34,7 +34,7 @@ export function decider<S extends string>(
       if (r.ok) {
         onSaved?.();
         onUndone?.();
-        toast('Put back as it was.', { id: TOAST });
+        tell('Put back as it was.');
       } else {
         show(to);
         sayNotSaved(r, undo);
@@ -48,9 +48,8 @@ export function decider<S extends string>(
       return;
     }
     onSaved?.();
-    toast(said[to], {
-      id: TOAST,
-      duration: SHOW_MS,
+    const words = said[to];
+    tell(typeof words === 'string' ? words : words(item.name ?? 'That one'), {
       action: { label: 'Undo', onClick: thenLookAgain(undo) },
     });
   };

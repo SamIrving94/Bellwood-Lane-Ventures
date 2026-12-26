@@ -16,6 +16,7 @@ import {
   useState,
 } from 'react';
 import { useLayer } from './layers';
+import { NoticeSpot } from './notice-spot';
 
 /**
  * A question or a short form over the page: a sheet from the bottom on a
@@ -135,6 +136,13 @@ export function PopUp({
               {footer}
             </div>
           )}
+          {/* What is said while it is open stands over it, not behind. */}
+          {open && (
+            <NoticeSpot
+              level="pop-up"
+              className="fixed inset-x-3 top-[calc(var(--safe-top)+0.5rem)] sm:absolute sm:inset-x-0 sm:top-auto sm:bottom-full sm:mb-3"
+            />
+          )}
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>
@@ -216,7 +224,9 @@ function MindTheRoom({ sheet }: { sheet: { current: HTMLElement | null } }) {
       return;
     }
     const look = () => {
-      const [head, ...rest] = [...el.children] as HTMLElement[];
+      const [head, ...rest] = el.querySelectorAll<HTMLElement>(
+        ':scope > :not([data-notice-spot])'
+      );
       const buttons = rest.length > 1 ? rest.at(-1) : undefined;
       const fixed = (head?.offsetHeight ?? 0) + (buttons?.offsetHeight ?? 0);
       el.toggleAttribute('data-tight', fixed > window.innerHeight * FIXED_PART);

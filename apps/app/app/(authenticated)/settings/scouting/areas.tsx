@@ -4,11 +4,11 @@ import { ukOn } from '@/lib/uk-time';
 import { LoaderCircleIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { useConfirm } from '../../components/confirm';
 import { FoldRow } from '../../components/fold-row';
 import { openPage } from '../../components/layers';
 import { thenLookAgain } from '../../components/look-again';
+import { tell } from '../../components/notice';
 import { Panel, Section } from '../../components/page-frame';
 import { sayNotSaved, tried, useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -87,7 +87,7 @@ export function Areas({
     setAdding(null);
     if (r.ok) {
       setAreas((was) => [...was, r.answer.area]);
-      toast.success(addedWords(r.answer.area));
+      tell(addedWords(r.answer.area));
     } else {
       sayNotSaved(r);
     }
@@ -112,7 +112,7 @@ export function Areas({
         sayNotSaved(back, undo);
       }
     };
-    toast(`The scout will not look in ${area.label}.`, {
+    tell(`The scout will not look in ${area.label}.`, {
       action: { label: 'Undo', onClick: thenLookAgain(undo) },
     });
   };

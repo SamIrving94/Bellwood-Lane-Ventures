@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { FilePick, fileProblem } from '../components/file-pick';
 import { SelectField } from '../components/form';
 import { openPage } from '../components/layers';
 import { longJob } from '../components/long-job';
+import { tell } from '../components/notice';
 import { Panel } from '../components/page-frame';
 import { buttonStyle } from '../components/seller/button-style';
 
@@ -17,7 +17,6 @@ const reader = longJob<{ id: string }>(
 /** Keep the most the same as the route checks (api/documents/read). */
 const PDF = { ends: /\.pdf$/i, what: 'a PDF', mostMb: 4 };
 const HERE = '/documents';
-const LONG_MS = 20_000;
 
 /** Choose a grant, say whose it is if you know, and have it read. */
 export function ReadForm({
@@ -47,8 +46,8 @@ export function ReadForm({
       openPage(url);
       return;
     }
-    toast('The grant has been read.', {
-      duration: LONG_MS,
+    tell('The grant has been read.', {
+      as: 'news',
       action: { label: 'See it', onClick: () => openPage(url) },
     });
   };

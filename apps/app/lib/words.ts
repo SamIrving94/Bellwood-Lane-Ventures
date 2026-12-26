@@ -63,3 +63,18 @@ export const hasWords = (text: string, typed: string): boolean => {
     .split(/\s+/)
     .every((word) => all.includes(word));
 };
+
+/** "Flat 5" or "12" says nothing without the street after it. */
+const HALF_A_LINE =
+  /^(\d+[a-z]?|(flat|apartment|apt|unit|room|studio)\b.{0,6})$/i;
+
+/** "12 Mill Lane" out of a whole address: which home, in a few words. */
+export const firstLine = (address: string): string => {
+  const [first, ...rest] = address.split(',').map(oneSpaced).filter(Boolean);
+  if (!first) {
+    return 'This home';
+  }
+  return rest.length > 0 && HALF_A_LINE.test(first)
+    ? `${first}, ${rest[0]}`
+    : first;
+};

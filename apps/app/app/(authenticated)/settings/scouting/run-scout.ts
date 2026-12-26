@@ -1,7 +1,7 @@
 'use client';
 
-import { toast } from 'sonner';
 import { longJob } from '../../components/long-job';
+import { tell } from '../../components/notice';
 
 /** Sending the scout out. It is away for up to five minutes. */
 const scout = longJob<{ found: number; missed: boolean }>(
@@ -10,8 +10,6 @@ const scout = longJob<{ found: number; missed: boolean }>(
 );
 
 export const useScoutOut = scout.useOut;
-
-const LONG_MS = 20_000;
 
 const foundWords = (found: number) =>
   found === 0
@@ -23,11 +21,11 @@ export async function sendScout(show: () => void, onBack: () => void) {
   if (!answer) {
     return;
   }
-  toast(foundWords(answer.found), {
-    description: answer.missed
+  tell(foundWords(answer.found), {
+    as: 'news',
+    hint: answer.missed
       ? 'Some of the places it asks did not answer.'
       : undefined,
-    duration: LONG_MS,
     action: answer.found ? { label: 'See them', onClick: show } : undefined,
   });
   onBack();

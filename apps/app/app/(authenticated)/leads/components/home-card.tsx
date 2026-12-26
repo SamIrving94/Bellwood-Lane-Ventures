@@ -4,7 +4,7 @@ import { convertLeadToDeal } from '@/app/actions/leads/convert';
 import type { TriageStatus } from '@/app/actions/leads/triage';
 import type { ScoutStatus } from '@/lib/scout-ask';
 import type { ScoutCard } from '@/lib/scout-queries';
-import { together } from '@/lib/words';
+import { firstLine, together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import {
   ArrowRightIcon,
@@ -17,9 +17,9 @@ import {
   XIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { toast } from 'sonner';
 import { openPage } from '../../components/layers';
 import { MoreButton, type MoreItem } from '../../components/more-button';
+import { tell } from '../../components/notice';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
 import { Pill } from '../../components/tone';
@@ -213,7 +213,7 @@ export function HomeCard({
       say: null,
       after: ({ id }) => {
         onGone();
-        toast('In the Pipeline.', {
+        tell(`${firstLine(card.address)} is in the Pipeline.`, {
           action: {
             label: 'Open it',
             onClick: () => openPage(`/deals/${id}`),

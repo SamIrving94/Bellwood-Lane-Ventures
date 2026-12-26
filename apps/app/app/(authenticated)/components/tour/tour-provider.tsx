@@ -12,8 +12,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { toast } from 'sonner';
 import { openPage } from '../layers';
+import { tell } from '../notice';
 import { useFrame } from '../shell/frame';
 import { inSight } from './in-sight';
 
@@ -90,7 +90,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
           setOn({ tour, path: url, turn: mine, Over: TourOver });
         }
       } catch {
-        toast.error('That tour did not load. Try again.');
+        tell('That tour did not load. Try again.', { as: 'bad' });
       }
     },
     [wide, setWide]

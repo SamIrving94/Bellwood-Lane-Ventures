@@ -3,8 +3,8 @@
 import { VIA_WORD } from '@/lib/seller-people';
 import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
-import { toast } from 'sonner';
 import { openPage } from '../layers';
+import { tell } from '../notice';
 import { firstUnsent, watchOutbox } from './outbox';
 
 const nothing = () => null;
@@ -28,18 +28,15 @@ export function UnsentWatch() {
     }
     const { path, message } = unsent;
     const what = VIA_WORD[message.via].toLowerCase();
-    const id = toast.error(
+    return tell(
       message.via === 'note'
         ? 'A note was not saved.'
         : `Your ${what} to ${message.to} did not go.`,
       {
-        duration: Number.POSITIVE_INFINITY,
+        as: 'stays',
         action: { label: 'Open', onClick: () => openPage(path) },
       }
     );
-    return () => {
-      toast.dismiss(id);
-    };
   }, [unsent, here]);
 
   return null;
