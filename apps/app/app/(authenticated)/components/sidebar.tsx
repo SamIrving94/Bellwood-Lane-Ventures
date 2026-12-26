@@ -301,6 +301,17 @@ function Menu() {
   );
 }
 
+/**
+ * The page sits one step inside <main>, never straight in it.
+ *
+ * When the last of a page has not arrived yet, React starts <main> again. It
+ * then looks for <main> among <main>'s own children, does not find it, and
+ * quietly draws the whole page a second time. That was 1 load in 5 on a busy
+ * computer (26 Dec 2026, React 19.2 inside Next 15.5). With this step between
+ * them it is this part that starts again, and nothing is drawn twice.
+ */
+const Inside = ({ children }: { readonly children: ReactNode }) => children;
+
 export const GlobalSidebar = ({
   children,
 }: {
@@ -322,7 +333,7 @@ export const GlobalSidebar = ({
           tabBar && 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0'
         )}
       >
-        {children}
+        <Inside>{children}</Inside>
       </SidebarInset>
       {tabBar && <MobileTabBar />}
     </>
