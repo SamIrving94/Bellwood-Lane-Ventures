@@ -38,17 +38,17 @@ function Tab({
     <>
       <span
         className={cn(
-          'relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200',
+          'relative flex h-[min(2rem,10vw)] w-[min(3.5rem,90%)] items-center justify-center rounded-full transition-colors duration-200',
           active && 'bg-accent'
         )}
       >
         <Icon
           aria-hidden
-          className="size-[1.375rem]"
+          className="size-[min(1.375rem,7vw)]"
           strokeWidth={active ? 2.25 : 1.9}
         />
         {count > 0 && (
-          <span className="-top-1 absolute left-[1.9rem] flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 font-semibold text-destructive-foreground text-xs tabular-nums leading-none ring-2 ring-background">
+          <span className="-top-1 absolute left-[54%] flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 font-semibold text-destructive-foreground text-xs tabular-nums leading-none ring-2 ring-background">
             {count > 99 ? '99+' : count}
             <span className="sr-only"> need you</span>
           </span>
@@ -65,8 +65,10 @@ function LinkTab(props: Parameters<typeof Tab>[0]) {
   return <Tab {...props} active={props.active || pending} />;
 }
 
+// The bar stops growing where five words would run into each other, so with
+// very large text it does not fill the screen either.
 const CELL =
-  'flex h-16 w-full flex-col items-center justify-center gap-0.5 text-xs outline-offset-[-4px]';
+  'flex h-[min(4rem,20vw)] w-full flex-col items-center justify-center gap-0.5 text-[min(0.75rem,4.2vw)] outline-offset-[-4px]';
 
 export function MobileTabBar() {
   const { count: needsCount } = useNeeds();

@@ -31,18 +31,27 @@ nextConfig.redirects = async () => [
   { source: '/ask', destination: '/', permanent: false },
 ];
 
-// React's own fix for taps that look dead, until Next is 16.3 or later. See
-// react-missed-update.cjs.
+// Two faults in Next 15.5, mended when the app is built. Taps that look dead,
+// until Next is 16.3 or later: see react-missed-update.cjs. A page you have
+// left coming back on screen: see next-late-answer.cjs.
 const REACT_IN_THE_BROWSER =
   /[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.production\.js$/;
+const LATE_ANSWERS =
+  /[\\/]router-reducer[\\/]reducers[\\/]server-patch-reducer\.js$/;
 const { webpack } = nextConfig;
 nextConfig.webpack = (webpackConfig, context) => {
   const built = webpack ? webpack(webpackConfig, context) : webpackConfig;
   if (!context.isServer) {
-    built.module.rules.push({
-      test: REACT_IN_THE_BROWSER,
-      use: [path.join(context.dir, 'react-missed-update.cjs')],
-    });
+    built.module.rules.push(
+      {
+        test: REACT_IN_THE_BROWSER,
+        use: [path.join(context.dir, 'react-missed-update.cjs')],
+      },
+      {
+        test: LATE_ANSWERS,
+        use: [path.join(context.dir, 'next-late-answer.cjs')],
+      }
+    );
   }
   return built;
 };
