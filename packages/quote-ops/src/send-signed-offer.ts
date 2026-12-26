@@ -32,8 +32,9 @@ function firstName(name?: string | null): string | undefined {
 
 /**
  * Lookup the FounderAction, read `signedOfferUrl` from its metadata, mail
- * the agent, write a DealUpdate (`kind: 'offer_sent'`) and mark the action
- * completed. Designed to be idempotent enough to retry: a second call after
+ * the agent, and once that has gone write a DealUpdate
+ * (`kind: 'offer_sent'`) and mark the action completed. Safe to retry: a
+ * failed email changes nothing, and a second call after
  * `status === 'completed'` short-circuits.
  */
 export async function sendSignedOffer(
@@ -104,14 +105,14 @@ export async function sendSignedOffer(
   void React.version;
   void SignedOfferEmail;
 
-  const emailSkipped =
-    typeof emailResult === 'object' &&
-    emailResult !== null &&
-    'skipped' in emailResult &&
-    (emailResult as { skipped?: boolean }).skipped === true;
+  // Nothing went, so nothing is written down: the timeline event is what
+  // opens the figure on the seller's own page, and a finished action would
+  // take an offer nobody has had off the founders' list. Both stay as they
+  // were, to be sent again.
+  if (emailResult.skipped) {
+    return { sent: false, emailSkipped: true, reason: emailResult.reason };
+  }
 
-  // Record the timeline event regardless of email outcome — the founder
-  // still wants to see "offer_sent" on the deal page.
   const recorded = await recordDealUpdate({
     quoteRequestId: input.quoteId,
     kind: 'offer_sent',
@@ -138,16 +139,5 @@ export async function sendSignedOffer(
     },
   });
 
-  return {
-    sent: !emailSkipped,
-    emailSkipped,
-    reason:
-      emailSkipped &&
-      typeof emailResult === 'object' &&
-      emailResult !== null &&
-      'reason' in emailResult
-        ? String((emailResult as { reason?: unknown }).reason ?? 'unknown')
-        : undefined,
-    dealUpdateId: recorded?.id,
-  };
+  return { sent: true, emailSkipped: false, dealUpdateId: recorded?.id };
 }

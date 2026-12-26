@@ -51,6 +51,45 @@ describe('what they put on the form', () => {
     });
   });
 
+  it('takes the website’s own questions apart from what they typed', () => {
+    // The shape apps/web writes (api/quote/route.ts, notesLines).
+    const notes = [
+      'Source: inherited',
+      'Relationship to the home: Executor',
+      'Probate stage: Applied, waiting',
+      "Seller's note: Mum's house. Two things:",
+      'the roof: it leaks',
+      'and the shed',
+    ].join('\n');
+    const { answers, words } = formAnswers(form({ notes }));
+    expect(answers.slice(-2)).toEqual([
+      { label: 'Relationship to the home', value: 'Executor' },
+      { label: 'Probate stage', value: 'Applied, waiting' },
+    ]);
+    expect(words).toBe(
+      "Mum's house. Two things:\nthe roof: it leaks\nand the shed"
+    );
+  });
+
+  it('says what an agent tapped, and not which page it was', () => {
+    const { answers, words } = formAnswers(
+      form({
+        source: 'agent_quick_form',
+        notes: 'Trigger: Mortgage refused\nSource: agent_quick_form',
+      })
+    );
+    expect(answers.at(-1)).toEqual({
+      label: 'What happened',
+      value: 'Mortgage refused',
+    });
+    expect(words).toBeNull();
+  });
+
+  it('leaves an old note alone, colon or not', () => {
+    const notes = 'It is empty now. Best to ring: 07700 900123\nThank you';
+    expect(formAnswers(form({ notes })).words).toBe(notes);
+  });
+
   it('keeps a Facebook form’s own questions, and none of the advert', () => {
     // The shape apps/api writes (cron/_lib/meta-leads.ts, buildNotes).
     const notes = [

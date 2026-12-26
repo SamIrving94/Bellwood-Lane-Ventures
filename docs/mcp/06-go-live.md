@@ -171,7 +171,7 @@ Unlisted, almost nobody can find it. Listing is how sellers find it. Full listin
 | What | Where |
 |:--|:--|
 | Which tools get used, and errors | Vercel → kept-plugin → **Logs**, search `kept_plugin_tool`. Each line has the tool, `source` (chatgpt or claude), the outcome and the time. **No user inputs are ever logged.** |
-| Where enquiries came from | Dashboard card: the **AI assistant** row |
+| Where enquiries came from | Dashboard → Marketing report: the **AI assistant** row |
 | Visits from the plugin | Website analytics: visits with `utm_source=chatgpt` or `claude`, then the forms they send |
 | Agent referrals and investor interest (Pro, parked) | **Action Centre**: cards titled "via ChatGPT" |
 | Something wrong? | Ask Claude to read the logs. |

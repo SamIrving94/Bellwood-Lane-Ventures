@@ -38,3 +38,15 @@ export const calmAddress = (address: string): string =>
         : part
     )
     .join(',');
+
+/**
+ * Every word typed is somewhere in it, in any order: "hazel mill" finds Hazel
+ * on Mill Lane. Nothing typed finds everything.
+ */
+export const hasWords = (text: string, typed: string): boolean => {
+  const all = text.toLowerCase();
+  return typed
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => all.includes(word));
+};

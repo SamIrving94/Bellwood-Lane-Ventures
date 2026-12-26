@@ -27,8 +27,8 @@ export const STAGES: Stage[] = [
 
 export const CLOSED_STAGES: { key: DealStatus; label: string }[] = [
   { key: 'completed', label: 'Completed' },
-  { key: 'rejected', label: 'Lost' },
-  { key: 'withdrawn', label: 'Withdrawn' },
+  { key: 'rejected', label: 'Closed' },
+  { key: 'withdrawn', label: 'Closed' },
 ];
 
 export function stageLabel(status: DealStatus): string {

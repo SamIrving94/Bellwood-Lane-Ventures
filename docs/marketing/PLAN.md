@@ -175,8 +175,8 @@ carries hashed contact details (Google enhanced conversions, Meta advanced
 matching). Event names for the ad manager: `docs/marketing/TRACKING-EVENTS.md`.
 **The dashboard is the complete count (Nov 2026):** every form sent from the
 site saves which advert, search or site brought the person, consent or not,
-and Quotes → "Where enquiries came from" shows enquiries, accepted offers and
-deals per source. The platform is known with nothing changed in the ad
+and the Marketing report (`/reports/marketing`) shows enquiries per source and
+per advert, with the stage each one is at now. The platform is known with nothing changed in the ad
 accounts; naming the advert needs UTM tags on the ad's link (same doc).
 Setup as it is live (checked 26 Nov 2026): GA and the GTM container are set in
 code (`apps/web/lib/consent-tags.ts`); the Google Ads conversion tags and the

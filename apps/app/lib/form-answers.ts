@@ -62,6 +62,15 @@ const THEIR_ANSWERS = 'Their answers:';
 /** "- Why are you selling?: Inherited" */
 const ANSWER = /^- (.+?): (.+)$/;
 
+/** Where the website puts what they typed, after its own lines. */
+const THEIR_NOTE = /^Seller's note: ?/m;
+/** "Probate stage: Granted". A sentence with a colon in it is longer. */
+const ASKED = /^([^:.]{1,60}): (\S.*)$/;
+/** Which page of the website it was. Of no use to a person. */
+const OUR_LINE = 'Source';
+/** The website's own word for what an agent tapped first. */
+const TRIGGER = 'Trigger';
+
 /**
  * A Facebook form asks its own questions, so its answers are kept in the
  * notes word for word, between the advert's name and Meta's own number
@@ -75,8 +84,40 @@ function facebookAnswers(notes: string | null): FormAnswer[] {
   });
 }
 
+/**
+ * The website writes its questions one to a line, and then the seller's own
+ * words (apps/web, api/quote). From before it did, a note is all theirs.
+ */
+function websiteAnswers(notes: string | null): {
+  asked: FormAnswer[];
+  words: string | null;
+} {
+  const all = notes?.trim() ?? '';
+  const at = all.search(THEIR_NOTE);
+  const lines = (at < 0 ? all : all.slice(0, at)).split('\n').filter(Boolean);
+  const asked = lines.flatMap((line) => {
+    const [, label, value] = ASKED.exec(line.trim()) ?? [];
+    return label && value ? [{ label, value }] : [];
+  });
+  if (lines.length !== asked.length) {
+    return { asked: [], words: all || null };
+  }
+  return {
+    asked: asked
+      .filter(({ label }) => label !== OUR_LINE)
+      .map(({ label, value }) => ({
+        label: label === TRIGGER ? 'What happened' : capital(label),
+        value,
+      })),
+    words: at < 0 ? null : all.slice(at).replace(THEIR_NOTE, '').trim() || null,
+  };
+}
+
 export function formAnswers(q: FormRow): FormAnswers {
-  const facebook = q.source === 'meta_instant_form';
+  const { asked, words } =
+    q.source === 'meta_instant_form'
+      ? { asked: facebookAnswers(q.notes), words: null }
+      : websiteAnswers(q.notes);
   const list: [label: string, value: string | null | undefined][] = [
     ['Home', homeWords(q)],
     ['Why', REASONS[q.sellerSituation ?? '']],
@@ -98,8 +139,8 @@ export function formAnswers(q: FormRow): FormAnswers {
     title: formName(q.source),
     answers: [
       ...list.flatMap(([label, value]) => (value ? [{ label, value }] : [])),
-      ...(facebook ? facebookAnswers(q.notes) : []),
+      ...asked,
     ],
-    words: facebook ? null : q.notes?.trim() || null,
+    words,
   };
 }

@@ -37,7 +37,11 @@ const stageWord = (stored: string): string =>
 
 const moved = (detail: string): string => {
   const to = MOVED.exec(detail)?.[2];
-  return to ? `Moved to ${stageWord(to)}` : detail;
+  if (!to) {
+    return detail;
+  }
+  const stage = stageWord(to);
+  return stage === 'Closed' ? 'Card closed' : `Moved to ${stage}`;
 };
 
 function made(detail: string): string {
@@ -71,6 +75,7 @@ const WORDS: Record<string, (detail: string) => string | null> = {
   texts_filed: () => 'Their texts were put on this card',
   email_filed: (d) => (d ? `Email put on this card: ${d}` : null),
   email_removed: (d) => (d ? `Email taken off this card: ${d}` : null),
+  quote_accepted: () => 'They said yes to our offer',
   avm_completed: (d) => withMoney('Kept worked out a figure', d),
   avm_backfilled: (d) => withMoney('Kept worked out a figure', d),
   offer_generated: (d) => withMoney('Worked out a figure', d),

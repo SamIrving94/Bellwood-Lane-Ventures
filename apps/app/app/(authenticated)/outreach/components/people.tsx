@@ -6,11 +6,12 @@ import {
   contactLine,
   isContact,
 } from '@/lib/contacts';
-import { MailIcon, PhoneIcon, SearchIcon } from 'lucide-react';
+import { MailIcon, PhoneIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Nothing } from '../../components/nothing';
 import { Panel } from '../../components/page-frame';
 import { Pick } from '../../components/picks';
+import { SearchField } from '../../components/search-field';
 import { buttonStyle } from '../../components/seller/button-style';
 import { ContactPopUp } from './contact-form';
 
@@ -49,23 +50,15 @@ export function People({ people }: { people: Contact[] }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative">
-        <SearchIcon
-          aria-hidden
-          className="-translate-y-1/2 absolute top-1/2 left-3.5 size-5 text-muted-foreground"
-        />
-        <input
-          type="search"
-          aria-label="Find somebody"
-          placeholder="Find a name, a firm or a place"
-          value={typed}
-          onChange={(e) => {
-            setTyped(e.target.value);
-            setShown(STEP);
-          }}
-          className="field pl-11"
-        />
-      </div>
+      <SearchField
+        label="Find somebody"
+        placeholder="Find a name, a firm or a place"
+        value={typed}
+        onChange={(words) => {
+          setTyped(words);
+          setShown(STEP);
+        }}
+      />
       {kinds.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {kinds.map((k) => (

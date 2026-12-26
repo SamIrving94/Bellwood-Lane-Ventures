@@ -19,7 +19,7 @@ _Sources checked: 2026-11-29, through web search. Claude's sandbox could not ope
 ## Tracking (fixed in #180)
 
 - Plugin links carry `utm_medium=plugin`. `utm_source` is the calling assistant's own name.
-- A Muse client named "meta-..." would have shown as **Meta** on the dashboard's "Where enquiries came from" card, not as **AI assistant**.
+- A Muse client named "meta-..." would have shown as **Meta** in the dashboard's count of where enquiries came from, not as **AI assistant**.
 - Now `utm_medium=plugin` decides first, so every plugin link counts as AI assistant. The usage log still keeps the assistant's own name, so Muse traffic can be counted on its own.
 
 ## The case against (CLAUDE.md: challenge before building)

@@ -247,7 +247,7 @@ export function leavesTheList(
   );
 }
 
-/** The stage as a person says it. A parked seller is not "Withdrawn". */
+/** The stage as a person says it. A parked seller is not "Closed". */
 export const cardStage = (card: Pick<NeedCard, 'status' | 'parked'>): string =>
   card.parked ? NOT_NOW : stageLabel(card.status);
 

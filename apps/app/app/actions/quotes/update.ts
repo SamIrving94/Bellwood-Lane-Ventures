@@ -1,219 +1,232 @@
 'use server';
 
+import { TOLD } from '@/lib/enquiry-words';
 import { Say } from '@/lib/say';
+import { applyOutcome } from '@/lib/seller-outcome';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
-import {
-  SELLER_SITUATION_TO_TYPE,
-  sourceForQuote,
-} from '@repo/database/pipeline';
-import { recordDealUpdate } from '@repo/deal-updates';
+import type { DealStatus } from '@repo/database/generated/client';
+import { ensureDealForQuote } from '@repo/database/pipeline';
+import { SIGNED_OFFER_NOTIFIER, recordDealUpdate } from '@repo/deal-updates';
+import { log } from '@repo/observability/log';
+import { sendSignedOffer } from '@repo/quote-ops';
 import { revalidatePath } from 'next/cache';
+import { updateDealStatus } from '../deals/update-status';
 
-async function requireUser(): Promise<string> {
-  const { userId } = await requireFounder();
-  return userId;
-}
+/**
+ * What a person tells somebody through their tracking page. Each one is also
+ * emailed to whoever sent the form, to the agent who sent them to us, and to
+ * us. The page says so and asks first, because an email cannot be undone.
+ */
 
-export async function acceptQuote(quoteRequestId: string): Promise<void> {
-  const userId = await requireUser();
+/** Our side is written down first, and the email goes last. */
+const refresh = () => revalidatePath('/', 'layout');
 
+const enquiry = async (id: string) => {
   const quote = await database.quoteRequest.findUnique({
-    where: { id: quoteRequestId },
+    where: { id },
     include: { offer: true },
   });
-  if (!quote) throw new Say('That enquiry is gone.');
-  if (!quote.offer) throw new Say('There is no offer to accept yet.');
+  if (!quote) {
+    throw new Say('That enquiry is gone.');
+  }
+  return quote;
+};
 
-  await database.quoteRequest.update({
-    where: { id: quoteRequestId },
-    data: { status: 'accepted' },
-  });
-  await database.quoteOffer.update({
-    where: { id: quote.offer.id },
-    data: { acceptedAt: new Date() },
-  });
+export type Told = {
+  /** False when it is on their page, and the email did not go. */
+  emailed: boolean;
+};
 
-  await recordDealUpdate({
-    quoteRequestId,
-    kind: 'offer_accepted',
-    title: 'Cash offer accepted by Kept',
-    detail: `We've confirmed acceptance. Solicitors will be instructed within 24 hours and you'll see the next update here.`,
+async function tell(
+  quote: { id: string; contactEmail: string },
+  update: Pick<
+    Parameters<typeof recordDealUpdate>[0],
+    'kind' | 'title' | 'detail'
+  >,
+  userId: string
+): Promise<Told> {
+  const { notifiedTo } = await recordDealUpdate({
+    quoteRequestId: quote.id,
+    ...update,
     notifiedBy: userId,
   });
-
-  revalidatePath('/quotes');
-  revalidatePath(`/quotes/${quoteRequestId}`);
+  const them = quote.contactEmail.trim().toLowerCase();
+  return { emailed: notifiedTo.some((to) => to.toLowerCase() === them) };
 }
 
-export async function declineQuote(quoteRequestId: string): Promise<void> {
-  const userId = await requireUser();
+/** An update in our own words. */
+export async function postNote(
+  quoteRequestId: string,
+  text: string
+): Promise<Told> {
+  const { userId } = await requireFounder();
+  const words = text.trim();
+  if (!words) {
+    throw new Say('Write something first.');
+  }
+  const quote = await enquiry(quoteRequestId);
+  const told = await tell(
+    quote,
+    { kind: 'note', title: 'Update from the Kept team', detail: words },
+    userId
+  );
+  refresh();
+  return told;
+}
 
+/** Until an offer goes out, the figure on a card is only our estimate. */
+const BEFORE_OFFER: DealStatus[] = ['new_lead', 'contacted', 'valuation'];
+/** A card further on than this stays where it is. */
+const BEFORE_AGREED: DealStatus[] = [...BEFORE_OFFER, 'offer_made'];
+
+/** The figure a person approved and sent. Our own estimate is not an offer. */
+async function sentOfferPence(quoteRequestId: string): Promise<number | null> {
+  const sent = await database.dealUpdate.findFirst({
+    where: {
+      quoteRequestId,
+      kind: 'offer_sent',
+      notifiedBy: SIGNED_OFFER_NOTIFIER,
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { metadata: true },
+  });
+  const pence = (sent?.metadata as { offerPence?: unknown } | null)?.offerPence;
+  return typeof pence === 'number' ? pence : null;
+}
+
+/**
+ * They said yes to our offer. One pipeline: it moves the card they already
+ * have to Agreed, and never makes a second one.
+ */
+export async function sellerSaidYes(
+  quoteRequestId: string
+): Promise<Told & { dealId: string }> {
+  const { userId } = await requireFounder();
+  const quote = await enquiry(quoteRequestId);
+  if (quote.status === 'converted_to_deal') {
+    throw new Say('They have been told already.');
+  }
+
+  const { dealId } = await ensureDealForQuote(database, quoteRequestId);
+  const deal =
+    dealId &&
+    (await database.deal.findUnique({
+      where: { id: dealId },
+      select: { status: true },
+    }));
+  if (!(dealId && deal)) {
+    throw new Say('They have no card in the pipeline yet. Try again soon.');
+  }
+
+  if (BEFORE_AGREED.includes(deal.status)) {
+    await updateDealStatus(dealId, 'under_offer');
+  }
+  const offerPence = BEFORE_OFFER.includes(deal.status)
+    ? await sentOfferPence(quoteRequestId)
+    : null;
+  await database.$transaction([
+    database.quoteRequest.update({
+      where: { id: quoteRequestId },
+      data: { status: 'converted_to_deal' },
+    }),
+    ...(quote.offer
+      ? [
+          database.quoteOffer.update({
+            where: { id: quote.offer.id },
+            data: { acceptedAt: quote.offer.acceptedAt ?? new Date() },
+          }),
+        ]
+      : []),
+    ...(offerPence
+      ? [
+          database.deal.update({
+            where: { id: dealId },
+            data: { ourOfferPence: offerPence },
+          }),
+        ]
+      : []),
+    database.dealActivity.create({
+      data: {
+        dealId,
+        action: 'quote_accepted',
+        detail: 'Seller accepted our offer',
+        userId,
+      },
+    }),
+  ]);
+
+  const told = await tell(quote, TOLD.yes, userId);
+  refresh();
+  return { ...told, dealId };
+}
+
+/** We are not buying it. Their card closes too, so the two never disagree. */
+export async function notGoingAhead(quoteRequestId: string): Promise<Told> {
+  const { userId } = await requireFounder();
+  const quote = await enquiry(quoteRequestId);
+  if (quote.status === 'declined') {
+    throw new Say('They have been told already.');
+  }
+
+  const link = await database.quoteDealLink.findUnique({
+    where: { quoteRequestId },
+    select: { deal: { select: { id: true, status: true } } },
+  });
+  if (link?.deal.status === 'completed') {
+    throw new Say('This sale is finished, so there is nothing to turn down.');
+  }
   await database.quoteRequest.update({
     where: { id: quoteRequestId },
     data: { status: 'declined' },
   });
-
-  // Its pipeline card goes to Lost too, so the two never disagree.
-  const link = await database.quoteDealLink
-    .findUnique({ where: { quoteRequestId }, select: { dealId: true } })
-    .catch(() => null);
-  if (link) {
-    const moved = await database.deal.updateMany({
-      where: {
-        id: link.dealId,
-        status: { notIn: ['completed', 'rejected', 'withdrawn'] },
-      },
-      data: { status: 'rejected', stageEnteredAt: new Date() },
+  if (link && !['rejected', 'withdrawn'].includes(link.deal.status)) {
+    await applyOutcome(database, {
+      dealId: link.deal.id,
+      outcome: { kind: 'close', reason: 'Not suitable', called: false },
+      userId,
     });
-    if (moved.count > 0) {
-      await database.dealActivity.create({
-        data: {
-          dealId: link.dealId,
-          action: 'status_change',
-          detail: 'Quote declined, card moved to Lost',
-          userId,
-        },
-      });
-    }
-    revalidatePath('/pipeline');
   }
 
-  await recordDealUpdate({
-    quoteRequestId,
-    kind: 'offer_declined',
-    title: 'Offer not progressing',
-    detail:
-      'After review we have decided not to proceed. We will follow up by email with the reason. No fees, no obligation.',
-    notifiedBy: userId,
-  });
-
-  revalidatePath('/quotes');
-  revalidatePath(`/quotes/${quoteRequestId}`);
+  const told = await tell(quote, TOLD.no, userId);
+  refresh();
+  return told;
 }
 
 /**
- * An accepted quote is a vendor who said YES. Moves the enquiry's pipeline
- * card on, carrying the offer numbers (or makes the card, for an enquiry
- * from before every enquiry got one), marks the quote converted_to_deal,
- * and returns the deal for redirect.
+ * Sends the signed offer the app prepared for an agent. The `quote-ops` job
+ * made the document and left its address on the to-do.
  */
-export async function convertQuoteToDeal(quoteRequestId: string) {
-  const userId = await requireUser();
-
-  const quote = await database.quoteRequest.findUnique({
-    where: { id: quoteRequestId },
-    include: { offer: true },
-  });
-  if (!quote) throw new Say('That enquiry is gone.');
-  if (quote.status === 'converted_to_deal') {
-    throw new Say('That enquiry is already in the pipeline.');
-  }
-  if (quote.status !== 'accepted') {
-    throw new Say('They need to say yes first.');
-  }
-
-  const emvPence = quote.offer
-    ? Math.round(
-        (quote.offer.estimatedMarketValueMinPence +
-          quote.offer.estimatedMarketValueMaxPence) /
-          2
-      )
-    : null;
-
-  // One pipeline: the enquiry normally has its card already (made when it
-  // arrived). Saying yes moves that card on; it never makes a second one.
-  const link = await database.quoteDealLink
-    .findUnique({ where: { quoteRequestId }, select: { dealId: true } })
-    .catch(() => null);
-
-  let deal: { id: string };
-  if (link) {
-    const current = await database.deal.findUnique({
-      where: { id: link.dealId },
-      select: { status: true },
-    });
-    deal = await database.deal.update({
-      where: { id: link.dealId },
-      data: {
-        ourOfferPence: quote.offer?.offerPence ?? undefined,
-        estimatedMarketValuePence: emvPence ?? undefined,
-        // Vendor accepted this number: at least contacted, never moved back.
-        ...(current?.status === 'new_lead'
-          ? { status: 'contacted' as const, stageEnteredAt: new Date() }
-          : {}),
-      },
-      select: { id: true },
-    });
-  } else {
-    deal = await database.deal.create({
-      data: {
-        address: quote.address,
-        postcode: quote.postcode,
-        propertyType: quote.propertyType ?? 'unknown',
-        bedrooms: quote.bedrooms,
-        sellerType:
-          SELLER_SITUATION_TO_TYPE[quote.sellerSituation ?? ''] ?? 'standard',
-        source: sourceForQuote(quote),
-        // Vendor accepted this number — the deal starts contacted, not cold.
-        status: 'contacted',
-        askingPricePence: quote.askingPricePence,
-        ourOfferPence: quote.offer?.offerPence ?? null,
-        estimatedMarketValuePence: emvPence,
-        sellerName: quote.contactName,
-        sellerEmail: quote.contactEmail,
-        sellerPhone: quote.contactPhone,
-        notes: quote.notes,
-      },
-      select: { id: true },
-    });
-    await database.quoteDealLink
-      .create({ data: { quoteRequestId, dealId: deal.id, how: 'accepted' } })
-      .catch((err) => {
-        console.warn('[quotes] link to pipeline card failed', err);
-      });
-  }
-
-  await database.quoteRequest.update({
-    where: { id: quoteRequestId },
-    data: { status: 'converted_to_deal' },
-  });
-
-  await database.dealActivity.create({
-    data: {
-      dealId: deal.id,
-      action: link ? 'quote_accepted' : 'deal_created',
-      detail: `Seller accepted the instant-offer quote instant-offer quote (${quote.contactName}, offer ${
-        quote.offer
-          ? `£${Math.round(quote.offer.offerPence / 100).toLocaleString('en-GB')}`
-          : 'n/a'
-      })`,
-      userId,
-    },
-  });
-
-  revalidatePath('/pipeline');
-  revalidatePath('/quotes');
-  revalidatePath(`/quotes/${quoteRequestId}`);
-  revalidatePath('/');
-
-  return deal;
-}
-
-export async function postNote(
-  quoteRequestId: string,
-  text: string
+export async function approveAndSendOffer(
+  quoteId: string,
+  todoId: string
 ): Promise<void> {
-  const userId = await requireUser();
-  if (!text.trim()) throw new Say('Write a note first.');
-
-  await recordDealUpdate({
-    quoteRequestId,
-    kind: 'note',
-    title: 'Update from the Kept team',
-    detail: text.trim(),
-    notifiedBy: userId,
+  await requireFounder();
+  const todo = await database.founderAction.findUnique({
+    where: { id: todoId },
+    select: { metadata: true, status: true },
   });
+  const url = (todo?.metadata as { signedOfferUrl?: unknown } | null)
+    ?.signedOfferUrl;
+  if (typeof url !== 'string') {
+    throw new Say('The offer letter is missing, so nothing was sent.');
+  }
+  if (todo?.status === 'completed') {
+    throw new Say('It has been sent already.');
+  }
 
-  revalidatePath(`/quotes/${quoteRequestId}`);
+  const result = await sendSignedOffer({
+    quoteId,
+    signedOfferUrl: url,
+    founderActionId: todoId,
+  });
+  if (!result.sent) {
+    log.error('signed offer not sent', { quoteId, reason: result.reason });
+    throw new Say(
+      result.reason === 'error'
+        ? 'It was not sent. Try again in a minute.'
+        : 'Sending email is not set up, so it was not sent.'
+    );
+  }
+  refresh();
 }

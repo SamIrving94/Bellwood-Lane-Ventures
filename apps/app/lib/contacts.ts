@@ -1,4 +1,5 @@
 import { dialable, readablePhone } from './seller-people';
+import { hasWords } from './words';
 
 /**
  * People we work with who are not sellers: estate agents, solicitors and
@@ -93,21 +94,17 @@ export const contactLine = (c: Contact): string =>
     .join(', ');
 
 /** Every word typed is somewhere in who they are, in any order. */
-export function isContact(c: Contact, typed: string): boolean {
-  const all = [
-    c.name,
-    c.company,
-    c.email,
-    c.location,
-    c.notes,
-    contactType(c.type),
-    c.phone,
-    c.phone && readablePhone(c.phone),
-  ]
-    .join(' ')
-    .toLowerCase();
-  return typed
-    .toLowerCase()
-    .split(/\s+/)
-    .every((word) => all.includes(word));
-}
+export const isContact = (c: Contact, typed: string): boolean =>
+  hasWords(
+    [
+      c.name,
+      c.company,
+      c.email,
+      c.location,
+      c.notes,
+      contactType(c.type),
+      c.phone,
+      c.phone && readablePhone(c.phone),
+    ].join(' '),
+    typed
+  );

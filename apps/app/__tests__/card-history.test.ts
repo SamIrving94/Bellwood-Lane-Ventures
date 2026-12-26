@@ -29,7 +29,7 @@ describe('a card’s history in plain words', () => {
       say('status_change', 'Moved from New to Talking (call answered)').text
     ).toBe('Moved to Talking');
     expect(say('status_change', 'Moved from exchanged to rejected').text).toBe(
-      'Moved to Lost'
+      'Card closed'
     );
   });
 

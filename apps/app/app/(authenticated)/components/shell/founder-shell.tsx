@@ -1,0 +1,54 @@
+import { loadNeedsYou } from '@/lib/needs-you-queries';
+import { SidebarProvider } from '@repo/design-system/components/ui/sidebar';
+import { cookies } from 'next/headers';
+import type { ReactNode } from 'react';
+import { ConfirmProvider } from '../confirm';
+import { FindProvider } from '../find/find';
+import { NeedsProvider } from '../seller/needs-context';
+import { SellerSheetProvider } from '../seller/seller-sheet';
+import { ServiceWorker } from '../service-worker';
+import { GlobalSidebar } from '../sidebar';
+import { UnsentWatch } from '../thread/unsent-watch';
+import { SpeechProvider } from '../voice-note-recorder';
+import { WhatsNewPopup } from '../whats-new-popup';
+import { OfflineBar } from './offline-bar';
+
+/**
+ * The menu, the bars and everything that follows a founder from page to page.
+ * It does not check who is asking: each layout that uses it does that first.
+ */
+export async function FounderShell({ children }: { children: ReactNode }) {
+  // The red badge: sellers who need a person now, the same number and the
+  // same list as Home (founder, 24 Dec 2026). A failed read shows no badge.
+  const { count, items } = await loadNeedsYou();
+
+  // Hidden on purpose stays hidden: the menu remembers across a refresh.
+  const menuOpen = (await cookies()).get('sidebar_state')?.value !== 'false';
+
+  return (
+    <SidebarProvider defaultOpen={menuOpen}>
+      <a
+        href="#main"
+        className="sr-only z-[70] rounded-lg bg-foreground px-4 py-3 font-semibold text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to the page
+      </a>
+      <NeedsProvider count={count} ids={items.map((n) => n.card.id)}>
+        <ConfirmProvider>
+          <FindProvider>
+            {/* Round every page: "How did it go?" must outlive a list refresh. */}
+            <SellerSheetProvider>
+              <SpeechProvider ready={Boolean(process.env.OPENAI_API_KEY)}>
+                <GlobalSidebar>{children}</GlobalSidebar>
+              </SpeechProvider>
+            </SellerSheetProvider>
+          </FindProvider>
+        </ConfirmProvider>
+      </NeedsProvider>
+      <UnsentWatch />
+      <WhatsNewPopup />
+      <OfflineBar />
+      <ServiceWorker />
+    </SidebarProvider>
+  );
+}

@@ -143,6 +143,7 @@ export type ReportRow = {
   phone: string | null;
   address: string;
   postcode: string;
+  /** The form's own key: "chain_break". */
   situation: string | null;
   /** Which form it came through: Website, Facebook form, Agent ... */
   form: string;
@@ -187,7 +188,7 @@ export const toReportRow = (q: ReportEnquiry): ReportRow => {
     phone: q.contactPhone,
     address: q.address,
     postcode: q.postcode,
-    situation: q.sellerSituation ? words(q.sellerSituation) : null,
+    situation: q.sellerSituation,
     form: cardSourceLabel({ dealSource: 'intake_form', formSource: q.source }),
     channel,
     channelLabel: channel ? LEAD_CHANNEL_LABELS[channel] : NO_SOURCE_LABEL,
@@ -222,6 +223,12 @@ export type ReportSummary = {
   /** Campaign and advert, only for enquiries that name one. */
   adverts: SummaryLine[];
 };
+
+/** "7 new, 3 talking, 1 agreed": the same columns, where they do not fit. */
+export const stagesInWords = (stages: StageCounts): string =>
+  REPORT_STAGES.filter((s) => stages[s.key] > 0)
+    .map((s) => `${stages[s.key]} ${s.label.toLowerCase()}`)
+    .join(', ');
 
 const emptyStages = (): StageCounts => ({
   new: 0,
@@ -370,7 +377,7 @@ export const toCsv = (rows: ReportRow[]): string => {
         r.phone,
         r.address,
         r.postcode,
-        r.situation,
+        r.situation && words(r.situation),
         r.form,
         r.channelLabel,
         r.campaign,
