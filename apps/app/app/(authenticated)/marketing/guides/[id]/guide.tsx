@@ -264,7 +264,7 @@ export function Guide({
       <aside className="flex flex-col gap-4">
         {open && <CheckNotes check={check} onFind={find} />}
         <Panel>
-          <h2 className="font-semibold">How it looks in Google</h2>
+          <h2 className="font-semibold text-lg">How it looks in Google</h2>
           <div className="mt-3 [overflow-wrap:anywhere]">
             <p className="text-muted-foreground text-sm">
               {address.replace(/^https?:\/\//, '').replace(/\//g, ' › ')}
@@ -317,7 +317,7 @@ function CheckNotes({
   const verdict = CHECKED[check.overallVerdict ?? ''];
   return (
     <Panel id="check">
-      <h2 className="font-semibold">What the check found</h2>
+      <h2 className="font-semibold text-lg">What the check found</h2>
       <p
         className={cn(
           'mt-1',

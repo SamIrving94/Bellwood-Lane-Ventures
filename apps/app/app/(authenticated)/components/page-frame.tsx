@@ -1,3 +1,4 @@
+import { glued } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { Children, type ReactNode } from 'react';
 import { BackLink } from './back-link';
@@ -74,11 +75,11 @@ export function Page({
               // Clear of the page's own buttons, on the same line.
               className={cn(HEADING, actions && 'md:pr-44')}
             >
-              {title}
+              {glued(title)}
             </h1>
             {intro && (
               <div className="mt-1.5 max-w-2xl text-pretty text-base text-muted-foreground md:mt-1">
-                {intro}
+                {glued(intro)}
               </div>
             )}
           </div>

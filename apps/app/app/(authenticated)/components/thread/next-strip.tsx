@@ -1,6 +1,7 @@
 'use client';
 
 import type { SellerPerson } from '@/lib/seller-people';
+import { together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { CalendarIcon } from 'lucide-react';
 import { DoneButton } from '../seller/seller-buttons';
@@ -35,7 +36,7 @@ export function NextStrip({
           className="mt-0.5 size-[1.125rem] shrink-0 text-muted-foreground"
         />
         <span className="min-w-0">
-          <span className="font-semibold">Next:</span> {next}
+          <span className="font-semibold">Next:</span> {together(next)}
         </span>
       </p>
       <div className="ml-auto flex shrink-0 *:px-4">

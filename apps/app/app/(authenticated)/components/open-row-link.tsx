@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { glideTo } from './calm';
 
 /** A link to a folded row further down the page, that opens it as well. */
 export function OpenRowLink({
@@ -18,13 +19,7 @@ export function OpenRowLink({
         }
         e.preventDefault();
         row.open = true;
-        const calm = window.matchMedia(
-          '(prefers-reduced-motion: reduce)'
-        ).matches;
-        row.scrollIntoView({
-          behavior: calm ? 'auto' : 'smooth',
-          block: 'start',
-        });
+        row.scrollIntoView({ behavior: glideTo(), block: 'start' });
         row.querySelector('summary')?.focus({ preventScroll: true });
       }}
       className={className}

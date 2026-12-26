@@ -1,5 +1,6 @@
 'use client';
 
+import { glued, together } from '@/lib/words';
 import {
   Dialog,
   DialogOverlay,
@@ -105,7 +106,7 @@ export function PopUp({
             </DialogPrimitive.Title>
             {hint && (
               <DialogPrimitive.Description className="mt-1 pr-10 text-base text-muted-foreground">
-                {hint}
+                {glued(hint)}
               </DialogPrimitive.Description>
             )}
           </div>
@@ -351,11 +352,11 @@ export function Choice({
       {Icon && <Icon aria-hidden className="size-6 shrink-0 text-link" />}
       <span className="min-w-0">
         <span className="block font-semibold text-base leading-snug">
-          {title}
+          {together(title)}
         </span>
         {hint && (
           <span className="block text-muted-foreground text-sm leading-snug">
-            {hint}
+            {together(hint)}
           </span>
         )}
       </span>

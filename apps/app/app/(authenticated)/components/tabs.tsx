@@ -3,6 +3,7 @@
 import { cn } from '@repo/design-system/lib/utils';
 import Link, { useLinkStatus } from 'next/link';
 import { type MouseEvent, useEffect, useRef } from 'react';
+import { useFadeEnds } from './fade-ends';
 
 /**
  * The halves of one page: Messages and Details, or Open and Not now. The line
@@ -64,6 +65,7 @@ export function Tabs({
   className?: string;
 }) {
   const row = useRef<HTMLElement>(null);
+  useFadeEnds(row);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another tab is another place to slide to
   useEffect(() => {

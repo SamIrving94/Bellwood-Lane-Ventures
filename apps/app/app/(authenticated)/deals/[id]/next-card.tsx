@@ -10,6 +10,7 @@ import {
   STAGE_ASKS,
 } from '@/lib/pipeline-stages';
 import type { SellerPerson } from '@/lib/seller-people';
+import { together } from '@/lib/words';
 import type { DealStatus } from '@repo/database/generated/client';
 import { cn } from '@repo/design-system/lib/utils';
 import { CalendarIcon, FileTextIcon, RotateCcwIcon } from 'lucide-react';
@@ -288,10 +289,12 @@ export function NextCard(props: Props) {
           key={next.line}
           className="mt-0.5 animate-appear font-semibold text-xl leading-snug"
         >
-          {lost && lostReason ? lostReason : next.line}
+          {lost && lostReason ? lostReason : together(next.line)}
         </p>
         {next.then && (
-          <p className="mt-0.5 text-base text-muted-foreground">{next.then}</p>
+          <p className="mt-0.5 text-base text-muted-foreground">
+            {together(next.then)}
+          </p>
         )}
         {status === 'new_lead' && tries > 0 && need?.kind !== 'letgo' && (
           <Tries tries={tries} />

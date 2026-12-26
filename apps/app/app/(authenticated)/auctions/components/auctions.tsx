@@ -157,7 +157,7 @@ export function Auctions({
             className="@container flex flex-col gap-3"
           >
             {day.title && (
-              <h2 className="font-semibold text-base">{day.title}</h2>
+              <h2 className="font-semibold text-lg">{day.title}</h2>
             )}
             <ul className="grid @min-[46rem]:grid-cols-2 @min-[46rem]:gap-4 gap-3">
               {day.lots.map((lot) => (

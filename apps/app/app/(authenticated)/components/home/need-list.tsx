@@ -6,6 +6,7 @@ import {
   type UnknownCardData,
   dialable,
 } from '@/lib/seller-people';
+import { glued, together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import {
   CalendarClockIcon,
@@ -398,12 +399,12 @@ function headFor(row: ListRow): Head {
     return {
       icon: BY.text.icon,
       iconLabel: BY.text.label,
-      name: 'Unknown number',
+      name: number.phone,
       place: null,
       when: number.when,
       late: false,
       line: number.line,
-      where: number.phone,
+      where: 'We do not know this number yet',
     };
   }
   const { seller } = row;
@@ -532,7 +533,7 @@ function Row({
                   !open && 'truncate'
                 )}
               >
-                {open ? head.where : head.line}
+                {open ? glued(head.where) : head.line}
               </span>
             </span>
           </button>
@@ -568,11 +569,11 @@ function SellerInside({ seller }: { seller: SellerCardData }) {
         {wrote ? (
           <Said>{seller.line}</Said>
         ) : (
-          <span className="block text-base">{seller.line}</span>
+          <span className="block text-base">{together(seller.line)}</span>
         )}
         {seller.small && (
           <span className="mt-1.5 block text-muted-foreground text-sm">
-            {seller.small}
+            {together(seller.small)}
           </span>
         )}
         {seller.about && (

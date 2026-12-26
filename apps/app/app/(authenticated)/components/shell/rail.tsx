@@ -12,6 +12,7 @@ import {
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { glideTo } from '../calm';
 import { useFind } from '../find/find';
 import { useNeeds } from '../seller/needs-context';
 import { useTour } from '../tour/tour-provider';
@@ -279,7 +280,7 @@ function showGroup(list: HTMLElement | null, label: string) {
   if (below > 0) {
     list.scrollBy({
       top: Math.min(below + 8, at.top - edge.top),
-      behavior: 'smooth',
+      behavior: glideTo(),
     });
   }
 }

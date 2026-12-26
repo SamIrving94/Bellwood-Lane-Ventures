@@ -5,6 +5,9 @@ import {
   STEP,
   askHref,
   countFor,
+  homeAt,
+  homeHref,
+  inOrder,
   picked,
   readAsk,
   sourcesFor,
@@ -114,5 +117,51 @@ describe('picked', () => {
     expect(now.map((p) => p.title)).toEqual(['Best score first', 'Strong']);
     expect(now[1]?.off).toMatchObject({ score: null, best: true, show: STEP });
     expect(picked(plain)).toEqual([]);
+  });
+});
+
+describe('one home, out of the list it was opened from', () => {
+  const back = (href: string) =>
+    readAsk(
+      Object.fromEntries(new URL(href, 'https://example.com').searchParams)
+    );
+
+  it('remembers the list, and going through them one at a time', () => {
+    const one = { ...plain, best: true, one: true };
+    expect(homeHref('abc', one)).toBe('/leads/abc?sort=best&one=1');
+    expect(back(homeHref('abc', one))).toEqual(one);
+    expect(homeHref('abc', { ...plain, one: true })).toBe('/leads/abc?one=1');
+    // The list itself has no use for it.
+    expect(askHref(one)).toBe('/leads?sort=best');
+  });
+
+  it('knows a home from the other pages under Scout', () => {
+    expect(homeAt('/leads/abc')).toBe('abc');
+    expect(homeAt('/leads')).toBeNull();
+    expect(homeAt('/leads/calibration')).toBeNull();
+    expect(homeAt('/leads/abc/more')).toBeNull();
+  });
+});
+
+describe('the order of the homes', () => {
+  const home = (id: string, at: string, leadScore: number) => ({
+    id,
+    createdAt: new Date(at),
+    leadScore,
+  });
+  const homes = [
+    home('old-best', '2026-12-19T09:00:00Z', 91),
+    home('thin', '2026-12-20T09:00:59Z', 34),
+    home('strong', '2026-12-20T09:00:01Z', 80),
+    home('same-later', '2026-12-20T09:00:30Z', 34),
+  ];
+  const ids = (best: boolean) => inOrder(homes, best).map((h) => h.id);
+
+  it('puts the newest day first, and the best of each day on top', () => {
+    expect(ids(false)).toEqual(['strong', 'thin', 'same-later', 'old-best']);
+  });
+
+  it('puts the best of all first when asked', () => {
+    expect(ids(true)).toEqual(['old-best', 'strong', 'thin', 'same-later']);
   });
 });

@@ -13,7 +13,7 @@ import {
 import { together } from '@/lib/words';
 import type { ScoutLead } from '@repo/database/generated/client';
 import { cn } from '@repo/design-system/lib/utils';
-import { CheckIcon, QuoteIcon, TriangleAlertIcon } from 'lucide-react';
+import { QuoteIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { OpenRowLink } from '../../components/open-row-link';
 import { Panel } from '../../components/page-frame';
@@ -26,17 +26,24 @@ import { Score } from '../components/home-card';
 
 const capital = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
+/** A reason to look is not always good news ("Planning refused"): no tick. */
 function Line({
   look = false,
   children,
 }: { look?: boolean; children: ReactNode }) {
-  const Icon = look ? TriangleAlertIcon : CheckIcon;
   return (
     <li className="flex items-start gap-2.5">
-      <Icon
-        aria-hidden
-        className={`mt-1 size-4 shrink-0 ${look ? 'text-warn-ink' : 'text-good-ink'}`}
-      />
+      {look ? (
+        <TriangleAlertIcon
+          aria-hidden
+          className="mt-1 size-4 shrink-0 text-warn-ink"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="mx-[0.3125rem] mt-[0.5625rem] size-1.5 shrink-0 rounded-full bg-good-ink"
+        />
+      )}
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {look && <span className="sr-only">Check: </span>}
         {children}

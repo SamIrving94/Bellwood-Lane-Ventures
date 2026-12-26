@@ -2,14 +2,16 @@
 
 import { latestWhatsNew } from '@/lib/whats-new';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Rich } from '../changelog/components/rich-text';
 import { PopUp } from './pop-up';
 import { buttonStyle } from './seller/button-style';
 
 /**
- * The newest thing we made, once, the first time the app is opened after it
- * goes live. What each phone has seen is kept on that phone.
+ * The newest thing we made, once, the first time each of us opens the app
+ * after it goes live (app/api/whats-new). What this phone has seen is kept on
+ * it too, so most days nothing is asked.
  *
  * To announce the next one: add an entry to lib/whats-new.ts.
  */
@@ -33,45 +35,81 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
   },
 }));
 
+/** Asks, or tells, the server. Null when it could not say. */
+const ask = async (about: {
+  id: string;
+  here: string | null;
+  seen: boolean;
+}): Promise<boolean | null> => {
+  try {
+    const res = await fetch('/api/whats-new', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(about),
+      keepalive: true,
+    });
+    return res.ok ? (await res.json()).show : null;
+  } catch {
+    // No signal. It asks again the next time the app opens.
+    return null;
+  }
+};
+
+const remember = (id: string) => {
+  try {
+    window.localStorage.setItem(SEEN_KEY, id);
+  } catch {
+    // It asks once more next time. Harmless.
+  }
+};
+
 export function WhatsNewPopup() {
   const entry = latestWhatsNew();
   const id = entry?.id ?? null;
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!id) {
       return;
     }
-    let seen: string | null = id;
+    let here: string | null = id;
     try {
-      seen = window.localStorage.getItem(SEEN_KEY);
+      here = window.localStorage.getItem(SEEN_KEY);
     } catch {
       // Storage is blocked, so it would show every time: never nag.
     }
-    if (seen === id) {
+    if (here === id) {
       return;
     }
-    const wait = setTimeout(() => {
+    let gone = false;
+    const wait = setTimeout(async () => {
+      const show = await ask({ id, here, seen: false });
+      if (show === false) {
+        remember(id);
+      }
       // Never on top of a question somebody is in the middle of.
-      if (!document.querySelector('[role="dialog"]')) {
+      if (show && !gone && !document.querySelector('[role$="dialog"]')) {
         setOpen(true);
       }
     }, WAIT_MS);
-    return () => clearTimeout(wait);
+    return () => {
+      gone = true;
+      clearTimeout(wait);
+    };
   }, [id]);
 
   if (!entry) {
     return null;
   }
   const close = () => {
-    try {
-      window.localStorage.setItem(SEEN_KEY, entry.id);
-    } catch {
-      // It shows once more next time. Harmless.
-    }
+    remember(entry.id);
+    ask({ id: entry.id, here: entry.id, seen: true });
     setOpen(false);
   };
   const guide = `/changelog/${entry.id}`;
+  // "Open Home" is no use to somebody who is looking at it.
+  const place = entry.cta && entry.cta.href !== pathname ? entry.cta : null;
 
   return (
     <>
@@ -97,18 +135,18 @@ export function WhatsNewPopup() {
         footer={
           <>
             <Link
-              href={entry.cta?.href ?? guide}
+              href={place?.href ?? guide}
               onClick={close}
               className={buttonStyle(true)}
             >
-              {entry.cta?.label ?? 'Show me how'}
+              {place?.label ?? 'Show me how it works'}
             </Link>
             <button
               type="button"
               onClick={close}
               className={buttonStyle(false)}
             >
-              Maybe later
+              {place ? 'Maybe later' : 'Got it'}
             </button>
           </>
         }
@@ -128,7 +166,7 @@ export function WhatsNewPopup() {
             </li>
           ))}
         </ul>
-        {entry.cta && (
+        {place && (
           <Link
             href={guide}
             onClick={close}

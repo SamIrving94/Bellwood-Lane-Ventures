@@ -8,6 +8,7 @@ import {
   type ScoutAsk,
   type ScoutStatus,
   countFor,
+  inOrder,
   sourcesFor,
 } from './scout-ask';
 import { SCOUT_RUN_WHERE } from './scout-runs';
@@ -52,6 +53,8 @@ export type ScoutCard = {
 
 export type ScoutPage = {
   cards: ScoutCard[];
+  /** The one to start with, going through them one at a time. */
+  best: string | null;
   /** How many there are of these, shown or not. */
   total: number;
   cells: Cell[];
@@ -162,10 +165,12 @@ function toCard(row: Row, now: Date): ScoutCard {
   };
 }
 
-const orderFor = (ask: ScoutAsk): Prisma.ScoutLeadOrderByWithRelationInput[] =>
-  ask.best
-    ? [{ leadScore: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
-    : [{ createdAt: 'desc' }, { leadScore: 'desc' }, { id: 'desc' }];
+/** Only what the order needs, so reading all of them is quick. */
+const placesOf = (where: Prisma.ScoutLeadWhereInput) =>
+  database.scoutLead.findMany({
+    where,
+    select: { id: true, createdAt: true, leadScore: true },
+  });
 
 export type Around = {
   /** Counted from 1. */
@@ -185,12 +190,13 @@ export async function readAround(
   id: string
 ): Promise<Around | null> {
   const inList = whereFor(ask, ask.place ? await readCells() : []);
-  const ids = await database.scoutLead.findMany({
+  const ids = inOrder(
     // "All" asks for nothing, and an empty half of an OR matches nothing.
-    where: Object.keys(inList).length > 0 ? { OR: [inList, { id }] } : {},
-    orderBy: orderFor(ask),
-    select: { id: true },
-  });
+    await placesOf(
+      Object.keys(inList).length > 0 ? { OR: [inList, { id }] } : {}
+    ),
+    ask.best
+  );
   const at = ids.findIndex((row) => row.id === id);
   return at < 0
     ? null
@@ -204,15 +210,22 @@ export async function readAround(
 
 export async function readScout(ask: ScoutAsk): Promise<ScoutPage> {
   const [cells, lastRun] = await Promise.all([readCells(), readLastRun()]);
+  const all = await placesOf(whereFor(ask, cells));
+  const ids = inOrder(all, ask.best)
+    .slice(0, ask.show)
+    .map((home) => home.id);
   const rows = await database.scoutLead.findMany({
-    where: whereFor(ask, cells),
-    orderBy: orderFor(ask),
-    take: ask.show,
+    where: { id: { in: ids } },
     select: SELECT,
   });
+  const byId = new Map(rows.map((row) => [row.id, row]));
   const now = new Date();
   return {
-    cards: rows.map((row) => toCard(row, now)),
+    cards: ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toCard(row, now)] : [];
+    }),
+    best: inOrder(all, true)[0]?.id ?? null,
     total: countFor(cells, ask),
     cells,
     lastRun,

@@ -1,5 +1,6 @@
 'use client';
 
+import { together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { CircleAlertIcon, XIcon } from 'lucide-react';
 import {
@@ -12,6 +13,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { isCalm } from '../calm';
 import { useLayers } from '../layers';
 import {
   type Notice,
@@ -155,7 +157,7 @@ const GAP_PX = 8;
 function useComeAndGo(box: RefObject<HTMLLIElement | null>, going: boolean) {
   useLayoutEffect(() => {
     const el = box.current;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = isCalm();
     if (!el || (still && !going)) {
       return;
     }
@@ -256,8 +258,8 @@ function One({ notice, held }: { notice: Notice; held: boolean }) {
         />
       )}
       <div className="min-w-[min(100%,9rem)] flex-1 py-2.5 leading-snug [overflow-wrap:anywhere]">
-        <p className="font-medium">{words}</p>
-        {hint && <p className="mt-0.5 opacity-80">{hint}</p>}
+        <p className="font-medium">{together(words)}</p>
+        {hint && <p className="mt-0.5 opacity-80">{together(hint)}</p>}
       </div>
       {action && (
         <button

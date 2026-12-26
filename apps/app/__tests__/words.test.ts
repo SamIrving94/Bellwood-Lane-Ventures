@@ -7,6 +7,18 @@ describe('words on a line', () => {
       '4\u00a0days late, 883\u00a0sq\u00a0ft'
     );
   });
+
+  it.each([
+    ['Call, Mon 28 Dec, 10am', 'Call, Mon_28_Dec, 10am'],
+    ['Seen on Tuesday 5 January 2027.', 'Seen on Tuesday_5_January_2027.'],
+    ['3 Orchard Close, ME7 2QT', '3_Orchard Close, ME7_2QT'],
+    ['Flat 12b, 34A The Elms, SE20 9ZZ', 'Flat_12b, 34A_The Elms, SE20_9ZZ'],
+    // Nothing here belongs together.
+    ['May we call? Sat down with Jo', 'May we call? Sat down with Jo'],
+    ['Asks £210,000. They want to talk', 'Asks £210,000. They want to talk'],
+  ])('keeps a date, a house number and a postcode whole: %s', (from, to) => {
+    expect(together(from)).toBe(to.replaceAll('_', '\u00a0'));
+  });
 });
 
 describe('a name typed in a hurry', () => {

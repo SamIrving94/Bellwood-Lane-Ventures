@@ -132,7 +132,7 @@ const MarketingAccessPage = async () => {
         <AccessForm initial={viewers} signUps={signUps} />
       </Section>
       <Panel className="border-warn-line bg-warn-soft text-warn-ink">
-        <h2 className="font-semibold text-base">Before you add anyone</h2>
+        <h2 className="font-semibold text-lg">Before you add anyone</h2>
         <p className="mt-1">
           This shows sellers’ contact details to someone outside Kept. Have a
           signed agreement with them first, about keeping it private and how
@@ -164,7 +164,7 @@ function Lines({
   const Icon = good ? CheckIcon : XIcon;
   return (
     <Panel>
-      <h2 className="mb-3 font-semibold text-base">{title}</h2>
+      <h2 className="mb-3 font-semibold text-lg">{title}</h2>
       <ul className="flex flex-col gap-2.5">
         {lines.map((line) => (
           <li key={line} className="flex gap-3">

@@ -1,8 +1,29 @@
 /** Small things about how words sit on a line. Pure, tested (words.test.ts). */
 
-/** "4 days late" does not leave its 4 at the end of a line. */
+const DAY = '\\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*';
+const MONTH = '\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\b';
+/** Each says what comes before a space that no line may break at. */
+const GLUED = [
+  // "4 days late", "883 sq ft"
+  /(\d) (?=[a-z])/g,
+  /(sq) (?=ft)/g,
+  // "Mon 28 Dec 2026"
+  new RegExp(`(${DAY}) (?=\\d)`, 'g'),
+  new RegExp(`(\\d) (?=${MONTH})`, 'g'),
+  new RegExp(`(${MONTH}) (?=\\d{4}\\b)`, 'g'),
+  // "Flat 2, 3 Orchard Close, ME7 2QT"
+  /(\b(?:Flat|Unit|Apartment)) (?=\d)/gi,
+  /((?:^|[\s,])\d+[a-zA-Z]?) (?=[A-Z])/g,
+  /(\b[A-Z]{1,2}\d[A-Z\d]?) (?=\d[A-Z]{2}\b)/g,
+];
+
+/** A date, a postcode or "4 days" never has half of it on the next line. */
 export const together = (text: string): string =>
-  text.replace(/(\d) (?=[a-z])/g, '$1\u00a0').replace(/sq ft/g, 'sq\u00a0ft');
+  GLUED.reduce((words, gap) => words.replace(gap, '$1\u00a0'), text);
+
+/** The same, for a part of the page that is given words or something drawn. */
+export const glued = <T>(content: T): T | string =>
+  typeof content === 'string' ? together(content) : content;
 
 const SHOUTED = /^[^a-z]*[A-Z]{3}[^a-z]*$/;
 const SMALL_WORDS = new Set(

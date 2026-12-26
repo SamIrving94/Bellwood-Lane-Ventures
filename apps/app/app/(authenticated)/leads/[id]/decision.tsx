@@ -33,7 +33,8 @@ import { type Choice, NEXT, TAGS } from '../components/home-card';
  * computer, and where the tab bar would be on a phone, so they never scroll
  * away. "Watch" and "Pass" are done with it for now, so they go on to the
  * next home in the list it was opened from: a list can be worked through
- * without going back to it each time.
+ * without going back to it each time. "Shortlist" stays, to find out more,
+ * unless they are going through them one at a time.
  */
 
 type Home = {
@@ -103,7 +104,7 @@ export function DecideOn({
       moveIn();
       return;
     }
-    const leaving = MOVES_ON.has(to);
+    const leaving = MOVES_ON.has(to) || (ask.one && to !== 'new');
     decide(
       { id: home.id, status: at, name: firstLine(home.address) },
       to,
@@ -272,8 +273,17 @@ export function Steps({ around, ask }: { around: Around; ask: ScoutAsk }) {
   const to = (id: string | null) => id && homeHref(id, ask);
   return (
     <div className="flex items-center">
-      <span className="hidden px-1 text-muted-foreground text-sm tabular-nums sm:block">
-        {around.place} of {around.total}
+      <span
+        className={cn(
+          'px-1 text-muted-foreground text-sm tabular-nums',
+          ask.one ? 'max-[359px]:hidden' : 'hidden sm:block'
+        )}
+      >
+        {/* An answer takes a home off the list, so a place in it would never
+            move on. What is left does. */}
+        {ask.one
+          ? `${around.total - around.place + 1} to go`
+          : `${around.place} of ${around.total}`}
       </span>
       <Step
         icon={ChevronLeftIcon}

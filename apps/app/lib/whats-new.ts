@@ -2,9 +2,9 @@
  * What's New — the release notes behind the login "moment of joy" popup.
  *
  * HOW TO ANNOUNCE A FEATURE: add an entry to the TOP of WHATS_NEW with a
- * fresh `id`. The popup shows the newest entry once per browser (dismissal
- * is remembered in localStorage under the entry id), so a new id = a new
- * moment for everyone at next login.
+ * fresh `id`. The popup shows the newest entry once to each of us, on
+ * whichever phone or computer they open first (app/api/whats-new), so a new
+ * id = a new moment for everyone at next login.
  *
  * Copy rules (the founders read fast, one is dyslexic): short lines, bold
  * keywords, one emoji per bullet, playful but concrete — say what they can
@@ -2240,6 +2240,27 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     cta: { label: 'See your Taste Profile', href: '/leads/calibration' },
   },
 ];
+
+/**
+ * Whether to show the newest note. Never on somebody's first day: it is all
+ * new to them, so there is nothing to announce.
+ */
+export function showNews({
+  id,
+  here,
+  known,
+}: {
+  id: string;
+  /** The last one this phone or computer remembers. */
+  here: string | null;
+  /** The last one this person is known to have seen, on anything. */
+  known: string | null;
+}): boolean {
+  if (here === id || known === id) {
+    return false;
+  }
+  return Boolean(here || known);
+}
 
 export function latestWhatsNew(): WhatsNewEntry | null {
   return WHATS_NEW[0] ?? null;

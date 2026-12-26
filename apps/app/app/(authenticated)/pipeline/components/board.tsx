@@ -310,7 +310,7 @@ export function Board({ cards }: { cards: BoardCard[] }) {
                   'board:bg-accent board:ring-2 board:ring-link/60 board:ring-inset'
               )}
             >
-              <h2 className="flex flex-wrap items-baseline gap-x-2 board:px-[0.8125rem] px-1 board:pt-1.5 pb-2.5 font-semibold text-base">
+              <h2 className="flex flex-wrap items-baseline gap-x-2 board:px-[0.8125rem] px-1 board:pt-1.5 pb-2.5 font-semibold board:text-base text-lg">
                 {s.label}
                 {here.length > 0 && (
                   <span className="board:inline hidden font-normal text-muted-foreground tabular-nums">

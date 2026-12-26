@@ -1,3 +1,4 @@
+import { glued } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { ChevronDownIcon, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -53,7 +54,7 @@ export function FoldRow({
                 look ? 'font-medium text-warn-ink' : 'text-muted-foreground'
               )}
             >
-              {status}
+              {glued(status)}
             </span>
           )}
         </span>

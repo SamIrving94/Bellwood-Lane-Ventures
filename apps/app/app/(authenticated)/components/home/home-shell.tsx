@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { glideTo } from '../calm';
 import { openPage } from '../layers';
 import { PageBar } from '../page-bar';
 import { HOME_GRID, MARGINS, WIDTHS } from '../page-widths';
@@ -223,71 +224,113 @@ function useChat(inChat: boolean) {
   return { messages, thinking, opening, ask, again };
 }
 
+/** Each question with what came back. */
+function turnsOf(messages: Message[]): Message[][] {
+  const turns: Message[][] = [];
+  for (const m of messages) {
+    if (m.role === 'founder' || turns.length === 0) {
+      turns.push([m]);
+    } else {
+      turns.at(-1)?.push(m);
+    }
+  }
+  return turns;
+}
+
+/**
+ * The question goes to the top and its answer reads down from there. So the
+ * last turn is as tall as the room between the page's bar and the Ask box:
+ * a short answer still has space under it to be up there.
+ */
+const FILLS =
+  'min-h-[calc(100dvh-var(--strip)-15.5rem-env(safe-area-inset-bottom))] md:min-h-[calc(100dvh-var(--strip)-11rem)]';
+
 function Chat({
   messages,
   thinking,
   opening,
   again,
 }: ReturnType<typeof useChat>) {
-  const end = useRef<HTMLDivElement>(null);
+  const newest = useRef<HTMLDivElement>(null);
+  const cameBack = useRef(true);
   const noAnswer = !thinking && messages.at(-1)?.role === 'founder';
+  const turns = turnsOf(messages);
+  const question = turns.at(-1)?.[0].id;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new message or answer is what moves it
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new question is what moves it, never its answer
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, thinking]);
+    newest.current?.scrollIntoView({
+      behavior: cameBack.current ? 'instant' : glideTo(),
+      block: 'start',
+    });
+    cameBack.current = false;
+  }, [question]);
 
   return (
     <div className="flex flex-col gap-4" aria-live="polite">
-      {messages.map((m) =>
-        m.role === 'founder' ? (
-          <p
-            key={m.id}
-            className="max-w-[85%] animate-rise self-end rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-background text-base [overflow-wrap:anywhere] dark:bg-accent dark:text-foreground"
+      {turns.map((turn, i) => {
+        const isLast = i === turns.length - 1;
+        return (
+          <div
+            key={turn[0].id}
+            ref={isLast ? newest : undefined}
+            className={cn('flex flex-col gap-4', isLast && FILLS)}
           >
-            {m.text}
-          </p>
-        ) : (
-          <KeptAnswer key={m.id} answer={m.answer} />
-        )
-      )}
-      {thinking && (
-        <div className="flex animate-appear items-center gap-2">
-          <KeptMark />
-          <span className="flex gap-1.5 rounded-2xl rounded-tl-md border bg-card px-4 py-4">
-            <span className="sr-only">Kept is looking</span>
-            {[0, 1, 2].map((dot) => (
-              <span
-                key={dot}
-                aria-hidden
-                style={{ animationDelay: `${dot * 0.15}s` }}
-                className="size-1.5 animate-pulse rounded-full bg-muted-foreground"
-              />
-            ))}
-          </span>
-        </div>
-      )}
-      {noAnswer && (
-        <div className="flex animate-rise gap-2">
-          <KeptMark />
-          <div className="rounded-2xl rounded-tl-md border bg-card px-4 py-3">
-            <p className="text-base">That did not get an answer.</p>
-            <button
-              type="button"
-              onClick={again}
-              className={cn(buttonStyle(false), 'mt-2.5 px-4')}
-            >
-              Ask again
-            </button>
+            {turn.map((m) =>
+              m.role === 'founder' ? (
+                <p
+                  key={m.id}
+                  className="max-w-[85%] animate-rise self-end rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-background text-base [overflow-wrap:anywhere] dark:bg-accent dark:text-foreground"
+                >
+                  {m.text}
+                </p>
+              ) : (
+                <KeptAnswer key={m.id} answer={m.answer} />
+              )
+            )}
+            {isLast && thinking && <Thinking />}
+            {isLast && noAnswer && (
+              <div className="flex animate-rise gap-2">
+                <KeptMark />
+                <div className="rounded-2xl rounded-tl-md border bg-card px-4 py-3">
+                  <p className="text-base">That did not get an answer.</p>
+                  <button
+                    type="button"
+                    onClick={again}
+                    className={cn(buttonStyle(false), 'mt-2.5 px-4')}
+                  >
+                    Ask again
+                  </button>
+                </div>
+              </div>
+            )}
+            {isLast && opening && (
+              <div className="overflow-hidden rounded-full bg-secondary">
+                <div className="h-1 w-full origin-left animate-[grow_.65s_ease-out_backwards] bg-primary" />
+              </div>
+            )}
           </div>
-        </div>
-      )}
-      {opening && (
-        <div className="overflow-hidden rounded-full bg-secondary">
-          <div className="h-1 w-full origin-left animate-[grow_.65s_ease-out_backwards] bg-primary" />
-        </div>
-      )}
-      <div ref={end} className="scroll-mb-20 md:scroll-mb-36" />
+        );
+      })}
+    </div>
+  );
+}
+
+function Thinking() {
+  return (
+    <div className="flex animate-appear items-center gap-2">
+      <KeptMark />
+      <span className="flex gap-1.5 rounded-2xl rounded-tl-md border bg-card px-4 py-4">
+        <span className="sr-only">Kept is looking</span>
+        {[0, 1, 2].map((dot) => (
+          <span
+            key={dot}
+            aria-hidden
+            style={{ animationDelay: `${dot * 0.15}s` }}
+            className="size-1.5 animate-pulse rounded-full bg-muted-foreground"
+          />
+        ))}
+      </span>
     </div>
   );
 }

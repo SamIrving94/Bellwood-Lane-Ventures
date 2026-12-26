@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { isCalm } from './calm';
 
 /**
  * Moves cards to where they now belong, so an eye can follow them: the rest
@@ -9,9 +10,6 @@ import { flushSync } from 'react-dom';
 
 const MS = 240;
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-
-const still = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const cardsIn = (root: HTMLElement) =>
   [...root.querySelectorAll<HTMLElement>('[data-card]')].filter(
@@ -107,7 +105,7 @@ export function glide(
   change: () => void,
   held?: { id: string; copy: HTMLElement }
 ) {
-  if (!root || still()) {
+  if (!root || isCalm()) {
     held?.copy.remove();
     change();
     return;

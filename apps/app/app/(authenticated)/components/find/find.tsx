@@ -1,6 +1,6 @@
 'use client';
 
-import type { FoundSeller } from '@/lib/find-seller';
+import type { Found } from '@/lib/find-seller';
 import { detailsPath } from '@/lib/seller-people';
 import { CommandPrimitive as Command } from '@repo/design-system/components/ui/command';
 import {
@@ -40,9 +40,10 @@ import { cannotOpen } from '../shell/offline-strip';
 import { isTyping } from '../typing';
 
 /**
- * One box that finds anything: a seller by name, place or number, or any page
- * by what it is for. Ctrl+K (Cmd+K on a Mac) or "/" from anywhere, the search
- * button at the top of every page, or the box in the menu.
+ * One box that finds anything: a seller by name, place or number, or by their
+ * solicitor or agent, and any page by what it is for. Ctrl+K (Cmd+K on a Mac)
+ * or "/" from anywhere, the search button at the top of every page, or the box
+ * in the menu.
  *
  * With nothing typed it shows the sellers touched last, because "the person I
  * was just on" is the search people make most.
@@ -74,10 +75,9 @@ export function matchPages(q: string, pages: NavItem[] = PAGES): NavItem[] {
     );
 }
 
-type Search =
-  | { state: 'loading'; sellers: FoundSeller[] }
-  | { state: 'ready'; sellers: FoundSeller[] }
-  | { state: 'failed'; sellers: FoundSeller[] };
+type Search = Found & { state: 'loading' | 'ready' | 'failed' };
+
+const NOBODY: Found = { sellers: [], near: false };
 
 export function FindProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -124,23 +124,20 @@ export function FindProvider({ children }: { children: ReactNode }) {
 function FindBody({ close }: { close: () => void }) {
   const { both } = useFrame();
   const [text, setText] = useState('');
-  const [search, setSearch] = useState<Search>({
-    state: 'loading',
-    sellers: [],
-  });
+  const [search, setSearch] = useState<Search>({ state: 'loading', ...NOBODY });
   // Answers already seen while the box is open, so deleting a letter is instant.
-  const seen = useRef(new Map<string, FoundSeller[]>());
+  const seen = useRef(new Map<string, Found>());
   const q = text.trim();
 
   useEffect(() => {
     const key = q.length >= 2 ? q.toLowerCase() : '';
     const known = seen.current.get(key);
     if (known) {
-      setSearch({ state: 'ready', sellers: known });
+      setSearch({ state: 'ready', ...known });
       return;
     }
     const stop = new AbortController();
-    setSearch((s) => ({ state: 'loading', sellers: s.sellers }));
+    setSearch((s) => ({ ...s, state: 'loading' }));
     const wait = setTimeout(
       async () => {
         try {
@@ -154,12 +151,12 @@ function FindBody({ close }: { close: () => void }) {
           if (!res.ok) {
             throw new Error(String(res.status));
           }
-          const { sellers } = (await res.json()) as { sellers: FoundSeller[] };
-          seen.current.set(key, sellers);
-          setSearch({ state: 'ready', sellers });
+          const found = (await res.json()) as Found;
+          seen.current.set(key, found);
+          setSearch({ state: 'ready', ...found });
         } catch {
           if (!stop.signal.aborted) {
-            setSearch({ state: 'failed', sellers: [] });
+            setSearch({ state: 'failed', ...NOBODY });
           }
         }
       },
@@ -199,14 +196,61 @@ function FindBody({ close }: { close: () => void }) {
   const nobody =
     q.length >= 2 && search.state === 'ready' && search.sellers.length === 0;
 
+  let heading = 'Your last few';
+  if (q.length >= 2) {
+    heading = search.near ? 'Did you mean' : 'Sellers';
+  }
+
+  // A name that is only near never stands above the page they asked for.
+  const pagesFirst = search.near && pages.length > 0;
+
   // Enter always opens the top row, also when the sellers turn up after it.
   const [picked, setPicked] = useState('');
-  const top = search.sellers[0]
-    ? `seller-${search.sellers[0].id}`
-    : pages[0]
-      ? `page-${pages[0].url}`
-      : '';
+  const seller = search.sellers[0] && `seller-${search.sellers[0].id}`;
+  const page = pages[0] && `page-${pages[0].url}`;
+  const top = (pagesFirst ? page : seller || page) ?? '';
   useEffect(() => setPicked(top), [top]);
+
+  const sellerRows = search.sellers.length > 0 && (
+    <Command.Group heading={heading}>
+      {search.sellers.map((s) => (
+        <Row
+          key={s.id}
+          value={`seller-${s.id}`}
+          icon={<UserRoundIcon />}
+          title={s.name}
+          under={s.under}
+          side={s.stage}
+          onSelect={() => {
+            remember(s.id, { name: s.name });
+            go(both ? detailsPath(s.id) : s.href);
+          }}
+        />
+      ))}
+    </Command.Group>
+  );
+  const pageRows = (pages.length > 0 || q.length === 0) && (
+    <Command.Group heading="Pages">
+      {(q.length === 0 ? MAIN_NAV : pages.slice(0, 6)).map((p) => (
+        <Row
+          key={p.url}
+          value={`page-${p.url}`}
+          icon={<p.icon />}
+          title={p.title}
+          under={p.hint}
+          side={
+            p.external ? (
+              <ExternalLinkIcon
+                aria-label="Opens in a new tab"
+                className="size-4"
+              />
+            ) : null
+          }
+          onSelect={() => openIt(p)}
+        />
+      ))}
+    </Command.Group>
+  );
 
   return (
     <Command
@@ -249,51 +293,14 @@ function FindBody({ close }: { close: () => void }) {
             The search did not work. Check your internet, then type again.
           </p>
         )}
-        {search.sellers.length > 0 && (
-          <Command.Group heading={q.length >= 2 ? 'Sellers' : 'Your last few'}>
-            {search.sellers.map((s) => (
-              <Row
-                key={s.id}
-                value={`seller-${s.id}`}
-                icon={<UserRoundIcon />}
-                title={s.name}
-                under={s.place}
-                side={s.stage}
-                onSelect={() => {
-                  remember(s.id, { name: s.name });
-                  go(both ? detailsPath(s.id) : s.href);
-                }}
-              />
-            ))}
-          </Command.Group>
-        )}
+        {!pagesFirst && sellerRows}
         {nobody && (
           <p className="px-3 pt-4 pb-1 text-base text-muted-foreground">
             No seller matches “{q}”.
           </p>
         )}
-        {(pages.length > 0 || q.length === 0) && (
-          <Command.Group heading="Pages">
-            {(q.length === 0 ? MAIN_NAV : pages.slice(0, 6)).map((p) => (
-              <Row
-                key={p.url}
-                value={`page-${p.url}`}
-                icon={<p.icon />}
-                title={p.title}
-                under={p.hint}
-                side={
-                  p.external ? (
-                    <ExternalLinkIcon
-                      aria-label="Opens in a new tab"
-                      className="size-4"
-                    />
-                  ) : null
-                }
-                onSelect={() => openIt(p)}
-              />
-            ))}
-          </Command.Group>
-        )}
+        {pageRows}
+        {pagesFirst && sellerRows}
         {q.length >= 3 && (
           <Command.Group heading="Ask Kept">
             <Row

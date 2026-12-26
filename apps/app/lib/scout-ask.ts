@@ -1,3 +1,5 @@
+import { ukDay } from './uk-time';
+
 /**
  * What somebody asked Scout to show, kept in the page's address so that
  * Back, a refresh and a shared link all come to the same list. Pure, used on
@@ -68,6 +70,8 @@ export type ScoutAsk = {
   valued: boolean | null;
   /** How many to show. Grows by STEP. */
   show: number;
+  /** On a home's page: going through them one at a time, so each answer moves on. */
+  one?: boolean;
 };
 
 /** Enough for a good look, and light enough for a phone on 4G. */
@@ -108,6 +112,7 @@ export function readAsk(params: Params): ScoutAsk {
       Number.isInteger(show) && show > STEP
         ? Math.min(Math.ceil(show / STEP) * STEP, MOST)
         : STEP,
+    ...(one('one') === '1' && { one: true }),
     ...OLD_LINKS[one('filter') ?? ''],
   };
 }
@@ -134,8 +139,11 @@ function askWords(ask: ScoutAsk): string {
 export const askHref = (ask: ScoutAsk): string => `/leads${askWords(ask)}`;
 
 /** A home's own page, which remembers the list it was opened from. */
-export const homeHref = (id: string, ask: ScoutAsk): string =>
-  `/leads/${id}${askWords(ask)}`;
+export const homeHref = (id: string, ask: ScoutAsk): string => {
+  const words = askWords(ask);
+  const one = ask.one ? `${words ? '&' : '?'}one=1` : '';
+  return `/leads/${id}${words}${one}`;
+};
 
 const NOT_A_HOME = new Set(['calibration', 'scorer-config', 'export']);
 
@@ -187,6 +195,26 @@ export function picked(ask: ScoutAsk): { title: string; off: ScoutAsk }[] {
     });
   }
   return out;
+}
+
+type Placed = { id: string; createdAt: Date; leadScore: number };
+
+/**
+ * The order they are shown in. Newest day first, and the best of each day on
+ * top: a scout run finds a hundred within a minute, and which of those came
+ * first means nothing. Or the best of all of them first.
+ */
+export function inOrder<T extends Placed>(homes: T[], best: boolean): T[] {
+  const placed = homes.map((home) => ({ home, day: ukDay(home.createdAt) }));
+  return placed
+    .sort(
+      (a, b) =>
+        (best ? 0 : b.day.localeCompare(a.day)) ||
+        b.home.leadScore - a.home.leadScore ||
+        b.home.createdAt.getTime() - a.home.createdAt.getTime() ||
+        b.home.id.localeCompare(a.home.id)
+    )
+    .map(({ home }) => home);
 }
 
 /** How many homes are alike in all the ways the page can sort them by. */

@@ -9,6 +9,7 @@ import {
   useId,
   useRef,
 } from 'react';
+import { useFadeEnds } from '../fade-ends';
 import { type TapSeller, useSellerTap } from '../seller/taps';
 import { type Way, clearDraft, useDraft, writeDraft } from './drafts';
 import { sendOut } from './outbox';
@@ -66,6 +67,8 @@ export function Composer({
   const { path, landed, send } = sending;
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
+  const waysRow = useRef<HTMLFieldSetElement>(null);
+  useFadeEnds(waysRow);
   const draft = useDraft(path);
   const way = draft.way && ways.includes(draft.way) ? draft.way : start;
   const { body } = draft;
@@ -188,7 +191,10 @@ export function Composer({
           emailTo={emailTo}
         />
         <div className="flex items-center gap-2 p-1.5">
-          <fieldset className="scrollbar-none flex min-w-0 flex-1 gap-0.5 overflow-x-auto">
+          <fieldset
+            ref={waysRow}
+            className="scrollbar-none flex min-w-0 flex-1 gap-0.5 overflow-x-auto"
+          >
             <legend className="sr-only">How to send it</legend>
             {ways.length > 1 &&
               ways.map((w) => (

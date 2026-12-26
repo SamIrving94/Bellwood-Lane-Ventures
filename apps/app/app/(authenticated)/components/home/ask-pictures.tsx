@@ -6,8 +6,10 @@ import type {
   ChartView,
   DropoffView,
 } from '@/lib/ask/views';
+import { cn } from '@repo/design-system/lib/utils';
 import { ChevronRightIcon, PhoneIcon } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { SellerLink } from '../person/seller-link';
 
 /**
@@ -30,8 +32,13 @@ export function AskPicture({ view }: { view: AskView }) {
   );
 }
 
-function Title({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 font-semibold text-foreground">{children}</p>;
+function Title({ under, children }: { under?: string; children: ReactNode }) {
+  return (
+    <div className="mb-3">
+      <p className="font-semibold">{children}</p>
+      {under && <p className="text-muted-foreground text-sm">{under}</p>}
+    </div>
+  );
 }
 
 function Legend({ series }: { series: string[] }) {
@@ -187,89 +194,97 @@ function Line({ view }: { view: ChartView }) {
   );
 }
 
+/** One bar with its name and its count on it, both in ink. */
+function BarRow({
+  label,
+  count,
+  share,
+  delay,
+}: { label: string; count: number; share: number; delay: number }) {
+  return (
+    <div className="relative overflow-hidden rounded-lg">
+      <span
+        className="absolute inset-y-0 left-0 origin-left rounded-lg bg-good-tint motion-safe:animate-[grow_.5s_ease-out_backwards]"
+        style={{ width: `${share * 100}%`, animationDelay: `${delay}ms` }}
+      />
+      <span className="relative flex items-center justify-between gap-3 px-3 py-2 text-sm">
+        <span className="truncate">{label}</span>
+        <span className="font-semibold tabular-nums">{count}</span>
+      </span>
+    </div>
+  );
+}
+
 /** A ranked list with a bar behind each count: reads well with long names. */
 function Table({ view }: { view: ChartView }) {
   const max = Math.max(1, ...view.rows.map((r) => r.total));
   return (
     <ul className="flex flex-col gap-1.5">
       {view.rows.map((r, i) => (
-        <li key={r.label} className="relative overflow-hidden rounded-lg">
-          <span
-            className="absolute inset-y-0 left-0 origin-left rounded-lg bg-accent motion-safe:animate-[grow_.5s_ease-out_backwards]"
-            style={{
-              width: `${(r.total / max) * 100}%`,
-              animationDelay: `${i * 40}ms`,
-            }}
+        <li key={r.label}>
+          <BarRow
+            label={r.label}
+            count={r.total}
+            share={r.total / max}
+            delay={i * 40}
           />
-          <span className="relative flex items-center justify-between gap-3 px-3 py-2 text-sm">
-            <span className="truncate text-foreground">{r.label}</span>
-            <span className="font-semibold text-foreground tabular-nums">
-              {r.total}
-            </span>
-          </span>
         </li>
       ))}
     </ul>
   );
 }
 
-/** How far leads got: each step's bar is its share of everyone who came in. */
+/** How far sellers got, how many we lost at each stage, and why. */
 function Funnel({ view }: { view: DropoffView }) {
-  const start = Math.max(1, view.steps[0]?.count ?? 0);
+  const all = view.steps[0]?.count ?? 0;
   return (
     <>
-      <Title>Where leads drop out · last {view.days} days</Title>
-      <ul className="flex flex-col gap-1">
-        {view.steps.map((s, i) => {
-          const next = view.steps[i + 1];
-          const isDrop =
-            view.biggestDrop &&
-            next &&
-            view.biggestDrop.from === s.label &&
-            view.biggestDrop.to === next.label;
-          return (
+      <Title under={`New sellers in the last ${view.days} days`}>
+        Where we lose sellers
+      </Title>
+      {all > 0 && (
+        <ul className="flex flex-col gap-2">
+          {view.steps.map((s, i) => (
             <li key={s.label}>
-              <div className="flex items-center gap-3">
-                <span className="w-20 shrink-0 text-muted-foreground text-xs">
-                  {s.label}
-                </span>
-                <span className="relative h-8 flex-1">
-                  <span
-                    className="absolute inset-y-0 left-0 flex origin-left items-center justify-end rounded-md bg-foreground px-2 font-semibold text-background text-xs tabular-nums motion-safe:animate-[grow_.5s_ease-out_backwards]"
-                    style={{
-                      width: `${Math.max(9, (s.count / start) * 100)}%`,
-                      opacity: 1 - i * 0.12,
-                      animationDelay: `${i * 70}ms`,
-                    }}
-                  >
-                    {s.count}
-                  </span>
-                </span>
-              </div>
-              {next && s.count > next.count && (
-                <p
-                  className={`ml-[5.75rem] py-0.5 text-xs ${isDrop ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}
-                >
-                  − {s.count - next.count} stopped here
-                  {isDrop ? ' · the biggest drop' : ''}
+              <BarRow
+                label={s.label}
+                count={s.count}
+                share={s.count / all}
+                delay={i * 70}
+              />
+              {(s.lost > 0 || s.going > 0) && (
+                <p className="mt-0.5 px-3 text-muted-foreground text-sm">
+                  {s.lost > 0 && (
+                    <span
+                      className={cn(
+                        'font-medium',
+                        s.label === view.worst
+                          ? 'text-destructive'
+                          : 'text-foreground'
+                      )}
+                    >
+                      {s.lost} lost here
+                    </span>
+                  )}
+                  {s.lost > 0 && s.going > 0 && ', '}
+                  {s.going > 0 && `${s.going} still going`}
                 </p>
               )}
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
       {view.lostReasons.length > 0 && (
-        <div className="mt-3 border-border border-t pt-3">
-          <p className="mb-1.5 text-muted-foreground text-xs">
-            Why we lost them
-          </p>
-          <ul className="flex flex-wrap gap-1.5">
+        <div className="mt-4 border-t pt-3">
+          <p className="mb-1 font-medium">Why we lost them</p>
+          <ul className="flex flex-col">
             {view.lostReasons.map((r) => (
               <li
                 key={r.reason}
-                className="rounded-full bg-accent px-2.5 py-1 text-foreground text-xs"
+                className="flex justify-between gap-3 py-1 text-sm"
               >
-                {r.reason} · {r.count}
+                {r.reason}
+                <span className="font-semibold tabular-nums">{r.count}</span>
               </li>
             ))}
           </ul>
@@ -290,8 +305,8 @@ function CallList({ view }: { view: CallListView }) {
   return (
     <>
       <Title>
-        <PhoneIcon className="-mt-0.5 mr-1.5 inline h-4 w-4" />
-        Today's call list
+        <PhoneIcon aria-hidden className="-mt-0.5 mr-1.5 inline size-4" />
+        Today’s call list
       </Title>
       {view.items.length === 0 ? (
         <p className="text-muted-foreground text-sm">
@@ -314,22 +329,26 @@ function CallList({ view }: { view: CallListView }) {
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${TONE[c.tone]}`}
-                    />
-                    <span className="truncate font-medium text-foreground">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-medium [overflow-wrap:anywhere]">
                       {c.name}
                     </span>
-                    <span className="shrink-0 text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-sm">
                       {c.stageName}
                     </span>
                   </span>
-                  <span className="block truncate text-muted-foreground text-xs">
-                    {c.why}
+                  <span className="flex items-baseline gap-2 text-muted-foreground text-sm">
+                    <span
+                      aria-hidden
+                      className={`-translate-y-px size-2 shrink-0 rounded-full ${TONE[c.tone]}`}
+                    />
+                    <span className="[overflow-wrap:anywhere]">{c.why}</span>
                   </span>
                 </span>
-                <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
+                <ChevronRightIcon
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
               </SellerLink>
             </li>
           ))}

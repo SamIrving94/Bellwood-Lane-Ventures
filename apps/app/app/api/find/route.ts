@@ -1,4 +1,4 @@
-import { findSellers, lastSellers } from '@/lib/find-seller';
+import { type Found, findSellers, lastSellers } from '@/lib/find-seller';
 import { auth, isFounder } from '@repo/auth/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -18,14 +18,14 @@ export async function POST(request: Request) {
   }
   const asked = Query.safeParse(await request.json().catch(() => null));
   if (!asked.success) {
-    return NextResponse.json({ sellers: [] });
+    return NextResponse.json({ sellers: [], near: false } satisfies Found);
   }
   try {
     const { q } = asked.data;
-    const sellers = q
-      ? await findSellers(q, 8)
-      : await lastSellers((await auth()).userId);
-    return NextResponse.json({ sellers });
+    const found: Found = q
+      ? await findSellers(q)
+      : { sellers: await lastSellers((await auth()).userId), near: false };
+    return NextResponse.json(found);
   } catch {
     // Never the search words here either.
     console.error('[find] the seller search failed');

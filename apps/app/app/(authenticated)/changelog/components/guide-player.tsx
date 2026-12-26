@@ -4,6 +4,7 @@ import type { GuideStep, GuideSurface } from '@/lib/changelog/types';
 import { cn } from '@repo/design-system/lib/utils';
 import { CheckIcon, LockIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isCalm } from '../../components/calm';
 import { buttonStyle } from '../../components/seller/button-style';
 import { MAIN_NAV, NAV_GROUPS } from '../../components/shell/nav';
 import { MockPart } from './mock-part';
@@ -11,7 +12,7 @@ import { Rich, plain } from './rich-text';
 
 /**
  * How to use something new, on a pretend screen drawn from data
- * (lib/changelog/types.ts). For each step a pointer goes to the right place,
+ * (lib/changelog/types.ts). For each step a fingertip goes to the right place,
  * taps or types, and says what happens. The next step waits for "Next", so
  * nobody has to read against the clock.
  *
@@ -145,7 +146,7 @@ function useTimeline(step: GuideStep, playing: boolean) {
     if (!playing || phase === 'after') {
       return;
     }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (isCalm()) {
       setLetters(whole);
       setPhase('after');
       return;
@@ -243,24 +244,18 @@ function MockWindow({
         </div>
       </div>
       {moves && pointer && (
-        <svg
+        // A round fingertip, which is as true of a phone as of a mouse.
+        <span
           className={cn(
-            'pointer-events-none absolute top-0 left-0 size-6 drop-shadow-md transition-[transform,opacity] ease-in-out motion-reduce:hidden',
+            '-m-4 pointer-events-none absolute top-0 left-0 size-8 rounded-full border-2 border-foreground/50 bg-foreground/15 transition-[transform,opacity,scale,background-color] ease-in-out motion-reduce:hidden',
+            phase === 'press' && 'scale-75 bg-foreground/35',
             phase === 'after' && 'opacity-0'
           )}
           style={{
             transform: `translate(${pointer.x}px, ${pointer.y}px)`,
-            transitionDuration: `${MS.move}ms`,
+            transitionDuration: `${MS.move}ms, 300ms, 150ms, 150ms`,
           }}
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M4 2l16 9-7 2-3 7z"
-            className="fill-foreground stroke-background"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-        </svg>
+        />
       )}
     </div>
   );
@@ -276,7 +271,7 @@ function Screen({
   return (
     <div
       className={cn(
-        'col-start-1 row-start-1 flex min-w-0 flex-col justify-between gap-5 p-4',
+        'col-start-1 row-start-1 flex min-w-0 flex-col gap-5 p-4',
         on ? 'animate-appear' : 'invisible'
       )}
     >

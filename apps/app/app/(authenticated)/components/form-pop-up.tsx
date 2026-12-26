@@ -3,6 +3,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { useConfirm } from './confirm';
+import { tell } from './notice';
 import { PopUp } from './pop-up';
 import { type NotSaved, type SavedWords, saySaved, tried } from './saving';
 import { buttonStyle } from './seller/button-style';
@@ -11,7 +12,7 @@ import { buttonStyle } from './seller/button-style';
  * A short form over the page, and the button that opens it. It stays open
  * until the save is done, so nothing typed is lost when the internet drops,
  * and what went wrong is said beside the button. It asks before it throws
- * away something you have changed.
+ * away something you have changed, unless that is kept (`kept`).
  */
 
 export type PopUpState = { open: boolean; onClose: () => void };
@@ -27,6 +28,7 @@ export function FormPopUp<T>({
   yes = 'Save',
   say = 'Saved.',
   ready = true,
+  kept,
   onSave,
   children,
 }: PopUpState & {
@@ -37,6 +39,8 @@ export function FormPopUp<T>({
   say?: SavedWords<T>;
   /** False while there is nothing to save yet. */
   ready?: boolean;
+  /** What was typed waits on the phone, so closing says this and asks nothing. */
+  kept?: string;
   onSave: () => Promise<T | typeof NOT_YET>;
   children: ReactNode;
 }) {
@@ -63,6 +67,13 @@ export function FormPopUp<T>({
   };
 
   const leave = async () => {
+    if (kept) {
+      onClose();
+      if (changed.current) {
+        tell(kept);
+      }
+      return;
+    }
     if (
       !changed.current ||
       (await confirm({

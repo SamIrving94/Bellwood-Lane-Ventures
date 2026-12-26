@@ -8,6 +8,7 @@ import {
   dialable,
   readablePhone,
 } from '@/lib/seller-people';
+import { together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { ArrowUpRightIcon, SparklesIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -198,7 +199,7 @@ export function AboutPanel({
             )
           }
         >
-          {about.address ? place : edit('Add', 'address')}
+          {about.address ? together(place) : edit('Add', 'address')}
           {!about.address && about.postcode && (
             <span className="block">{about.postcode} is all we have</span>
           )}

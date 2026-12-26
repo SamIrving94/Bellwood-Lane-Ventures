@@ -14,7 +14,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { CopyButton } from '../copy-button';
 import { PopUp } from '../pop-up';
+import { thisDevice } from '../this-device';
 import { useOnScreen } from './on-screen';
 import {
   AskLater,
@@ -171,9 +173,24 @@ function howWords({ seller, called, rangAt }: SheetRequest) {
   if (called && rangAt) {
     hint = `You rang them at ${ukClock(new Date(rangAt))}.`;
   } else if (called && seller.phone) {
-    hint = `Ringing ${readablePhone(seller.phone)}`;
+    hint =
+      thisDevice() === 'computer'
+        ? 'Ring from your phone, then say how it went.'
+        : `Ringing ${readablePhone(seller.phone)}`;
   }
   return { title: `How did it go${first ? ` with ${first}` : ''}?`, hint };
+}
+
+/** Most computers cannot ring anybody, so the number is there to key in. */
+function BigNumber({ phone }: { phone: string }) {
+  return thisDevice() === 'computer' ? (
+    <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-secondary/70 py-3 pr-3 pl-5">
+      <span className="select-all font-semibold text-3xl tabular-nums tracking-tight">
+        {phone}
+      </span>
+      <CopyButton text={phone} label="Copy" />
+    </p>
+  ) : null;
 }
 
 function Steps({
@@ -212,6 +229,9 @@ function Steps({
       {...wordsFor(step, ask)}
     >
       <div key={step} className="flex animate-appear flex-col gap-5">
+        {step === 'how' && called && seller.phone && (
+          <BigNumber phone={readablePhone(seller.phone)} />
+        )}
         {step === 'how' && (
           <HowItWent seller={seller} called={called} save={save} go={setStep} />
         )}

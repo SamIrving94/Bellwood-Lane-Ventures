@@ -115,7 +115,7 @@ export function WhoseIsThis({
 
   return (
     <section className="overflow-hidden rounded-2xl border bg-card shadow-xs">
-      <h2 className="border-b px-4 py-3 font-semibold text-base">
+      <h2 className="border-b px-4 py-3 font-semibold text-lg">
         Whose number is this?
       </h2>
       <ul className="divide-y">

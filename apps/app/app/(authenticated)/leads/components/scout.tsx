@@ -15,6 +15,7 @@ import {
 import type { ScoutCard, ScoutPage } from '@/lib/scout-queries';
 import { firstLine } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
+import { GalleryHorizontalEndIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useRef, useState, useTransition } from 'react';
@@ -64,7 +65,7 @@ export function Scout({
   /** Nothing has ever been found: say how it starts. */
   neverRan: boolean;
 }) {
-  const { cards, cells, total } = page;
+  const { cards, best, cells, total } = page;
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const { at, put, onSaved } = useMoved(cards);
@@ -143,10 +144,20 @@ export function Scout({
           waiting && 'pointer-events-none opacity-50 delay-150'
         )}
       >
+        {ask.list === 'new' && best && here.length > 1 && (
+          <Link
+            href={homeHref(best, { ...ask, best: true, one: true })}
+            data-press
+            className={cn(buttonStyle(true), 'flex-none self-start px-5')}
+          >
+            <GalleryHorizontalEndIcon aria-hidden className="size-[1.125rem]" />
+            One at a time, best first
+          </Link>
+        )}
         {byDay(here, ask.best).map((day) => (
           <section key={day.key} className="@container flex flex-col gap-3">
             {day.title && (
-              <h2 data-card={day.key} className="font-semibold text-base">
+              <h2 data-card={day.key} className="font-semibold text-lg">
                 {day.title}
               </h2>
             )}
