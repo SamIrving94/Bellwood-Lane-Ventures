@@ -22,6 +22,7 @@ export const SIDEBAR_TITLES = [
   'Auctions',
   'Deep appraisals',
   'Batch',
+  'Paste a message',
   'Email log',
   'Field network',
   'Book',

@@ -95,7 +95,7 @@ export function useMoved<S extends string>(
 /** A keyboard goes on from where the last card was, not back to the top. */
 export function focusCard(root: HTMLElement | null, index: number) {
   const cards = root?.querySelectorAll<HTMLElement>(
-    'li[data-card] > :is(a, button):first-child'
+    'li[data-card] > :is(a, button):first-child, li[data-card] > details > summary'
   );
   cards?.[Math.min(index, cards.length - 1)]?.focus();
 }

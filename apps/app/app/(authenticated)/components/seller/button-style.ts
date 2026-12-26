@@ -16,3 +16,7 @@ export const buttonStyle = (main: boolean) => `${BASE} ${main ? MAIN : PLAIN}`;
 /** The quiet button beside a line of text: "Change", "Add". */
 export const QUIET_BUTTON =
   'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 font-semibold text-sm text-link hover:bg-accent disabled:opacity-50';
+
+/** The one thing to do on a page, at the end of its bar. */
+export const BAR_BUTTON =
+  'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 font-semibold text-base text-link hover:bg-accent disabled:opacity-60 md:min-h-10 md:border md:border-primary md:bg-primary md:text-primary-foreground md:text-sm md:hover:bg-primary/90';

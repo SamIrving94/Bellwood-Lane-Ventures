@@ -19,7 +19,7 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useRef, useState, useTransition } from 'react';
 import { focusCard, useMoved } from '../../components/decide';
 import { glide } from '../../components/glide';
-import { Panel } from '../../components/page-frame';
+import { Nothing } from '../../components/nothing';
 import { PickedRow } from '../../components/picks';
 import { buttonStyle } from '../../components/seller/button-style';
 import { Tabs } from '../../components/tabs';
@@ -179,7 +179,7 @@ export function Scout({
           </section>
         ))}
         {here.length === 0 && more <= 0 && (
-          <Nothing ask={ask} neverRan={neverRan} onGo={go} />
+          <NoHomes ask={ask} neverRan={neverRan} onGo={go} />
         )}
         {more > 0 && (
           <button
@@ -221,7 +221,7 @@ const START = {
   hint: 'The scout looks through homes for sale, probate notices and public registers in your areas. It starts when you ask it to.',
 };
 
-function Nothing({
+function NoHomes({
   ask,
   neverRan,
   onGo,
@@ -238,37 +238,31 @@ function Nothing({
       : EMPTY[ask.list];
   const look = neverRan || ask.list === 'new' || ask.list === 'all';
   return (
-    <Panel className="flex animate-appear flex-col items-center gap-1 px-5 py-9 text-center">
-      <p className="font-semibold text-lg">{title}</p>
-      {hint && (
-        <p className="max-w-md text-base text-muted-foreground">{hint}</p>
+    <Nothing title={title} hint={hint}>
+      {filtered ? (
+        <button
+          type="button"
+          onClick={() => onGo({ ...ask, ...PLAIN, show: STEP })}
+          className={cn(buttonStyle(false), 'px-5')}
+        >
+          Show them all
+        </button>
+      ) : look ? (
+        <Link
+          href="/settings/scouting"
+          className={cn(buttonStyle(true), 'px-5')}
+        >
+          Look for new homes
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onGo({ ...ask, list: 'new', show: STEP })}
+          className={cn(buttonStyle(false), 'px-5')}
+        >
+          See the new ones
+        </button>
       )}
-      <div className="mt-4 flex">
-        {filtered ? (
-          <button
-            type="button"
-            onClick={() => onGo({ ...ask, ...PLAIN, show: STEP })}
-            className={cn(buttonStyle(false), 'px-5')}
-          >
-            Show them all
-          </button>
-        ) : look ? (
-          <Link
-            href="/settings/scouting"
-            className={cn(buttonStyle(true), 'px-5')}
-          >
-            Look for new homes
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={() => onGo({ ...ask, list: 'new', show: STEP })}
-            className={cn(buttonStyle(false), 'px-5')}
-          >
-            See the new ones
-          </button>
-        )}
-      </div>
-    </Panel>
+    </Nothing>
   );
 }

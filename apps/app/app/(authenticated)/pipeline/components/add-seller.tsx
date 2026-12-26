@@ -12,6 +12,7 @@ import {
   NOT_YET,
   type PopUpState,
 } from '../../components/form-pop-up';
+import { BAR_BUTTON } from '../../components/seller/button-style';
 import {
   SellerFields,
   useSellerForm,
@@ -93,7 +94,7 @@ export function AddSeller({ start }: { start: boolean }) {
         data-press
         aria-haspopup="dialog"
         onClick={() => setState((s) => ({ open: true, turn: s.turn + 1 }))}
-        className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 font-semibold text-base text-link hover:bg-accent md:min-h-10 md:border md:border-primary md:bg-primary md:text-primary-foreground md:text-sm md:hover:bg-primary/90"
+        className={BAR_BUTTON}
       >
         <PlusIcon aria-hidden className="size-5 md:size-[1.125rem]" />
         <span>

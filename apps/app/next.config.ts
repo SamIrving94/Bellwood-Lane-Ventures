@@ -24,12 +24,25 @@ nextConfig.experimental = {
   staleTimes: { dynamic: 30 },
 };
 
-// Ask Kept is the box at the top of Home now. Phones that installed the app
-// before 24 Dec 2026 still open on /ask, and an iPhone keeps doing so until
-// the app is added again. Sent on here, before a page is loaded for nothing.
-nextConfig.redirects = async () => [
-  { source: '/ask', destination: '/', permanent: false },
-];
+// Pages that have moved, sent on before anything is loaded for nothing. Old
+// emails, bookmarks and the links stored in to-dos still use these. Phones
+// that installed the app before 24 Dec 2026 open on /ask, and an iPhone keeps
+// doing so until the app is added again.
+const MOVED = {
+  '/ask': '/',
+  '/contacts': '/outreach?tab=people',
+  '/outreach/holds': '/outreach',
+  '/marketing/queue': '/marketing',
+  '/marketing/calendar': '/marketing/done',
+  '/marketing/performance': '/reports/marketing',
+  '/admin/llm-usage': '/settings/ai',
+};
+nextConfig.redirects = async () =>
+  Object.entries(MOVED).map(([source, destination]) => ({
+    source,
+    destination,
+    permanent: false,
+  }));
 
 // Two faults in Next 15.5, mended when the app is built. Taps that look dead,
 // until Next is 16.3 or later: see react-missed-update.cjs. A page you have

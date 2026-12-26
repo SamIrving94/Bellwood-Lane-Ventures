@@ -19,7 +19,7 @@ import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { decider, focusCard, useMoved } from '../../components/decide';
 import { glide } from '../../components/glide';
-import { Panel } from '../../components/page-frame';
+import { Nothing } from '../../components/nothing';
 import { PickedRow } from '../../components/picks';
 import { buttonStyle } from '../../components/seller/button-style';
 import { Tabs } from '../../components/tabs';
@@ -171,7 +171,7 @@ export function Auctions({
           </section>
         ))}
         {here.length === 0 && (
-          <Nothing ask={ask} any={lots.length > 0} onGo={show} />
+          <NoLots ask={ask} any={lots.length > 0} onGo={show} />
         )}
         {more > 0 && (
           <button
@@ -210,7 +210,7 @@ const EMPTY: Record<LotList, { title: string; hint: string }> = {
   },
 };
 
-function Nothing({
+function NoLots({
   ask,
   any,
   onGo,
@@ -225,28 +225,20 @@ function Nothing({
     ? { title: 'No lots like that here.', hint: null }
     : EMPTY[ask.list];
   return (
-    <Panel className="flex animate-appear flex-col items-center gap-1 px-5 py-9 text-center">
-      <p className="font-semibold text-lg">{title}</p>
-      {hint && (
-        <p className="max-w-md text-base text-muted-foreground">{hint}</p>
-      )}
+    <Nothing title={title} hint={hint}>
       {(filtered || (any && ask.list !== 'unsold')) && (
-        <div className="mt-4 flex">
-          <button
-            type="button"
-            onClick={() =>
-              onGo(
-                filtered
-                  ? { ...ask, ...PLAIN_LOTS }
-                  : { ...ask, list: 'unsold' }
-              )
-            }
-            className={cn(buttonStyle(false), 'px-5')}
-          >
-            {filtered ? 'Show them all' : 'See all unsold'}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() =>
+            onGo(
+              filtered ? { ...ask, ...PLAIN_LOTS } : { ...ask, list: 'unsold' }
+            )
+          }
+          className={cn(buttonStyle(false), 'px-5')}
+        >
+          {filtered ? 'Show them all' : 'See all unsold'}
+        </button>
       )}
-    </Panel>
+    </Nothing>
   );
 }

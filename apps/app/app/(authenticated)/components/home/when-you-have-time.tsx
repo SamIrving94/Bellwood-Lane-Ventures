@@ -96,7 +96,7 @@ export async function WhenYouHaveTime({
   ]);
   // Only what is on this page: never clear something nobody has seen.
   const clearable = (groups ?? [])
-    .flatMap((g) => g.items)
+    .flatMap((g) => g.ids)
     .filter((t) => t.type !== KEEP)
     .map((t) => t.id);
 
@@ -116,11 +116,11 @@ export async function WhenYouHaveTime({
           <Closed
             key={g.key}
             label={g.label}
-            count={g.items.length}
+            count={g.rows.length}
             urgent={g.urgent}
           >
             <ul className="divide-y">
-              {g.items.map((t) => (
+              {g.rows.map((t) => (
                 <li key={t.id}>
                   <Link href={t.href} className={`${ROW} ${TAP}`}>
                     <span className="min-w-0 flex-1">

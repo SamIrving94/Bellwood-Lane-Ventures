@@ -100,7 +100,7 @@ export async function draftHoldInGmail(
     },
   });
 
-  revalidatePath('/outreach/holds');
+  revalidatePath('/outreach');
   revalidatePath('/actions');
   return { ok: true, mailbox: result.mailbox };
 }

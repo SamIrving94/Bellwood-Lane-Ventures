@@ -1,6 +1,7 @@
 import {
   BarChart3Icon,
   BuildingIcon,
+  ClipboardPasteIcon,
   CompassIcon,
   CrosshairIcon,
   FileTextIcon,
@@ -36,7 +37,7 @@ import {
  *
  * Off the menu by design (opened from another page, or by address):
  *   - /actions (Home shows them, under "When you have time")
- *   - /contacts and /intake (now tabs of Outreach)
+ *   - /contacts (now a tab of Outreach)
  *   - /partners (agent referrals, parked)
  *   - every page of Settings (settings/pages.ts). The Find box knows them.
  */
@@ -127,6 +128,12 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: SearchIcon,
         hint: 'Ask about any area: prices, agents, flood risk',
         tour: 'research',
+      },
+      {
+        title: 'Paste a message',
+        url: '/intake',
+        icon: ClipboardPasteIcon,
+        hint: 'A home somebody mentioned on WhatsApp, put on Scout',
       },
       {
         title: 'Field network',

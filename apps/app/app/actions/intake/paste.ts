@@ -9,7 +9,6 @@ type PasteInput = {
   rawText: string;
   groupName?: string;
   senderName?: string;
-  source?: 'paste' | 'share_sheet';
 };
 
 type PasteResult = {
@@ -43,18 +42,18 @@ export async function pasteWhatsAppMessage(
       Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify({
-      source: input.source ?? 'paste',
+      source: 'paste',
       rawText,
       groupName: input.groupName,
       senderName: input.senderName,
       receivedAt: new Date().toISOString(),
     }),
     cache: 'no-store',
-  });
+  }).catch(() => null);
 
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Say(`That was not saved. The server said ${res.status}.`);
+  if (!res?.ok) {
+    console.error(`[intake] not read: ${res?.status ?? 'no answer'}`);
+    throw new Say('That was not read. Try again in a minute.');
   }
 
   const data = (await res.json()) as PasteResult;

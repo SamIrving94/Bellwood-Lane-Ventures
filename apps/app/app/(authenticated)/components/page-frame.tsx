@@ -119,16 +119,20 @@ export function Section({
 
 /** A white card. Rows that run edge to edge set `flush`. */
 export function Panel({
+  id,
   flush = false,
   className,
   children,
 }: {
+  /** For a link straight to it. */
+  id?: string;
   flush?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div
+      id={id}
       className={cn(
         'rounded-2xl border bg-card text-card-foreground shadow-xs',
         flush ? 'overflow-hidden' : 'p-5',

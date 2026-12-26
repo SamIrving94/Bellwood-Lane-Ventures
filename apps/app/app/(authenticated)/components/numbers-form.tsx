@@ -6,6 +6,7 @@ import { FoldRow } from './fold-row';
 import { TextField } from './form';
 import { FormPopUp } from './form-pop-up';
 import { Panel } from './page-frame';
+import { SaveBar } from './save-bar';
 import { type SavedWords, useSave } from './saving';
 import { buttonStyle } from './seller/button-style';
 
@@ -176,12 +177,13 @@ export function NumbersForm({
       </Panel>
 
       {changed.length > 0 && (
-        <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex animate-rise flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 shadow-lg md:bottom-4">
-          <p className="min-w-40 flex-1 pl-2 font-medium" role="status">
-            {wrong
+        <SaveBar
+          words={
+            wrong
               ? 'One of these is not right yet.'
-              : `${changed.length} changed, not saved yet.`}
-          </p>
+              : `${changed.length} changed, not saved yet.`
+          }
+        >
           <button
             type="button"
             disabled={busy}
@@ -197,7 +199,7 @@ export function NumbersForm({
           >
             {busy ? 'Saving…' : 'Save'}
           </button>
-        </div>
+        </SaveBar>
       )}
 
       {!ours && changed.length === 0 && (
