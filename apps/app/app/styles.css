@@ -34,6 +34,13 @@
   }
 }
 
+/* The Inbox has room for the list and a conversation side by side. */
+@custom-variant split {
+  @container inbox (width >= 52rem) {
+    @slot;
+  }
+}
+
 /* Named brand tokens → utilities like bg-cream, text-forest, bg-leaf,
    text-wax, border-hair. Vocabulary matches the Kept. Design cards 1:1. */
 @theme {

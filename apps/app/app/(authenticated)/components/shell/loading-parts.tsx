@@ -74,7 +74,8 @@ export function PageLoading() {
   // a wrong title for half a second is worse than none.
   const title = known && pathname === url ? known.title : null;
   return (
-    <>
+    // Beside the Inbox list there is nothing to wait for: it has its own.
+    <div className="split:hidden">
       <PageBar title={title ?? ''} />
       <div className="mx-auto w-full max-w-5xl px-4 pt-1 md:px-8">
         <Loading />
@@ -95,6 +96,6 @@ export function PageLoading() {
           <PanelBones />
         )}
       </div>
-    </>
+    </div>
   );
 }

@@ -52,7 +52,7 @@ export function PageBar({
   return (
     <header
       data-past={scrolled || undefined}
-      className="group/bar sticky top-0 z-30 border-transparent border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg transition-colors data-past:border-border md:rounded-t-xl"
+      className="group/bar sticky top-0 z-30 split:rounded-tr-none border-transparent border-b bg-background/95 split:bg-well/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg transition-colors data-past:border-border md:rounded-t-xl dark:split:bg-background/95"
     >
       <div className="relative flex h-14 items-center gap-1 px-2 md:px-4">
         {brand && (

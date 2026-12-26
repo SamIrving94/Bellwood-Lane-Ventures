@@ -79,13 +79,13 @@ export function PersonBar({
   }, [dealId, name, under]);
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg md:rounded-t-xl">
-      <div className="flex min-h-16 flex-wrap items-center gap-x-1 px-2 md:flex-nowrap md:gap-x-2 md:px-4">
+    <header className="sticky top-0 z-30 shrink-0 split:rounded-tl-none border-b bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-lg md:rounded-t-xl">
+      <div className="flex min-h-16 flex-wrap items-center gap-x-1 px-2 split:pl-6 md:flex-nowrap md:gap-x-2 md:px-4">
         <SidebarTrigger
           aria-label="Show or hide the menu"
-          className="hidden size-10 rounded-lg text-muted-foreground md:inline-flex"
+          className="hidden split:hidden size-10 rounded-lg text-muted-foreground md:inline-flex"
         />
-        <BackButton />
+        <BackButton className="split:hidden" />
         <div className="min-w-0 flex-1 py-2.5">
           {name ? (
             <h1 className="truncate font-semibold text-lg leading-snug">

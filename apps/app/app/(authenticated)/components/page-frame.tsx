@@ -54,7 +54,7 @@ export function Page({
       >
         <div
           className={cn(
-            'mx-auto flex w-full flex-1 flex-col px-4 pt-1 pb-10 md:px-8 md:pb-14',
+            'mx-auto flex w-full flex-1 flex-col px-4 split:px-6 pt-1 pb-10 split:pb-6 md:px-8 md:pb-14',
             WIDTHS[width],
             fill && FILL
           )}
