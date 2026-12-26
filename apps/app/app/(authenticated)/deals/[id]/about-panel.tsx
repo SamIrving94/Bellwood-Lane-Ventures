@@ -7,8 +7,8 @@ import {
   type SellerPerson,
   dialable,
   readablePhone,
-  threadPath,
 } from '@/lib/seller-people';
+import { cn } from '@repo/design-system/lib/utils';
 import { ArrowUpRightIcon, SparklesIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -17,6 +17,7 @@ import { PopUpButton } from '../../components/form-pop-up';
 import { Panel } from '../../components/page-frame';
 import { useSave } from '../../components/saving';
 import { QUIET_BUTTON } from '../../components/seller/button-style';
+import { WriteLink } from '../../components/thread/write-link';
 import { EditSeller } from './edit-seller';
 
 /**
@@ -28,10 +29,22 @@ import { EditSeller } from './edit-seller';
 function Fact({
   label,
   side,
+  long = false,
   children,
-}: { label: string; side?: ReactNode; children: ReactNode }) {
+}: {
+  label: string;
+  side?: ReactNode;
+  /** Sentences, so never half a line where the facts stand two by two. */
+  long?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t px-5 py-3 first:border-t-0">
+    <div
+      className={cn(
+        'grid grid-cols-[minmax(0,1fr)_auto] content-start items-center gap-x-3 border-t @min-[36rem]/about:nth-2:border-t-0 px-5 py-3 first:border-t-0',
+        long && '@min-[36rem]/about:col-span-2'
+      )}
+    >
       <dt className="text-muted-foreground text-sm">{label}</dt>
       <dd className="col-start-1 text-base leading-snug [overflow-wrap:anywhere]">
         {children}
@@ -113,7 +126,7 @@ export function AboutPanel({
   );
 
   return (
-    <Panel flush className="h-fit">
+    <Panel flush className="@container/about h-fit">
       <div className="flex items-center justify-between gap-3 py-3 pr-3 pl-5">
         <h2 className="min-w-0 truncate font-semibold text-lg">
           {first && !agent ? `About ${first}` : 'About them'}
@@ -129,7 +142,7 @@ export function AboutPanel({
           </span>
         </p>
       )}
-      <dl className="border-t">
+      <dl className="grid @min-[36rem]/about:grid-cols-2 border-t">
         {agent && (
           <Fact label="An agent sent this">
             {[agent.name, agent.firm].filter(Boolean).join(', ')}
@@ -158,13 +171,13 @@ export function AboutPanel({
         </Fact>
         <Fact label={agent ? 'The seller’s email' : 'Email'}>
           {form.email ? (
-            <Link
-              href={`${threadPath(dealId)}?send=email`}
-              replace
+            <WriteLink
+              dealId={dealId}
+              way="email"
               className={`${LINK} ${TALL}`}
             >
               {form.email}
-            </Link>
+            </WriteLink>
           ) : (
             edit('Add', 'email')
           )}
@@ -225,7 +238,7 @@ export function AboutPanel({
         )}
         {about.texts && <WhoAnswersTexts dealId={dealId} texts={about.texts} />}
         {about.notes && (
-          <Fact label="Our notes">
+          <Fact label="Our notes" long>
             <span className="block whitespace-pre-wrap py-0.5 leading-normal">
               {about.notes}
             </span>

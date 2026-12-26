@@ -13,6 +13,7 @@ import { type TapSeller, useSellerTap } from '../seller/taps';
 import { type Way, clearDraft, useDraft, writeDraft } from './drafts';
 import { sendOut } from './outbox';
 import type { Sending } from './outgoing';
+import { askedToWrite } from './write-to';
 
 /**
  * The box to type in, at the bottom of the screen. Text, email, WhatsApp or a
@@ -37,6 +38,7 @@ const NEARLY_FULL = 850;
 const stayInBox = (e: { preventDefault: () => void }) => e.preventDefault();
 
 export function Composer({
+  beside = false,
   sending,
   name,
   ways,
@@ -46,6 +48,8 @@ export function Composer({
   whatsapp,
   notice,
 }: {
+  /** Next to what we know: the cursor waits until somebody asks for it. */
+  beside?: boolean;
   sending: Sending;
   /** "Hazel", for "Text Hazel". */
   name: string;
@@ -71,10 +75,11 @@ export function Composer({
 
   // A computer has a keyboard waiting. On a phone it would cover the page.
   useEffect(() => {
-    if (window.matchMedia('(pointer: fine)').matches) {
+    const asked = askedToWrite(path);
+    if (window.matchMedia('(pointer: fine)').matches && (asked || !beside)) {
       box.current?.focus({ preventScroll: true });
     }
-  }, []);
+  }, [path, beside]);
 
   const pick = (next: Way) => {
     // The founders' own opener, ready to change. Never over typed words.
@@ -233,13 +238,14 @@ export function Composer({
 
 function Foot({ children }: { children: ReactNode }) {
   return (
-    <div className="relative z-20 shrink-0 bg-background px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
+    <div className="relative z-20 shrink-0 bg-background pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       {/* What scrolls past fades out here instead of being cut. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-full h-6 bg-gradient-to-t from-background to-transparent"
       />
-      <div className="mx-auto w-full max-w-2xl">{children}</div>
+      {/* On the same edges as the messages above it (thread-frame.tsx). */}
+      <div className="mx-auto w-full max-w-2xl px-4 md:px-6">{children}</div>
     </div>
   );
 }

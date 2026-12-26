@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Watch,
+  isChat,
   isNews,
   isOld,
   isShared,
@@ -43,26 +44,36 @@ describe('which pages keep up with the other person', () => {
   });
 });
 
+describe('a conversation is on the page', () => {
+  it.each([
+    ['/inbox/seller/abc', false, true],
+    ['/inbox/number/abc', false, true],
+    // A phone shows the details alone. A computer has both halves there.
+    ['/deals/abc', false, false],
+    ['/deals/abc', true, true],
+    ['/pipeline', true, false],
+    ['/deals/email-log', true, false],
+  ])('%s, room for both halves: %s', (path, both, want) => {
+    expect(isChat(path, both)).toBe(want);
+  });
+});
+
 describe('when it asks', () => {
   it('asks every half a minute, and sooner in a conversation', () => {
     const w = watch({ askedAt: ago(12 * SECOND) });
-    expect(mayAsk('time', w, NOW, '/')).toBe(false);
-    expect(mayAsk('time', w, NOW, '/inbox/seller/abc')).toBe(true);
-    expect(mayAsk('time', watch(), NOW, '/')).toBe(true);
+    expect(mayAsk('time', w, NOW)).toBe(false);
+    expect(mayAsk('time', w, NOW, true)).toBe(true);
+    expect(mayAsk('time', watch(), NOW)).toBe(true);
   });
 
   it('asks at once when they come back from a call, but not twice', () => {
-    expect(mayAsk('back', watch({ askedAt: ago(5 * SECOND) }), NOW, '/')).toBe(
-      true
-    );
-    expect(mayAsk('back', watch({ askedAt: ago(SECOND) }), NOW, '/')).toBe(
-      false
-    );
+    expect(mayAsk('back', watch({ askedAt: ago(5 * SECOND) }), NOW)).toBe(true);
+    expect(mayAsk('back', watch({ askedAt: ago(SECOND) }), NOW)).toBe(false);
   });
 
   it('leaves the database to sleep when nobody is there', () => {
     const w = watch({ usedAt: ago(16 * MINUTE), drawnAt: ago(16 * MINUTE) });
-    expect(mayAsk('time', w, NOW, '/')).toBe(false);
+    expect(mayAsk('time', w, NOW)).toBe(false);
     expect(isOld(w, NOW)).toBe(false);
   });
 });

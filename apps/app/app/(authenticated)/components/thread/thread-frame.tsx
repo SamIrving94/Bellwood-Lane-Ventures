@@ -1,5 +1,6 @@
 import type { ThreadDay } from '@/lib/seller-thread-items';
 import { TODAY } from '@/lib/uk-time';
+import { cn } from '@repo/design-system/lib/utils';
 import type { ReactNode } from 'react';
 import { DidNotLoad } from '../did-not-load';
 import { NoticeSpot } from '../notice-spot';
@@ -17,6 +18,9 @@ import { ThreadView } from './thread-view';
  * itself opens it at the newest message, and keeps it there when the keyboard
  * comes up or a message lands. Doing it with a script showed the oldest
  * message for a moment first, every time.
+ *
+ * `beside`: it stands next to a seller's details, in a space of its own, and
+ * the page already has their name over both.
  */
 
 export function ThreadFrame({
@@ -26,10 +30,11 @@ export function ThreadFrame({
   sending,
   after,
   complete = true,
+  beside = false,
   children,
 }: {
   /** Who it is: a PersonBar. */
-  bar: ReactNode;
+  bar?: ReactNode;
   /** Shown above the first message. */
   intro?: ReactNode;
   days: ThreadDay[];
@@ -38,11 +43,15 @@ export function ThreadFrame({
   /** What to do now, under the newest message, where the page opens. */
   after?: ReactNode;
   complete?: boolean;
+  beside?: boolean;
   /** The box to type in. */
   children: ReactNode;
 }) {
   return (
-    <div data-thread className={`flex min-h-0 flex-col ${FULL_HEIGHT}`}>
+    <div
+      data-thread={sending.path}
+      className={cn('flex min-h-0 flex-col', beside ? 'flex-1' : FULL_HEIGHT)}
+    >
       {bar}
       {/* The box to type in is at the bottom, and Call at the top. */}
       <div className="relative z-20">
@@ -50,7 +59,11 @@ export function ThreadFrame({
       </div>
       <div
         data-thread-scroll
-        className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain"
+        className={cn(
+          'flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain',
+          // The window's own bar is right next to it.
+          beside && 'scrollbar-quiet'
+        )}
       >
         <div className="mx-auto w-full max-w-2xl px-4 pt-4 pb-4 md:px-6">
           {!complete && (

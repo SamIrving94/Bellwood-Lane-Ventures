@@ -34,6 +34,14 @@
   }
 }
 
+/* A seller's page has room for what we know and what was said, side by side.
+   `both` in components/shell/frame.tsx goes by the same number. */
+@custom-variant both {
+  @container seller (width >= 60rem) {
+    @slot;
+  }
+}
+
 /* The Inbox has room for the list and a conversation side by side. */
 @custom-variant split {
   @container inbox (width >= 52rem) {
@@ -444,6 +452,16 @@ html:has([data-save-bar]) {
 }
 
 /* A row that scrolls sideways under a thumb, with no bar across it. */
+/* Beside another one, a scroll bar is only drawn under the mouse. */
+@utility scrollbar-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover,
+  &:focus-within {
+    scrollbar-color: var(--input) transparent;
+  }
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {

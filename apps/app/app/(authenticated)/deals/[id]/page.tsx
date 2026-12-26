@@ -1,28 +1,39 @@
+import { isPhone } from '@/lib/is-phone';
 import { cardStage, isClosed, nextWords } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { loadSellerDetails } from '@/lib/seller-details';
 import { auth } from '@repo/auth/server';
-import { cn } from '@repo/design-system/lib/utils';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
-import { MARGINS, WIDTHS } from '../../components/page-widths';
+import {
+  KNOWN,
+  KNOWN_GRID,
+  KNOWN_LAST,
+  KNOWN_MAIN,
+  SAID,
+} from '../../components/person/halves';
 import { PersonBar } from '../../components/person/person-bar';
+import { MessageBones } from '../../components/person/person-loading';
 import { CallButton } from '../../components/seller/seller-buttons';
 import { RowBones } from '../../components/shell/bones';
+import { SellerConversation } from '../../components/thread/seller-conversation';
 import { AboutPanel } from './about-panel';
 import { MoreRows } from './more-rows';
 import { NextCard } from './next-card';
 
 export const metadata: Metadata = {
-  title: 'Details — Kept',
+  title: 'Seller — Kept',
 };
 
 export const dynamic = 'force-dynamic';
 
 /**
- * A seller's other half: what happens next, who they are, and the deal. In
- * that order on a phone. A computer has room for who they are at the side.
+ * What we know about a seller: what happens next, who they are, and the deal,
+ * in that order. On a computer this is the whole of a seller, with what was
+ * said beside it. A phone shows one half at a time, so it is not sent the
+ * other one.
  */
 const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { userId } = await auth();
@@ -38,9 +49,10 @@ const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
     notFound();
   }
   const { card, person } = seller;
+  const phone = isPhone((await headers()).get('user-agent'));
 
   return (
-    <>
+    <div className="@container/seller flex flex-1 flex-col">
       <PersonBar
         dealId={id}
         tab="details"
@@ -48,34 +60,39 @@ const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
         under={`${cardStage(card)} · ${card.address}`}
         action={<CallButton seller={person} main inBar />}
       />
-      <div
-        className={cn(
-          MARGINS,
-          WIDTHS.normal,
-          'grid gap-4 pt-4 pb-10 md:pt-6 md:pb-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6'
-        )}
-      >
-        <div className="contents lg:flex lg:flex-col lg:gap-6">
-          <NextCard
-            seller={person}
-            status={card.status}
-            parked={card.parked}
-            closed={isClosed(card)}
-            need={need && { kind: need.kind, by: need.by }}
-            next={nextWords(card, need, now)}
-            booked={card.nextStepAt !== null}
-            lostReason={seller.lostReason}
-            tries={seller.tries}
-          />
-          <div className="order-last lg:order-none">
-            <Suspense fallback={<RowBones rows={7} />}>
-              <MoreRows seller={seller} now={now} />
-            </Suspense>
+      <div className="both:flex">
+        <div className={KNOWN}>
+          <div className={KNOWN_GRID}>
+            <div className={KNOWN_MAIN}>
+              <NextCard
+                seller={person}
+                status={card.status}
+                parked={card.parked}
+                closed={isClosed(card)}
+                need={need && { kind: need.kind, by: need.by }}
+                next={nextWords(card, need, now)}
+                booked={card.nextStepAt !== null}
+                lostReason={seller.lostReason}
+                tries={seller.tries}
+              />
+              <div className={KNOWN_LAST}>
+                <Suspense fallback={<RowBones rows={7} />}>
+                  <MoreRows seller={seller} now={now} />
+                </Suspense>
+              </div>
+            </div>
+            <AboutPanel seller={person} about={seller.about} />
           </div>
         </div>
-        <AboutPanel seller={person} about={seller.about} />
+        {!phone && (
+          <section aria-label="Messages" className={SAID}>
+            <Suspense fallback={<MessageBones />}>
+              <SellerConversation id={id} beside />
+            </Suspense>
+          </section>
+        )}
       </div>
-    </>
+    </div>
   );
 };
 

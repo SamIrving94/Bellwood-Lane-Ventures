@@ -19,7 +19,7 @@ export function BoardBones() {
             key={s.key}
             className="flex flex-col gap-1.5 rounded-2xl bg-well p-1.5"
           >
-            <p className="px-2 pt-1.5 pb-2.5 font-semibold text-base">
+            <p className="px-[0.8125rem] pt-1.5 pb-2.5 font-semibold text-base">
               {s.label}
               <span className="block font-normal text-muted-foreground text-sm leading-snug">
                 {s.hint}

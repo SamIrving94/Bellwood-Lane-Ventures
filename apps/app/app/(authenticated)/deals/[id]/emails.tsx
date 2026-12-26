@@ -4,7 +4,6 @@ import { findOlderDealEmails } from '@/app/actions/deals/import-email-history';
 import { createDealDriveFolder } from '@/app/actions/google';
 import { type EmailCardData, gmailComposeUrl } from '@/lib/deal-email-view';
 import type { EmailLogState } from '@/lib/email-log-setup';
-import { threadPath } from '@/lib/seller-people';
 import {
   ArrowUpRightIcon,
   FolderIcon,
@@ -17,6 +16,7 @@ import { tell } from '../../components/notice';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
 import { ShowMore } from '../../components/show-more';
+import { WriteLink } from '../../components/thread/write-link';
 import { EmailCard } from '../components/email-card';
 import { SwitchOnEmailLog } from '../components/switch-on-email-log';
 
@@ -161,14 +161,14 @@ export function Emails({
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         {sellerEmail && (
-          <Link
-            href={`${threadPath(dealId)}?send=email`}
-            replace
+          <WriteLink
+            dealId={dealId}
+            way="email"
             className={`${buttonStyle(false)} flex-none px-4`}
           >
             <MailIcon aria-hidden className="size-[1.125rem]" />
             Email the seller
-          </Link>
+          </WriteLink>
         )}
         {solicitorEmail && (
           <a

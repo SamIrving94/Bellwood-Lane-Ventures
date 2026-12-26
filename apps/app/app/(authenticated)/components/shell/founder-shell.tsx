@@ -1,8 +1,9 @@
 import { loadBackOn } from '@/lib/away';
 import { changeStamp } from '@/lib/changes';
+import { isPhone } from '@/lib/is-phone';
 import { timesTaken } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { ConfirmProvider } from '../confirm';
 import { FindProvider } from '../find/find';
@@ -39,9 +40,10 @@ export async function FounderShell({ children }: { children: ReactNode }) {
 
   // Made small on purpose stays small: the menu remembers across a refresh.
   const wide = (await cookies()).get(RAIL_COOKIE)?.value !== 'false';
+  const phone = isPhone((await headers()).get('user-agent'));
 
   return (
-    <Frame wideAtStart={wide}>
+    <Frame wideAtStart={wide} phone={phone}>
       <a
         href="#main"
         className="sr-only z-[70] rounded-lg bg-foreground px-4 py-3 font-semibold text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

@@ -1,10 +1,11 @@
 'use client';
 
-import { VIA_WORD } from '@/lib/seller-people';
+import { VIA_WORD, sellerAt } from '@/lib/seller-people';
 import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import { openPage } from '../layers';
 import { tell } from '../notice';
+import { useFrame } from '../shell/frame';
 import { firstUnsent, watchOutbox } from './outbox';
 
 const nothing = () => null;
@@ -16,17 +17,20 @@ const nothing = () => null;
  */
 export function UnsentWatch() {
   const unsent = useSyncExternalStore(watchOutbox, firstUnsent, nothing);
-  const here = usePathname();
+  const here = decodeURIComponent(usePathname());
+  const { both } = useFrame();
+  const seller = both ? sellerAt(here)?.dealId : null;
 
   useEffect(() => {
-    // On that page the message itself says so.
-    if (
-      !unsent ||
-      decodeURIComponent(unsent.path) === decodeURIComponent(here)
-    ) {
+    if (!unsent) {
       return;
     }
-    const { path, message } = unsent;
+    // Where the conversation is on the page, the message itself says so.
+    const path = decodeURIComponent(unsent.path);
+    if (path === here || (seller && sellerAt(path)?.dealId === seller)) {
+      return;
+    }
+    const { message } = unsent;
     const what = VIA_WORD[message.via].toLowerCase();
     return tell(
       message.via === 'note'
@@ -34,10 +38,10 @@ export function UnsentWatch() {
         : `Your ${what} to ${message.to} did not go.`,
       {
         as: 'stays',
-        action: { label: 'Open', onClick: () => openPage(path) },
+        action: { label: 'Open', onClick: () => openPage(unsent.path) },
       }
     );
-  }, [unsent, here]);
+  }, [unsent, here, seller]);
 
   return null;
 }

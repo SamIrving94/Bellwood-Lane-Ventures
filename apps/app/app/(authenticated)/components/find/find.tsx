@@ -1,6 +1,7 @@
 'use client';
 
 import type { FoundSeller } from '@/lib/find-seller';
+import { detailsPath } from '@/lib/seller-people';
 import { CommandPrimitive as Command } from '@repo/design-system/components/ui/command';
 import {
   Dialog,
@@ -33,6 +34,7 @@ import { askNext } from '../home/ask-next';
 import { onceClosed, openPage, useLayer } from '../layers';
 import { freshPass } from '../pass';
 import { remember } from '../person/remember';
+import { useFrame } from '../shell/frame';
 import { MAIN_NAV, NAV_GROUPS, type NavItem } from '../shell/nav';
 import { cannotOpen } from '../shell/offline-strip';
 import { isTyping } from '../typing';
@@ -120,6 +122,7 @@ export function FindProvider({ children }: { children: ReactNode }) {
 }
 
 function FindBody({ close }: { close: () => void }) {
+  const { both } = useFrame();
   const [text, setText] = useState('');
   const [search, setSearch] = useState<Search>({
     state: 'loading',
@@ -258,7 +261,7 @@ function FindBody({ close }: { close: () => void }) {
                 side={s.stage}
                 onSelect={() => {
                   remember(s.id, { name: s.name });
-                  go(s.href);
+                  go(both ? detailsPath(s.id) : s.href);
                 }}
               />
             ))}

@@ -16,9 +16,22 @@ const countUnfiled = () =>
     .catch(() => 0);
 
 async function HowManyWait() {
-  const { waiting, complete } = await readInbox();
+  const { waiting, others, complete } = await readInbox();
+  if (waiting.length === 0 && !complete) {
+    return <p>&nbsp;</p>;
+  }
+  if (waiting.length === 0 && others.length > 0) {
+    return (
+      <p>
+        No seller is waiting.{' '}
+        {others.length === 1
+          ? '1 new email from somebody else.'
+          : `${others.length} new emails from other people.`}
+      </p>
+    );
+  }
   if (waiting.length === 0) {
-    return complete ? <p>Nobody is waiting for an answer.</p> : <p>&nbsp;</p>;
+    return <p>Nobody is waiting for an answer.</p>;
   }
   return (
     <p>
@@ -33,11 +46,10 @@ async function HowManyWait() {
 }
 
 async function Lists() {
-  const [{ waiting, earlier, noReply, complete }, unfiled] = await Promise.all([
-    readInbox(),
-    countUnfiled(),
-  ]);
-  const empty = waiting.length + earlier.length + noReply.length === 0;
+  const [{ waiting, others, earlier, noReply, complete }, unfiled] =
+    await Promise.all([readInbox(), countUnfiled()]);
+  const fresh = waiting.length + others.length;
+  const empty = fresh + earlier.length + noReply.length === 0;
   return (
     <>
       {!complete && <DidNotLoad />}
@@ -52,8 +64,13 @@ async function Lists() {
       {waiting.length > 0 && (
         <InboxRows label="Waiting for an answer" rows={waiting} />
       )}
+      {others.length > 0 && (
+        <Section title="New from other people">
+          <InboxRows label="New from other people" rows={others} />
+        </Section>
+      )}
       {earlier.length > 0 &&
-        (waiting.length > 0 ? (
+        (fresh > 0 ? (
           <Section title="Earlier">
             <InboxRows label="Earlier" rows={earlier} />
           </Section>

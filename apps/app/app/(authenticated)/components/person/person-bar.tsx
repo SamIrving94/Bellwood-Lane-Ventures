@@ -5,14 +5,19 @@ import { cn } from '@repo/design-system/lib/utils';
 import { ChevronLeftIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
+import { QUIET_BUTTON } from '../seller/button-style';
 import { useOnScreen } from '../seller/on-screen';
 import { Tabs } from '../tabs';
+import { BAR_OVER_BOTH } from './halves';
 import { remember } from './remember';
+import { SellerLink } from './seller-link';
 
 /**
  * The top of a person's page: who it is, the way back, and Call. A seller has
- * two halves, what was said and what we know, and this bar is the same over
- * both, so moving between them moves nothing else.
+ * two halves, what was said and what we know. On a phone they are two tabs
+ * under this bar, so moving between them moves nothing else. With room for
+ * both there is nothing to move between, and in the Inbox, where the list has
+ * that room, one quiet button opens the details.
  */
 
 /**
@@ -50,7 +55,7 @@ function Halves({ dealId, tab }: { dealId: string; tab: SellerTab }) {
         { key: 'messages', title: 'Messages', href: threadPath(dealId) },
         { key: 'details', title: 'Details', href: detailsPath(dealId) },
       ]}
-      className="-mt-1 order-last w-full md:order-none md:mt-0 md:mr-2 md:w-auto md:gap-6 md:self-end"
+      className="-mt-1 order-last both:hidden split:hidden w-full md:order-none md:mt-0 md:mr-2 md:w-auto md:gap-6 md:self-end"
     />
   );
 }
@@ -80,8 +85,13 @@ export function PersonBar({
   }, [dealId, name, under]);
 
   return (
-    <header className="@container/bar sticky top-(--strip) z-30 shrink-0 border-b bg-background/95 pt-(--safe-top) backdrop-blur-lg">
-      <div className="flex min-h-16 flex-wrap items-center gap-x-1 px-2 split:pl-6 md:flex-nowrap md:gap-x-2 md:pr-6 md:pl-1">
+    <header
+      className={cn(
+        '@container/bar sticky top-(--strip) z-30 shrink-0 border-b bg-background/95 pt-(--safe-top) backdrop-blur-lg',
+        BAR_OVER_BOTH
+      )}
+    >
+      <div className="flex min-h-16 flex-wrap items-center gap-x-1 pr-4 pl-2 split:pl-6 md:flex-nowrap md:gap-x-2 md:pr-6 md:pl-1">
         {/* On a computer the name starts where every other page does. */}
         <BackButton className="md:-mr-1.5 split:hidden md:w-9" />
         <div className="min-w-0 flex-1 py-2.5">
@@ -108,6 +118,16 @@ export function PersonBar({
           )}
         </div>
         {dealId && <Halves dealId={dealId} tab={tab} />}
+        {dealId && (
+          <SellerLink
+            dealId={dealId}
+            name={name ?? ''}
+            tab="details"
+            className={cn(QUIET_BUTTON, 'split:inline-flex hidden px-3')}
+          >
+            Details
+          </SellerLink>
+        )}
         {action && (
           <div
             data-tour="call"

@@ -7,10 +7,12 @@ import { useLookAgain } from '../look-again';
 import { tell } from '../notice';
 import { freshPass } from '../pass';
 import { sellerOnScreen } from '../seller/on-screen';
+import { useFrame } from './frame';
 import {
   type Watch,
   type Why,
   inUse,
+  isChat,
   isNews,
   isOld,
   isShared,
@@ -144,13 +146,14 @@ export function KeepFresh({
   );
 
   const shared = isShared(path) && !inChat;
+  const chat = isChat(path, useFrame().both);
   const ask = useCallback(
     async (why: Why) => {
       const w = watch.current;
       const now = Date.now();
       // One that was out when the phone was locked is never answered.
       const oneIsOut = asking.current && why !== 'back';
-      if (!(shared && canSee()) || oneIsOut || !mayAsk(why, w, now, path)) {
+      if (!(shared && canSee()) || oneIsOut || !mayAsk(why, w, now, chat)) {
         return;
       }
       turn.current += 1;
@@ -176,7 +179,8 @@ export function KeepFresh({
         lookWhenStill(stamp);
       }
     },
-    [lookWhenStill, path, shared]
+    // Another page is another reason to ask, whether or not it is a chat.
+    [lookWhenStill, chat, shared, path]
   );
 
   useEffect(() => {

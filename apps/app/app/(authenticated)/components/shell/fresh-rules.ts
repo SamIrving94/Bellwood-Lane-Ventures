@@ -53,9 +53,13 @@ export type Why = 'time' | 'back' | 'page';
 export const inUse = (w: Watch, now: number): boolean =>
   now - w.usedAt < LEFT_ALONE;
 
-export function mayAsk(why: Why, w: Watch, now: number, path: string): boolean {
+/** A conversation is on the page: `both` halves of a seller, or just that. */
+export const isChat = (path: string, both: boolean): boolean =>
+  path.startsWith('/inbox/') || (both && sellerAt(path) !== null);
+
+export function mayAsk(why: Why, w: Watch, now: number, chat = false): boolean {
   const gap = {
-    time: path.startsWith('/inbox/') ? CHAT_EVERY : LIST_EVERY,
+    time: chat ? CHAT_EVERY : LIST_EVERY,
     page: CHAT_EVERY,
     // Unlocking a phone tells us twice.
     back: 3 * SECOND,

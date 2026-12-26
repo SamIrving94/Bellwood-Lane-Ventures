@@ -352,7 +352,8 @@ export function Rail() {
       </div>
       <div
         ref={list}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 [scrollbar-color:var(--sidebar-accent)_transparent] [scrollbar-width:thin]"
+        // A row that goes on under the foot fades out there. It is never cut.
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 pt-2 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)] [scrollbar-color:var(--sidebar-accent)_transparent] [scrollbar-width:thin]"
       >
         <ul className="flex flex-col gap-0.5">
           {MAIN_NAV.map((item) => (

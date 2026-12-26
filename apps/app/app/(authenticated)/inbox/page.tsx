@@ -21,11 +21,15 @@ export const dynamic = 'force-dynamic';
 
 /** Beside the list, until somebody is picked. Home's first is first here. */
 async function NothingOpen() {
-  const [{ items }, { waiting, earlier, noReply, complete }] =
+  const [{ items }, { waiting, others, earlier, noReply, complete }] =
     await Promise.all([loadNeedsYou(), readInbox()]);
-  const next = items.find((n) => n.kind === 'wrote')?.card;
+  const seller = items.find((n) => n.kind === 'wrote')?.card;
+  const next = seller
+    ? { href: threadPath(seller.id), name: cardName(seller) }
+    : (waiting[0] ?? others[0]);
   const nobody =
-    complete && waiting.length + earlier.length + noReply.length === 0;
+    complete &&
+    [waiting, others, earlier, noReply].every((rows) => rows.length === 0);
   return (
     <div className="split:flex hidden h-full flex-col items-center justify-center gap-5 px-8 pb-16 text-center">
       <MessagesSquareIcon
@@ -45,10 +49,10 @@ async function NothingOpen() {
       </div>
       {next && (
         <Link
-          href={threadPath(next.id)}
+          href={next.href}
           className={`${buttonStyle(true)} flex-none px-6`}
         >
-          Start with {firstName(cardName(next)) ?? 'the first'}
+          Start with {firstName(next.name) ?? 'the first'}
         </Link>
       )}
     </div>

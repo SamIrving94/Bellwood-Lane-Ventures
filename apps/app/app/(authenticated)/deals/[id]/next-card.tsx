@@ -229,7 +229,8 @@ function StageRow({
               />
               <span
                 className={cn(
-                  'mt-1.5 hidden truncate text-xs sm:block',
+                  // "Exchanged" is the longest: all six, or none.
+                  'mt-1.5 @min-[31rem]/next:block hidden truncate text-xs',
                   i === at
                     ? 'font-semibold text-foreground'
                     : 'text-muted-foreground'
@@ -257,8 +258,14 @@ export function NextCard(props: Props) {
     props;
   const lost = closed && status !== 'completed';
   return (
-    <Panel flush className={cn(need?.kind === 'wrote' && 'border-warn-line')}>
-      <div className="p-5">
+    <Panel
+      flush
+      className={cn(
+        '@container/next',
+        need?.kind === 'wrote' && 'border-warn-line'
+      )}
+    >
+      <div data-tour="next" className="p-5">
         <h2 className="font-medium text-muted-foreground text-sm">
           {closed ? 'How it ended' : 'Next'}
         </h2>

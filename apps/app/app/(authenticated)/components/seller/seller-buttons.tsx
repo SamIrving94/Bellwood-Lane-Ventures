@@ -3,7 +3,7 @@
 import { workdayFrom } from '@/lib/days-off';
 import type { NeedKind, WroteBy } from '@/lib/needs-you';
 import { OWN_STEPS } from '@/lib/pipeline-stages';
-import { type SellerPerson, dialable } from '@/lib/seller-people';
+import { type SellerPerson, dialable, threadPath } from '@/lib/seller-people';
 import {
   CheckIcon,
   type LucideIcon,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SellerLink } from '../person/seller-link';
+import { writeTo } from '../thread/write-to';
 import { buttonStyle } from './button-style';
 import { useNeeds } from './needs-context';
 import { useSellerSheet } from './seller-sheet';
@@ -95,7 +96,7 @@ export function WhatsAppButton({ seller }: { seller: SellerPerson }) {
   );
 }
 
-/** Everything said so far, and the box to answer in. */
+/** Everything said so far, and the cursor in the box to answer in. */
 export function MessageLink({
   seller,
   main = false,
@@ -105,6 +106,11 @@ export function MessageLink({
     <SellerLink
       dealId={seller.dealId}
       name={seller.name}
+      onClick={(e) => {
+        if (writeTo(threadPath(seller.dealId))) {
+          e.preventDefault();
+        }
+      }}
       className={buttonStyle(main)}
     >
       <Label icon={MessageSquareIcon}>{label}</Label>

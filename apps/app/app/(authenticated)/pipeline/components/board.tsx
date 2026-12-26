@@ -14,13 +14,7 @@ import {
   XIcon,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import {
-  type CSSProperties,
-  type PointerEvent,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type PointerEvent, useMemo, useRef, useState } from 'react';
 import { glide } from '../../components/glide';
 import { MoreButton, type MoreItem } from '../../components/more-button';
 import { SellerLink } from '../../components/person/seller-link';
@@ -292,18 +286,13 @@ export function Board({ cards }: { cards: BoardCard[] }) {
     }
     return n;
   }, [cards, going]);
-  // An empty column gives its room to the ones with people in them.
-  const columns = STAGES.map((s) =>
-    counts.get(s.key) ? 'minmax(9.25rem,1fr)' : 'minmax(7rem,0.62fr)'
-  ).join(' ');
 
   return (
     <div ref={root} className="relative flex min-h-0 flex-1 flex-col gap-5">
       <Tiles counts={counts} now={stage} onPick={show} />
       <div
         data-slider
-        style={{ '--columns': columns } as CSSProperties}
-        className="board:grid min-h-0 board:flex-1 board:grid-cols-(--columns) board:grid-rows-[minmax(0,1fr)] gap-2 board:overflow-x-auto board:transition-[grid-template-columns] board:duration-[240ms]"
+        className="board:grid min-h-0 board:flex-1 board:grid-cols-6 board:grid-rows-[minmax(0,1fr)] gap-2"
       >
         {STAGES.map((s) => {
           const here = cardsAt(cards, s, at);
@@ -321,7 +310,7 @@ export function Board({ cards }: { cards: BoardCard[] }) {
                   'board:bg-accent board:ring-2 board:ring-link/60 board:ring-inset'
               )}
             >
-              <h2 className="flex flex-wrap items-baseline gap-x-2 board:px-2 px-1 board:pt-1.5 pb-2.5 font-semibold text-base">
+              <h2 className="flex flex-wrap items-baseline gap-x-2 board:px-[0.8125rem] px-1 board:pt-1.5 pb-2.5 font-semibold text-base">
                 {s.label}
                 {here.length > 0 && (
                   <span className="board:inline hidden font-normal text-muted-foreground tabular-nums">
@@ -346,7 +335,7 @@ export function Board({ cards }: { cards: BoardCard[] }) {
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-2xl border board:border-0 border-dashed board:px-2 px-4 board:py-1 py-8 board:text-left text-center board:text-sm text-base text-muted-foreground">
+                <p className="rounded-2xl border board:border-0 border-dashed board:px-[0.8125rem] px-4 board:py-1 py-8 board:text-left text-center board:text-sm text-base text-muted-foreground">
                   Nobody here.
                 </p>
               )}

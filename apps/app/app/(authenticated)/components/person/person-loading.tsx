@@ -3,9 +3,9 @@
 import type { SellerTab } from '@/lib/seller-people';
 import { cn } from '@repo/design-system/lib/utils';
 import { Panel } from '../page-frame';
-import { MARGINS, WIDTHS } from '../page-widths';
 import { Bone, Loading } from '../shell/bones';
 import { FULL_HEIGHT } from '../thread/full-height';
+import { KNOWN, KNOWN_GRID, SAID } from './halves';
 import { PersonBar } from './person-bar';
 import { recall } from './remember';
 
@@ -22,7 +22,7 @@ const BUBBLES = [
   'h-24 w-2/3',
 ];
 
-function MessageBones() {
+export function MessageBones() {
   return (
     <>
       <div className="mx-auto flex w-full max-w-2xl flex-1 animate-late flex-col justify-end gap-5 overflow-hidden px-4 pb-6 md:px-6">
@@ -33,8 +33,8 @@ function MessageBones() {
           />
         ))}
       </div>
-      <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
-        <div className="mx-auto h-[6.75rem] w-full max-w-2xl rounded-[1.375rem] border border-input bg-card" />
+      <div className="mx-auto w-full max-w-2xl px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
+        <div className="h-[6.75rem] rounded-[1.375rem] border border-input bg-card" />
       </div>
     </>
   );
@@ -44,25 +44,26 @@ const ROWS = ['w-2/5', 'w-1/2', 'w-3/5', 'w-1/3'];
 
 function DetailBones() {
   return (
-    <div
-      className={cn(
-        MARGINS,
-        WIDTHS.normal,
-        'grid animate-late gap-4 py-4 md:py-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6'
-      )}
-    >
-      <Panel className="h-fit space-y-4">
-        <Bone className="h-5 w-3/5" />
-        <Bone className="h-12 w-full rounded-xl" />
-      </Panel>
-      <Panel className="h-fit space-y-6">
-        {ROWS.map((width) => (
-          <span key={width} className="block space-y-2">
-            <Bone className="h-3.5 w-20" />
-            <Bone className={cn('h-4', width)} />
-          </span>
-        ))}
-      </Panel>
+    <div className="both:flex">
+      <div className={KNOWN}>
+        <div className={cn(KNOWN_GRID, 'animate-late')}>
+          <Panel className="h-fit space-y-4">
+            <Bone className="h-5 w-3/5" />
+            <Bone className="h-12 w-full rounded-xl" />
+          </Panel>
+          <Panel className="h-fit space-y-6">
+            {ROWS.map((width) => (
+              <span key={width} className="block space-y-2">
+                <Bone className="h-3.5 w-20" />
+                <Bone className={cn('h-4', width)} />
+              </span>
+            ))}
+          </Panel>
+        </div>
+      </div>
+      <div className={SAID}>
+        <MessageBones />
+      </div>
     </div>
   );
 }
@@ -77,7 +78,7 @@ export function PersonLoading({
 }) {
   const known = dealId ? recall(dealId) : null;
   return (
-    <div className={cn('flex min-h-0 flex-col', FULL_HEIGHT)}>
+    <div className={cn('@container/seller flex min-h-0 flex-col', FULL_HEIGHT)}>
       <Loading />
       <PersonBar
         dealId={dealId}

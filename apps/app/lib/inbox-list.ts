@@ -46,6 +46,8 @@ export type InboxRow = {
 
 export type Inbox = {
   waiting: InboxRow[];
+  /** New emails from anybody else: an agent, a solicitor, an investor. */
+  others: InboxRow[];
   /** Everyone else who has written to us, newest first. */
   earlier: InboxRow[];
   /** People we wrote to who have never written back. */
@@ -381,13 +383,16 @@ export async function loadInbox(
         now,
       }) ?? []
   );
-  // An agent's unread email is marked, but it is not a seller waiting: the
-  // top group is the same people as on Home, and no one else.
+  // An agent's new email is not a seller waiting: the top group is the same
+  // people as on Home, and no one else. It comes straight after them.
   const inTouch = [...sellers, ...numbers];
-  const rest = [...inTouch.filter((p) => !p.row.waiting), ...others];
+  const rest = [...inTouch, ...others].filter(
+    (p) => !(p.row.waiting || p.row.unread)
+  );
   const rows = (people: Person[]) => people.map((p) => p.row).sort(newestFirst);
   return {
     waiting: rows(inTouch.filter((p) => p.row.waiting)),
+    others: rows(others.filter((p) => p.row.unread)),
     earlier: rows(rest.filter((p) => p.wroteBack)),
     noReply: rows(rest.filter((p) => !p.wroteBack)),
     complete: complete && updates.complete,

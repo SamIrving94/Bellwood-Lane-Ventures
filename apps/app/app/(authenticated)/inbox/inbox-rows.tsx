@@ -89,7 +89,7 @@ function Row({ row }: { row: InboxRow }) {
       'block outline-offset-[-3px] hover:bg-accent/50 active:bg-accent split:rounded-xl split:bg-transparent',
   };
   return row.seller ? (
-    <SellerLink {...link} dealId={row.key} name={row.name}>
+    <SellerLink {...link} dealId={row.key} name={row.name} tab="messages">
       <Words row={row} here={here} />
     </SellerLink>
   ) : (

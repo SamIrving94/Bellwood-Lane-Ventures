@@ -3,7 +3,7 @@ import { enquiryReason, howSure, listOf } from '@/lib/enquiry-words';
 import { type FormAnswers, formAnswers } from '@/lib/form-answers';
 import { aboutPounds, pounds } from '@/lib/money';
 import type { Fact } from '@/lib/scout-facts';
-import { dialable, readablePhone, threadPath } from '@/lib/seller-people';
+import { dialable, readablePhone } from '@/lib/seller-people';
 import { ukClock, ukDateTime, ukDay, ukOn, ukPast } from '@/lib/uk-time';
 import { together } from '@/lib/words';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
@@ -13,13 +13,13 @@ import { firstName } from '@repo/database/person-name';
 import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates/src/constants';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CopyButton } from '../../components/copy-button';
 import { Facts } from '../../components/facts';
 import { FoldRow } from '../../components/fold-row';
 import { OutsideLink } from '../../components/outside-link';
 import { Page, Panel, Section } from '../../components/page-frame';
+import { SellerLink } from '../../components/person/seller-link';
 import { BAR_BUTTON, QUIET_BUTTON } from '../../components/seller/button-style';
 import { SignedOffer } from './signed-offer';
 import { TellThem } from './tell-them';
@@ -111,9 +111,13 @@ const EnquiryPage = async ({ params }: { params: Promise<{ id: string }> }) => {
       back={{ title: 'Enquiry log', url: '/quotes' }}
       actions={
         dealId && (
-          <Link href={threadPath(dealId)} className={BAR_BUTTON}>
+          <SellerLink
+            dealId={dealId}
+            name={quote.contactName}
+            className={BAR_BUTTON}
+          >
             Open the seller
-          </Link>
+          </SellerLink>
         )
       }
     >
