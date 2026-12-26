@@ -426,36 +426,98 @@ export function sayWhatNext(
   }
 }
 
-/** What the other one of us did, a moment ago, in one plain line. */
-const DID: Record<string, (detail: string) => string> = {
-  contact: (d) => {
+const THEM = 'them';
+const whose = (who: string) => (who === THEM ? 'their' : `${who}'s`);
+
+/**
+ * What the other one of us did, in one plain line. One tap can log a few
+ * things at once: the first in this list is the one worth saying.
+ */
+const DID: Record<string, (who: string, detail: string) => string> = {
+  not_now: (who) => `put ${who} on "Not now"`,
+  lost_reason: (who) => `closed ${who}`,
+  removed: (who) => `closed ${who}`,
+  contact: (who, d) => {
     if (d.startsWith('Called')) {
-      return d.includes('spoke') ? 'spoke to them' : 'rang them';
+      return d.includes('spoke') ? `spoke to ${who}` : `rang ${who}`;
     }
-    return 'sent them a message';
+    // We see WhatsApp being opened, not whether anything was sent.
+    return d.startsWith('Opened')
+      ? `was writing to ${who}`
+      : `sent ${who} a message`;
   },
-  seen: () => 'dealt with them',
-  next_step: () => 'booked them',
-  [MOVE_DATE]: () => 'booked them',
-  status_change: () => 'moved their card',
-  not_now: () => 'put them on "Not now"',
-  lost_reason: () => 'closed them',
-  removed: () => 'closed them',
+  seen: (who) => `dealt with ${who}`,
+  next_step: (who, d) =>
+    d.startsWith('Next step cleared')
+      ? `cleared the date for ${who}`
+      : `booked ${who}`,
+  [MOVE_DATE]: (who) => `booked ${who}`,
+  status_change: (who) => `moved ${whose(who)} card`,
 };
+const WORTH = Object.keys(DID);
+
+export type OtherTap = {
+  id: string;
+  action: string;
+  detail: string | null;
+  createdAt: Date;
+  userId: string | null;
+};
+
+/** "Sam spoke to Fiona 2 min ago." Without a name to use, "them". */
+export function sayWhoElse(
+  row: Pick<OtherTap, 'action' | 'detail' | 'createdAt'>,
+  by: string | null,
+  now: Date,
+  who: string = THEM
+): string | null {
+  const did = DID[row.action]?.(who, row.detail ?? '');
+  return did
+    ? `${by ?? 'Somebody else here'} ${did} ${longAgo(row.createdAt, now)}.`
+    : null;
+}
+
+/** The lines of one tap are written a thousandth of a second apart. */
+const ONE_TAP_MS = 1000;
+const A_FEW = 6;
+
+/** The last thing anybody but this person did to a seller, since then. */
+export async function lastByOther(
+  db: PrismaClient,
+  { dealId, userId, since }: { dealId: string; userId: string; since: Date }
+): Promise<OtherTap | null> {
+  const rows = await db.dealActivity.findMany({
+    where: {
+      dealId,
+      userId: { notIn: [userId] },
+      action: { in: WORTH },
+      createdAt: { gte: since },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: A_FEW,
+    select: {
+      id: true,
+      action: true,
+      detail: true,
+      createdAt: true,
+      userId: true,
+    },
+  });
+  const [last] = rows;
+  const sameTap = rows.filter(
+    (r) =>
+      r.userId === last.userId &&
+      last.createdAt.getTime() - r.createdAt.getTime() < ONE_TAP_MS
+  );
+  return (
+    sameTap.sort(
+      (a, b) => WORTH.indexOf(a.action) - WORTH.indexOf(b.action)
+    )[0] ?? null
+  );
+}
 
 /** Two people, one list: longer ago than this and it was on screen. */
 const JUST_NOW = HOUR;
-
-export function sayWhoElse(
-  row: { action: string; detail: string | null; createdAt: Date },
-  name: string | null,
-  now: Date
-): string | null {
-  const did = DID[row.action]?.(row.detail ?? '');
-  return did
-    ? `${name ?? 'Somebody else here'} ${did} ${longAgo(row.createdAt, now)}.`
-    : null;
-}
 
 type Db = PrismaClient;
 
@@ -530,15 +592,10 @@ export async function applyOutcome(
       select: { action: true, detail: true, createdAt: true },
     }),
     openSellerTodos(db, dealId),
-    db.dealActivity.findFirst({
-      where: {
-        dealId,
-        userId: { notIn: [userId] },
-        action: { in: Object.keys(DID) },
-        createdAt: { gte: new Date(now.getTime() - JUST_NOW) },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: { action: true, detail: true, createdAt: true, userId: true },
+    lastByOther(db, {
+      dealId,
+      userId,
+      since: new Date(now.getTime() - JUST_NOW),
     }),
   ]);
   const before = {

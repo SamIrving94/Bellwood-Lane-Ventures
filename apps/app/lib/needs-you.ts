@@ -35,7 +35,7 @@ const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
 /** Time to finish what you are doing and find the number. */
-const DUE_SOON = 10 * MINUTE;
+export const DUE_SOON = 10 * MINUTE;
 /** The kettle, not a broken promise. After this it says "late". */
 const GRACE = 15 * MINUTE;
 /** What the website promises (founder, 18 Oct 2026). */

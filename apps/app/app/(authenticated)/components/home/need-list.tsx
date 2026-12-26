@@ -27,6 +27,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -34,7 +35,16 @@ import { Fold } from '../fold';
 import { SellerLink } from '../person/seller-link';
 import { buttonStyle } from '../seller/button-style';
 import { type Going, useNeeds } from '../seller/needs-context';
+import { useOnScreen } from '../seller/on-screen';
 import { SellerButtons } from '../seller/seller-buttons';
+import {
+  type Gentle,
+  type GentleGroup,
+  isMoving,
+  mergeGroups,
+  settledGroups,
+  withoutGone,
+} from './gentle-rows';
 import { type Picked, openRow } from './open-row';
 
 /**
@@ -96,6 +106,25 @@ function useOpenRow(order: string[]) {
     open,
     toggle: (id: string) => setPicked(open === id ? null : id),
   };
+}
+
+/** The rows to draw, with those that come and go doing so gently. */
+function useGentle(groups: ListGroup[]): GentleGroup<ListRow>[] {
+  const [was, setWas] = useState(groups);
+  const [shown, setShown] = useState(() => settledGroups(groups));
+  if (was !== groups) {
+    setWas(groups);
+    setShown(mergeGroups(shown, groups));
+  }
+  const moving = isMoving(shown);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another change starts the wait again
+  useEffect(() => {
+    if (moving) {
+      const done = setTimeout(() => setShown(withoutGone), MOVING_MS);
+      return () => clearTimeout(done);
+    }
+  }, [moving, was]);
+  return shown;
 }
 
 const headOf = (id: string) =>
@@ -227,9 +256,14 @@ export function NeedList({
   empty: ReactNode;
 }) {
   const { going } = useNeeds();
-  const here = (row: ListRow) => going.get(row.id) !== 'leaving';
-  const order = groups.flatMap((g) => g.rows.filter(here).map((r) => r.id));
+  const shown = useGentle(groups);
+  const isHere = ({ row, gone }: Gentle<ListRow>) =>
+    !gone && going.get(row.id) !== 'leaving';
+  const here = shown.flatMap((g) => g.rows.filter(isHere).map((r) => r.row));
+  const order = here.map((row) => row.id);
   const { open, toggle } = useOpenRow(order);
+  const openRowNow = here.find((row) => row.id === open);
+  useOnScreen(openRowNow?.type === 'seller' ? openRowNow.id : null);
   const tapped = useRef<string | null>(null);
   useCarryOn(open, tapped);
 
@@ -250,9 +284,15 @@ export function NeedList({
       // one's words stay in line with everybody else's.
       className="md:-mx-4 -mx-2.5 [overflow-anchor:none]"
     >
-      {groups.map((g) => (
-        <Fold key={g.key} open={g.rows.some(here)}>
-          <Group group={g} open={open} onToggle={onToggle} going={going} />
+      {shown.map((g) => (
+        <Fold key={g.key} open={g.rows.some(isHere)}>
+          <Group
+            group={g}
+            count={g.rows.filter(isHere).length}
+            open={open}
+            onToggle={onToggle}
+            going={going}
+          />
         </Fold>
       ))}
       {order.length === 0 && empty}
@@ -262,11 +302,14 @@ export function NeedList({
 
 function Group({
   group,
+  count,
   open,
   onToggle,
   going,
 }: {
-  group: ListGroup;
+  group: GentleGroup<ListRow>;
+  /** Without those on their way out. */
+  count: number;
   open: string | null;
   onToggle: (id: string) => void;
   going: ReadonlyMap<string, Going>;
@@ -276,9 +319,8 @@ function Group({
   const showAll =
     all ||
     group.rows.length < SHOW + WORTH_HIDING ||
-    group.rows.findIndex((r) => r.id === open) >= SHOW;
+    group.rows.findIndex((r) => r.row.id === open) >= SHOW;
   const rows = showAll ? group.rows : group.rows.slice(0, SHOW);
-  const count = group.rows.filter((r) => going.get(r.id) !== 'leaving').length;
   return (
     <section className="pb-7">
       <h2
@@ -293,12 +335,13 @@ function Group({
         </span>
       </h2>
       <ul>
-        {rows.map((row) => (
+        {rows.map(({ row, gone, isNew }) => (
           <Row
             key={row.id}
             row={row}
-            open={open === row.id}
-            going={going.get(row.id)}
+            open={open === row.id && !gone}
+            going={gone ? 'leaving' : going.get(row.id)}
+            isNew={isNew}
             onToggle={() => onToggle(row.id)}
           />
         ))}
@@ -382,24 +425,35 @@ function Row({
   row,
   open,
   going,
+  isNew,
   onToggle,
 }: {
   row: ListRow;
   open: boolean;
   going: Going | undefined;
+  /** It came by itself just now, so it opens into its place. */
+  isNew: boolean;
   onToggle: () => void;
 }) {
   const id = useId();
   const head = headFor(row);
+  const line = useRef<HTMLLIElement>(null);
+  const [inPlace, setInPlace] = useState(!isNew);
+  useLayoutEffect(() => {
+    // It has to have been shut for a moment, or it is there without opening.
+    line.current?.getBoundingClientRect();
+    setInPlace(true);
+  }, []);
   return (
     <li
+      ref={line}
       data-seller={row.id}
       data-open={open || undefined}
       data-tour={open ? 'home-first' : undefined}
       aria-busy={going === 'busy' || undefined}
       className="group/row"
     >
-      <Fold open={going !== 'leaving'}>
+      <Fold open={inPlace && going !== 'leaving'}>
         <div
           inert={going === 'busy'}
           className={cn(

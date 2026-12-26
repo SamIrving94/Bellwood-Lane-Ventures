@@ -1,4 +1,5 @@
 import { loadBackOn } from '@/lib/away';
+import { changeStamp } from '@/lib/changes';
 import { timesTaken } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { cookies } from 'next/headers';
@@ -16,6 +17,7 @@ import { TourProvider } from '../tour/tour-provider';
 import { SpeechProvider } from '../voice-note-recorder';
 import { WhatsNewPopup } from '../whats-new-popup';
 import { Frame } from './frame';
+import { KeepFresh } from './keep-fresh';
 import { RAIL_COOKIE } from './nav';
 import { Notices } from './notices';
 import { PageArea } from './page-area';
@@ -28,7 +30,12 @@ import { Rail } from './rail';
 export async function FounderShell({ children }: { children: ReactNode }) {
   // The red badge: sellers who need a person now, the same number and the
   // same list as Home (founder, 24 Dec 2026). A failed read shows no badge.
-  const [needs, backOn] = await Promise.all([loadNeedsYou(), loadBackOn()]);
+  // The mark goes first: what changes while the rest is read is seen next time.
+  const [stamp, needs, backOn] = await Promise.all([
+    changeStamp(),
+    loadNeedsYou(),
+    loadBackOn(),
+  ]);
 
   // Made small on purpose stays small: the menu remembers across a refresh.
   const wide = (await cookies()).get(RAIL_COOKIE)?.value !== 'false';
@@ -65,6 +72,7 @@ export async function FounderShell({ children }: { children: ReactNode }) {
       </NeedsProvider>
       <Layers />
       <LookAgain />
+      <KeepFresh read={{ stamp }} />
       <UnsentWatch />
       <WhatsNewPopup />
       <Notices />

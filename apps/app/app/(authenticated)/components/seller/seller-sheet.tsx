@@ -32,6 +32,7 @@ import {
 import { Choice, PopUp } from '../pop-up';
 import { buttonStyle } from './button-style';
 import { useNeeds } from './needs-context';
+import { useOnScreen } from './on-screen';
 import { useSellerTap } from './taps';
 import { forgetCall, rememberCall, unfinishedCall } from './unfinished-call';
 
@@ -82,6 +83,7 @@ export function SellerSheetProvider({ children }: { children: ReactNode }) {
   } | null>(null);
   const [open, setOpen] = useState(false);
   const isOpen = useRef(false);
+  useOnScreen(open ? (request?.ask.seller.dealId ?? null) : null);
   // Two cards moved one straight after the other: one question, then the next.
   const waiting = useRef<SheetRequest[]>([]);
   const show = useCallback((ask: SheetRequest) => {

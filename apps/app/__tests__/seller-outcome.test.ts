@@ -8,7 +8,9 @@ import {
   type UndoToken,
   applyOutcome,
   decide,
+  lastByOther,
   nothingBooked,
+  sayWhoElse,
   undoOutcome,
 } from '../lib/seller-outcome';
 
@@ -254,16 +256,17 @@ function fakeDb(deal: Row & { plan: Record<string, unknown> | null }) {
       },
     },
     dealActivity: {
-      findMany: async () => activities,
+      // Everything, or the newest of what somebody else wrote.
+      findMany: async ({ where }: never) => {
+        const { userId } = where as { userId?: { notIn: string[] } };
+        return userId
+          ? activities
+              .filter((a) => a.userId && !userId.notIn.includes(`${a.userId}`))
+              .reverse()
+          : activities;
+      },
       findUnique: async ({ where }: { where: { id: string } }) =>
         activities.find((a) => a.id === where.id) ?? null,
-      // The newest one that somebody else wrote.
-      findFirst: async ({ where }: never) => {
-        const [me] = (where as { userId: { notIn: string[] } }).userId.notIn;
-        return (
-          activities.filter((a) => a.userId && a.userId !== me).at(-1) ?? null
-        );
-      },
       create: async ({ data }: { data: Row }) => {
         if (activities.some((a) => a.id === data.id)) {
           throw Object.assign(new Error('Taken'), { code: 'P2002' });
@@ -400,6 +403,42 @@ describe('saving a tap, and Undo', () => {
     expect(done.said).toBe(
       'Fiona is booked for tomorrow, 10am. Sam rang them 4 min ago.'
     );
+  });
+
+  it('names the thing worth knowing out of one tap', async () => {
+    const { db, activities } = start();
+    const theirs = (action: string, detail: string, ms: number) =>
+      activities.push({
+        id: `theirs${ms}`,
+        action,
+        detail,
+        userId: 'sam',
+        createdAt: new Date(now.getTime() - 2 * 60_000 + ms),
+      });
+    const since = new Date(now.getTime() - 60 * 60_000);
+    const ask = { dealId: 'd1', userId: 'ant', since };
+    expect(await lastByOther(db, ask)).toBeNull();
+    theirs('contact', 'Called, spoke to them', 0);
+    theirs('status_change', 'Moved from New to Talking (call answered)', 1);
+    theirs('next_step', 'Next step 5 Jan 2027, 10:00: Call', 2);
+    const row = await lastByOther(db, ask);
+    expect(row && sayWhoElse(row, 'Sam', now, 'Fiona')).toBe(
+      'Sam spoke to Fiona 2 min ago.'
+    );
+    // My own taps are no news to me.
+    expect(await lastByOther(db, { ...ask, userId: 'sam' })).toBeNull();
+  });
+
+  it.each([
+    ['status_change', 'Talking to Viewing', "moved Fiona's card"],
+    ['contact', 'Opened WhatsApp', 'was writing to Fiona'],
+    ['contact', 'Email sent', 'sent Fiona a message'],
+    ['next_step', 'Next step cleared', 'cleared the date for Fiona'],
+    ['removed', 'Removed from the pipeline: Sold', 'closed Fiona'],
+    ['not_now', 'Not now. Check in 4 Apr 2027', 'put Fiona on "Not now"'],
+  ])('says "%s, %s" as "%s"', (action, detail, words) => {
+    const row = { action, detail, createdAt: now };
+    expect(sayWhoElse(row, 'Sam', now, 'Fiona')).toBe(`Sam ${words} just now.`);
   });
 
   it('never lets a tap that waited for a signal wipe a newer date', async () => {

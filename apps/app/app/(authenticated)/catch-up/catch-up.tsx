@@ -13,6 +13,7 @@ import { MARGINS, WIDTHS } from '../components/page-widths';
 import { Choice } from '../components/pop-up';
 import { buttonStyle } from '../components/seller/button-style';
 import { useNeeds } from '../components/seller/needs-context';
+import { useOnScreen } from '../components/seller/on-screen';
 import {
   CallButton,
   MessageLink,
@@ -170,6 +171,7 @@ export function CatchUp({
   const left = here.filter((s) => !skipped.includes(s.dealId));
   const done = total - left.length;
   const seller = left[0];
+  useOnScreen(seller?.dealId ?? null);
 
   // The buttons are at the bottom, so on a phone they had scrolled down, and
   // the one the keyboard was on has gone with the seller before.

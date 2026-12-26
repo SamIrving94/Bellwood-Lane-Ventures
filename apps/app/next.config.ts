@@ -18,8 +18,8 @@ nextConfig.experimental = {
   },
   // A page you were on in the last half minute opens again at once, so going
   // back to a list never waits. It cannot hide a change: every action that
-  // saves clears this, and Home, Inbox and a conversation look again by
-  // themselves when you return to them (use-fresh-list.ts).
+  // saves clears this, and the pages two people share ask by themselves
+  // whether anything has changed (shell/keep-fresh.tsx).
   staleTimes: { dynamic: 30 },
 };
 

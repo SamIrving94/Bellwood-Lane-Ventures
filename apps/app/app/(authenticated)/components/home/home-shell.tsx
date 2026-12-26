@@ -20,7 +20,6 @@ import { KeptAnswer, KeptMark } from './ask-answer';
 import { AskBox } from './ask-box';
 import { ASK_EVENT, takeAskNext } from './ask-next';
 import { HomeHeading, type ListState, useHomeTitle } from './home-heading';
-import { useFreshList } from './use-fresh-list';
 
 /**
  * Home: the Ask box on top (founders, 20 Dec 2026: "ask it anything should
@@ -71,7 +70,6 @@ export function HomeShell({
   const title = useHomeTitle(state);
   const chat = useChat(inChat);
   const chatting = inChat && chat.messages.length > 0;
-  useFreshList(!chatting);
 
   if (chatting) {
     return (

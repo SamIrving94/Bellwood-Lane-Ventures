@@ -5,6 +5,7 @@ import { cn } from '@repo/design-system/lib/utils';
 import { ChevronLeftIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
+import { useOnScreen } from '../seller/on-screen';
 import { Tabs } from '../tabs';
 import { remember } from './remember';
 
@@ -71,6 +72,7 @@ export function PersonBar({
   /** Call. */
   action?: ReactNode;
 }) {
+  useOnScreen(dealId);
   useEffect(() => {
     if (dealId && name) {
       remember(dealId, { name, under });

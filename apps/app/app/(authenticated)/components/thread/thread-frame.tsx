@@ -3,7 +3,6 @@ import { TODAY } from '@/lib/uk-time';
 import type { ReactNode } from 'react';
 import { DidNotLoad } from '../did-not-load';
 import { NoticeSpot } from '../notice-spot';
-import { FreshThread } from './fresh-thread';
 import { FULL_HEIGHT } from './full-height';
 import { OutgoingMessages, type Sending } from './outgoing';
 import { ThreadView } from './thread-view';
@@ -44,7 +43,6 @@ export function ThreadFrame({
 }) {
   return (
     <div data-thread className={`flex min-h-0 flex-col ${FULL_HEIGHT}`}>
-      <FreshThread />
       {bar}
       {/* The box to type in is at the bottom, and Call at the top. */}
       <div className="relative z-20">
