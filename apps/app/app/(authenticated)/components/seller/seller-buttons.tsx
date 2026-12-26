@@ -1,7 +1,7 @@
 'use client';
 
 import type { NeedKind, WroteBy } from '@/lib/needs-you';
-import { type SellerPerson, dialable, threadPath } from '@/lib/seller-people';
+import { type SellerPerson, dialable } from '@/lib/seller-people';
 import { ukAt } from '@/lib/uk-time';
 import {
   CheckIcon,
@@ -11,8 +11,8 @@ import {
   PhoneIcon,
   XIcon,
 } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SellerLink } from '../person/seller-link';
 import { buttonStyle } from './button-style';
 import { useSellerSheet } from './seller-sheet';
 import { useSellerTap } from './use-seller-tap';
@@ -87,9 +87,13 @@ export function MessageLink({
   label = seller.waiting ? 'Reply' : 'Message',
 }: { seller: SellerPerson; main?: boolean; label?: string }) {
   return (
-    <Link href={threadPath(seller.dealId)} className={buttonStyle(main)}>
+    <SellerLink
+      dealId={seller.dealId}
+      name={seller.name}
+      className={buttonStyle(main)}
+    >
       <Label icon={MessageSquareIcon}>{label}</Label>
-    </Link>
+    </SellerLink>
   );
 }
 

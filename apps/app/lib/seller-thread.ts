@@ -5,7 +5,7 @@ import { getGoogleStatus } from '@repo/google';
 import { smsConfigured, ukMobileE164 } from '@repo/sms';
 import type { NeedCard } from './needs-you';
 import { NEED_CARD, cardFinder, toNeedCard } from './needs-you-queries';
-import { type Agent, factsLine, loadPeople } from './seller-cards';
+import { type Agent, loadPeople } from './seller-cards';
 import type { SellerPerson } from './seller-people';
 import {
   type AppEmailRow,
@@ -15,6 +15,7 @@ import {
   type TextRow,
   type ThreadItem,
   appEmail,
+  formItem,
   gmailMessage,
   lastWayIn,
   logItem,
@@ -252,11 +253,17 @@ export async function loadSellerThread(
             quoteRequest: {
               select: {
                 id: true,
+                createdAt: true,
+                role: true,
+                contactName: true,
                 source: true,
                 sellerSituation: true,
                 propertyType: true,
                 bedrooms: true,
-                createdAt: true,
+                condition: true,
+                urgencyDays: true,
+                askingPricePence: true,
+                notes: true,
               },
             },
           },
@@ -282,20 +289,11 @@ export async function loadSellerThread(
   const names: Names = { seller: person.first, sellerEmail: email, staff };
 
   const items: ThreadItem[] = [
-    ...forms.map(
-      ({ quoteRequest: q }): ThreadItem => ({
-        kind: 'event',
-        id: q.id,
-        at: q.createdAt,
-        icon: 'form',
-        text: factsLine({
-          sellerType: q.sellerSituation ?? '',
-          bedrooms: q.bedrooms,
-          propertyType: q.propertyType ?? '',
-          form: q.source,
-        }),
-        href: `/quotes/${q.id}`,
-      })
+    ...forms.map(({ quoteRequest: q }) =>
+      formItem(
+        { ...q, agent: q.role === 'seller' ? null : q.contactName },
+        names
+      )
     ),
     ...texts.map((t) => textMessage(t, names)),
     ...gmail.map((g) => gmailMessage(g, names, account)),

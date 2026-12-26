@@ -1,5 +1,7 @@
 'use server';
 
+import { renderPackEmail } from '@/lib/investor-pack-email';
+import { Say } from '@/lib/say';
 import { CLAUDE_SONNET, callClaudeForObject } from '@repo/ai/claude';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
@@ -7,7 +9,6 @@ import { sendEmail } from '@repo/email';
 import { put } from '@repo/storage';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { renderPackEmail } from '@/lib/investor-pack-email';
 
 /**
  * Investor packs, Phase 1 of the back-to-back workflow (founder decision,
@@ -81,7 +82,7 @@ export async function saveInvestorPack(dealId: string, input: PackInput) {
 
   const parsed = packInputSchema.safeParse(input);
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? 'Check the pack.');
+    throw new Say(parsed.error.issues[0]?.message ?? 'Check the pack.');
   }
   const p = parsed.data;
 
@@ -89,9 +90,9 @@ export async function saveInvestorPack(dealId: string, input: PackInput) {
     where: { id: dealId },
     select: { id: true, investorPack: { select: { status: true } } },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
   if (deal.investorPack?.status === 'withdrawn') {
-    throw new Error('This pack was withdrawn. Reopen it first.');
+    throw new Say('This pack was withdrawn. Reopen it first.');
   }
 
   const sellerPricePence = poundsToPence(p.sellerPrice);
@@ -137,13 +138,13 @@ export async function uploadPackImage(dealId: string, formData: FormData) {
   await requireFounder();
 
   const file = formData.get('file');
-  if (!file || !(file instanceof Blob)) throw new Error('No file provided.');
+  if (!file || !(file instanceof Blob)) throw new Say('No file provided.');
   const allowed = ['image/jpeg', 'image/png', 'image/webp'];
   if (!allowed.includes(file.type)) {
-    throw new Error('Use JPEG, PNG or WebP images.');
+    throw new Say('Use JPEG, PNG or WebP images.');
   }
   if (file.size > 10 * 1024 * 1024) {
-    throw new Error('Images must be under 10MB.');
+    throw new Say('Images must be under 10MB.');
   }
 
   const ext = file.type.split('/')[1] ?? 'jpg';
@@ -200,7 +201,7 @@ export async function draftInvestorPackCopy(
       },
     },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
 
   const f = figures;
   const viewing = deal.viewings[0];
@@ -243,7 +244,7 @@ export async function draftInvestorPackCopy(
   });
 
   if (!result) {
-    throw new Error('The AI draft failed. Write it yourself or try again.');
+    throw new Say('The AI draft failed. Write it yourself or try again.');
   }
   // House rule: no em dashes in copy, whatever the model does.
   const clean = (t: string) => t.replace(/\s*—\s*/g, ', ').trim();
@@ -271,12 +272,12 @@ export async function sendInvestorPack(dealId: string) {
       },
     },
   });
-  if (!pack) throw new Error('Build and save the pack first.');
+  if (!pack) throw new Say('Build and save the pack first.');
   if (pack.status === 'withdrawn' || pack.status === 'closed') {
-    throw new Error('This pack is no longer open. Reopen it to send again.');
+    throw new Say('This pack is no longer open. Reopen it to send again.');
   }
   if (pack.photos.length === 0) {
-    throw new Error('Add at least one photo before sending.');
+    throw new Say('Add at least one photo before sending.');
   }
 
   const recipients = await database.investorAccessToken.findMany({
@@ -284,7 +285,7 @@ export async function sendInvestorPack(dealId: string) {
     select: { token: true, label: true, email: true },
   });
   if (recipients.length === 0) {
-    throw new Error(
+    throw new Say(
       'No investors to send to. Add investor links with an email on the Investors page.'
     );
   }
@@ -329,8 +330,8 @@ export async function sendInvestorPack(dealId: string) {
     });
     try {
       const res = await sendEmail({ to: r.email, ...email });
-      if (!res.skipped) sent += 1;
-      else failed.push(r.email);
+      if (res.skipped) failed.push(r.email);
+      else sent += 1;
     } catch {
       failed.push(r.email);
     }
@@ -365,7 +366,7 @@ export async function setInvestorPackStatus(
     where: { dealId },
     select: { status: true },
   });
-  if (!pack) throw new Error('No pack for this deal.');
+  if (!pack) throw new Say('No pack for this deal.');
 
   await database.investorPack.update({
     where: { dealId },

@@ -28,10 +28,12 @@ const DAY = 24 * 60 * 60 * 1000;
 const ID_BRACKETS = /[<>\s]/g;
 const bareId = (id: string | null) => id?.replace(ID_BRACKETS, '') || null;
 
-/** What a person does about a seller. Money and legal admin are not on it. */
+/**
+ * What a person does about a seller. Money and legal admin are not on it, and
+ * nor is a note: "ask Sam first" is not an answer to somebody who is waiting.
+ */
 const DEALT_WITH = [
   'contact',
-  'note',
   'next_step',
   'status_change',
   'lost_reason',

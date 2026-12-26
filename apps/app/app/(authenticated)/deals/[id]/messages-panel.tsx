@@ -81,7 +81,7 @@ export function MessagesPanel({
       <Facts facts={text.facts} />
       <div className="mt-4">
         {messages.length > 0 ? (
-          <ThreadView days={threadDays(messages.slice(-LAST), now)} />
+          <ThreadView days={threadDays(messages.slice(-LAST), now)} path="" />
         ) : (
           <p className="text-base text-muted-foreground">
             No texts or emails yet.

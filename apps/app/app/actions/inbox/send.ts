@@ -2,6 +2,7 @@
 
 import { applyOutcome } from '@/lib/seller-outcome';
 import { loadSellerThread, readAppEmails, replyIds } from '@/lib/seller-thread';
+import { textTrouble } from '@/lib/text-trouble';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { sendEmail } from '@repo/email';
@@ -17,27 +18,81 @@ import { z } from 'zod';
  */
 
 export type SendInput = {
-  via: 'text' | 'email';
+  via: 'text' | 'email' | 'note';
   body: string;
   /** Only for a first email. A reply keeps the subject it has. */
   subject: string | null;
+  /** "Try again": the first go may have arrived without telling us so. */
+  again: boolean;
 };
 
-export type SendResult =
-  | { ok: true; said: string }
-  | { ok: false; error: string };
+export type SendResult = { ok: true } | { ok: false; error: string };
 
 const EMAIL_MAX = 20_000;
+const NOTE_MAX = 2000;
 
 const sendSchema = z.object({
-  via: z.enum(['text', 'email']),
+  via: z.enum(['text', 'email', 'note']),
   body: z.string().trim().min(1).max(EMAIL_MAX),
   subject: z.string().trim().max(200).nullable(),
+  again: z.boolean(),
 });
 
 const WRITE_FIRST: SendResult = { ok: false, error: 'Write a message first.' };
+const NO_CARD: SendResult = {
+  ok: false,
+  error: 'A note needs a card to go on.',
+};
+const SENT: SendResult = { ok: true };
+
+const textFailed = (error: string): SendResult => ({
+  ok: false,
+  error: textTrouble(error) ?? 'The text did not go.',
+});
 
 const refresh = () => revalidatePath('/', 'layout');
+
+/** How far back "Try again" looks for the first go. */
+const LOOK_BACK_MS = 30 * 60 * 1000;
+
+/**
+ * Whether these very words already went to them. Asked only on a second go: a
+ * phone that lost its signal cannot tell "never sent" from "sent, and the
+ * answer got lost", and the seller must not get the same message twice.
+ */
+async function wentBefore(
+  via: 'text' | 'email',
+  to: { threadId?: string | null; address?: string | null },
+  body: string
+): Promise<boolean> {
+  const createdAt = { gt: new Date(Date.now() - LOOK_BACK_MS) };
+  if (via === 'text') {
+    return (
+      to.threadId != null &&
+      (await database.smsMessage.count({
+        where: {
+          threadId: to.threadId,
+          direction: 'outbound',
+          author: 'person',
+          body: { startsWith: body },
+          status: { notIn: ['failed', 'undelivered', 'blocked'] },
+          createdAt,
+        },
+      })) > 0
+    );
+  }
+  return (
+    to.address != null &&
+    (await database.emailMessage.count({
+      where: {
+        counterparty: to.address,
+        direction: 'outbound',
+        textBody: { startsWith: body },
+        createdAt,
+      },
+    })) > 0
+  );
+}
 
 const why = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
@@ -53,7 +108,7 @@ async function email(input: {
   ids: string[];
   userId: string;
   dealId?: string;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+}): Promise<SendResult> {
   const { ids } = input;
   try {
     const sent = await sendEmail({
@@ -70,11 +125,9 @@ async function email(input: {
       sentBy: input.userId,
       links: input.dealId ? { dealId: input.dealId } : undefined,
     });
-    return sent.skipped
-      ? { ok: false, error: `Not sent: ${sent.reason}.` }
-      : { ok: true };
+    return sent.skipped ? { ok: false, error: `${sent.reason}.` } : SENT;
   } catch (err) {
-    return { ok: false, error: `Not sent: ${why(err)}` };
+    return { ok: false, error: why(err) };
   }
 }
 
@@ -91,12 +144,23 @@ export async function sendToSeller(
   if (!parsed.success) {
     return WRITE_FIRST;
   }
-  const { via, body, subject } = parsed.data;
+  const { via, body, subject, again } = parsed.data;
+  if (via === 'note') {
+    return await keepNote(dealId, body, userId, again);
+  }
   // Read again here, not taken from the screen: the number and the address
   // it goes to are the ones on the card now.
   const thread = await loadSellerThread(dealId, { waiting: false });
   if (!thread) {
     return { ok: false, error: 'That card is gone.' };
+  }
+  const to = {
+    threadId: thread.text.threadId,
+    address: bareAddress(thread.person.email),
+  };
+  if (again && (await wentBefore(via, to, body))) {
+    refresh();
+    return SENT;
   }
 
   if (via === 'text') {
@@ -108,15 +172,14 @@ export async function sendToSeller(
     });
     if (!sent.ok) {
       refresh();
-      return { ok: false, error: `Not sent. ${sent.error}` };
+      return textFailed(sent.error);
     }
   } else {
-    const to = bareAddress(thread.person.email);
-    if (!to) {
+    if (!to.address) {
       return { ok: false, error: 'There is no email address on this card.' };
     }
     const sent = await email({
-      to,
+      to: to.address,
       subject: (thread.subject.first && subject) || thread.subject.text,
       body,
       ids: thread.replyIds,
@@ -130,22 +193,47 @@ export async function sendToSeller(
 
   // It has gone. A card that cannot be updated must not look like a failed
   // send, or it would be sent twice.
-  const said = await applyOutcome(database, {
+  await applyOutcome(database, {
     dealId,
     outcome: { kind: via === 'text' ? 'texted' : 'emailed' },
     userId,
-  }).then(
-    (r) => (r.said === 'Saved.' ? 'Sent.' : `Sent. ${r.said}`),
-    (err) => {
-      console.error('[send] sent, but the next step was not booked', {
-        dealId,
-        err,
-      });
-      return 'Sent.';
-    }
+  }).catch((err) =>
+    console.error('[send] sent, but the next step was not booked', {
+      dealId,
+      err,
+    })
   );
   refresh();
-  return { ok: true, said };
+  return SENT;
+}
+
+/**
+ * A note for the two of us, on the seller's card and in their thread. It
+ * contacts nobody and books nothing, so somebody waiting is still waiting.
+ */
+async function keepNote(
+  dealId: string,
+  body: string,
+  userId: string,
+  again: boolean
+): Promise<SendResult> {
+  if (body.length > NOTE_MAX) {
+    return { ok: false, error: 'Keep a note under 2,000 letters.' };
+  }
+  const note = { dealId, action: 'note', detail: body, userId };
+  const kept =
+    again &&
+    (await database.dealActivity.count({
+      where: {
+        ...note,
+        createdAt: { gt: new Date(Date.now() - LOOK_BACK_MS) },
+      },
+    })) > 0;
+  if (!kept) {
+    await database.dealActivity.create({ data: note });
+  }
+  refresh();
+  return SENT;
 }
 
 /** Text back a number that is on no card: "Who is this, please?". */
@@ -158,15 +246,17 @@ export async function sendToNumber(
   if (!parsed.success) {
     return WRITE_FIRST;
   }
-  const sent = await sendFromPerson(database, {
-    threadId,
-    body: parsed.data.body,
-    userId,
-  });
+  const { via, body, again } = parsed.data;
+  if (via === 'note') {
+    return NO_CARD;
+  }
+  if (again && (await wentBefore('text', { threadId }, body))) {
+    refresh();
+    return SENT;
+  }
+  const sent = await sendFromPerson(database, { threadId, body, userId });
   refresh();
-  return sent.ok
-    ? { ok: true, said: 'Sent.' }
-    : { ok: false, error: `Not sent. ${sent.error}` };
+  return sent.ok ? SENT : textFailed(sent.error);
 }
 
 /** Email somebody who is not a seller on a card: an agent, a solicitor. */
@@ -183,14 +273,22 @@ export async function sendToAddress(
   if (!parsed.success) {
     return WRITE_FIRST;
   }
+  const { via, body, again } = parsed.data;
+  if (via === 'note') {
+    return NO_CARD;
+  }
   const emails = await readAppEmails(to);
   if (emails.length === 0) {
     return { ok: false, error: 'No conversation with this address yet.' };
   }
+  if (again && (await wentBefore('email', { address: to }, body))) {
+    refresh();
+    return SENT;
+  }
   const sent = await email({
     to,
     subject: replySubject(emails[0].subject),
-    body: parsed.data.body,
+    body,
     ids: replyIds(
       emails
         .filter((e) => e.direction === 'inbound')
@@ -200,7 +298,6 @@ export async function sendToAddress(
   });
   if (sent.ok) {
     refresh();
-    return { ok: true, said: 'Sent.' };
   }
   return sent;
 }

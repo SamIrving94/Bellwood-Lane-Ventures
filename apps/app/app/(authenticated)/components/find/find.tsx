@@ -30,6 +30,7 @@ import {
   useState,
 } from 'react';
 import { askNext } from '../home/ask-next';
+import { remember } from '../person/remember';
 import { MAIN_NAV, NAV_GROUPS, type NavItem } from '../shell/nav';
 
 /**
@@ -236,7 +237,10 @@ function FindBody({ close }: { close: () => void }) {
                 title={s.name}
                 under={s.place}
                 side={s.stage}
-                onSelect={() => go(s.href)}
+                onSelect={() => {
+                  remember(s.id, { name: s.name });
+                  go(s.href);
+                }}
               />
             ))}
           </Command.Group>

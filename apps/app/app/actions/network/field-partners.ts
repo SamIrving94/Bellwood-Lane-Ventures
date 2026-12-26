@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -18,7 +19,7 @@ export async function createFieldPartner(input: FieldPartnerInput) {
 
   const name = input.name.trim();
   const email = input.email.trim().toLowerCase();
-  if (!name || !email) throw new Error('Name and email are required');
+  if (!name || !email) throw new Say('Add a name and an email first.');
 
   await database.fieldPartner.create({
     data: {

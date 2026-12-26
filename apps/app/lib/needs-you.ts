@@ -70,7 +70,7 @@ export type Contact = {
   wrote: { at: Date; knownAt: Date; by: WroteBy } | null;
   /** When one of us last emailed them. Automatic emails do not count. */
   answeredAt: Date | null;
-  /** When one of us last logged a call, a text, a step or a note. */
+  /** When one of us last logged a call, a text or a step. Not a note. */
   dealtAt: Date | null;
   tries: number;
 };

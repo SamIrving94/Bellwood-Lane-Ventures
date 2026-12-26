@@ -1,6 +1,8 @@
 'use client';
 
+import { saidBy } from '@/lib/say';
 import { unstable_isUnrecognizedActionError } from 'next/navigation';
+import { useCallback, useRef, useState } from 'react';
 import { type ExternalToast, toast } from 'sonner';
 
 /**
@@ -11,7 +13,15 @@ import { type ExternalToast, toast } from 'sonner';
 
 export type NotSaved = { ok: false; error: string; stale?: boolean };
 
-const wentWrong = (err: unknown): NotSaved => {
+/** What to call it, for a thing that is not "saved" but, say, sent. */
+export type LostWords = { offline: string; lost: string };
+
+const NOT_SAVED: LostWords = {
+  offline: 'No internet, so that was not saved.',
+  lost: 'That did not save.',
+};
+
+const wentWrong = (err: unknown, words = NOT_SAVED): NotSaved => {
   if (unstable_isUnrecognizedActionError(err)) {
     return {
       ok: false,
@@ -19,18 +29,18 @@ const wentWrong = (err: unknown): NotSaved => {
       stale: true,
     };
   }
-  return {
-    ok: false,
-    error: navigator.onLine
-      ? 'That did not save.'
-      : 'No internet, so that was not saved.',
-  };
+  const said = saidBy(err);
+  if (said) {
+    return { ok: false, error: said };
+  }
+  return { ok: false, error: navigator.onLine ? words.lost : words.offline };
 };
 
 /** Runs a save. What goes wrong on the way comes back, it is never thrown. */
 export const attempt = <T extends { ok: boolean }>(
-  save: Promise<T>
-): Promise<T | NotSaved> => save.catch(wentWrong);
+  save: Promise<T>,
+  words?: LostWords
+): Promise<T | NotSaved> => save.catch((err) => wentWrong(err, words));
 
 /** A save that failed is still theirs to do, so this stays up for longer. */
 const SHOW_MS = 20_000;
@@ -47,4 +57,54 @@ export function sayNotSaved(
       ? { label: 'Reload', onClick: () => window.location.reload() }
       : again && { label: 'Try again', onClick: again },
   });
+}
+
+const refused = (answer: unknown): answer is NotSaved =>
+  typeof answer === 'object' &&
+  answer !== null &&
+  (answer as { ok?: unknown }).ok === false;
+
+/**
+ * The way every form and button in the app saves: one save at a time however
+ * fast it is tapped, "Saved." when it is, and the reason with "Try again"
+ * when it is not. Plain state and not a transition, because while one of
+ * those is waiting a tap on a link does nothing.
+ */
+export function useSave() {
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+
+  const save = useCallback(
+    async <T>(
+      work: () => Promise<T>,
+      done: {
+        /** Null when the page already shows that it worked. */
+        say?: string | null | ((answer: T) => string | null);
+        then?: (answer: T) => void;
+      } = {}
+    ): Promise<boolean> => {
+      if (running.current) {
+        return false;
+      }
+      running.current = true;
+      setBusy(true);
+      const answer = await work().catch((err) => wentWrong(err));
+      running.current = false;
+      setBusy(false);
+      if (refused(answer)) {
+        sayNotSaved(answer, () => save(work, done));
+        return false;
+      }
+      done.then?.(answer as T);
+      const { say = 'Saved.' } = done;
+      const words = typeof say === 'function' ? say(answer as T) : say;
+      if (words) {
+        toast.success(words);
+      }
+      return true;
+    },
+    []
+  );
+
+  return { busy, save };
 }

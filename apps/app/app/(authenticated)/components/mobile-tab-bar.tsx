@@ -1,5 +1,6 @@
 'use client';
 
+import { sellerAt } from '@/lib/seller-people';
 import { useSidebar } from '@repo/design-system/components/ui/sidebar';
 import { cn } from '@repo/design-system/lib/utils';
 import { type LucideIcon, MenuIcon } from 'lucide-react';
@@ -15,11 +16,12 @@ import { MAIN_NAV, activeUrl } from './shell/nav';
  */
 
 /**
- * A conversation has its own bar at the bottom: the box to type in. It has a
- * Back button instead, and one job at a time is the point.
+ * A person is a place you go into and come back from: their messages have
+ * their own bar at the bottom, the box to type in, and both halves have Back
+ * at the top.
  */
 export const hasTabBar = (pathname: string): boolean =>
-  !pathname.startsWith('/inbox/');
+  !(pathname.startsWith('/inbox/') || sellerAt(pathname));
 
 function Tab({
   icon: Icon,

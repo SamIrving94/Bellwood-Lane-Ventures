@@ -1,6 +1,7 @@
 'use server';
 
 import { propertyFromLead } from '@/lib/lead-to-deal';
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -12,8 +13,9 @@ export async function convertLeadToDeal(leadId: string) {
     where: { id: leadId },
   });
 
-  if (!lead) throw new Error('Lead not found');
-  if (lead.status === 'converted') throw new Error('Lead already converted');
+  if (!lead) throw new Say('That lead is gone.');
+  if (lead.status === 'converted')
+    throw new Say('That lead is already in the pipeline.');
 
   // One pipeline: if this property already has an open card (the owner
   // enquired themselves), the scouted lead joins that card instead of making

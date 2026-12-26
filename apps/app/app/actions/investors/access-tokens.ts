@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -25,9 +26,9 @@ function generateToken(): string {
 export async function mintInvestorToken(label: string, email?: string) {
   const { userId } = await requireFounder();
 
-  if (!label.trim()) throw new Error('Add a name for this link.');
+  if (!label.trim()) throw new Say('Add a name for this link.');
   if (email && email.trim() && !EMAIL_RE.test(email.trim())) {
-    throw new Error('That email looks wrong.');
+    throw new Say('That email looks wrong.');
   }
 
   const created = await database.investorAccessToken.create({

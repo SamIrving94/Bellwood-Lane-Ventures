@@ -2,6 +2,7 @@ import { notNowIds } from '@/lib/pipeline-queries';
 import { NOT_NOW, stageLabel } from '@/lib/pipeline-stages';
 import {
   cardName,
+  detailsPath,
   dialable,
   threadPath,
   wholePlace,
@@ -84,7 +85,7 @@ function toFound(
     place: wholePlace(d) ?? 'No address yet',
     stage: parked.has(d.id) ? NOT_NOW : stageLabel(d.status),
     closed: CLOSED.has(d.status),
-    href: person ? threadPath(d.id) : `/deals/${d.id}`,
+    href: person ? threadPath(d.id) : detailsPath(d.id),
   };
 }
 

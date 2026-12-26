@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { mergeOfferConfig } from '@repo/valuation';
@@ -18,7 +19,7 @@ import { revalidatePath } from 'next/cache';
  */
 export async function saveAndActivateOfferConfig(
   partial: unknown,
-  description: string,
+  description: string
 ) {
   const { userId } = await requireFounder();
 
@@ -37,7 +38,8 @@ export async function saveAndActivateOfferConfig(
       version: nextVersion,
       config: config as object,
       description:
-        description.trim().slice(0, 200) || `Tuned offer policy v${nextVersion}`,
+        description.trim().slice(0, 200) ||
+        `Tuned offer policy v${nextVersion}`,
       activatedAt: new Date(),
       activatedBy: userId,
     },
@@ -60,7 +62,7 @@ export async function restoreOfferVersion(sourceVersion: number) {
     where: { evalType: 'avm_confidence', version: sourceVersion },
     select: { config: true, version: true },
   });
-  if (!source) throw new Error('Version not found');
+  if (!source) throw new Say('That version is gone.');
 
   const latest = await database.evalConfig.findFirst({
     where: { evalType: 'avm_confidence' },

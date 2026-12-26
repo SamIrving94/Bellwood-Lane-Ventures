@@ -1,20 +1,23 @@
 import { sendToSeller } from '@/app/actions/inbox/send';
 import { cardStage, isClosed, nextLine } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
+import { threadPath } from '@/lib/seller-people';
 import { type SellerThread, loadSellerThread } from '@/lib/seller-thread';
-import { threadDays } from '@/lib/seller-thread-items';
+import { ourLatest, threadDays } from '@/lib/seller-thread-items';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { bareAddress } from '@repo/email/addresses';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { Header } from '../../../components/header';
-import {
-  CallButton,
-  DoneButton,
-} from '../../../components/seller/seller-buttons';
-import { Composer, type Way } from '../../../components/thread/composer';
+import type { ReactNode } from 'react';
+import { PersonBar } from '../../../components/person/person-bar';
+import { CallButton } from '../../../components/seller/seller-buttons';
+import { AssistantNotice } from '../../../components/thread/assistant-notice';
+import { Composer } from '../../../components/thread/composer';
+import type { Way } from '../../../components/thread/drafts';
+import { NextStrip } from '../../../components/thread/next-strip';
+import type { Sending } from '../../../components/thread/outgoing';
 import { ThreadFrame } from '../../../components/thread/thread-frame';
 
 export const metadata: Metadata = {
@@ -35,6 +38,8 @@ function waysToReach({ text, person }: SellerThread): Way[] {
   if (person.whatsapp) {
     ways.push('whatsapp');
   }
+  // A note reaches nobody, so it always works.
+  ways.push('note');
   return ways;
 }
 
@@ -52,13 +57,20 @@ function whatsappOf({ person, card }: SellerThread) {
   };
 }
 
-function noticeFor({ text }: SellerThread): string | null {
+/** What one of us did ourselves needs no explaining back to us. */
+const OUR_DOING = new Set(['You took over.', 'Paused by you.']);
+
+/** Above the box, when who is answering is not plain. */
+function noticeFor({ text, person }: SellerThread): ReactNode {
   if (text.stopped) {
     return 'They said STOP, so no more texts.';
   }
-  return text.mode === 'assistant'
-    ? 'Kept is answering their texts by itself. It stops when you write.'
-    : null;
+  const on = text.mode === 'assistant';
+  const handedOver =
+    text.mode === 'person' && text.reason && !OUR_DOING.has(text.reason);
+  return on || handedOver ? (
+    <AssistantNotice dealId={person.dealId} on={on} reason={text.reason} />
+  ) : null;
 }
 
 async function AgentLine({ thread }: { thread: SellerThread }) {
@@ -73,13 +85,13 @@ async function AgentLine({ thread }: { thread: SellerThread }) {
         .catch(() => 0)
     : 0;
   return (
-    <p className="rounded-xl bg-secondary px-4 py-3 text-[15px]">
+    <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-sm">
       {[agent.name, agent.firm].filter(Boolean).join(', ')} sent this for the
       owner, so messages here go to them.
       {address && emails > 0 && (
         <Link
           href={`/inbox/${encodeURIComponent(address)}`}
-          className="mt-1 block text-primary underline underline-offset-4"
+          className="-mb-1 block w-fit py-2 font-medium text-link"
         >
           See every email with them
         </Link>
@@ -127,56 +139,57 @@ const SellerThreadPage = async ({
   }
 
   const { card, person } = thread;
+  const path = threadPath(id);
   const ways = waysToReach(thread);
   const start =
     ways.find((w) => w === send) ??
     ways.find((w) => w === thread.wroteBy) ??
-    ways[0] ??
-    'text';
+    ways[0];
+  const next = nextLine(card, need, now);
+  const sending: Sending = {
+    path,
+    landed: ourLatest(thread.items),
+    send: sendToSeller.bind(null, id),
+  };
 
   return (
-    <>
-      <div className="hidden md:block">
-        <Header
-          pages={[{ title: 'Inbox', url: '/inbox' }]}
-          page={person.name}
+    <ThreadFrame
+      bar={
+        <PersonBar
+          dealId={id}
+          tab="messages"
+          name={person.name}
+          under={`${cardStage(card)} · ${card.address}`}
+          action={<CallButton seller={person} main />}
         />
-      </div>
-      <ThreadFrame
-        name={person.name}
-        under={`${cardStage(card)} · ${card.address}`}
-        href={`/deals/${id}`}
-        action={<CallButton seller={person} main />}
-        strip={
-          <>
-            <p className="min-w-0 flex-1 py-2 text-[15px] leading-snug">
-              <b>Next:</b> {nextLine(card, need, now)}
-            </p>
-            {(need || !isClosed(card)) && (
-              <div className="flex min-w-24 shrink-0">
-                <DoneButton seller={person} />
-              </div>
-            )}
-          </>
-        }
-        intro={<AgentLine thread={thread} />}
-        days={threadDays(thread.items, now)}
-        complete={thread.complete}
-      >
-        <Composer
-          key={id}
-          name={person.first ?? 'them'}
-          ways={ways}
-          start={start}
-          count={thread.items.length}
-          send={sendToSeller.bind(null, id)}
-          emailTo={person.email}
-          firstSubject={thread.subject.first ? thread.subject.text : null}
-          whatsapp={whatsappOf(thread)}
-          notice={noticeFor(thread)}
-        />
-      </ThreadFrame>
-    </>
+      }
+      intro={thread.agent && <AgentLine thread={thread} />}
+      days={threadDays(thread.items, now)}
+      sending={sending}
+      after={
+        (need || !isClosed(card)) && (
+          <NextStrip
+            key={next}
+            seller={person}
+            next={next}
+            waiting={need !== null}
+          />
+        )
+      }
+      complete={thread.complete}
+    >
+      <Composer
+        key={id}
+        sending={sending}
+        name={person.first ?? 'them'}
+        ways={ways}
+        start={start}
+        emailTo={person.email}
+        firstSubject={thread.subject.first ? thread.subject.text : null}
+        whatsapp={whatsappOf(thread)}
+        notice={noticeFor(thread)}
+      />
+    </ThreadFrame>
   );
 };
 

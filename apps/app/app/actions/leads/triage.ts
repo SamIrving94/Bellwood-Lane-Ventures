@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -24,16 +25,16 @@ const TRIAGE_STATUSES: TriageStatus[] = [
 export async function setLeadTriage(leadId: string, status: TriageStatus) {
   await requireFounder();
   if (!TRIAGE_STATUSES.includes(status)) {
-    throw new Error(`Invalid triage status: ${status}`);
+    throw new Say('That is not one of the choices.');
   }
 
   const lead = await database.scoutLead.findUnique({
     where: { id: leadId },
     select: { status: true },
   });
-  if (!lead) throw new Error('Lead not found');
+  if (!lead) throw new Say('That lead is gone.');
   if (lead.status === 'converted') {
-    throw new Error('Lead already converted to a deal');
+    throw new Say('That lead is already in the pipeline.');
   }
 
   await database.scoutLead.update({

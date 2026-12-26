@@ -1,11 +1,17 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
-import { database, Prisma } from '@repo/database';
+import { type Prisma, database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
 
 type SaveEvalInput = {
-  evalType: 'lead_scoring' | 'avm_confidence' | 'outreach_quality' | 'deal_quality' | 'campaign_targeting';
+  evalType:
+    | 'lead_scoring'
+    | 'avm_confidence'
+    | 'outreach_quality'
+    | 'deal_quality'
+    | 'campaign_targeting';
   config: Record<string, unknown>;
   description?: string;
 };
@@ -41,7 +47,7 @@ export async function activateEvalConfig(configId: string) {
   const config = await database.evalConfig.findUnique({
     where: { id: configId },
   });
-  if (!config) throw new Error('Config not found');
+  if (!config) throw new Say('Those settings are gone. Refresh the page.');
 
   // Deactivate all other versions of this eval type
   await database.evalConfig.updateMany({
@@ -65,7 +71,14 @@ export async function activateEvalConfig(configId: string) {
 }
 
 // Helper to get the active eval config at runtime
-export async function getActiveEvalConfig(evalType: 'lead_scoring' | 'avm_confidence' | 'outreach_quality' | 'deal_quality' | 'campaign_targeting') {
+export async function getActiveEvalConfig(
+  evalType:
+    | 'lead_scoring'
+    | 'avm_confidence'
+    | 'outreach_quality'
+    | 'deal_quality'
+    | 'campaign_targeting'
+) {
   await requireFounder();
 
   const config = await database.evalConfig.findFirst({

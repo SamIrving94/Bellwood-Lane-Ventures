@@ -1,6 +1,6 @@
 import { database } from '@repo/database';
-import { canonicalPropertyType } from '@repo/property-data/src/property-type';
 import { firstName, outwardCode } from '@repo/push/message';
+import { homeWords } from './form-answers';
 import { previewLine } from './inbox-thread';
 import {
   type UpdateEvent,
@@ -13,6 +13,7 @@ import { getWhatsappTemplate } from './message-settings';
 import type { Need, NeedCard, UnknownNumber, WroteBy } from './needs-you';
 import { loadCardSummaries } from './pipeline-queries';
 import { CHASE_DONE_NOTE, whatsappLink } from './pipeline-stages';
+import { REASONS, formName } from './seller-facts';
 import {
   type SellerCardData,
   type SellerPerson,
@@ -29,21 +30,6 @@ import { howLong, ukClock, ukDay, ukFuture, ukPast } from './uk-time';
  * components/seller.
  */
 
-const REASONS: Record<string, string> = {
-  probate: 'Inherited home',
-  chain_break: 'Their sale fell through',
-  short_lease: 'Short lease',
-  repossession: 'Behind on the mortgage',
-  relocation: 'Moving away',
-};
-
-const FORMS: Record<string, string> = {
-  meta_instant_form: 'Facebook form',
-  public_web: 'Website form',
-  agent_portal: 'From an agent',
-  agent_quick_form: 'From an agent',
-};
-
 /** "Facebook form. Inherited home. 3 bed terraced." from what they gave. */
 export function factsLine(deal: {
   sellerType: string;
@@ -51,14 +37,10 @@ export function factsLine(deal: {
   propertyType: string;
   form: string | null;
 }): string {
-  const type = canonicalPropertyType(deal.propertyType);
-  const beds = deal.bedrooms ? `${deal.bedrooms} bed` : null;
-  const words = [beds, type].filter(Boolean).join(' ');
-  const home = words.charAt(0).toUpperCase() + words.slice(1);
   const parts = [
-    (deal.form && FORMS[deal.form]) || 'New enquiry',
+    formName(deal.form),
     REASONS[deal.sellerType],
-    home,
+    homeWords(deal),
   ].filter(Boolean);
   return `${parts.join('. ')}.`;
 }

@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { sendEmail } from '@repo/email';
@@ -90,8 +91,8 @@ export async function approveHold(holdId: string, editedBody?: string) {
     revalidatePath('/actions');
 
     return result.skipped
-      ? ({ sent: false, reason: 'skipped' as const, detail: result.reason })
-      : ({ sent: true, messageId: result.messageId });
+      ? { sent: false, reason: 'skipped' as const, detail: result.reason }
+      : { sent: true, messageId: result.messageId };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     log.error('approveHold: send failed', { holdId, error: message });
@@ -105,7 +106,7 @@ export async function approveHold(holdId: string, editedBody?: string) {
 
     revalidatePath('/outreach/holds');
     revalidatePath('/actions');
-    throw new Error(`Failed to send approved hold: ${message}`);
+    throw new Say(`Not sent. ${message}`);
   }
 }
 

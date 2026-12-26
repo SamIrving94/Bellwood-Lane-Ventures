@@ -147,11 +147,14 @@ export function ukFuture(d: Date, now: Date = new Date()): string {
   return ukWhen(d, now);
 }
 
+/** The heading over everything from today, here and in a conversation. */
+export const TODAY = 'Today';
+
 /** The line between two days of a conversation. */
 export function ukDayTitle(d: Date, now: Date = new Date()): string {
   const days = daysApart(now, d);
   if (days === 0) {
-    return 'Today';
+    return TODAY;
   }
   if (days === 1) {
     return 'Yesterday';

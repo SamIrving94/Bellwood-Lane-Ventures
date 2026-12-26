@@ -6,9 +6,9 @@ import type {
   ChartView,
   DropoffView,
 } from '@/lib/ask/views';
-import { threadPath } from '@/lib/seller-people';
 import { ChevronRightIcon, PhoneIcon } from 'lucide-react';
 import Link from 'next/link';
+import { SellerLink } from '../person/seller-link';
 
 /**
  * Ask Kept's pictures: bar, line, table, funnel and a call list. Every
@@ -305,8 +305,9 @@ function CallList({ view }: { view: CallListView }) {
               className="animate-rise"
               style={{ animationDelay: `${i * 45}ms` }}
             >
-              <Link
-                href={threadPath(c.dealId)}
+              <SellerLink
+                dealId={c.dealId}
+                name={c.name}
                 className="flex items-center gap-3 rounded-xl border border-border px-3 py-2.5 active:bg-accent"
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-foreground text-xs">
@@ -329,7 +330,7 @@ function CallList({ view }: { view: CallListView }) {
                   </span>
                 </span>
                 <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
-              </Link>
+              </SellerLink>
             </li>
           ))}
         </ol>

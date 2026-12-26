@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -14,18 +15,18 @@ import { revalidatePath } from 'next/cache';
 export async function releaseForResale(
   dealId: string,
   reason: string,
-  resalePricePence?: number,
+  resalePricePence?: number
 ) {
   const { userId } = await requireFounder();
 
-  if (!reason.trim()) throw new Error('Add a reason — why are we passing?');
+  if (!reason.trim()) throw new Say('Say why we are passing on it first.');
 
   const deal = await database.deal.findUnique({
     where: { id: dealId },
     select: { id: true, releasedForResale: true, status: true },
   });
-  if (!deal) throw new Error('Deal not found');
-  if (deal.releasedForResale) throw new Error('Deal is already released.');
+  if (!deal) throw new Say('That card is gone.');
+  if (deal.releasedForResale) throw new Say('It is already with investors.');
 
   await database.deal.update({
     where: { id: dealId },
@@ -67,8 +68,8 @@ export async function unreleaseForResale(dealId: string) {
     where: { id: dealId },
     select: { id: true, releasedForResale: true },
   });
-  if (!deal) throw new Error('Deal not found');
-  if (!deal.releasedForResale) throw new Error('Deal is not released.');
+  if (!deal) throw new Say('That card is gone.');
+  if (!deal.releasedForResale) throw new Say('It is not with investors.');
 
   await database.deal.update({
     where: { id: dealId },

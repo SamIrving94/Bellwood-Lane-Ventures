@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { nothingBooked } from '@/lib/seller-outcome';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
@@ -34,7 +35,7 @@ export async function updateDealStatus(
     },
   });
 
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
 
   const oldStatus = deal.status;
 

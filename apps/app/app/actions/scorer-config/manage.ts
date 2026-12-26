@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { mergeScorerConfig } from '@repo/scouting/src/scorer-config';
@@ -20,7 +21,7 @@ import { revalidatePath } from 'next/cache';
  */
 export async function saveAndActivateConfig(
   partial: unknown,
-  description: string,
+  description: string
 ) {
   const { userId } = await requireFounder();
 
@@ -38,7 +39,8 @@ export async function saveAndActivateConfig(
       evalType: 'lead_scoring',
       version: nextVersion,
       config: config as object,
-      description: description.trim().slice(0, 200) || `Tuned config v${nextVersion}`,
+      description:
+        description.trim().slice(0, 200) || `Tuned config v${nextVersion}`,
       activatedAt: new Date(),
       activatedBy: userId,
     },
@@ -62,7 +64,7 @@ export async function restoreVersion(sourceVersion: number) {
     where: { evalType: 'lead_scoring', version: sourceVersion },
     select: { config: true, version: true },
   });
-  if (!source) throw new Error('Version not found');
+  if (!source) throw new Say('That version is gone.');
 
   const latest = await database.evalConfig.findFirst({
     where: { evalType: 'lead_scoring' },

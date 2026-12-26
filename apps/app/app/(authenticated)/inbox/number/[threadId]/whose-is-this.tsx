@@ -7,10 +7,17 @@ import {
   putOnNewCard,
 } from '@/app/actions/inbox/number';
 import { threadPath } from '@/lib/seller-people';
-import { type LucideIcon, SearchIcon, UserPlusIcon, XIcon } from 'lucide-react';
+import {
+  EyeOffIcon,
+  type LucideIcon,
+  SearchIcon,
+  UserPlusIcon,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { Choice, PopUp } from '../../../components/pop-up';
+import { useSave } from '../../../components/saving';
 import { buttonStyle } from '../../../components/seller/button-style';
 
 /**
@@ -27,8 +34,8 @@ export type SellerOption = {
 };
 
 const SHOW = 6;
-const TOP = { position: 'top-center' } as const;
-const OFFLINE = 'No signal, so nothing was saved. Try again.';
+
+type Step = 'find' | 'new' | 'sure' | null;
 
 function Way({
   icon: Icon,
@@ -42,15 +49,17 @@ function Way({
   disabled: boolean;
 }) {
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="flex min-h-14 w-full items-center gap-4 rounded-2xl border bg-background px-4 py-2.5 text-left font-semibold text-base transition active:bg-accent disabled:opacity-50 md:hover:bg-accent"
-    >
-      <Icon aria-hidden className="h-5 w-5 shrink-0 text-primary" />
-      {title}
-    </button>
+    <li>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onClick}
+        className="flex min-h-14 w-full items-center gap-3.5 px-4 text-left font-medium text-base transition-colors hover:bg-accent/60 active:bg-accent disabled:opacity-50"
+      >
+        <Icon aria-hidden className="size-5 shrink-0 text-link" />
+        {title}
+      </button>
+    </li>
   );
 }
 
@@ -65,58 +74,38 @@ export function WhoseIsThis({
   theirName: string | null;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<'ask' | 'find' | 'new'>('ask');
+  const [step, setStep] = useState<Step>(null);
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<SellerOption | null>(null);
   const [name, setName] = useState(theirName ?? '');
-  const [isPending, startTransition] = useTransition();
+  const { busy, save } = useSave();
 
-  const save = (
-    work: () => Promise<NumberResult>,
-    after: (dealId: string | null) => void
-  ) =>
-    startTransition(async () => {
-      const r = await work().catch(
-        (): NumberResult => ({ ok: false, error: OFFLINE })
-      );
-      if (r.ok) {
-        after(r.dealId);
-      } else {
-        toast.error(r.error, TOP);
-      }
+  const file = (work: () => Promise<NumberResult>) =>
+    save(work, {
+      say: null,
+      // Their own page now, with these texts on it.
+      then: (r) => r.ok && r.dealId && router.replace(threadPath(r.dealId)),
     });
-  const openCard = (dealId: string | null) => {
-    if (dealId) {
-      router.replace(threadPath(dealId));
-    }
-  };
   const hide = () =>
-    save(
-      () => notASeller(threadId),
-      () => {
+    save(() => notASeller(threadId), {
+      say: null,
+      then: () => {
         router.push('/');
         toast('Hidden. It comes back if they text again.', {
           duration: 8000,
           action: {
             label: 'Undo',
             onClick: () =>
-              save(
-                () => notASeller(threadId, false),
-                () => {
-                  // Home is open by now, and it does not redraw itself for a
-                  // change that belongs to this page.
-                  router.refresh();
-                  toast('Put back as it was.');
-                }
-              ),
+              save(() => notASeller(threadId, false), {
+                say: 'Put back as it was.',
+                // Home is open by now, and it does not redraw itself for a
+                // change that belongs to this page.
+                then: () => router.refresh(),
+              }),
           },
         });
-      }
-    );
-  const back = () => {
-    setPicked(null);
-    setStep('ask');
-  };
+      },
+    });
 
   const words = search.trim().toLowerCase();
   const found =
@@ -127,137 +116,135 @@ export function WhoseIsThis({
         );
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
-      {step === 'ask' && (
-        <>
-          <h2 className="font-semibold text-lg">Whose number is this?</h2>
-          <Way
-            icon={SearchIcon}
-            title="A seller we know"
-            disabled={isPending}
-            onClick={() => setStep('find')}
-          />
-          <Way
-            icon={UserPlusIcon}
-            title="A new seller"
-            disabled={isPending}
-            onClick={() => setStep('new')}
-          />
-          <Way
-            icon={XIcon}
-            title="Not a seller. Hide it"
-            disabled={isPending}
-            onClick={hide}
-          />
-        </>
-      )}
+    <section className="overflow-hidden rounded-2xl border bg-card shadow-xs">
+      <h2 className="border-b px-4 py-3 font-semibold text-base">
+        Whose number is this?
+      </h2>
+      <ul className="divide-y">
+        <Way
+          icon={SearchIcon}
+          title="A seller we know"
+          disabled={busy}
+          onClick={() => setStep('find')}
+        />
+        <Way
+          icon={UserPlusIcon}
+          title="A new seller"
+          disabled={busy}
+          onClick={() => setStep('new')}
+        />
+        <Way
+          icon={EyeOffIcon}
+          title="Not a seller. Hide it"
+          disabled={busy}
+          onClick={hide}
+        />
+      </ul>
 
-      {step === 'find' && !picked && (
-        <>
-          <label htmlFor="find-seller" className="font-semibold text-lg">
-            Which seller?
-          </label>
-          <input
-            id="find-seller"
-            type="search"
-            // They asked to search a moment ago, so the keyboard opens at once.
-            autoFocus
-            autoComplete="off"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Name or postcode"
-            className="min-h-12 w-full rounded-xl border bg-background px-4 text-base"
-          />
-          {found.length > 0 && (
-            <ul className="divide-y rounded-xl border bg-background">
-              {found.slice(0, SHOW).map((s) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    onClick={() => setPicked(s)}
-                    className="block min-h-14 w-full px-4 py-2.5 text-left active:bg-accent md:hover:bg-accent"
-                  >
-                    <span className="block font-semibold text-base">
-                      {s.name}
-                    </span>
-                    <span className="block text-muted-foreground text-sm">
-                      {s.under}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+      <PopUp
+        open={step === 'find'}
+        onClose={() => setStep(null)}
+        title="Which seller?"
+      >
+        <label htmlFor="find-seller" className="sr-only">
+          Name or postcode
+        </label>
+        <input
+          id="find-seller"
+          type="search"
+          // They asked to search a moment ago, so the keyboard opens at once.
+          autoFocus
+          autoComplete="off"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Name or postcode"
+          className="field min-h-12"
+        />
+        {/* A set height, so the box does not jump about as they type. */}
+        <div className="mt-3 min-h-52">
+          {found.slice(0, SHOW).map((s) => (
+            <Choice
+              key={s.id}
+              title={s.name}
+              hint={s.under}
+              onClick={() => {
+                setPicked(s);
+                setStep('sure');
+              }}
+            />
+          ))}
           {words.length >= 2 && found.length === 0 && (
-            <p className="text-base text-muted-foreground">
+            <p className="px-1 py-2 text-muted-foreground">
               Nobody by that name or postcode.
             </p>
           )}
           {found.length > SHOW && (
-            <p className="text-muted-foreground text-sm">
+            <p className="px-1 py-2 text-muted-foreground text-sm">
               {found.length - SHOW} more. Type a bit more to find them.
             </p>
           )}
-        </>
-      )}
+        </div>
+      </PopUp>
 
-      {picked && (
-        <>
-          <h2 className="font-semibold text-lg">Is it {picked.name}?</h2>
-          <p className="text-base text-muted-foreground">
-            {picked.under}. These texts go on that card.
-          </p>
-          <div className="flex">
+      <PopUp
+        open={step === 'sure'}
+        onClose={() => setStep(null)}
+        title={`Is it ${picked?.name ?? 'them'}?`}
+        hint={`${picked?.under ?? ''}. These texts go on that card.`}
+        footer={
+          <div className="flex gap-2">
             <button
               type="button"
-              disabled={isPending}
+              onClick={() => setStep('find')}
+              className={buttonStyle(false)}
+            >
+              Go back
+            </button>
+            <button
+              type="button"
+              disabled={busy}
               onClick={() =>
-                save(() => putOnCard(threadId, picked.id), openCard)
+                picked && file(() => putOnCard(threadId, picked.id))
               }
               className={buttonStyle(true)}
             >
               Yes, that is them
             </button>
           </div>
-        </>
-      )}
+        }
+      />
 
-      {step === 'new' && (
-        <>
-          <label htmlFor="new-seller" className="font-semibold text-lg">
-            What is their name?
-          </label>
-          <input
-            id="new-seller"
-            autoComplete="off"
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Leave it empty if you do not know"
-            className="min-h-12 w-full rounded-xl border bg-background px-4 text-base"
-          />
+      <PopUp
+        open={step === 'new'}
+        onClose={() => setStep(null)}
+        title="What is their name?"
+        hint="Leave it empty if you do not know yet."
+        footer={
           <div className="flex">
             <button
               type="button"
-              disabled={isPending}
-              onClick={() => save(() => putOnNewCard(threadId, name), openCard)}
+              disabled={busy}
+              onClick={() => file(() => putOnNewCard(threadId, name))}
               className={buttonStyle(true)}
             >
-              Make their card
+              {busy ? 'Making their card…' : 'Make their card'}
             </button>
           </div>
-        </>
-      )}
-
-      {step !== 'ask' && (
-        <button
-          type="button"
-          onClick={back}
-          className="mx-auto min-h-11 px-5 font-medium text-muted-foreground"
-        >
-          Go back
-        </button>
-      )}
+        }
+      >
+        <label htmlFor="new-seller" className="sr-only">
+          Their name
+        </label>
+        <input
+          id="new-seller"
+          autoComplete="off"
+          maxLength={120}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Name"
+          className="field min-h-12"
+        />
+      </PopUp>
     </section>
   );
 }

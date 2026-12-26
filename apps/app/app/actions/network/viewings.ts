@@ -1,6 +1,7 @@
 'use server';
 
 import { randomBytes } from 'node:crypto';
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { sendEmail } from '@repo/email';
@@ -45,7 +46,7 @@ export async function assignViewing(
     where: { id: dealId },
     select: { id: true, address: true, postcode: true },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That card is gone.');
 
   const token = randomBytes(18).toString('base64url');
 

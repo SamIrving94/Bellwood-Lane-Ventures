@@ -14,6 +14,7 @@ import { SellerSheetProvider } from './components/seller/seller-sheet';
 import { ServiceWorker } from './components/service-worker';
 import { OfflineBar } from './components/shell/offline-bar';
 import { GlobalSidebar } from './components/sidebar';
+import { UnsentWatch } from './components/thread/unsent-watch';
 import { WhatsNewPopup } from './components/whats-new-popup';
 
 type AppLayoutProperties = {
@@ -87,6 +88,7 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
           </FindProvider>
         </ConfirmProvider>
       </NeedsProvider>
+      <UnsentWatch />
       <WhatsNewPopup />
       <OfflineBar />
       <ServiceWorker />

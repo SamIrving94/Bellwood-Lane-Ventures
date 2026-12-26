@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Prisma } from '@repo/database/generated/client';
@@ -58,7 +59,7 @@ export async function getRoutingTable(): Promise<Record<string, RouteInput>> {
 export async function saveRoute(feature: string, input: RouteInput) {
   const { userId } = await requireFounder();
   const key = feature.trim();
-  if (!key) throw new Error('Feature name required');
+  if (!key) throw new Say('Pick a job first.');
 
   const row = await database.setting.findUnique({
     where: { key: SETTING_KEY },

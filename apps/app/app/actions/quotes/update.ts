@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import {
@@ -21,8 +22,8 @@ export async function acceptQuote(quoteRequestId: string): Promise<void> {
     where: { id: quoteRequestId },
     include: { offer: true },
   });
-  if (!quote) throw new Error('Quote not found');
-  if (!quote.offer) throw new Error('Cannot accept — no offer generated');
+  if (!quote) throw new Say('That enquiry is gone.');
+  if (!quote.offer) throw new Say('There is no offer to accept yet.');
 
   await database.quoteRequest.update({
     where: { id: quoteRequestId },
@@ -104,12 +105,12 @@ export async function convertQuoteToDeal(quoteRequestId: string) {
     where: { id: quoteRequestId },
     include: { offer: true },
   });
-  if (!quote) throw new Error('Quote not found');
+  if (!quote) throw new Say('That enquiry is gone.');
   if (quote.status === 'converted_to_deal') {
-    throw new Error('Quote already converted');
+    throw new Say('That enquiry is already in the pipeline.');
   }
   if (quote.status !== 'accepted') {
-    throw new Error('Only accepted quotes can be converted to a deal');
+    throw new Say('They need to say yes first.');
   }
 
   const emvPence = quote.offer
@@ -204,7 +205,7 @@ export async function postNote(
   text: string
 ): Promise<void> {
   const userId = await requireUser();
-  if (!text.trim()) throw new Error('Note cannot be empty');
+  if (!text.trim()) throw new Say('Write a note first.');
 
   await recordDealUpdate({
     quoteRequestId,

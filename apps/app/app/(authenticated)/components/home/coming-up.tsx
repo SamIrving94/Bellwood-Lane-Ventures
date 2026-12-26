@@ -1,8 +1,9 @@
 import type { Booked } from '@/lib/needs-you';
-import { cardName, threadPath } from '@/lib/seller-people';
+import { cardName } from '@/lib/seller-people';
 import { ukFuture } from '@/lib/uk-time';
 import { ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
+import { SellerLink } from '../person/seller-link';
 
 const capital = (words: string) =>
   `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
@@ -23,8 +24,9 @@ export function ComingUp({
         <ul className="divide-y">
           {soon.map(({ card, at }) => (
             <li key={card.id}>
-              <Link
-                href={threadPath(card.id)}
+              <SellerLink
+                dealId={card.id}
+                name={cardName(card)}
                 className="flex items-center gap-3 px-4 py-3 outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
               >
                 <span className="min-w-0 flex-1">
@@ -40,7 +42,7 @@ export function ComingUp({
                   aria-hidden
                   className="size-4 shrink-0 text-muted-foreground"
                 />
-              </Link>
+              </SellerLink>
             </li>
           ))}
         </ul>

@@ -69,6 +69,34 @@ export type SellerCardData = SellerPerson & {
 /** Everything said with one seller, and the box to answer in. */
 export const threadPath = (dealId: string) => `/inbox/seller/${dealId}`;
 
+/** Everything we know about them, and the deal. The other half of a seller. */
+export const detailsPath = (dealId: string) => `/deals/${dealId}`;
+
+const SELLER_PAGE = /^\/(inbox\/seller|deals)\/([^/]+)$/;
+/** Under /deals, but not a seller. */
+const NOT_A_SELLER = new Set(['email-log', 'offer-config']);
+
+export type SellerTab = 'messages' | 'details';
+
+/** Whose page this is, and which half of it. Null on every other page. */
+export function sellerAt(
+  pathname: string
+): { dealId: string; tab: SellerTab } | null {
+  const [, half, dealId] = SELLER_PAGE.exec(pathname) ?? [];
+  if (!dealId || NOT_A_SELLER.has(dealId)) {
+    return null;
+  }
+  return { dealId, tab: half === 'deals' ? 'details' : 'messages' };
+}
+
+/** How it was said, over a message. */
+export const VIA_WORD = {
+  text: 'Text',
+  email: 'Email',
+  page: 'Tracking page',
+  note: 'Note',
+} as const;
+
 const TEL_JUNK = /[^\d+]/g;
 
 /** What a tel: link dials. Null when it is not a phone number at all. */

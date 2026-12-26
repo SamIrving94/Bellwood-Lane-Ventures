@@ -4,7 +4,7 @@ import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ClearActionsButton } from '../clear-actions-button';
-import { Bone, RowBones } from '../shell/loading-parts';
+import { Bone, RowBones } from '../shell/bones';
 
 /**
  * Everything that is not a seller waiting: drafts, appraisals, the scout's

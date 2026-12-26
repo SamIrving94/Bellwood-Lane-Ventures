@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -15,7 +16,7 @@ export async function fileDealEmail(formData: FormData): Promise<void> {
   const emailId = String(formData.get('emailId') ?? '');
   const dealId = String(formData.get('dealId') ?? '');
   if (!emailId || !dealId) {
-    throw new Error('Pick a deal first.');
+    throw new Say('Pick a deal first.');
   }
 
   const [email, deal] = await Promise.all([
@@ -26,10 +27,10 @@ export async function fileDealEmail(formData: FormData): Promise<void> {
     database.deal.findUnique({ where: { id: dealId }, select: { id: true } }),
   ]);
   if (!email) {
-    throw new Error('Email not found.');
+    throw new Say('That email is gone.');
   }
   if (!deal) {
-    throw new Error('Deal not found.');
+    throw new Say('That card is gone.');
   }
 
   // Removed emails in the thread stay removed.

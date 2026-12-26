@@ -5,7 +5,6 @@ import {
   type SellerCardData,
   type UnknownCardData,
   dialable,
-  threadPath,
 } from '@/lib/seller-people';
 import { cn } from '@repo/design-system/lib/utils';
 import {
@@ -32,6 +31,7 @@ import {
   useState,
 } from 'react';
 import { Fold } from '../fold';
+import { SellerLink } from '../person/seller-link';
 import { buttonStyle } from '../seller/button-style';
 import { type Going, useNeeds } from '../seller/needs-context';
 import { SellerButtons } from '../seller/seller-buttons';
@@ -428,7 +428,11 @@ function SellerInside({ seller }: { seller: SellerCardData }) {
   const wrote = seller.kind === 'wrote' && seller.by !== 'call';
   return (
     <div className="px-4 pb-4">
-      <Link href={threadPath(seller.dealId)} className="group/more block">
+      <SellerLink
+        dealId={seller.dealId}
+        name={seller.name}
+        className="group/more block"
+      >
         {wrote ? (
           <Said>{seller.line}</Said>
         ) : (
@@ -448,7 +452,7 @@ function SellerInside({ seller }: { seller: SellerCardData }) {
           See everything
           <ChevronRightIcon aria-hidden className="size-4" />
         </span>
-      </Link>
+      </SellerLink>
       <div className="mt-1">
         <SellerButtons seller={seller} kind={seller.kind} by={seller.by} />
       </div>
