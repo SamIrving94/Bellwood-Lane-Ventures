@@ -91,6 +91,13 @@ red of the dot (`wax`) is only for the promise.
   `new Say('…')` (`lib/say.ts`).
 - **A button in a notice** (Undo, Try again) goes through `thenLookAgain`:
   you may be on another page by then.
+- **Page first, then the save**, when one tap does both (Pass on a scouted
+  home): `openPage`, `await nextPage()`, then save. Next holds a page back
+  while a save is out, and that was three quarters of a second on a weak
+  signal.
+- **A second go takes the first failure down.** What starts a save calls
+  `tryingAgain(about)`, and gives `sayNotSaved` the same `about`. `useSave`,
+  `decider` and `longJob` do it for you.
 - **They may have left before it lands.** `attempt` and `tried`
   (`saving.ts`) then ask the page on screen to look again, so a list never
   shows somebody who has been dealt with. Do not call an action without them.
@@ -117,8 +124,10 @@ red of the dot (`wax`) is only for the promise.
   does not.
 - **Movement asks first.** `glideTo()` and `isCalm()` (`calm.ts`) keep still
   for somebody whose phone says "Reduce motion".
-- **A button whose words change under the finger** needs the double-tap guard
-  (`ONE_TAP_MS`), or the second tap presses the new one.
+- **A double tap is one tap.** `double-tap.tsx` stops the second half when what
+  was tapped has gone and something else is there. An arrow that is there to be
+  tapped fast says `data-again`. A button that stays, and only changes its
+  words, needs its own guard (`ONE_TAP_MS`).
 - **A page for the ads person** has no founder menu, so `Page` cannot be used
   there (`(marketing-view)`).
 - **A page that has moved** goes in `MOVED` in `next.config.ts`.

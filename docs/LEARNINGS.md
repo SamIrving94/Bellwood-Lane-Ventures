@@ -20,6 +20,13 @@ answer on screen even after you have left that page.
   reply to a seller is a privacy problem, so this is the one to check first
   after any change of Next.
 
+**A save that never went, and nobody was told.** Press Pass on a scouted home
+while the page is being read again, and nothing was saved: 4 of 4 times. The
+button was dead after it. Next does pages and saves in one queue, and a save
+asked for at that moment was put behind something already taken out of it.
+- Mended when the app is built (`apps/app/next-lost-save.cjs`). Next has it
+  from 16.3.
+
 **No signal, no page.** An open conversation looked for new messages every 20
 seconds. With no signal that look failed, and Next answers a failed look by
 opening the page afresh: "No internet", with what you were reading gone.
@@ -49,6 +56,11 @@ another page, come back before the save lands. The seller was still there,
 because the list had been read a moment too early and nothing read it again.
 - A save now notices that you have moved, and asks the page you are on to
   look again once it lands (`send`, in `components/saving.ts`).
+
+**Two for one.** Double tap Pass on an auction lot and two were passed on: the
+next one had moved up under the finger. On Scout the second half opened the
+next home, and on Home it opened somebody's messages behind the question.
+- One guard for the whole app now (`components/double-tap.tsx`).
 
 **A list that stayed blank.** On a very busy computer, 1 page in 13 opened
 with nothing in it: the words were there, and Chrome never drew them. It

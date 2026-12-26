@@ -6,6 +6,7 @@ import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { cookies, headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { ConfirmProvider } from '../confirm';
+import { DoubleTap } from '../double-tap';
 import { FindProvider } from '../find/find';
 import { Layers } from '../layers';
 import { LookAgain } from '../look-again';
@@ -72,6 +73,7 @@ export async function FounderShell({ children }: { children: ReactNode }) {
           </ConfirmProvider>
         </TapsProvider>
       </NeedsProvider>
+      <DoubleTap />
       <Layers />
       <LookAgain />
       <KeepFresh read={{ stamp }} />

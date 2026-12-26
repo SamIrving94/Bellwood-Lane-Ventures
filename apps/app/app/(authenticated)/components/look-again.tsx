@@ -24,6 +24,21 @@ let before: string | null = null;
 /** The page on screen. A new one each time, also for one they come back to. */
 export const thisVisit = () => visit;
 
+const arriving = new Set<() => void>();
+/** The save still has to go out, and they may be about to lock the phone. */
+const LONGEST_WAIT_MS = 1000;
+
+/**
+ * Waits for the page that was just asked for. Next holds a page back until a
+ * save that is already out has landed, so on a weak signal the next home took
+ * three quarters of a second to come up. Page first, then the save.
+ */
+export const nextPage = () =>
+  new Promise<void>((there) => {
+    arriving.add(there);
+    setTimeout(there, LONGEST_WAIT_MS);
+  });
+
 /** Where they were before this page. Null for the first one they opened. */
 export const lastPage = () => before;
 
@@ -40,6 +55,10 @@ export function LookAgain() {
   }, [look]);
   useEffect(() => {
     visit = { page };
+    for (const there of arriving) {
+      there();
+    }
+    arriving.clear();
   }, [page]);
   useEffect(
     () => () => {

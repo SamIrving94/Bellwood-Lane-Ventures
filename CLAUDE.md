@@ -24,7 +24,7 @@ they are always held for founder review.
 ## Tech stack
 
 - **Monorepo:** Turborepo + **pnpm 10.5.2** (workspaces: `apps/*`, `packages/*`, `services/*`)
-- **Framework:** Next.js 15.5.29 (App Router, Turbopack in dev), React 19, TypeScript 5.8. Keep `next` and the root `pnpm.overrides` pin in step when patching. Three faults in it are mended when the dashboard is built, none of which shows in dev: `apps/app/react-missed-update.cjs` (taps look dead; delete it on Next 16.3 or later), `next-late-answer.cjs` (one seller's messages under another's address) and `next-lost-signal.cjs` (the page goes when the signal does). Each stops the build if Next changes under it; read its note then.
+- **Framework:** Next.js 15.5.29 (App Router, Turbopack in dev), React 19, TypeScript 5.8. Keep `next` and the root `pnpm.overrides` pin in step when patching. Four faults in it are mended when the dashboard is built, none of which shows in dev: `apps/app/react-missed-update.cjs` (taps look dead) and `next-lost-save.cjs` (a save lost without a word), both to delete on Next 16.3 or later, `next-late-answer.cjs` (one seller's messages under another's address) and `next-lost-signal.cjs` (the page goes when the signal does). Each stops the build if Next changes under it; read its note then.
 - **Auth:** Clerk
 - **Database:** Neon Postgres via **Prisma** + `@prisma/adapter-neon` (WebSocket driver adapter)
 - **Email:** Resend (`@repo/email`, graceful fallback when no token)

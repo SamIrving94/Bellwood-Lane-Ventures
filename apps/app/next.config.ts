@@ -44,14 +44,16 @@ nextConfig.redirects = async () =>
     permanent: false,
   }));
 
-// Three faults in Next 15.5, mended when the app is built. Taps that look dead,
-// until Next is 16.3 or later: see react-missed-update.cjs. A page you have
-// left coming back on screen: see next-late-answer.cjs. The page you are
-// reading going when the signal does: see next-lost-signal.cjs.
+// Four faults in Next 15.5, mended when the app is built. Until Next is 16.3 or
+// later: taps that look dead (react-missed-update.cjs), and a save that is lost
+// without a word (next-lost-save.cjs). A page you have left coming back on
+// screen: see next-late-answer.cjs. The page you are reading going when the
+// signal does: see next-lost-signal.cjs.
 const REACT_IN_THE_BROWSER =
   /[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.production\.js$/;
 const LATE_ANSWERS =
   /[\\/]router-reducer[\\/]reducers[\\/]server-patch-reducer\.js$/;
+const LOST_SAVE = /[\\/]client[\\/]components[\\/]app-router-instance\.js$/;
 const LOST_SIGNAL =
   /[\\/]router-reducer[\\/](fetch-server-response|reducers[\\/]refresh-reducer)\.js$/;
 const { webpack } = nextConfig;
@@ -66,6 +68,10 @@ nextConfig.webpack = (webpackConfig, context) => {
       {
         test: LATE_ANSWERS,
         use: [path.join(context.dir, 'next-late-answer.cjs')],
+      },
+      {
+        test: LOST_SAVE,
+        use: [path.join(context.dir, 'next-lost-save.cjs')],
       },
       {
         test: LOST_SIGNAL,

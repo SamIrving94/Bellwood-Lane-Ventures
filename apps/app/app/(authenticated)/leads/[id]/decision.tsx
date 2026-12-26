@@ -20,6 +20,7 @@ import {
 import Link from 'next/link';
 import { type ReactNode, createContext, useContext, useState } from 'react';
 import { openPage } from '../../components/layers';
+import { nextPage } from '../../components/look-again';
 import { MoreButton, type MoreItem } from '../../components/more-button';
 import { tell } from '../../components/notice';
 import { NoticeSpot } from '../../components/notice-spot';
@@ -80,6 +81,7 @@ export function DecideOn({
   children: ReactNode;
 }) {
   const { busy, save } = useSave();
+  const [leaving, setLeaving] = useState(false);
   const [shown, setShown] = useState<ScoutStatus | null>(null);
   const at = shown ?? home.status;
 
@@ -99,27 +101,36 @@ export function DecideOn({
     }
   };
 
-  const pick = (to: Choice['to']) => {
+  const pick = async (to: Choice['to']) => {
     if (to === 'converted') {
       moveIn();
       return;
     }
-    const leaving = MOVES_ON.has(to) || (ask.one && to !== 'new');
-    decide(
+    const movesOn = MOVES_ON.has(to) || (ask.one && to !== 'new');
+    // With no internet it is not saved, and there is nowhere to go.
+    const goes = movesOn && navigator.onLine;
+    if (goes && after) {
+      setLeaving(true);
+      openPage(homeHref(after, ask), { instead: true });
+      await nextPage();
+    }
+    const saved = decide(
       { id: home.id, status: at, name: firstLine(home.address) },
       to,
       setShown,
       undefined,
-      leaving ? comeBack : undefined
+      movesOn ? comeBack : undefined
     );
-    // With no internet it was not saved, and there is nowhere to go.
-    if (leaving && navigator.onLine) {
-      openPage(after ? homeHref(after, ask) : askHref(ask), { instead: true });
+    // The list waits for the save, so it comes up without this one on it.
+    if (goes && !after) {
+      openPage(askHref(ask), { instead: true });
     }
+    await saved;
+    setLeaving(false);
   };
 
   return (
-    <DecidingContext.Provider value={{ home, at, busy, pick }}>
+    <DecidingContext.Provider value={{ home, at, busy: busy || leaving, pick }}>
       {children}
     </DecidingContext.Provider>
   );
@@ -257,6 +268,7 @@ function Step({
       prefetch={fetchAll || undefined}
       aria-label={label}
       data-press
+      data-again
       className={cn(look, 'text-foreground hover:bg-accent')}
     >
       <Icon aria-hidden className="size-[24px]" />
@@ -271,6 +283,11 @@ function Step({
 /** On to the next home, or back to the last one, without the list between. */
 export function Steps({ around, ask }: { around: Around; ask: ScoutAsk }) {
   const to = (id: string | null) => id && homeHref(id, ask);
+  // A save empties what was fetched ahead. Read again, it is asked for again.
+  const [read, setRead] = useState({ around, times: 0 });
+  if (read.around !== around) {
+    setRead({ around, times: read.times + 1 });
+  }
   return (
     <div className="flex items-center">
       <span
@@ -291,6 +308,7 @@ export function Steps({ around, ask }: { around: Around; ask: ScoutAsk }) {
         href={to(around.before)}
       />
       <Step
+        key={read.times}
         icon={ChevronRightIcon}
         label="The next one"
         href={to(around.after)}
