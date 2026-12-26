@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BackLink } from './back-link';
 import { FindButton } from './find/find';
 import { type PageWidth, WIDTHS } from './page-widths';
+import { Wordmark } from './wordmark';
 
 /** The page's big heading. The bar watches for it leaving the screen. */
 export const PAGE_TITLE_ID = 'page-title';
@@ -106,11 +107,11 @@ export function PageBar({
           <span
             aria-hidden={past}
             className={cn(
-              '-translate-y-1/2 absolute top-1/2 left-4 font-bold text-[1.375rem] tracking-[-0.045em] transition-opacity duration-200 md:hidden',
+              '-translate-y-1/2 absolute top-1/2 left-4 transition-opacity duration-200 md:hidden',
               past && 'opacity-0'
             )}
           >
-            kept<span className="text-wax">.</span>
+            <Wordmark className="h-[1.375rem]" />
           </span>
         )}
         {back && (

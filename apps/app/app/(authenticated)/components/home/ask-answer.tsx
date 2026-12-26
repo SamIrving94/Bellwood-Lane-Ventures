@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { buttonStyle } from '../seller/button-style';
+import { Wordmark } from '../wordmark';
 import { AskPicture } from './ask-pictures';
 
 /** What Ask Kept says back: words, a picture, sellers to open, changes to OK. */
@@ -15,9 +16,9 @@ import { AskPicture } from './ask-pictures';
 export const KeptMark = () => (
   <span
     aria-hidden
-    className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar font-bold text-sidebar-accent-foreground text-sm leading-none tracking-tight"
+    className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar text-sidebar-accent-foreground"
   >
-    k<span className="text-wax">.</span>
+    <Wordmark short className="h-3" />
   </span>
 );
 

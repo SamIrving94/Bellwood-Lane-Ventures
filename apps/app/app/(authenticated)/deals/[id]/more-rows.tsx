@@ -537,7 +537,7 @@ export async function MoreRows({
       <FoldRow
         id="rating"
         icon={StarIcon}
-        title="Rate this deal"
+        title="Rate this home"
         status={
           dealRating
             ? `You gave it ${dealRating.rating} out of 5`
@@ -547,7 +547,7 @@ export async function MoreRows({
         <RateForm
           targetType="deal"
           targetId={deal.id}
-          question="How good is this deal?"
+          question="How good is this home for us?"
           last={dealRating}
           corrections={[
             {

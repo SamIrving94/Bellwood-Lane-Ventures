@@ -234,7 +234,7 @@ async function applyOverrides(
         where: { id: targetId },
         select: { id: true },
       });
-      if (!deal) throw new Say('That card is gone.');
+      if (!deal) throw new Say('That seller is no longer in the app.');
 
       const dealUpdate: Record<string, unknown> = {};
       if (

@@ -66,18 +66,18 @@ const WHAT_IT_DOES: { icon: LucideIcon; title: string; about: string }[] = [
     icon: MailOpenIcon,
     title: 'The email log',
     about:
-      'Emails with a deal’s seller or solicitor are kept on that deal. We store nothing else.',
+      'Emails with a seller or their solicitor are kept with that seller. We store nothing else.',
   },
   {
     icon: FolderIcon,
-    title: 'A Drive folder for each deal',
+    title: 'A Drive folder for each home',
     about: 'Made when a home is valued: photos, legal, offer and sold prices.',
   },
   {
     icon: TagIcon,
     title: 'Labels',
     about:
-      'Mail about your deals is labelled, and mail from solicitors gets a star.',
+      'Mail about your sellers is labelled, and mail from solicitors gets a star.',
   },
   {
     icon: SunriseIcon,
@@ -145,7 +145,7 @@ const GoogleSettingsPage = async ({
       )}
       {came.added && (
         <Note good>
-          Added. Its emails about deals reach the log within 30 minutes.
+          Added. Its emails about sellers reach the log within 30 minutes.
         </Note>
       )}
 
@@ -195,7 +195,7 @@ const GoogleSettingsPage = async ({
       {status.connected && (
         <Section
           title="Other Kept mailboxes"
-          intro="Their emails about deals go in the email log too. We use them for nothing else, and only Kept accounts can be added."
+          intro="Their emails about sellers go in the email log too. We use them for nothing else, and only Kept accounts can be added."
         >
           <Panel flush>
             {extras.length > 0 && (

@@ -2,6 +2,7 @@ import { env } from '@/env';
 import { ModeToggle } from '@repo/design-system/components/mode-toggle';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Wordmark } from '../(authenticated)/components/wordmark';
 
 type AuthLayoutProps = {
   readonly children: ReactNode;
@@ -17,10 +18,7 @@ type AuthLayoutProps = {
 const AuthLayout = ({ children }: AuthLayoutProps) => (
   <div className="container relative grid h-dvh flex-col items-center justify-center lg:max-w-none lg:grid-cols-2 lg:px-0">
     <div className="relative hidden h-full flex-col bg-forest p-10 text-cream lg:flex">
-      {/* kept. wordmark: lowercase, the full stop is the logo (wax). */}
-      <div className="font-semibold text-2xl tracking-tight">
-        kept<span className="text-wax">.</span>
-      </div>
+      <Wordmark className="h-8 self-start" />
       <div className="absolute top-4 right-4">
         <ModeToggle />
       </div>
@@ -31,9 +29,7 @@ const AuthLayout = ({ children }: AuthLayoutProps) => (
     <div className="lg:p-8">
       <div className="mx-auto flex w-full max-w-[400px] flex-col justify-center space-y-6">
         {/* The panel with the wordmark is hidden on a phone. */}
-        <div className="text-center font-semibold text-2xl tracking-tight lg:hidden">
-          kept<span className="text-wax">.</span>
-        </div>
+        <Wordmark className="mx-auto h-8 lg:hidden" />
         {children}
         <p className="px-8 text-center text-muted-foreground text-sm">
           How we handle personal data:{' '}

@@ -16,6 +16,7 @@ import { glideTo } from '../calm';
 import { useFind } from '../find/find';
 import { useNeeds } from '../seller/needs-context';
 import { useTour } from '../tour/tour-provider';
+import { Wordmark } from '../wordmark';
 import { useFrame } from './frame';
 import {
   MAIN_NAV,
@@ -332,12 +333,11 @@ export function Rail() {
             href="/"
             aria-label="Kept, home"
             className={cn(
-              'rounded-md py-1 font-bold text-[1.625rem] text-sidebar-accent-foreground leading-none tracking-[-0.045em] focus-visible:outline-sidebar-ring',
+              'rounded-md py-1 text-sidebar-accent-foreground focus-visible:outline-sidebar-ring',
               wide && 'px-3'
             )}
           >
-            {wide ? 'kept' : 'k'}
-            <span className="text-wax">.</span>
+            <Wordmark short={!wide} className={wide ? 'h-[1.625rem]' : 'h-5'} />
           </Link>
           <button
             type="button"

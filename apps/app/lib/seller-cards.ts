@@ -54,19 +54,20 @@ import { offerDueBy, viewedAt } from './viewing-step';
  * components/seller.
  */
 
-/** "Facebook form. Inherited home. 3 bed terraced." from what they gave. */
+/** "Facebook form. Inherited home. 3 bed terraced." Null when we know none. */
 export function factsLine(deal: {
   sellerType: string;
   bedrooms: number | null;
   propertyType: string;
   form: string | null;
-}): string {
+}): string | null {
   const parts = [
-    formName(deal.form),
+    // Somebody we added by hand never sent one.
+    deal.form && formName(deal.form),
     REASONS[deal.sellerType],
     homeWords(deal),
   ].filter(Boolean);
-  return `${parts.join('. ')}.`;
+  return parts.length > 0 ? `${parts.join('. ')}.` : null;
 }
 
 /** An agent (or another sender) who enquired for someone else's home. */
@@ -357,13 +358,13 @@ async function loadFacts(ids: string[]): Promise<Map<string, string>> {
     })
     .catch(() => []);
   return new Map(
-    rows.map((r) => [
-      r.id,
-      factsLine({
+    rows.flatMap((r) => {
+      const line = factsLine({
         ...r,
         form: r.enquiryLinks[0]?.quoteRequest.source ?? null,
-      }),
-    ])
+      });
+      return line ? [[r.id, line] as const] : [];
+    })
   );
 }
 

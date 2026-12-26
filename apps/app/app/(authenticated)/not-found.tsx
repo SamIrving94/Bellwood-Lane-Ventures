@@ -21,7 +21,7 @@ export default function NotFound() {
         </>
       }
     >
-      <p>The card may have been removed, or the link is out of date.</p>
+      <p>It may have been removed, or the link is out of date.</p>
     </MessagePage>
   );
 }

@@ -43,7 +43,7 @@ export async function generateDealOffer(dealId: string) {
       uprn: true,
     },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
 
   // An unknown type still values as terraced, but it is logged on the deal
   // below rather than passing silently (it used to catch every converted

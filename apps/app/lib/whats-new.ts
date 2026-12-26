@@ -26,6 +26,32 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-26-a-fresh-look',
+    date: '2026-12-26',
+    emoji: '✨',
+    title: 'A fresh look, and nothing gets lost',
+    intro: 'Same sellers, same jobs. Easier to read, and harder to miss one.',
+    bullets: [
+      {
+        emoji: '⏰',
+        text: 'A call you booked goes to the **top of the list** when it is time. Reminders **skip weekends and bank holidays**.',
+      },
+      {
+        emoji: '🏡',
+        text: 'Seen a home? Say **how the viewing went**. Kept then tells you the day to **send the offer**.',
+      },
+      {
+        emoji: '🔎',
+        text: '**Find** knows every seller, home and page, even with a **spelling mistake**. Look for the magnifying glass.',
+      },
+      {
+        emoji: '📶',
+        text: '**No signal?** Carry on. How a call went is **kept on your phone**, and saved when you are back online.',
+      },
+    ],
+    cta: { label: 'Open Home', href: '/' },
+  },
+  {
     id: '2026-12-24-one-list-one-thread',
     date: '2026-12-24',
     emoji: '🏠',

@@ -45,7 +45,7 @@ export async function recordSourcingFee(
       sourcingPaidAt: true,
     },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
   if (!deal.releasedForResale) {
     throw new Say('Pass it to investors first.');
   }

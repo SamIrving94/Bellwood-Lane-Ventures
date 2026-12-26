@@ -115,7 +115,7 @@ export async function sendSolicitorChaser(
     where: { id: dealId },
     select: { solicitorEmail: true, solicitorName: true, address: true },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
   if (!deal.solicitorEmail) {
     throw new Say('Add the solicitor’s email first.');
   }

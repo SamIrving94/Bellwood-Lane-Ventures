@@ -350,8 +350,8 @@ Run a task for one workspace with a filter, e.g.
   13 Dec 2026: "wire up the free route first, then decide on EIG"). The
   `auction-unsold` cron reads Auction House UK `/unsold` (418 lots that day)
   and Clive Emson's unsold list with code, no model, and stores them in
-  `UnsoldAuctionLot`, shown at the top of `/auctions` with the founder's
-  scan areas first. `getPastAuctionResults` is NOT the route: its three
+  `UnsoldAuctionLot`, shown on `/auctions` with the founder's scan areas
+  first. `getPastAuctionResults` is NOT the route: its three
   per-house readers are stubs that return nothing. Rules: a lot is keyed on
   the house's stable lot id, never its lot number; no postcode on the page
   means the lot is dropped, and no printed sale date means null, never a
@@ -377,7 +377,9 @@ Run a task for one workspace with a filter, e.g.
   `/auctions` groups repeat listings into one home (`groupUnsoldHomes`: a
   home at two sales is ONE row that "failed at 2 sales") and ranks it
   (`rankUnsoldHome`); "Worth a call" is score 9 or more with no caution but
-  cash-only. A page that would not load is "not read yet", never "gone".
+  cash-only. The page is five lists of cards, and each home is one tap
+  (Contacted, Pass) with Undo. A page that would not load is "not read yet",
+  never "gone".
   The sold prices come from HM Land Registry's yearly Price Paid files
   (`ppd-bulk.ts`: free, plain http only, about 270 MB a run, re-read per
   home every 30 days): the MIDDLE price for that kind of home in the
@@ -416,8 +418,8 @@ Run a task for one workspace with a filter, e.g.
 - **Home is one list, and it empties** (founder, 24 Dec 2026: "so it's not
   overwhelming for Ant"; the badge had said 47, the heading 20, the list
   19). `/` is the Ask box, then the sellers who need a person now. Who that
-  is has ONE rule (`apps/app/lib/needs-you.ts`: they got in touch, new,
-  booked for today, catch up, three tries) and one read
+  is has ONE rule (`apps/app/lib/needs-you.ts`: due now, they got in touch,
+  new, booked for today, catch up, three tries) and one read
   (`needs-you-queries.ts`). The red badge, the heading, the list, the
   Pipeline's flags, "Waiting for you" in the Inbox and Ask Kept all use it:
   never count sellers a second way. Everyone else has a later date and stays
@@ -425,7 +427,11 @@ Run a task for one workspace with a filter, e.g.
   done" or "No contact yet". Other jobs sit in closed groups under "When you
   have time" (`today-groups.ts`), outside the number. A to-do that repeats a seller
   with a card is left out, and is ticked off when that seller is dealt with
-  (`seller-todos.ts`).
+  (`seller-todos.ts`). Time is real on it (26 Dec 2026): an agreed time goes
+  to the top as it falls due and then says how late it is; more than 24
+  hours without an answer (the public promise) shows in red. A step the app
+  books by itself has a day and no clock time, and never lands on a weekend,
+  a bank holiday or a day we are away (`lib/days-off.ts`).
 - **Every tap on a seller ends with a date, or a close** (24 Dec 2026).
   "Spoke to them" used to leave "No next step", so the list never went down.
   Call, Reply, WhatsApp, Done and Close all go through
@@ -434,17 +440,28 @@ Run a task for one workspace with a filter, e.g.
   and it renames the log rows `undone`, it does not delete them. Other counts
   read the log's words ("Called, no answer", "Opened WhatsApp"), so do not
   reword them. A call the seller books becomes the card's next step
-  (`@repo/database/booked-call`). `/catch-up` shows the quiet sellers one at
-  a time; a person decides each one. Nothing closes by itself.
+  (`@repo/database/booked-call`), and so does a viewing. After a viewing the
+  app asks how it went; "We want to buy it" books "Send the offer" two
+  working days after the viewing, which is the public promise, and only
+  sending it or closing the seller ends that step (`lib/viewing-step.ts`).
+  `/catch-up` shows the quiet sellers one at a time; a person decides each
+  one. Nothing closes by itself. Two people share the list: `/api/fresh` says
+  when the other one changed something (`lib/changes.ts`), and it stops
+  asking after 15 quiet minutes, because the database bills by the hour.
+- **One rule for what to call a seller** (26 Dec 2026: "Mr John Smith" was
+  getting "Hi Mr"). `firstName` (`@repo/database/person-name`) for the app,
+  the texts, the alerts and the emails from `apps/api`. Never split a name by
+  hand. The public site's own emails do not use it yet.
 - **One thread per seller** (founder, 24 Dec 2026: "Why shouldn't it just
-  show in the whole thread?"). `/inbox/seller/<dealId>` holds their texts,
+  show in the whole thread?"). On a computer it sits beside their details,
+  as one page. `/inbox/seller/<dealId>` holds their texts,
   the emails sent from the app, the Gmail emails, calls and messages from
   their tracking page (`apps/app/lib/seller-thread.ts`); an email kept in
   both logs shows once (Message-ID). WhatsApp cannot be read: the thread
   only says it was opened. What goes out from its box is typed and sent by a
   person (`app/actions/inbox/send.ts`). The words on a seller's row are
   built by code from real rows (`latest-update.ts`), never by a model. A text from a
-  number on no card shows as "Unknown number", and a PERSON says whose it is
+  number on no card shows by its number, and a PERSON says whose it is
   (`packages/sms/unknown-number.ts`): never match one by guesswork. A **note**
   can be written from the same box: only Kept sees it, and it does not count
   as answering somebody. A message that did not go stays on the phone, and
@@ -608,8 +625,8 @@ Rules:
   2026: "every time we make a new change then we use this"). When you ship
   a founder-visible feature:
   1. Add an entry to the TOP of `apps/app/lib/whats-new.ts` (fresh `id`,
-     fun copy, one emoji per bullet). The newest entry is a one-time popup
-     at next login.
+     fun copy, one emoji per bullet). The newest entry pops up once for each
+     person, not each phone, and never on somebody's first day.
   2. Add its guide, keyed by the same id, to
      `apps/app/lib/changelog/guides-YYYY-MM.ts`: `area`, `who`, `value`
      (why it matters: time, money or risk) and 2 to 6 `steps`. Each step

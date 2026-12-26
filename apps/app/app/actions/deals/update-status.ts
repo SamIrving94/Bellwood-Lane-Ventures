@@ -36,7 +36,7 @@ export async function updateDealStatus(
     },
   });
   if (!deal) {
-    throw new Say('That card is gone.');
+    throw new Say('That seller is no longer in the app.');
   }
   const { status, stageEnteredAt, plan } = deal;
   // The offer went out, so "Send the offer" is done.

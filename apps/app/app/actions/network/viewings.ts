@@ -81,7 +81,7 @@ export async function assignViewing(
     where: { id: dealId },
     select: { id: true, address: true, postcode: true },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
 
   const token = randomBytes(18).toString('base64url');
 

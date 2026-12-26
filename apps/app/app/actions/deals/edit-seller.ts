@@ -82,7 +82,7 @@ export async function editSeller(
     },
   });
   if (!deal) {
-    throw new Say('That card is gone.');
+    throw new Say('That seller is no longer in the app.');
   }
   const split = splitNotes(
     deal.notes,

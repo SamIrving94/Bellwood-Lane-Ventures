@@ -42,7 +42,7 @@ export type RateFormProps = Pick<
   Feedback,
   'targetType' | 'targetId' | 'context'
 > & {
-  /** What the stars are for: "How good is this deal?". */
+  /** What the stars are for: "How good is this home for us?". */
   question: string;
   corrections?: Correction[];
   /** The last rating given, to start from. */

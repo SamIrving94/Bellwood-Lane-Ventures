@@ -153,7 +153,7 @@ export async function sendToSeller(
   // it goes to are the ones on the card now.
   const thread = await loadSellerThread(dealId, null);
   if (!thread) {
-    return { ok: false, error: 'That card is gone.' };
+    return { ok: false, error: 'That seller is no longer in the app.' };
   }
   const to = {
     threadId: thread.text.threadId,

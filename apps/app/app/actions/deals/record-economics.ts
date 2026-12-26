@@ -51,7 +51,7 @@ export async function recordDealEconomics(
     where: { id: dealId },
     select: { id: true },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
 
   const acquisitionPricePence = money(input.acquisitionPricePence);
   const refurbCostPence = money(input.refurbCostPence);

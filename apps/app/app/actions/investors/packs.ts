@@ -90,7 +90,7 @@ export async function saveInvestorPack(dealId: string, input: PackInput) {
     where: { id: dealId },
     select: { id: true, investorPack: { select: { status: true } } },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
   if (deal.investorPack?.status === 'withdrawn') {
     throw new Say('This pack was withdrawn. Reopen it first.');
   }
@@ -202,7 +202,7 @@ export async function draftInvestorPackCopy(
       },
     },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
 
   const f = figures;
   const viewing = deal.viewings[0];
@@ -367,7 +367,7 @@ export async function setInvestorPackStatus(
     where: { dealId },
     select: { status: true },
   });
-  if (!pack) throw new Say('No pack for this deal.');
+  if (!pack) throw new Say('No pack for this home.');
 
   await database.investorPack.update({
     where: { dealId },

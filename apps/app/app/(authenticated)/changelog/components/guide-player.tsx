@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isCalm } from '../../components/calm';
 import { buttonStyle } from '../../components/seller/button-style';
 import { MAIN_NAV, NAV_GROUPS } from '../../components/shell/nav';
+import { Wordmark } from '../../components/wordmark';
 import { MockPart } from './mock-part';
 import { Rich, plain } from './rich-text';
 
@@ -323,9 +324,7 @@ function MiniMenu({ now }: { now?: string }) {
     other && !MAIN_NAV.includes(other) ? [...MAIN_NAV, other] : MAIN_NAV;
   return (
     <div className="@xl:flex hidden w-40 shrink-0 flex-col gap-0.5 bg-sidebar p-2.5 text-sidebar-foreground/85 text-sm">
-      <p className="px-2.5 pt-1 pb-2.5 font-bold text-sidebar-accent-foreground text-xl leading-none tracking-[-0.045em]">
-        kept<span className="text-wax">.</span>
-      </p>
+      <Wordmark className="mx-2.5 mt-1 mb-2.5 h-5 self-start text-sidebar-accent-foreground" />
       {pages.map((page) => (
         <p
           key={page.title}

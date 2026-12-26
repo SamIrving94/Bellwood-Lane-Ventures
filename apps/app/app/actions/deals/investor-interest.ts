@@ -35,7 +35,7 @@ export async function registerInvestorInterest(
       investorPack: { select: { id: true } },
     },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
   if (!deal.releasedForResale && !deal.investorPack) {
     throw new Say('Pass it to investors, or build an investor pack, first.');
   }
@@ -109,7 +109,7 @@ export async function postInvestorUpdate(
       investorPack: { select: { status: true } },
     },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
   if (!deal.releasedForResale && deal.investorPack?.status !== 'live') {
     throw new Say('Pass it to investors, or send the pack, first.');
   }

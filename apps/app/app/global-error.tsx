@@ -1,5 +1,7 @@
 'use client';
 
+import { Wordmark } from './(authenticated)/components/wordmark';
+
 /**
  * The last resort: the frame itself failed, so nothing of the app's own can be
  * counted on here, not even its styles. Plain, and it says what to do.
@@ -22,9 +24,7 @@ const GlobalError = ({ reset }: { readonly reset: () => void }) => (
         textAlign: 'center',
       }}
     >
-      <strong style={{ fontSize: 28, letterSpacing: '-0.045em' }}>
-        kept<span style={{ color: '#c33f35' }}>.</span>
-      </strong>
+      <Wordmark height={28} dot="#c33f35" />
       <h1 style={{ margin: '16px 0 0', fontSize: 26, lineHeight: 1.2 }}>
         Kept did not open
       </h1>

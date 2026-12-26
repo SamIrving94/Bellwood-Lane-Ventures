@@ -17,7 +17,7 @@ export async function findOlderDealEmails(dealId: string): Promise<string> {
     return 'Google is not connected. Connect it in Settings → Google first.';
   }
   if (result.noAddresses) {
-    return 'There is no seller or solicitor email on this deal to search for.';
+    return 'There is no seller or solicitor email here to search for.';
   }
 
   revalidatePath(`/deals/${dealId}`);
@@ -25,11 +25,11 @@ export async function findOlderDealEmails(dealId: string): Promise<string> {
 
   const added =
     result.kept === 0
-      ? 'No new emails found for this deal in the last six months.'
+      ? 'No new emails found for this seller in the last six months.'
       : `Added ${result.kept} email${result.kept === 1 ? '' : 's'}.`;
   const notes = [
     result.ignored > 0
-      ? `${result.ignored} could belong to another deal and were left.`
+      ? `${result.ignored} could belong to another seller and were left.`
       : null,
     result.errors > 0 ? `${result.errors} could not be read.` : null,
     result.capped ? 'There may be more: run it again.' : null,

@@ -249,7 +249,7 @@ export async function runAskProposal(
     select: { id: true, sellerName: true, address: true, postcode: true },
   });
   if (!deal) {
-    return { ok: false, error: 'That card is gone.' };
+    return { ok: false, error: 'That seller is no longer in the app.' };
   }
   const name = cardName(deal);
   try {

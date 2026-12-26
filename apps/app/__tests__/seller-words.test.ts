@@ -457,7 +457,16 @@ describe('small words', () => {
         propertyType: 'unknown',
         form: null,
       })
-    ).toBe('New enquiry.');
+    ).toBeNull();
+    // Added by hand: there was no form to name.
+    expect(
+      factsLine({
+        sellerType: 'other',
+        bedrooms: 3,
+        propertyType: 'terraced',
+        form: null,
+      })
+    ).toBe('3 bed terraced.');
   });
 
   it('dials real numbers only, and prints them the way people say them', () => {

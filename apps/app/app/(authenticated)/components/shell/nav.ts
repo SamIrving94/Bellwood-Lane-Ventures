@@ -153,7 +153,7 @@ export const NAV_GROUPS: NavGroup[] = [
         title: 'Investors',
         url: '/investors',
         icon: BuildingIcon,
-        hint: 'Deals passed on to investors, and fees',
+        hint: 'Homes passed on to investors, and fees',
       },
     ],
   },
@@ -201,12 +201,12 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Paperwork',
     icon: InboxIcon,
     items: [
-      // Every deal's emails, read from Gmail, and the ones waiting for a deal.
+      // Every seller's emails, read from Gmail, and the ones with nobody yet.
       {
         title: 'Email log',
         url: '/deals/email-log',
         icon: MailOpenIcon,
-        hint: 'Emails from Gmail, filed by deal',
+        hint: 'Emails from Gmail, each with its seller',
       },
       {
         title: 'Documents',

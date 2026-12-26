@@ -25,7 +25,7 @@ export async function releaseForResale(
     where: { id: dealId },
     select: { id: true, releasedForResale: true, status: true },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
   if (deal.releasedForResale) throw new Say('It is already with investors.');
 
   await database.deal.update({
@@ -68,7 +68,7 @@ export async function unreleaseForResale(dealId: string) {
     where: { id: dealId },
     select: { id: true, releasedForResale: true },
   });
-  if (!deal) throw new Say('That card is gone.');
+  if (!deal) throw new Say('That seller is no longer in the app.');
   if (!deal.releasedForResale) throw new Say('It is not with investors.');
 
   await database.deal.update({

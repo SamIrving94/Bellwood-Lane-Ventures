@@ -564,7 +564,7 @@ function SellerInside({ seller }: { seller: SellerCardData }) {
       <SellerLink
         dealId={seller.dealId}
         name={seller.name}
-        className="group/more block"
+        className="group/more block rounded-lg"
       >
         {wrote ? (
           <Said>{seller.line}</Said>

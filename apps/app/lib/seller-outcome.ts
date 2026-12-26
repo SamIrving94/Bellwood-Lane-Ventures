@@ -667,7 +667,7 @@ export async function applyOutcome(
     },
   });
   if (!deal) {
-    throw new Error('That card is gone.');
+    throw new Error('That seller is no longer in the app.');
   }
   const [activities, todoIds, other] = await Promise.all([
     db.dealActivity.findMany({

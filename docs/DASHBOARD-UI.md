@@ -19,6 +19,8 @@ Ant, on a phone, between calls. Sam, who wants it short and plain. So:
 - **Sizes are in rem**, so the phone's own text size works. Everything must
   still fit at twice the size.
 - **Undo, not "Are you sure?"** A question only for what cannot be undone.
+- **"Seller" and "home"**, not "deal" or "lead". The one exception is
+  "enquiry": the form itself.
 
 ## The parts
 
@@ -34,9 +36,12 @@ Ant, on a phone, between calls. Sam, who wants it short and plain. So:
 | An empty list | `Nothing`: why, and what to do about it |
 | A box to fill in | `form.tsx` (`TextField`, `AreaField`, `SelectField`, `MoneyField`), or the `field` class |
 | A form over the page | `FormPopUp`, opened by `PopUpButton` |
-| A menu or a short list over the page | `PopUp` |
+| A menu or a short list over the page | `PopUp`. An answer in it that arrow keys should reach: `data-answer` |
 | A long page of settings | `SaveBar` |
-| A label | `Pill`. A warning or an answer: `Note` |
+| A label | `Pill`. A warning or an answer on the page: `Note` |
+| Words that come and go | `tell(words, { hint, action })` (`notice.ts`). Never a toast library |
+| A row that is wider than a phone | `useFadeEnds`: the end that is cut off fades |
+| The logo | `Wordmark`. It is drawn, and is the same "k." as the picture on the phone |
 | Buttons | `buttonStyle(main)`, `QUIET_BUTTON`, `BAR_BUTTON` (`seller/button-style.ts`). A quiet button on the edge of a page or a card is an `EDGE_BUTTON`, so that its words line up |
 | Written text with headings | `Prose`. `wholePage` when nothing else on the page has a heading |
 
@@ -44,6 +49,35 @@ Ant, on a phone, between calls. Sam, who wants it short and plain. So:
 with `-ink`, `-tint`, `-soft` and `-line`. Never a Tailwind colour: it has no
 dark twin. Green (`primary`, `link`) is only for things you can press. The
 red of the dot (`wax`) is only for the promise.
+
+## The frame
+
+- **`shell/frame.tsx` is our own**: the dark menu on a computer, which shrinks
+  to pictures, and the tab bar on a phone, with a Menu that comes up from the
+  bottom. Pages go in `shell/nav.ts`. The menu, Find and the "Show me round"
+  tours all read it.
+- **Open a page from code with `openPage`** (`layers.ts`), never
+  `router.push`. Back closes what is open on top first, and only then leaves
+  the page.
+- **Back names where it goes.** `came-from.ts` remembers the page a person
+  came from, so "‹ Inbox" is true.
+- **`loading.tsx` draws the page it stands in for** (`page-shapes.ts`): the
+  same heading in the same place, so nothing jumps.
+- **Containers, not screen sizes.** `board:`, `split:` and `both:` (in
+  `styles.css`) ask how wide the page is, because the menu can be open or
+  shut.
+
+## A seller
+
+- **Two tabs on a phone, one page on a computer** (`both:`): details on the
+  left, the conversation on the right. Link to one with `SellerLink`, and to
+  the box to write in with `WriteLink`: each knows which of the two it is on.
+- **Who they are to us** comes from `firstName` and `cardName`
+  (`@repo/database/person-name`, `lib/seller-people.ts`). Never split a name
+  yourself: that is how somebody got "Hi Mr".
+- **Dates and places stay whole.** `together()` and `glued()`
+  (`lib/words.ts`) keep "Mon 28 Dec", "3 Orchard" and "ME7 2QT" on one line.
+  `Page`, `PopUp`, `Choice` and notices do it by themselves.
 
 ## Saving
 
@@ -62,7 +96,12 @@ red of the dot (`wax`) is only for the promise.
   shows somebody who has been dealt with. Do not call an action without them.
 - **Every tap on a seller** goes through `lib/seller-outcome.ts`.
 - **Two people share it.** For a long text, send what it started from and
-  refuse when that is not the newest (`strategy/actions.ts`).
+  refuse when that is not the newest (`strategy/actions.ts`). A list the other
+  person can change is read again by `keep-fresh.tsx`: add its path to
+  `fresh-rules.ts`, and what it shows to `changeStamp` (`lib/changes.ts`).
+- **Anything slow, or asked as somebody types, is a route**, not an action
+  (`api/find/route.ts` is the pattern). Actions wait in line for each other,
+  so a slow one holds up the next tap.
 
 ## Traps, each one met
 
@@ -76,6 +115,10 @@ red of the dot (`wax`) is only for the promise.
   looks for it.
 - **`min-w-48` runs off a phone** at large text. `min-w-[min(100%,12rem)]`
   does not.
+- **Movement asks first.** `glideTo()` and `isCalm()` (`calm.ts`) keep still
+  for somebody whose phone says "Reduce motion".
+- **A button whose words change under the finger** needs the double-tap guard
+  (`ONE_TAP_MS`), or the second tap presses the new one.
 - **A page for the ads person** has no founder menu, so `Page` cannot be used
   there (`(marketing-view)`).
 - **A page that has moved** goes in `MOVED` in `next.config.ts`.
