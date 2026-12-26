@@ -13,6 +13,7 @@ import {
   holidayTextFor,
   isHolidayOn,
   isRealDay,
+  nudgeFor,
 } from '@repo/sms/rules';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -51,7 +52,7 @@ const MESSAGES: {
   {
     key: 'nudge',
     label: 'Reminder, the next day',
-    hint: 'Sent once, the next day, if they never replied. Then no more. You can use {name} and {caller}.',
+    hint: "Sent once, the next day, if they never replied. Then no more. Never on Christmas Day, Boxing Day or New Year's Day. While you are away it also says the day you are back. You can use {name} and {caller}.",
   },
   {
     key: 'botAnswer',
@@ -361,7 +362,11 @@ export function SmsForm({
             hint={m.hint}
             value={s[m.key]}
             onChange={(v) => set(m.key, v)}
-            example={fillTemplate(s[m.key], SAMPLE)}
+            example={
+              m.key === 'nudge'
+                ? nudgeFor(s, SAMPLE, new Date())
+                : fillTemplate(s[m.key], SAMPLE)
+            }
           />
         ))}
       </div>

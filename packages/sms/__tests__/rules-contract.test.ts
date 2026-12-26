@@ -18,6 +18,7 @@ import {
   firstTextFor,
   inSendingHours,
   hasAddress,
+  isQuietDay,
   mergeFacts,
 } from '../rules';
 import { fakeDb } from './fake-db';
@@ -429,6 +430,12 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
     expect(
       checkAssistantReply(nudges[0].body.replace(/Reply STOP.*/, '')).ok
     ).toBe(true);
+    // Never on the three big days, by the UK clock. Any other day is fine.
+    for (const day of ['2026-12-25', '2026-12-26', '2027-01-01']) {
+      expect(isQuietDay(new Date(`${day}T08:00:00Z`))).toBe(true);
+    }
+    expect(isQuietDay(new Date('2026-12-24T20:59:00Z'))).toBe(false);
+    expect(isQuietDay(new Date('2026-12-28T08:00:00Z'))).toBe(false);
   },
   'honest-assistant': async () => {
     const db = fakeDb({ deals: [deal()] });

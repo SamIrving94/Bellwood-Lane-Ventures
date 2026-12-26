@@ -9,6 +9,7 @@ import {
 } from '@repo/calendly/booking';
 import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
+import { withFirstZero } from '@repo/database/phone';
 import { loadSource } from '@/lib/lead-source-queries';
 import { BookingLinkButton } from '../../components/booking-link-button';
 import { Header } from '../../components/header';
@@ -409,10 +410,10 @@ export default async function QuoteDetailPage({
               {quote.contactPhone && (
                 <p className="mt-1 text-sm text-muted-foreground">
                   <a
-                    href={`tel:${quote.contactPhone}`}
+                    href={`tel:${withFirstZero(quote.contactPhone)}`}
                     className="hover:text-blue-700 hover:underline"
                   >
-                    {quote.contactPhone}
+                    {withFirstZero(quote.contactPhone)}
                   </a>
                 </p>
               )}

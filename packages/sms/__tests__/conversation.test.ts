@@ -302,6 +302,19 @@ describe('the first text', () => {
     expect(again.sent).toBe(0);
   });
 
+  it('reaches a seller who left the first 0 off their mobile', async () => {
+    // 25 Dec 2026: this seller got no text at all.
+    const db = fakeDb({ quotes: [quote({ contactPhone: '7700 900123' })] });
+    const to: string[] = [];
+    const send = (phone: string) => {
+      to.push(phone);
+      return okSend();
+    };
+    await sendFirstTexts(db as never, at10am, send);
+    await sendFirstTexts(db as never, at10am, send);
+    expect(to).toEqual(['+447700900123']);
+  });
+
   it('waits for 8am, skips landlines and cards already moved on', async () => {
     const db = fakeDb({
       quotes: [
@@ -336,16 +349,19 @@ describe('the first text', () => {
   });
 });
 
-describe('the next-day reminder, after our database was down', () => {
-  const dueForOne = () => {
-    const db = fakeDb({ deals: [deal] });
+describe('the next-day reminder', () => {
+  const dueForOne = (
+    textedAt = '2027-01-11T18:00:00Z',
+    over: Parameters<typeof fakeDb>[0] = {}
+  ) => {
+    const db = fakeDb({ deals: [deal], ...over });
     db.smsThread.rows.push({
       id: 't1',
       phone: '+447700900123',
       dealId: 'deal1',
       mode: 'done',
       lastInboundAt: null,
-      createdAt: new Date('2026-12-24T18:00:00Z'),
+      createdAt: new Date(textedAt),
       facts: {},
     });
     db.smsMessage.rows.push({
@@ -358,7 +374,7 @@ describe('the next-day reminder, after our database was down', () => {
     });
     return db;
   };
-  const nextDay = new Date('2026-12-25T17:00:00Z');
+  const nextDay = new Date('2027-01-12T17:00:00Z');
   const reminders = (db: ReturnType<typeof fakeDb>) =>
     sent(db).filter((m) => m.template === 'nudge');
 
@@ -379,6 +395,32 @@ describe('the next-day reminder, after our database was down', () => {
 
     await sendNudges(db as never, nextDay, okSend, async () => new Set());
     expect(reminders(db)).toHaveLength(1);
+  });
+
+  it('waits for Christmas to pass, then says the day we are back', async () => {
+    // No saved settings: the holiday switch is on, back on 4 January.
+    const db = dueForOne('2026-12-24T18:00:00Z', {
+      deals: [{ ...deal, sellerName: 'Jo Example' }],
+      settings: [],
+    });
+    const nobody = async () => new Set<string>();
+    for (const at of ['2026-12-25T17:00:00Z', '2026-12-26T08:00:00Z']) {
+      await sendNudges(db as never, new Date(at), okSend, nobody);
+    }
+    expect(reminders(db)).toEqual([]);
+
+    const after = new Date('2026-12-27T08:00:00Z');
+    await sendNudges(db as never, after, okSend, nobody);
+    expect(reminders(db).map((m) => m.body)).toEqual([
+      "Hi Jo, it's Kept again. No rush at all. If you'd still like to talk about selling, just reply here and Someone from Kept will call you. We're back on Monday 4 January. Reply STOP to stop texts.",
+    ]);
+  });
+
+  it('says nothing about being away once we are back', async () => {
+    const db = dueForOne(undefined, { settings: [] });
+    await sendNudges(db as never, nextDay, okSend, async () => new Set());
+    expect(reminders(db)).toHaveLength(1);
+    expect(reminders(db)[0].body).not.toContain('back on');
   });
 
   it('does not ask Twilio when no reminder is due', async () => {

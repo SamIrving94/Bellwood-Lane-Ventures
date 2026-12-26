@@ -73,6 +73,7 @@ describe('WhatsApp', () => {
     expect(whatsappNumber('07700 900123')).toBe('447700900123');
     expect(whatsappNumber('+44 7700 900123')).toBe('447700900123');
     expect(whatsappNumber('0044 7700 900123')).toBe('447700900123');
+    expect(whatsappNumber('7700 900123')).toBe('447700900123');
     expect(whatsappNumber('123')).toBeNull();
   });
 

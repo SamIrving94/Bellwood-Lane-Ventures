@@ -31,9 +31,10 @@ import {
   isAskingIfBot,
   isHolidayOn,
   isInheritedEnquiry,
+  isQuietDay,
   isStopRequest,
-  withStopLine,
   mergeFacts,
+  nudgeFor,
   parseSmsSettings,
   pickVariant,
   variantStats,
@@ -760,7 +761,8 @@ export async function handleInbound(
  * text (founders, 20 Dec 2026: "one nudge, then stop"; after that the
  * chase tries are a person's). Only while their card is still New, the
  * texts are automatic, nobody has texted them from the card, and inside
- * 8am to 9pm. Claimed by a fixed id before sending, so it goes once.
+ * 8am to 9pm on an ordinary day (isQuietDay). Claimed by a fixed id before
+ * sending, so it goes once.
  *
  * "Never answered" is checked with Twilio too. A text that came in while our
  * database was down is not in our record, and it may have said STOP.
@@ -779,7 +781,7 @@ export async function sendNudges(
   if (!settings.autoFirstText) {
     return { sent: 0, failed: 0, skipped: 'switched off' };
   }
-  if (!inSendingHours(now)) {
+  if (!inSendingHours(now) || isQuietDay(now)) {
     return { sent: 0, failed: 0, skipped: 'quiet hours' };
   }
   const threads = await db.smsThread.findMany({
@@ -846,9 +848,7 @@ export async function sendNudges(
       continue;
     }
     const first = deal.sellerName?.trim().split(/\s+/)[0] ?? null;
-    const body = withStopLine(
-      fillTemplate(settings.nudge, { name: first, caller })
-    );
+    const body = nudgeFor(settings, { name: first, caller }, now);
     let claim: { id: string };
     try {
       claim = await db.smsMessage.create({

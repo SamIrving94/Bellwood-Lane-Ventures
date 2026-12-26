@@ -1968,6 +1968,121 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-25-no-reminder-on-christmas-day',
+    date: '2026-12-25',
+    emoji: '🎁',
+    title: 'No reminder texts on Christmas Day',
+    intro:
+      'A seller who does not reply gets one reminder the next day. It now skips the big days, and says when you are back.',
+    bullets: [
+      {
+        emoji: '🎄',
+        text: '**No reminder** goes on Christmas Day, Boxing Day or New Year’s Day.',
+      },
+      {
+        emoji: '📅',
+        text: '**While you are away**, it ends with the day you are back.',
+      },
+    ],
+    area: 'Pipeline',
+    prs: [241],
+    who: 'Sam and Ant. There is nothing to do.',
+    value:
+      'One reminder went out at 8am on Christmas Day. It also said we would call, when we are **away until 4 January**.',
+    steps: [
+      {
+        title: 'Find **Reminder, the next day**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Other texts we send' },
+          {
+            kind: 'card',
+            title: 'Reminder, the next day',
+            text: 'Example: Hi Jo, it’s Kept again. No rush at all. If you’d still like to talk about selling, just reply here and Ant will call you. We’re back on Monday 4 January. Reply STOP to stop texts.',
+            target: true,
+          },
+        ],
+        result:
+          'You can still change the words. The app adds the last two lines.',
+      },
+      {
+        title: 'The day comes from **First day back**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: '🎄 Holiday text' },
+          { kind: 'checkbox', label: 'We are away', checked: true },
+          {
+            kind: 'input',
+            label: 'First day back',
+            value: '04/01/2027',
+            target: true,
+          },
+        ],
+        result: 'From that day the reminder goes back to normal by itself.',
+      },
+    ],
+  },
+  {
+    id: '2026-12-25-mobile-without-the-first-0',
+    date: '2026-12-25',
+    emoji: '📱',
+    title: 'A mobile typed without its first 0 now works',
+    intro:
+      'About 1 seller in 20 leaves the first 0 off their mobile. One of them got no text from us. We now put the 0 back.',
+    bullets: [
+      {
+        emoji: '💬',
+        text: '**They get their first text**, like everyone else.',
+      },
+      {
+        emoji: '📞',
+        text: '**Call** and **WhatsApp** on their card work.',
+      },
+    ],
+    area: 'Pipeline',
+    prs: [241],
+    who: 'Ant. There is nothing to do.',
+    value: 'No seller is **missed** because of one missing number.',
+    steps: [
+      {
+        title: 'A seller types their mobile without the first 0',
+        surface: 'website',
+        path: 'wearekept.co.uk/sell',
+        action: 'type',
+        screen: [
+          { kind: 'input', label: 'Your name', value: 'Jane Example' },
+          {
+            kind: 'input',
+            label: 'Phone',
+            value: '7700 900123',
+            target: true,
+          },
+          { kind: 'button', label: 'Continue', variant: 'primary' },
+        ],
+        result: 'Their card is saved with **07700 900123**.',
+      },
+      {
+        title: 'Tap **Call** on their card',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Jane Example' },
+          { kind: 'button', label: 'Call', variant: 'primary', target: true },
+          { kind: 'button', label: 'WhatsApp', variant: 'outline' },
+        ],
+        result: 'It rings the right number.',
+      },
+    ],
+  },
+  {
     id: '2026-12-24-leads-when-the-app-is-down',
     date: '2026-12-24',
     emoji: '🛟',
