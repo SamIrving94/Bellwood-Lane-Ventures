@@ -179,7 +179,6 @@ function Rest({ children }: { children: (React.ReactNode | false)[] }) {
   return children.some(Boolean) ? (
     <Panel flush>
       {children.map((row, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: four fixed places
         <Fragment key={i}>{row}</Fragment>
       ))}
     </Panel>

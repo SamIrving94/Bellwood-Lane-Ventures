@@ -25,7 +25,7 @@ export const Wordmark = ({
   dot?: string;
 }) => (
   <svg
-    aria-hidden
+    aria-hidden="true"
     viewBox={short ? '15 -830 863 840' : '15 -830 2442 1080'}
     height={height}
     className={cn('block w-auto shrink-0', className)}

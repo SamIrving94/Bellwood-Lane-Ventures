@@ -279,7 +279,6 @@ function Screen({
       <div className="flex flex-wrap gap-x-2 gap-y-3">
         {step.screen.map((el, i) => (
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: a drawing, whose parts never change places
             key={i}
             data-target={(on && el.target) || undefined}
             className={cn(

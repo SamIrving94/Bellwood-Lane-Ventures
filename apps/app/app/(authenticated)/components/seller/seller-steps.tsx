@@ -256,7 +256,6 @@ export function WhenNext({
       ) : (
         <TextField
           label="What is it about?"
-          // biome-ignore lint/a11y/noAutofocus: they just asked for this box
           autoFocus
           value={note}
           maxLength={500}

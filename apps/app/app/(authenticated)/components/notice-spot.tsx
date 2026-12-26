@@ -27,11 +27,12 @@ const set = (next: Spot[]) => {
 const isDrawn = ({ el }: Spot) => el.getClientRects().length > 0;
 
 const best = () =>
-  spots.filter(isDrawn).reduce<Spot | null>(
-    // biome-ignore lint/style/useExplicitLengthCheck: the last of the highest
-    (a, b) => (a && LEVELS[a.level] > LEVELS[b.level] ? a : b),
-    null
-  );
+  spots
+    .filter(isDrawn)
+    .reduce<Spot | null>(
+      (a, b) => (a && LEVELS[a.level] > LEVELS[b.level] ? a : b),
+      null
+    );
 
 const watch = (watcher: () => void) => {
   watchers.add(watcher);

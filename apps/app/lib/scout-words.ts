@@ -2,7 +2,6 @@ import { canonicalPropertyType } from '@repo/property-data/src/property-type';
 import { cutShort } from './inbox-thread';
 import { aboutPounds, pounds } from './money';
 import type { Tone } from './tone';
-import { shortDay } from './uk-time';
 import { calmAddress } from './words';
 
 /**
@@ -433,13 +432,4 @@ export function priceStory(rawPayload: unknown): string | null {
         ? ', cut today'
         : `, last cut ${days} ${days === 1 ? 'day' : 'days'} ago`;
   return `Was ${pounds(first)}${ago}.`;
-}
-
-/** A date the scout stored as text, or as it was written when it is not one. */
-export function dayWords(value: string | null, now?: Date): string | null {
-  if (!value) {
-    return null;
-  }
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? value : shortDay(d, now);
 }

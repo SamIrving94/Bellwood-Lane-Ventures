@@ -51,18 +51,6 @@ export async function toggleLegalStep(stepId: string) {
   revalidatePath(`/deals/${step.dealId}`);
 }
 
-export async function saveLegalStepNote(stepId: string, notes: string) {
-  await requireFounder();
-
-  const step = await database.legalStep.update({
-    where: { id: stepId },
-    data: { notes: notes.trim() || null },
-    select: { dealId: true },
-  });
-
-  revalidatePath(`/deals/${step.dealId}`);
-}
-
 export async function saveSolicitor(
   dealId: string,
   input: {

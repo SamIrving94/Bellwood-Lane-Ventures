@@ -26,11 +26,7 @@ export function BoardBones() {
               </span>
             </p>
             {Array.from({ length: Math.max(0, 4 - i) }, (_, n) => (
-              <Bone
-                // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes
-                key={n}
-                className="h-24 rounded-xl"
-              />
+              <Bone key={n} className="h-24 rounded-xl" />
             ))}
           </div>
         ))}

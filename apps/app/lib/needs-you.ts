@@ -380,7 +380,7 @@ export const HOW_WAS_IT = 'How did the viewing go?';
 export type NextWords = {
   line: string;
   /** What is booked after it: "Then: call, tomorrow, 10am". */
-  then: string | null;
+  after: string | null;
 };
 
 export function nextWords(
@@ -393,7 +393,7 @@ export function nextWords(
     card.nextStepNote && card.nextStepNote !== CHASE_DONE_NOTE
       ? card.nextStepNote
       : 'Call';
-  const only = (line: string): NextWords => ({ line, then: null });
+  const only = (line: string): NextWords => ({ line, after: null });
   if (need?.kind === 'wrote') {
     const toCome = at && at > now && !(isClosed(card) || card.parked);
     const then = toCome ? stepLine(at, note, now) : null;
@@ -402,7 +402,7 @@ export function nextWords(
         need.by === 'call'
           ? 'Ring them back'
           : 'They are waiting for an answer',
-      then: need.viewed ? HOW_WAS_IT : then && `Then: ${then}`,
+      after: need.viewed ? HOW_WAS_IT : then && `Then: ${then}`,
     };
   }
   if (card.parked) {
@@ -437,8 +437,8 @@ export const nextLine = (
   need: Need | null,
   now?: Date
 ): string => {
-  const { line, then } = nextWords(card, need, now);
-  return then ? `${line}. ${then}` : line;
+  const { line, after } = nextWords(card, need, now);
+  return after ? `${line}. ${after}` : line;
 };
 
 /** The one sentence under the greeting. */

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dayWords,
   factsLine,
   foundAs,
   homeAddress,
@@ -270,12 +269,5 @@ describe('the small words', () => {
         propertyData: { pricePence: 1, originalPricePence: 1 },
       })
     ).toBeNull();
-  });
-
-  it('writes a stored date, and leaves words alone', () => {
-    const now = new Date('2026-12-26T12:00:00Z');
-    expect(dayWords('2026-12-01', now)).toBe('1 Dec');
-    expect(dayWords('soon', now)).toBe('soon');
-    expect(dayWords(null)).toBeNull();
   });
 });

@@ -64,7 +64,6 @@ function Tries({ tries }: { tries: number }) {
       <span aria-hidden className="flex gap-1">
         {Array.from({ length: CHASE_LIMIT }, (_, i) => (
           <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: three fixed dots
             key={i}
             className={cn(
               'size-2 rounded-full',
@@ -291,9 +290,9 @@ export function NextCard(props: Props) {
         >
           {lost && lostReason ? lostReason : together(next.line)}
         </p>
-        {next.then && (
+        {next.after && (
           <p className="mt-0.5 text-base text-muted-foreground">
-            {together(next.then)}
+            {together(next.after)}
           </p>
         )}
         {status === 'new_lead' && tries > 0 && need?.kind !== 'letgo' && (

@@ -85,7 +85,10 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'heading', text: 'Coming up' },
           { kind: 'text', text: 'Tomorrow' },
           { kind: 'row', cells: ['10am', 'Jo Example', 'Call'] },
-          { kind: 'row', cells: ['Any time', 'Rosa Sample', 'Did they reply?'] },
+          {
+            kind: 'row',
+            cells: ['Any time', 'Rosa Sample', 'Did they reply?'],
+          },
           { kind: 'text', text: 'Thursday' },
           { kind: 'row', cells: ['2pm', 'Sam Pretend', 'Viewing'] },
         ],

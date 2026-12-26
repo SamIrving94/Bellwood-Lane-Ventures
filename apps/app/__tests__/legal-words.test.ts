@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const DAY = 24 * 60 * 60 * 1000;
 const START = new Date('2027-01-04T10:00:00Z');
-const after = (days: number) => new Date(START.getTime() + days * DAY);
+const daysOn = (days: number) => new Date(START.getTime() + days * DAY);
 
 const rows = (done: string[] = []) =>
   LEGAL_STEPS.map((s) => ({
@@ -31,7 +31,7 @@ describe('the legal checklist in plain words', () => {
   });
 
   it('says how late a step is, and never for one that is done', () => {
-    const steps = legalSteps(rows(['instruct_solicitor']), after(5));
+    const steps = legalSteps(rows(['instruct_solicitor']), daysOn(5));
     expect(steps[0]).toMatchObject({ done: true, daysLate: 0 });
     // Due on day 2.
     expect(steps[1]).toMatchObject({ done: false, daysLate: 3 });
@@ -48,7 +48,7 @@ describe('the legal checklist in plain words', () => {
     expect(legalStatus(legalSteps(rows(), START), true).status).toBe(
       '0 of 12 done. Next: tell our solicitor to start'
     );
-    expect(legalStatus(legalSteps(rows(), after(5)), true)).toEqual({
+    expect(legalStatus(legalSteps(rows(), daysOn(5)), true)).toEqual({
       status: '0 of 12 done. 3 running late',
       look: true,
     });

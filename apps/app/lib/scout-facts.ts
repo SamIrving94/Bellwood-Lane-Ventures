@@ -256,8 +256,8 @@ export function homeLine(facts: Fact[]): string | null {
   const energy = one('Energy rating');
   const size = one('Size');
   const plain = [
-    lease && lease.value.toLowerCase(),
-    size && size.value.replace(/ \(.*\)$/, ''),
+    lease?.value.toLowerCase(),
+    size?.value.replace(/ \(.*\)$/, ''),
     energy && `energy rating ${energy.value}`,
   ].filter(Boolean);
   return plain.length > 0 ? capital(plain.join(', ')) : null;

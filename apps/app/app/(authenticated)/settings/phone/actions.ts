@@ -3,7 +3,6 @@
 import { requireFounder } from '@repo/auth/server';
 import {
   TEST_ALERT,
-  listDevices,
   pushToUser,
   removeSubscription,
   saveSubscription,
@@ -103,11 +102,6 @@ export async function sendTestAlert(): Promise<{
     repair: true,
     text: 'Could not reach your devices. Turn alerts off and on again.',
   };
-}
-
-export async function myDevices() {
-  const { userId } = await requireFounder();
-  return listDevices(userId);
 }
 
 /** Which alerts buzz this founder's devices (all on unless switched off). */

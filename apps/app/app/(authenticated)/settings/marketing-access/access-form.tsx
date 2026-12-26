@@ -76,7 +76,7 @@ export function AccessForm({
                   <p
                     className={cn(
                       'text-sm',
-                      far && far.look
+                      far?.look
                         ? 'font-medium text-warn-ink'
                         : 'text-muted-foreground'
                     )}

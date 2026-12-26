@@ -9,7 +9,6 @@ export function Rich({ text }: { text: string }): ReactNode {
     .filter(Boolean)
     .map((part, i) =>
       part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence never change places
         <strong key={i} className="font-semibold">
           {part.slice(2, -2)}
         </strong>
