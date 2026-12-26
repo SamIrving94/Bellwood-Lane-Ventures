@@ -1,6 +1,7 @@
 import { canonicalPropertyType } from '@repo/property-data/src/property-type';
 import { cutShort } from './inbox-thread';
 import { aboutPounds, pounds } from './money';
+import type { Tone } from './tone';
 import { shortDay } from './uk-time';
 import { calmAddress } from './words';
 
@@ -22,8 +23,6 @@ export const number = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
-
-export type Tone = 'good' | 'info' | 'warn' | 'quiet';
 
 /** What the score comes to. "Weak" is the scorer's PASS: Pass is our button. */
 export const VERDICTS: Record<string, { word: string; tone: Tone }> = {

@@ -1,3 +1,4 @@
+import { appraisalOf } from '@/lib/appraisal-queries';
 import { type ScoutStatus, askHref, readAsk } from '@/lib/scout-ask';
 import { noticeOf, planningFacts, sharedHouseFacts } from '@/lib/scout-facts';
 import { type Linked, readLinked } from '@/lib/scout-linked';
@@ -98,18 +99,22 @@ const ScoutedHomePage = async ({
   const ask = readAsk(query);
 
   const reading = database.scoutLead.findUnique({ where: { id } });
-  const [home, linked, around, last, levers, booking] = await Promise.all([
-    reading,
-    reading.then((h): Promise<Linked[]> | Linked[] => (h ? readLinked(h) : [])),
-    readAround(ask, id),
-    database.founderFeedback.findFirst({
-      where: { targetType: 'scout_lead', targetId: id },
-      orderBy: { createdAt: 'desc' },
-      select: { rating: true, notes: true },
-    }),
-    database.setting.findUnique({ where: { key: 'valuation.config' } }),
-    getBookingSettings(),
-  ]);
+  const [home, linked, around, last, levers, booking, appraisal] =
+    await Promise.all([
+      reading,
+      reading.then((h): Promise<Linked[]> | Linked[] =>
+        h ? readLinked(h) : []
+      ),
+      readAround(ask, id),
+      database.founderFeedback.findFirst({
+        where: { targetType: 'scout_lead', targetId: id },
+        orderBy: { createdAt: 'desc' },
+        select: { rating: true, notes: true },
+      }),
+      database.setting.findUnique({ where: { key: 'valuation.config' } }),
+      getBookingSettings(),
+      appraisalOf(id),
+    ]);
   if (!home) {
     notFound();
   }
@@ -195,7 +200,11 @@ const ScoutedHomePage = async ({
                 facts={factsLine(raw)}
               />
             )}
-            <WorthSection id={id} worth={worth} />
+            <WorthSection
+              id={id}
+              worth={worth}
+              appraisal={appraisal?.id ?? null}
+            />
             {!notice && contact}
             <Rows
               home={home}

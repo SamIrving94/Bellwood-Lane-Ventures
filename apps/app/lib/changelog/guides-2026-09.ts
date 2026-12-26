@@ -328,9 +328,9 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [114],
     steps: [
       {
-        title: 'Open **AVM accuracy**',
+        title: 'Open **Valuation accuracy**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -350,7 +350,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read the headline tiles',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -370,7 +370,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Check the split tables',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -469,13 +469,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [112],
     steps: [
       {
-        title: 'Open **Deep appraisals** and pick one',
+        title: 'Open **Appraisals** and pick one',
         surface: 'dashboard',
-        nav: 'Deep appraisals',
+        nav: 'Appraisals',
         path: '/appraisals',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'Deep appraisals (AI)' },
+          { kind: 'heading', text: 'Appraisals' },
           {
             kind: 'row',
             cells: ['14 Sample Street', 'ARV (point) £320,000'],
@@ -489,7 +489,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **vs in-house AVM** under ARV',
         surface: 'dashboard',
-        nav: 'Deep appraisals',
+        nav: 'Appraisals',
         path: '/appraisals',
         action: 'look',
         screen: [

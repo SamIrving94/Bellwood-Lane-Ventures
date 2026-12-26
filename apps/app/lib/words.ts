@@ -22,6 +22,9 @@ const calmWord = (word: string, first: boolean): string => {
       );
 };
 
+/** Nothing before it but a number: the "The" of "5 The Crescent". */
+const startsHere = (before: string): boolean => /(^|\d\S*)\s*$/.test(before);
+
 /**
  * "34 NORTH GREEN, STOKE-ON-TRENT ST4 1AA" as "34 North Green, Stoke-on-Trent
  * ST4 1AA". Registers write addresses in capitals, and those are hard to read.
@@ -33,7 +36,7 @@ export const calmAddress = (address: string): string =>
     .map((part) =>
       SHOUTED.test(part)
         ? part.replace(/[^\s-]+/g, (word, at: number) =>
-            calmWord(word, part.slice(0, at).trim() === '')
+            calmWord(word, startsHere(part.slice(0, at)))
           )
         : part
     )

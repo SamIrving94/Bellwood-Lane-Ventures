@@ -16,6 +16,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { thenLookAgain } from '../../../components/look-again';
 import { Choice, PopUp } from '../../../components/pop-up';
 import { useSave } from '../../../components/saving';
 import { buttonStyle } from '../../../components/seller/button-style';
@@ -95,13 +96,11 @@ export function WhoseIsThis({
           duration: 8000,
           action: {
             label: 'Undo',
-            onClick: () =>
+            onClick: thenLookAgain(() =>
               save(() => notASeller(threadId, false), {
                 say: 'Put back as it was.',
-                // Home is open by now, and it does not redraw itself for a
-                // change that belongs to this page.
-                then: () => router.refresh(),
-              }),
+              })
+            ),
           },
         });
       },

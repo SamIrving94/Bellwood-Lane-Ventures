@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '../../components/confirm';
 import { FoldRow } from '../../components/fold-row';
+import { thenLookAgain } from '../../components/look-again';
 import { Panel, Section } from '../../components/page-frame';
 import { sayNotSaved, tried, useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
@@ -111,7 +112,7 @@ export function Areas({
       }
     };
     toast(`The scout will not look in ${area.label}.`, {
-      action: { label: 'Undo', onClick: undo },
+      action: { label: 'Undo', onClick: thenLookAgain(undo) },
     });
   };
 

@@ -8,11 +8,13 @@ import {
 } from '@/lib/marketing-report';
 import { REASONS } from '@/lib/seller-facts';
 import { readablePhone } from '@/lib/seller-people';
+import type { Tone } from '@/lib/tone';
 import { ukDateTime } from '@/lib/uk-time';
 import { calmAddress } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import Link from 'next/link';
 import { Panel } from '../../../(authenticated)/components/page-frame';
+import { Pill } from '../../../(authenticated)/components/tone';
 
 /**
  * The tables on the Marketing report. Where there is no room for columns a
@@ -108,14 +110,14 @@ export function SummaryTable({
   );
 }
 
-const TONE: Record<ReportStage, string> = {
-  new: 'bg-muted text-foreground',
-  talking: 'bg-info-tint text-info-ink',
-  viewing: 'bg-info-tint text-info-ink',
-  offer: 'bg-warn-tint text-warn-ink',
-  agreed: 'bg-good-tint text-good-ink',
-  lost: 'bg-bad-tint text-bad-ink',
-  junk: 'bg-muted text-muted-foreground',
+const TONE: Record<ReportStage, Tone> = {
+  new: 'quiet',
+  talking: 'info',
+  viewing: 'info',
+  offer: 'warn',
+  agreed: 'good',
+  lost: 'bad',
+  junk: 'quiet',
 };
 
 /** A row is a small card on a phone, and a line of a table on a computer. */
@@ -195,11 +197,7 @@ export function EnquiryTable({ rows, now }: { rows: ReportRow[]; now: Date }) {
                 <span className={UNDER}>{joined(r.form, r.landingPath)}</span>
               </td>
               <td className={STACK}>
-                <span
-                  className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium text-sm ${TONE[r.stage]}`}
-                >
-                  {reportStageLabel(r.stage)}
-                </span>
+                <Pill tone={TONE[r.stage]}>{reportStageLabel(r.stage)}</Pill>
                 {r.lostReason && r.stage === 'lost' && (
                   <span className={`${UNDER} mt-1`}>{r.lostReason}</span>
                 )}

@@ -4,6 +4,7 @@ import { saidBy } from '@/lib/say';
 import { unstable_isUnrecognizedActionError } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { type ExternalToast, toast } from 'sonner';
+import { thenLookAgain } from './look-again';
 
 /**
  * A save that never got an answer: no internet, a server that fell over, or a
@@ -55,7 +56,7 @@ export function sayNotSaved(
     duration: SHOW_MS,
     action: stale
       ? { label: 'Reload', onClick: () => window.location.reload() }
-      : again && { label: 'Try again', onClick: again },
+      : again && { label: 'Try again', onClick: thenLookAgain(again) },
   });
 }
 

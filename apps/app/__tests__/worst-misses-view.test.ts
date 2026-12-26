@@ -117,20 +117,20 @@ describe('parseWorstMisses', () => {
 describe('plain words', () => {
   test('known labels read as words; unknown ones still read', () => {
     expect(conditionLabel({ feature: 'floorAreaSource', value: 'none' })).toBe(
-      'No verified size'
+      'No size we could trust'
     );
     expect(
       conditionLabel({ feature: 'propertyType', value: 'semi_detached' })
-    ).toBe('Type: semi detached');
+    ).toBe('Semi detached');
     expect(conditionLabel({ feature: 'area', value: 'SW' })).toBe(
       'Postcode area: SW'
     );
-    expect(patternLabel(count.where)).toBe('Type: flat + No verified size');
+    expect(patternLabel(count.where)).toBe('Flat, and no size we could trust');
   });
 
   test('the count line gives both sides of the comparison', () => {
     expect(countLine(count, 10)).toBe(
-      '10 of the 10 worst · 29% of all matched sales · 3.5 times as common among the worst'
+      '10 of the 10 worst, against 29% of all the sales: 3.5 times as common.'
     );
   });
 
@@ -139,9 +139,9 @@ describe('plain words', () => {
       const view = parseWorstMisses(block(read));
       return view ? readMessage(view) : null;
     };
-    expect(say({ status: 'no_provider' })).toContain('No model is connected');
+    expect(say({ status: 'no_provider' })).toContain('No AI was connected');
     expect(say({ status: 'out_of_time' })).toContain('ran out of time');
-    expect(say({ status: 'failed' })).toContain('failed this month');
+    expect(say({ status: 'failed' })).toContain('could not read them');
     expect(say({ status: 'not_run' })).toContain('has not read');
     expect(
       say({ status: 'done', proposed: 2, dropped: ['a', 'b'], notes: [] })

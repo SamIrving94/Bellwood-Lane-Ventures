@@ -27,7 +27,7 @@ describe('todoPlace', () => {
       '/outreach#t1'
     );
     expect(todoPlace(todo({ type: 'review_appraisal' }))).toBe(
-      '/appraisals#t1'
+      '/appraisals/t1'
     );
     expect(
       todoPlace(

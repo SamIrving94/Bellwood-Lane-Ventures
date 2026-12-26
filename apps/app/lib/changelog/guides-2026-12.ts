@@ -1241,13 +1241,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [206],
     steps: [
       {
-        title: 'Open **AVM accuracy**',
+        title: 'Open **Valuation accuracy**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'AVM accuracy' },
+          { kind: 'heading', text: 'Valuation accuracy' },
           { kind: 'stat', label: 'Median error', value: '12%' },
           {
             kind: 'card',
@@ -1262,7 +1262,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **What they share**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1291,7 +1291,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **The model’s read**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1313,7 +1313,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Check the **worst misses table**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -2485,7 +2485,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '🎯',
-        text: 'The monthly **AVM accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
+        text: 'The monthly **Valuation accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
       },
       {
         emoji: '🐕',

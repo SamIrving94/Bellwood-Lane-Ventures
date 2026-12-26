@@ -71,7 +71,7 @@ export function todoPlace(t: TodoLike): string | null {
     return `/outreach#${t.id}`;
   }
   if (t.type === 'review_appraisal') {
-    return `/appraisals#${t.id}`;
+    return `/appraisals/${t.id}`;
   }
   return null;
 }
@@ -114,7 +114,7 @@ const NAMES: [RegExp, string][] = [
   [/^\/leads\/./, 'Open the home'],
   [/^\/leads/, 'Open Scout'],
   [/^\/auctions/, 'Open Auctions'],
-  [/^\/appraisals/, 'Open Deep appraisals'],
+  [/^\/appraisals/, 'Open Appraisals'],
   [/^\/quotes\/./, 'Open the enquiry'],
   [/^\/documents/, 'Open Documents'],
   [/^\/outreach/, 'Open Outreach'],

@@ -5,6 +5,7 @@ import { leavesTheList } from '@/lib/needs-you';
 import type { OutcomeInput, UndoToken } from '@/lib/seller-outcome';
 import { usePathname } from 'next/navigation';
 import { type ExternalToast, toast } from 'sonner';
+import { thenLookAgain } from '../look-again';
 import { attempt, sayNotSaved } from '../saving';
 import { useNeeds } from './needs-context';
 
@@ -49,7 +50,7 @@ export function useSellerTap(dealId: string) {
       toast(r.said, {
         ...place,
         duration: SHOW_MS,
-        action: { label: 'Undo', onClick: () => undo(r.undo) },
+        action: { label: 'Undo', onClick: thenLookAgain(() => undo(r.undo)) },
       });
     } else {
       putBack(dealId);

@@ -4,6 +4,7 @@ import { setTodos } from '@/app/actions/founder-actions/set-todos';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from './confirm';
+import { thenLookAgain } from './look-again';
 import { sayNotSaved, tried } from './saving';
 
 const SHOW_MS = 10_000;
@@ -33,7 +34,10 @@ export function ClearActionsButton({ ids }: { readonly ids: string[] }) {
     } else {
       toast(which.length === 1 ? 'Cleared.' : `Cleared all ${which.length}.`, {
         duration: SHOW_MS,
-        action: { label: 'Undo', onClick: () => set(which, 'open') },
+        action: {
+          label: 'Undo',
+          onClick: thenLookAgain(() => set(which, 'open')),
+        },
       });
     }
   };

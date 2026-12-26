@@ -17,6 +17,8 @@ describe('an address in capitals', () => {
         'Flat 1, The Old Bakery, 2 Orchard Road, Maidstone, ME14 9ZZ',
       ],
       ['34A STOKE-ON-TRENT ROAD', '34A Stoke-on-Trent Road'],
+      ['5 THE CRESCENT', '5 The Crescent'],
+      ['FLAT 3A THE ELMS', 'Flat 3A The Elms'],
       ['NEWCASTLE UPON TYNE NE1 4ST', 'Newcastle upon Tyne NE1 4ST'],
       ["5 KING'S LANE", "5 King's Lane"],
       ["5 O'CONNOR STREET", "5 O'Connor Street"],

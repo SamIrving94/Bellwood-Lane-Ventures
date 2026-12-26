@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { thenLookAgain } from './look-again';
 import { sayNotSaved, tried } from './saving';
 
 /**
@@ -50,7 +51,7 @@ export function decider<S extends string>(
     toast(said[to], {
       id: TOAST,
       duration: SHOW_MS,
-      action: { label: 'Undo', onClick: undo },
+      action: { label: 'Undo', onClick: thenLookAgain(undo) },
     });
   };
 }

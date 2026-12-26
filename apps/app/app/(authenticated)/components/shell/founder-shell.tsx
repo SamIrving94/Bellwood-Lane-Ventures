@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { ConfirmProvider } from '../confirm';
 import { FindProvider } from '../find/find';
+import { LookAgain } from '../look-again';
 import { NeedsProvider } from '../seller/needs-context';
 import { SellerSheetProvider } from '../seller/seller-sheet';
 import { ServiceWorker } from '../service-worker';
@@ -45,6 +46,7 @@ export async function FounderShell({ children }: { children: ReactNode }) {
           </FindProvider>
         </ConfirmProvider>
       </NeedsProvider>
+      <LookAgain />
       <UnsentWatch />
       <WhatsNewPopup />
       <OfflineBar />

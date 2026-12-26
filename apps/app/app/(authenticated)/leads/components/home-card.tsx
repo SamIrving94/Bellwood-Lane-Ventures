@@ -4,7 +4,6 @@ import { convertLeadToDeal } from '@/app/actions/leads/convert';
 import type { TriageStatus } from '@/app/actions/leads/triage';
 import type { ScoutStatus } from '@/lib/scout-ask';
 import type { ScoutCard } from '@/lib/scout-queries';
-import type { Tone } from '@/lib/scout-words';
 import { together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import {
@@ -24,16 +23,10 @@ import { toast } from 'sonner';
 import { MoreButton, type MoreItem } from '../../components/more-button';
 import { useSave } from '../../components/saving';
 import { buttonStyle } from '../../components/seller/button-style';
+import { Pill } from '../../components/tone';
 import { Photo } from './photo';
 
 /** One scouted home: what it is, why to look, and what to do about it. */
-
-const TONES: Record<Tone, string> = {
-  good: 'bg-good-tint text-good-ink',
-  info: 'bg-info-tint text-info-ink',
-  warn: 'bg-warn-tint text-warn-ink',
-  quiet: 'bg-muted text-muted-foreground',
-};
 
 /** "76 Strong". */
 export function Score({
@@ -41,17 +34,12 @@ export function Score({
   verdict,
 }: Pick<ScoutCard, 'score' | 'verdict'>) {
   return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-lg px-2 py-0.5 font-medium text-sm',
-        TONES[verdict.tone]
-      )}
-    >
+    <Pill tone={verdict.tone}>
       <span className="sr-only">Score</span>
       {/* None at all is not a low score: it could not be scored. */}
       {score > 0 && <span className="font-semibold tabular-nums">{score}</span>}
       {verdict.word}
-    </span>
+    </Pill>
   );
 }
 

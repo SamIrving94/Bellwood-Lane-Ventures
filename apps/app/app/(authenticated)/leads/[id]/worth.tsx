@@ -1,9 +1,9 @@
 import type { HomeWorth, Valued } from '@/lib/scout-worth';
-import { cn } from '@repo/design-system/lib/utils';
-import { TriangleAlertIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ChevronRightIcon, TriangleAlertIcon } from 'lucide-react';
+import Link from 'next/link';
 import { OpenRowLink } from '../../components/open-row-link';
 import { Panel, Section } from '../../components/page-frame';
+import { Note } from '../../components/tone';
 import { PricePicture } from './price-picture';
 import { WorkItOut } from './work-it-out';
 
@@ -15,31 +15,6 @@ import { WorkItOut } from './work-it-out';
 
 /** The folded row with the sales in it, further down the page. */
 export const SOLD_ROW = 'sold-nearby';
-
-const TONES: Record<Valued['verdict']['tone'], string> = {
-  good: 'border-good-line bg-good-soft',
-  info: 'border-info-line bg-info-soft',
-  warn: 'border-warn-line bg-warn-soft',
-  bad: 'border-bad-line bg-bad-soft',
-  quiet: 'bg-muted/50',
-};
-
-function Say({
-  title,
-  tone = 'quiet',
-  children,
-}: {
-  title: string;
-  tone?: keyof typeof TONES;
-  children: ReactNode;
-}) {
-  return (
-    <div className={cn('rounded-xl border px-4 py-3', TONES[tone])}>
-      <h3 className="font-semibold text-base">{title}</h3>
-      <div className="mt-0.5 text-sm">{children}</div>
-    </div>
-  );
-}
 
 function Checks({ checks }: { checks: string[] }) {
   return (
@@ -65,9 +40,9 @@ function Answer({ worth }: { worth: Valued }) {
   return (
     <>
       <PricePicture {...worth} />
-      <Say title={verdict.title} tone={verdict.tone}>
+      <Note title={verdict.title} tone={verdict.tone}>
         {verdict.words}
-      </Say>
+      </Note>
       {checks.length > 0 && <Checks checks={checks} />}
       {notes.map((words) => (
         <p key={words} className="text-sm">
@@ -86,19 +61,19 @@ function Body({ id, worth }: { id: string; worth: HomeWorth }) {
       return (
         <>
           <PricePicture {...worth} whose="PropertyData" />
-          <Say title="This is only a quick estimate" tone="warn">
+          <Note title="This is only a quick estimate" tone="warn">
             It is PropertyData's own, and it does not look at this home. Ours
             looks at the homes sold nearby.
-          </Say>
+          </Note>
           <WorkItOut id={id} />
         </>
       );
     case 'none':
       return (
         <>
-          <Say title="No figure for this one" tone="warn">
+          <Note title="No figure for this one" tone="warn">
             {worth.why}
-          </Say>
+          </Note>
           {worth.tried.length > 0 && (
             <div className="text-sm">
               <h3 className="font-semibold text-base">Where we looked</h3>
@@ -114,9 +89,9 @@ function Body({ id, worth }: { id: string; worth: HomeWorth }) {
     case 'groundless':
       return (
         <>
-          <Say title="The old figure is not safe to use" tone="warn">
+          <Note title="The old figure is not safe to use" tone="warn">
             No sold homes stand behind it, so we have taken it off this page.
-          </Say>
+          </Note>
           <WorkItOut id={id} />
         </>
       );
@@ -136,7 +111,16 @@ function Body({ id, worth }: { id: string; worth: HomeWorth }) {
   }
 }
 
-export function WorthSection({ id, worth }: { id: string; worth: HomeWorth }) {
+export function WorthSection({
+  id,
+  worth,
+  appraisal,
+}: {
+  id: string;
+  worth: HomeWorth;
+  /** The long look at this home, if one was ever written. */
+  appraisal: string | null;
+}) {
   const done = worth.kind === 'valued' || worth.kind === 'none';
   return (
     <Section title="What it is worth">
@@ -162,6 +146,18 @@ export function WorthSection({ id, worth }: { id: string; worth: HomeWorth }) {
             </p>
             <WorkItOut id={id} again />
           </div>
+        )}
+        {appraisal && (
+          <Link
+            href={`/appraisals/${appraisal}`}
+            className="-mx-5 -mb-5 flex min-h-14 items-center justify-between gap-4 rounded-b-2xl border-t px-5 font-semibold outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
+          >
+            Read the long look at this home
+            <ChevronRightIcon
+              aria-hidden
+              className="size-5 shrink-0 text-muted-foreground"
+            />
+          </Link>
         )}
       </Panel>
     </Section>

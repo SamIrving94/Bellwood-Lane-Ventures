@@ -2,7 +2,6 @@
 
 import { aboutPounds, penceFrom, pounds, poundsText } from '@/lib/money';
 import {
-  type Answer,
   CONDITIONS,
   type Levers,
   type Plan,
@@ -10,24 +9,17 @@ import {
   type Works,
   sumsFor,
 } from '@/lib/scout-profit';
-import { cn } from '@repo/design-system/lib/utils';
 import type { AcquisitionRoute } from '@repo/valuation/src/deal-model';
 import type { ConditionLevel } from '@repo/valuation/src/gdv';
 import { type ComponentProps, useState } from 'react';
 import { Facts } from '../../components/facts';
 import { MoneyField, SelectField, TextField } from '../../components/form';
+import { Note } from '../../components/tone';
 
 /**
  * What we could make: buy it, do it up, sell it. The answer is at the top and
  * changes as you type. Nothing here is saved, it is for trying things out.
  */
-
-const TONES: Record<Answer['tone'], string> = {
-  good: 'border-good-line bg-good-soft',
-  warn: 'border-warn-line bg-warn-soft',
-  bad: 'border-bad-line bg-bad-soft',
-  quiet: 'bg-muted/50',
-};
 
 /** A small whole number. While the box is empty the last good one stands. */
 function NumberField({
@@ -96,13 +88,9 @@ export function Profit({
 
   return (
     <div className="@container flex flex-col gap-5">
-      <div
-        role="status"
-        className={cn('rounded-xl border px-4 py-3', TONES[answer.tone])}
-      >
-        <p className="font-semibold text-base">{answer.title}</p>
-        <p className="mt-0.5 text-sm tabular-nums">{answer.words}</p>
-      </div>
+      <Note tone={answer.tone} title={answer.title} live>
+        {answer.words}
+      </Note>
 
       <div className="grid @min-[30rem]:grid-cols-2 gap-4">
         <PoundsField

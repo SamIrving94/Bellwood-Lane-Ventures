@@ -17,7 +17,7 @@ const JOBS: Record<string, string> = {
   'agent-prospecting': 'Looking for estate agents',
   'avm-backtest': 'Checking our valuations against real sales',
   'ch-stream': 'Watching Companies House',
-  'deep-appraisal': 'Deep appraisals',
+  'deep-appraisal': 'Appraisals',
   'event-poller': 'Catching up on missed updates',
   'google-daily': 'The morning email',
   'google-sync': 'Reading Gmail and the calendar',
@@ -191,7 +191,7 @@ const RULES: Rule[] = [
   [
     // "STRONG BUY: 14 Fernlea Road — ARV £245,000 · Hard cap £190,000"
     /^[A-Z ]+: (.+) — ARV .*$/,
-    (address) => `Deep appraisal: ${home(address)}`,
+    (address) => `Appraisal: ${home(address)}`,
   ],
   [/^Weekly agent prospecting: 0 new .*$/, () => 'No new estate agents found'],
   [

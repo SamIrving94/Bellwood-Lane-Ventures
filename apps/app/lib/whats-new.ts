@@ -478,7 +478,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     bullets: [
       {
         emoji: '📉',
-        text: '**AVM accuracy → Worst misses.** The worst tenth of the matched sales, each with its estimate, its sale price and the gap.',
+        text: '**Valuation accuracy → Worst misses.** The worst tenth of the matched sales, each with its estimate, its sale price and the gap.',
       },
       {
         emoji: '🧮',
@@ -501,7 +501,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: '**Also new today:** Auctions → **Worth a call**, the unsold lots sorted for you every morning.',
       },
     ],
-    cta: { label: 'Open AVM accuracy', href: '/appraisals/backtest' },
+    cta: { label: 'Open Valuation accuracy', href: '/appraisals/backtest' },
   },
   {
     id: '2026-12-13-unsold-lots-worth-a-call',
@@ -1053,7 +1053,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     id: '2026-10-21-backtest-floor-area',
     date: '2026-10-21',
     emoji: '📏',
-    title: 'AVM accuracy, split by home size source',
+    title: 'Valuation accuracy, split by home size source',
     intro:
       'Did sizing homes from their own EPC help? The accuracy page will show it.',
     bullets: [
@@ -1074,7 +1074,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'It fills in from the **next monthly check** (28th).',
       },
     ],
-    cta: { label: 'Open AVM accuracy', href: '/appraisals/backtest' },
+    cta: { label: 'Open Valuation accuracy', href: '/appraisals/backtest' },
   },
   {
     id: '2026-10-21-provider-health',
@@ -1471,14 +1471,14 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '📊',
-        text: '**AVM accuracy page** — median error, which way it leans, and how often the range catches the sale, split by confidence, comps path and price band.',
+        text: '**Valuation accuracy page** — median error, which way it leans, and how often the range catches the sale, split by confidence, comps path and price band.',
       },
       {
         emoji: '🛑',
         text: '**Honest about sample size** — under 30 sales it says "too few". The first matches land a few months from now.',
       },
     ],
-    cta: { label: 'See AVM accuracy', href: '/appraisals/backtest' },
+    cta: { label: 'See Valuation accuracy', href: '/appraisals/backtest' },
   },
   {
     id: '2026-09-12-scout-reads-desk-drafts',

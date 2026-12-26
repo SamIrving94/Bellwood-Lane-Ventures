@@ -14,7 +14,6 @@ import {
 import { SCOUT_RUN_WHERE } from './scout-runs';
 import {
   type OutsideLink,
-  type Tone,
   VERDICTS,
   type Worth,
   bag,
@@ -28,6 +27,7 @@ import {
   worthLine,
   worthOf,
 } from './scout-words';
+import type { Tone } from './tone';
 import { shortDay, ukDay, ukDayTitle } from './uk-time';
 
 /** One scouted home, as its card on Scout needs it. Nothing more is sent. */

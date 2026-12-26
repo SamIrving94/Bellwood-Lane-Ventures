@@ -416,7 +416,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '🎯',
-        text: 'The first version of the **AVM backtest**: check past valuations against real sales. It is now the **AVM accuracy** page.',
+        text: 'The first version of the **AVM backtest**: check past valuations against real sales. It is now the **Valuation accuracy** page.',
       },
       {
         emoji: '📘',

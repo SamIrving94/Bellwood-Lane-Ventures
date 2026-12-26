@@ -40,7 +40,11 @@ export const APP_PAGES: AppPage[] = [
     name: 'Auctions',
     what: 'Upcoming lots and unsold auction lots worth a call',
   },
-  { path: '/appraisals', name: 'Deep appraisals', what: 'Valuation write-ups' },
+  {
+    path: '/appraisals',
+    name: 'Appraisals',
+    what: 'A long look at each strong home',
+  },
   {
     path: '/deals/email-log',
     name: 'Email log',

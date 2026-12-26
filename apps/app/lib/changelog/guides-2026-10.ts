@@ -105,9 +105,9 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [144],
     steps: [
       {
-        title: 'Open **AVM accuracy**',
+        title: 'Open **Valuation accuracy**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -120,7 +120,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **By where the floor area came from**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -260,7 +260,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'button', label: 'Move to pipeline →', variant: 'primary' },
         ],
         result:
-          'The new valuation uses the own-certificate size. The **AVM accuracy** page tracks whether it lands closer.',
+          'The new valuation uses the own-certificate size. The **Valuation accuracy** page tracks whether it lands closer.',
       },
     ],
   },

@@ -95,13 +95,17 @@ export function PageBar({
           <Link
             href={back.url}
             aria-label={`Back to ${back.title}`}
-            className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pr-2 pl-1 text-base text-link hover:bg-accent md:min-h-10 md:pr-2.5 md:pl-1.5 md:text-muted-foreground md:text-sm md:hover:text-foreground"
+            // With no room for both, its words drop to a second line that is
+            // cut off, and the arrow stays.
+            className="flex h-[44px] min-w-[36px] flex-wrap content-start gap-x-0.5 overflow-hidden rounded-lg pr-2 pl-1 text-base text-link *:flex *:h-[44px] *:items-center hover:bg-accent md:h-[40px] md:pr-2.5 md:pl-1.5 md:text-muted-foreground md:text-sm md:hover:text-foreground md:*:h-[40px]"
           >
-            <ChevronLeftIcon
-              aria-hidden
-              className="size-[24px] md:mr-0.5 md:size-[18px]"
-            />
-            {back.title}
+            <span>
+              <ChevronLeftIcon
+                aria-hidden
+                className="size-[24px] md:mr-0.5 md:size-[18px]"
+              />
+            </span>
+            <span className="whitespace-nowrap">{back.title}</span>
           </Link>
         )}
         <p

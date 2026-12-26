@@ -137,7 +137,7 @@ const TOGETHER: Partial<
     href: '/marketing/guides',
   },
   review_appraisal: {
-    say: (n) => `${n} deep appraisals`,
+    say: (n) => `${n} appraisals to read`,
     href: '/appraisals',
   },
 };

@@ -109,10 +109,10 @@ export const NAV_GROUPS: NavGroup[] = [
         hint: 'Unsold lots, and sales coming up',
       },
       {
-        title: 'Deep appraisals',
+        title: 'Appraisals',
         url: '/appraisals',
         icon: GavelIcon,
-        hint: 'A full look at one home: bid, walk away or offer',
+        hint: 'A long look at each strong home, and what to pay',
         tour: 'appraisals',
       },
       {
@@ -251,7 +251,7 @@ export const NAV_GROUPS: NavGroup[] = [
         hint: 'What is new, with a guide to each',
       },
       {
-        title: 'AVM accuracy',
+        title: 'Valuation accuracy',
         url: '/appraisals/backtest',
         icon: CrosshairIcon,
         hint: 'How close our valuations were to real sales',
@@ -282,7 +282,7 @@ const SETTINGS_ELSEWHERE = new Set([
 
 /**
  * The page a path belongs to: the longest match wins, so /appraisals/backtest
- * lights up "AVM accuracy" and not "Deep appraisals" as well.
+ * lights up "Valuation accuracy" and not "Appraisals" as well.
  */
 export function activeUrl(pathname: string): string | null {
   const all = [...MAIN_NAV, ...NAV_GROUPS.flatMap((g) => g.items)];

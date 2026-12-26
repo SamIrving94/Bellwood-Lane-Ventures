@@ -7,6 +7,7 @@ import type { UndoToken } from '@/lib/seller-outcome';
 import type { DealStatus } from '@repo/database/generated/client';
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
+import { thenLookAgain } from '../look-again';
 import { sayNotSaved, tried } from '../saving';
 import { type SheetSeller, useSellerSheet } from './seller-sheet';
 
@@ -61,7 +62,10 @@ export function useMoveCard() {
         }
         toast(`${seller.first ?? 'This seller'} is at ${stageLabel(to)}.`, {
           duration: SHOW_MS,
-          action: { label: 'Undo', onClick: () => undo(r.answer.undo) },
+          action: {
+            label: 'Undo',
+            onClick: thenLookAgain(() => undo(r.answer.undo)),
+          },
         });
       };
       await move();

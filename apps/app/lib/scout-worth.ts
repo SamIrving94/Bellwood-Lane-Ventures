@@ -1,5 +1,6 @@
 import { aboutPounds, pounds } from './money';
-import { type Tone, bag, number, sizeOf, text } from './scout-words';
+import { bag, number, sizeOf, text } from './scout-words';
+import type { Tone } from './tone';
 import { shortDay } from './uk-time';
 
 /**
@@ -40,7 +41,7 @@ export type Valued = {
   offerUnder: number | null;
   range: Range | null;
   sure: string;
-  verdict: { tone: Tone | 'bad'; title: string; words: string };
+  verdict: { tone: Tone; title: string; words: string };
   /** What to look at before trusting it. */
   checks: string[];
   notes: string[];
