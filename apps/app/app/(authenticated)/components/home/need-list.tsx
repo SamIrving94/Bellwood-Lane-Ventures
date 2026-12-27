@@ -206,9 +206,23 @@ function keepInSight(head: HTMLElement, tapped: boolean) {
   requestAnimationFrame(step);
 }
 
-/** The next row opened by itself: keep it, and the keyboard, on screen. */
-function useCarryOn(open: string | null, tapped: { current: string | null }) {
+/**
+ * The next row opened by itself: keep it, and the keyboard, on screen. Or they
+ * were rung and stay on the list ("The offer is still to send"): there is no
+ * next row, and a notice is on its way over their buttons.
+ */
+function useCarryOn(
+  open: string | null,
+  stays: boolean,
+  tapped: { current: string | null }
+) {
   const was = useRef(open);
+  useEffect(() => {
+    const head = stays && open && headOf(open);
+    if (head) {
+      keepInSight(head, false);
+    }
+  }, [open, stays]);
   useEffect(() => {
     if (open === was.current) {
       return;
@@ -266,7 +280,7 @@ export function NeedList({
   const openRowNow = here.find((row) => row.id === open);
   useOnScreen(openRowNow?.type === 'seller' ? openRowNow.id : null);
   const tapped = useRef<string | null>(null);
-  useCarryOn(open, tapped);
+  useCarryOn(open, open !== null && going.get(open) === 'busy', tapped);
 
   const onToggle = (id: string) => {
     tapped.current = id;
