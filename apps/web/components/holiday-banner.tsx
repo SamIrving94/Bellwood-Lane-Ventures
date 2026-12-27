@@ -182,7 +182,7 @@ html:not(.kept-we-are-back) .kept-usual { display: none; }
   animation-iteration-count: infinite;
 }
 .kept-flake-light { background: rgba(247, 243, 234, 0.75); }
-.kept-flake-soft { background: rgba(170, 190, 178, 0.55); filter: blur(0.5px); }
+.kept-flake-soft { background: rgba(132, 160, 145, 0.6); filter: blur(0.5px); }
 .kept-snow-page .kept-flake { top: -16px; }
 @keyframes kept-fall {
   0% { transform: translate3d(0, 0, 0); opacity: 0; }
