@@ -18,6 +18,7 @@ export type AlertKind =
   | 'seller_email'
   | 'seller_text'
   | 'call_booked'
+  | 'call_due'
   | 'test';
 
 /** The kinds a founder can switch off, in the order Settings shows them. */
@@ -29,6 +30,7 @@ export const ALERT_CHOICES: {
   { kind: 'seller_text', label: 'A text from a seller' },
   { kind: 'seller_email', label: 'An email from a seller' },
   { kind: 'call_booked', label: 'A seller books a call' },
+  { kind: 'call_due', label: 'A call or viewing is due' },
 ];
 
 /** Setting key holding one founder's switched-off kinds. */
@@ -91,7 +93,7 @@ function who(deal: AlertDeal): string {
  * words ("website form", "Meta form").
  */
 export function alertFor(
-  kind: Exclude<AlertKind, 'test'>,
+  kind: Exclude<AlertKind, 'test' | 'call_due'>,
   deal: AlertDeal,
   opts: { via?: string } = {}
 ): PushAlert {
@@ -137,6 +139,36 @@ export function alertFor(
       throw new Error(`Unknown alert kind ${String(never)}`);
     }
   }
+}
+
+/**
+ * A call or a viewing somebody agreed a time for. `soon` goes ten minutes
+ * before; `after` once, when it has passed and nobody has said how it went.
+ */
+export function dueAlert(
+  deal: AlertDeal,
+  due: {
+    what: 'Call' | 'Viewing';
+    /** "2pm". */
+    clock: string;
+    when: 'soon' | 'after';
+    /** They picked the time, and none of us has said yes to it. */
+    unconfirmed?: boolean;
+  }
+): PushAlert {
+  const person = who(deal);
+  const soon = due.when === 'soon';
+  return {
+    kind: 'call_due',
+    title: soon
+      ? `${due.what} at ${due.clock}`
+      : `Did you ring at ${due.clock}?`,
+    body: soon
+      ? `${person}${due.unconfirmed ? ' · not confirmed yet' : ''}`
+      : `${person}. Tap to say how it went`,
+    url: `/deals/${deal.id}`,
+    tag: `due-${deal.id}`,
+  };
 }
 
 /** A text from a number that is on no card. It opens "Whose is this?". */

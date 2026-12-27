@@ -1,3 +1,4 @@
+import { isBookedCall } from '@repo/database/booked-call';
 import type {
   DealStatus,
   Prisma,
@@ -428,6 +429,8 @@ export const undoSchema = z.object({
     lostReason: z.string().max(100).nullable(),
     /** Only when the tap put another figure on the card. */
     offerPence: z.number().int().nullable().optional(),
+    /** Only when the tap took a call they had booked off the card. */
+    callAt: z.coerce.date().optional(),
   }),
   after: z.object({ status: z.enum(STATUSES), nextStepAt: dateOrNull }),
   logIds: z.array(z.string().max(60)).max(10),
@@ -617,6 +620,25 @@ const PLAN = {
   },
 } satisfies Prisma.Deal$planArgs;
 
+/**
+ * The call they had booked, when this step takes its place: it is off. Left
+ * on the card it would hold a time nobody needs, stay in the calendar, and
+ * buzz our phones. Null when there is none, or it still stands.
+ */
+export function callReplaced(
+  callAt: Date | null,
+  before: { nextStepAt: Date | null; nextStepNote: string | null },
+  plan: { nextStepAt: Date | null } | null,
+  now: Date
+): Date | null {
+  const wasNext =
+    callAt !== null &&
+    callAt > now &&
+    isBookedCall(before.nextStepNote) &&
+    sameTime(before.nextStepAt, callAt);
+  return wasNext && plan && !sameTime(plan.nextStepAt, callAt) ? callAt : null;
+}
+
 /** The log line a tap writes first, so a second go finds the first one. */
 const tapId = (key: string) => `tap_${key}`;
 
@@ -663,6 +685,7 @@ export async function applyOutcome(
       stageEnteredAt: true,
       sellerName: true,
       ourOfferPence: true,
+      calendlyEventAt: true,
       plan: PLAN,
     },
   });
@@ -708,6 +731,8 @@ export async function applyOutcome(
       }
     : wanted;
 
+  const callAt = callReplaced(deal.calendlyEventAt, before, change.plan, now);
+
   const logs = change.logs.map((l, i) =>
     db.dealActivity.create({
       data: {
@@ -722,13 +747,14 @@ export async function applyOutcome(
     })
   );
   const writes: Prisma.PrismaPromise<unknown>[] = [];
-  if (change.status || (offerPence && !overtaken)) {
+  if (change.status || callAt || (offerPence && !overtaken)) {
     writes.push(
       db.deal.update({
         where: { id: dealId },
         data: {
           ...(change.status && { status: change.status, stageEnteredAt: now }),
           ...(offerPence && !overtaken && { ourOfferPence: offerPence }),
+          ...(callAt && { calendlyEventAt: null }),
         },
       })
     );
@@ -794,9 +820,11 @@ export async function applyOutcome(
     said: whoElse ? `${said} ${whoElse}` : said,
     undo: {
       dealId,
-      before: offerPence
-        ? { ...before, offerPence: deal.ourOfferPence }
-        : before,
+      before: {
+        ...before,
+        ...(offerPence && { offerPence: deal.ourOfferPence }),
+        ...(callAt && { callAt }),
+      },
       after,
       logIds: results
         .slice(0, logs.length)
@@ -851,6 +879,7 @@ export async function undoOutcome(
         ...(before.offerPence !== undefined && {
           ourOfferPence: before.offerPence,
         }),
+        ...(before.callAt && { calendlyEventAt: before.callAt }),
       },
     }),
     db.dealPlan.upsert({

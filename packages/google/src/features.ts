@@ -153,6 +153,50 @@ export const syncViewingToCalendar = async (
   return { skipped: false, action: 'synced' };
 };
 
+/**
+ * A call one of us has said yes to, in the Kept calendar. No guests on
+ * purpose: the seller is told by text, and an event with a guest would be
+ * read back as a new booking (call-bookings.ts).
+ */
+export const putCallInCalendar = async (call: {
+  at: Date;
+  minutes: number;
+  /** "Jo Example, NG5 1AB". */
+  who: string;
+  phone: string | null;
+  cardUrl: string;
+}): Promise<Skipped | { skipped: false; eventId: string }> => {
+  const session = await getGoogleSession();
+  if (!session) {
+    return SKIPPED;
+  }
+  const end = new Date(call.at.getTime() + call.minutes * 60_000);
+  const eventId = await upsertCalendarEvent(session, {
+    summary: `Call: ${call.who}`,
+    description: [
+      call.phone ? `Ring: ${call.phone}` : null,
+      `Open in Kept: ${call.cardUrl}`,
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    start: { dateTime: call.at.toISOString(), timeZone: 'Europe/London' },
+    end: { dateTime: end.toISOString(), timeZone: 'Europe/London' },
+    reminders: {
+      useDefault: false,
+      overrides: [{ method: 'popup', minutes: 10 }],
+    },
+  });
+  return { skipped: false, eventId };
+};
+
+/** The call moved, or is off. */
+export const takeCallOutOfCalendar = async (eventId: string): Promise<void> => {
+  const session = await getGoogleSession();
+  if (session) {
+    await deleteCalendarEvent(session, eventId);
+  }
+};
+
 // ── 3. Drive: one folder per deal ───────────────────────────────────────
 
 type FolderLink = { folderId: string };

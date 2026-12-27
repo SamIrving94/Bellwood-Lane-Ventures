@@ -1,6 +1,8 @@
 'use client';
 
+import { answerBookedCall } from '@/app/actions/deals/booked-call';
 import { bringBack, setLostReason } from '@/app/actions/deals/plan';
+import type { PickedCall } from '@/lib/seller-details';
 import type { NeedKind, NextWords, WroteBy } from '@/lib/needs-you';
 import {
   CHASE_LIMIT,
@@ -54,6 +56,7 @@ type Props = {
   tries: number;
   /** The enquiry with an offer letter that is written and not sent. */
   letterFor: string | null;
+  picked: PickedCall | null;
 };
 
 /** Three tries, then a person closes it (founders, 20 Dec 2026). */
@@ -205,6 +208,67 @@ function Buttons({
   );
 }
 
+/**
+ * A time they picked. It is only held until one of us says yes: the seller
+ * has been told so, and is waiting to hear.
+ */
+function PickedTime({
+  seller,
+  call,
+}: { seller: SellerPerson; call: PickedCall }) {
+  const { busy, save } = useSave();
+  const [answer, setAnswer] = useState<'yes' | 'no' | null>(
+    call.status === 'confirmed' ? 'yes' : null
+  );
+  const who = seller.first ?? 'the seller';
+  if (answer) {
+    return (
+      <p className="mt-2 font-medium text-good-ink text-sm">
+        {answer === 'yes'
+          ? 'You said yes to this time.'
+          : `We are asking ${who} to pick another time.`}
+      </p>
+    );
+  }
+  const say = (to: 'yes' | 'no') =>
+    save(() => answerBookedCall(seller.dealId, call.at, to), {
+      say:
+        to === 'yes'
+          ? `Confirmed. We are telling ${who} now.`
+          : `OK. We are asking ${who} to pick another time.`,
+      after: () => setAnswer(to),
+    });
+  return (
+    <div className="mt-4 rounded-xl border border-warn-line bg-warn-soft p-4">
+      <p className="font-semibold text-base">
+        {together(`Can you do ${call.when}?`)}
+      </p>
+      <p className="mt-0.5 text-sm">
+        We are holding it. {seller.first ?? 'The seller'} is waiting for your
+        yes.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => say('yes')}
+          className={buttonStyle(true)}
+        >
+          Yes, confirm it
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => say('no')}
+          className={buttonStyle(false)}
+        >
+          I can’t do it
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** How far along they are, in one line to read and one tap to change. */
 function StageRow({
   seller,
@@ -270,7 +334,7 @@ function StageRow({
 export function NextCard(props: Props) {
   const { seller, status, need, next, closed, parked, lostReason, tries } =
     props;
-  const { letterFor } = props;
+  const { letterFor, picked } = props;
   const lost = closed && status !== 'completed';
   return (
     <Panel
@@ -297,6 +361,9 @@ export function NextCard(props: Props) {
         )}
         {status === 'new_lead' && tries > 0 && need?.kind !== 'letgo' && (
           <Tries tries={tries} />
+        )}
+        {picked && !closed && (
+          <PickedTime key={picked.at} seller={seller} call={picked} />
         )}
         {need?.kind === 'letgo' ? (
           <div className="mt-4">

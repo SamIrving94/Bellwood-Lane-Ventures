@@ -1,5 +1,13 @@
 import { getBookingLink } from '@repo/calendly';
+import {
+  type CallStatus,
+  bookingPageOf,
+  getBookingHours,
+  liveCall,
+  readCall,
+} from '@repo/calendly/calls';
 import { getBookingSettings } from '@repo/calendly/settings';
+import { webUrl } from '@repo/calendly/web-url';
 import { database } from '@repo/database';
 import type { Prisma } from '@repo/database/generated/client';
 import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
@@ -62,8 +70,20 @@ export type SellerDetailsPage = {
   tries: number;
   /** The enquiry with an offer letter that is written and not sent. */
   letterFor: string | null;
+  /** A call they picked a time for in the app, still to come. */
+  picked: PickedCall | null;
   about: About;
 };
+
+export type PickedCall = { at: string; when: string; status: CallStatus };
+
+/** Our own booking page when hours are set, else the outside one. */
+async function bookingLinkOf(dealId: string): Promise<string | null> {
+  if ((await getBookingHours(database)).on) {
+    return await bookingPageOf(database, { dealId }, webUrl());
+  }
+  return getBookingLink(dealId, (await getBookingSettings())?.url);
+}
 
 const DETAILS = {
   ...NEED_CARD,
@@ -165,29 +185,43 @@ export async function loadSellerDetails(
   const requests = deal.enquiryLinks.map((l) => l.quoteRequest);
   // The app writes letters for agents only.
   const fromAgents = requests.filter((q) => q.source === 'agent_quick_form');
-  const [{ people, agents }, summaries, texts, booking, tries, letter] =
-    await Promise.all([
-      loadPeople([card], () => need, now),
-      loadCardSummaries([dealId]),
-      loadTexts(dealId),
-      getBookingSettings().catch(() => null),
-      loadTries(card),
-      isOfferSent(card.status)
-        ? null
-        : waitingLetter(fromAgents.map((q) => q.id)).catch(() => null),
-    ]);
+  const [
+    { people, agents },
+    summaries,
+    texts,
+    bookingLink,
+    tries,
+    letter,
+    stored,
+  ] = await Promise.all([
+    loadPeople([card], () => need, now),
+    loadCardSummaries([dealId]),
+    loadTexts(dealId),
+    bookingLinkOf(dealId).catch(() => null),
+    loadTries(card),
+    isOfferSent(card.status)
+      ? null
+      : waitingLetter(fromAgents.map((q) => q.id)).catch(() => null),
+    readCall(database, dealId).catch(() => null),
+  ]);
   const forms = requests.map(formAnswers);
   const notes = splitNotes(
     deal.notes,
     requests.map((q) => q.notes)
   );
   const call = deal.calendlyEventAt;
+  const picked = call && call > now ? liveCall(stored, call) : null;
   return {
     card,
     person: people.get(dealId) as SellerPerson,
     lostReason: deal.plan?.lostReason ?? null,
     tries,
     letterFor: letter?.quoteId ?? null,
+    picked: picked && {
+      at: picked.record.at,
+      when: ukWhen(new Date(picked.record.at), now),
+      status: picked.record.status,
+    },
     about: {
       summary: summaries.get(dealId) ?? null,
       agent: agents.get(dealId) ?? null,
@@ -201,7 +235,7 @@ export async function loadSellerDetails(
       hoping: deal.askingPricePence ? pounds(deal.askingPricePence) : null,
       callTime: texts.facts.callTime ?? null,
       bookedCall: call && call > now ? ukWhen(call, now) : null,
-      bookingLink: getBookingLink(dealId, booking?.url),
+      bookingLink,
       notes: notes.ours || null,
       enquiries: requests.map((q) => ({
         id: q.id,

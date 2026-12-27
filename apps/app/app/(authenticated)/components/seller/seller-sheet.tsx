@@ -18,6 +18,7 @@ import { CopyButton } from '../copy-button';
 import { PopUp } from '../pop-up';
 import { thisDevice } from '../this-device';
 import { useOnScreen } from './on-screen';
+import { SayIt } from './say-it';
 import {
   AskLater,
   HowItWent,
@@ -143,6 +144,11 @@ function wordsFor(step: Step, ask: SheetRequest) {
   switch (step) {
     case 'how':
       return howWords(ask);
+    case 'say':
+      return {
+        title: `Say how it went${seller.first ? ` with ${seller.first}` : ''}`,
+        hint: 'Nothing is saved until you have looked at it.',
+      };
     case 'later':
       return {
         title: 'When do we ask again?',
@@ -206,6 +212,7 @@ function Steps({
   const start = ask.step ?? 'how';
   const [step, setStep] = useState<Step>(start);
   const { tap } = useSellerTap(seller);
+  const [said, setSaid] = useState(false);
   const book = dateFor(step, ask);
   // The sheet goes at once. A save that fails says so, with "Try again".
   const save = (outcome: OutcomeInput) => {
@@ -237,7 +244,23 @@ function Steps({
           <BigNumber phone={readablePhone(seller.phone)} />
         )}
         {step === 'how' && (
-          <HowItWent seller={seller} called={called} save={save} go={setStep} />
+          <HowItWent
+            seller={seller}
+            called={called}
+            said={said}
+            save={save}
+            go={setStep}
+          />
+        )}
+        {step === 'say' && (
+          <SayIt
+            seller={seller}
+            save={save}
+            go={(next) => {
+              setSaid(true);
+              setStep(next);
+            }}
+          />
         )}
         {(step === 'when' || step in DATED) && (
           <WhenNext seller={seller} book={book} pick={onDate} />

@@ -5,7 +5,9 @@ import {
   sendFirstTexts,
   sendFromPerson,
   sendNudges,
+  textCallAnswer,
 } from '../conversation';
+import { isFromUs, yesOrNo } from '../host';
 import { fakeDb } from './fake-db';
 
 const deal = {
@@ -433,5 +435,80 @@ describe('the next-day reminder', () => {
     await sendNudges(db as never, nextDay, okSend, whoTexted);
     await sendNudges(db as never, nextDay, okSend, whoTexted);
     expect(asked).toBe(1);
+  });
+});
+
+describe('a call they picked', () => {
+  const at = new Date('2027-01-05T14:00:00Z');
+  const page = { link: 'https://kept.example/call/abc', caller: 'Ant' };
+  const tell = (db: ReturnType<typeof fakeDb>, key: 'confirmed' | 'cantMake') =>
+    textCallAnswer(db as never, { dealId: 'deal1', key, at, page }, okSend);
+
+  it('starts a conversation when they booked on the website', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    await tell(db, 'confirmed');
+    const [text] = sent(db);
+    expect(text.body).toBe(
+      'All set. Ant will call you on Tue 5 Jan, 2pm. Need to change it? https://kept.example/call/abc Reply STOP to stop texts.'
+    );
+  });
+
+  it('says nothing to somebody who said STOP, or has no mobile', async () => {
+    const db = fakeDb({ deals: [{ ...deal }] });
+    await handleInbound(
+      db as never,
+      { from: '07700900123', body: 'STOP', providerId: 'SMstop' },
+      { send: okSend }
+    );
+    await tell(db, 'cantMake');
+    expect(sent(db).map((m) => m.template)).toEqual(['stopConfirm']);
+    const none = fakeDb({ deals: [{ ...deal, sellerPhone: '020 7946 0000' }] });
+    expect(await tell(none, 'confirmed')).toBeNull();
+  });
+
+  it('goes straight to three times when the form gave the address', async () => {
+    const now = new Date('2027-01-05T09:00:00Z');
+    const db = fakeDb({
+      deals: [{ ...deal }],
+      quotes: [
+        {
+          id: 'q1',
+          createdAt: now,
+          contactName: 'Jo Example',
+          contactPhone: '07700900123',
+          address: '1 High St',
+          postcode: 'ME14 1AA',
+          dealLink: { dealId: 'deal1', deal: { status: 'new_lead' } },
+        },
+      ],
+    });
+    await sendFirstTexts(db as never, now, okSend, async () => ({
+      times: [at],
+      ...page,
+    }));
+    expect(sent(db)[0].template).toBe('firstTextOfferTimes');
+    expect(sent(db)[0].body).toContain('1. Tue 5 Jan, 2pm\nReply 1.');
+    expect(sent(db)[0].body).toContain(page.link);
+    expect(sent(db)[0].body).not.toMatch(/[{}]/);
+    expect(db.smsThread.rows[0].facts.offered).toEqual([at.toISOString()]);
+  });
+});
+
+describe('our own YES or NO', () => {
+  it('is only a plain one', () => {
+    expect(yesOrNo('Yes')).toBe('yes');
+    expect(yesOrNo('ok!')).toBe('yes');
+    expect(yesOrNo('No.')).toBe('no');
+    expect(yesOrNo('Can’t')).toBe('no');
+    expect(yesOrNo('yes but later')).toBeNull();
+    expect(yesOrNo('STOP')).toBeNull();
+  });
+  it('is only from the mobile set for calls', async () => {
+    const db = fakeDb({
+      settings: [{ key: 'sms.calls', value: { forwardTo: '07700900999' } }],
+    });
+    expect(await isFromUs(db as never, '+447700900999')).toBe(true);
+    expect(await isFromUs(db as never, '+447700900123')).toBe(false);
+    expect(await isFromUs(fakeDb() as never, '+447700900123')).toBe(false);
   });
 });

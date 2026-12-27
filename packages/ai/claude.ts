@@ -157,7 +157,7 @@ export function setLlmLogger(logger: LlmLogger | null): void {
   llmLogger = logger;
 }
 
-async function logSafely(metric: LlmCallMetric): Promise<void> {
+export async function logSafely(metric: LlmCallMetric): Promise<void> {
   // Fallback to the globalThis hook: instrumentation.ts CANNOT import this
   // module (its runtime lacks the react-server condition, so the
   // 'server-only' guard throws), and even if it could, Next bundles
