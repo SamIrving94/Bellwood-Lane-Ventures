@@ -29,21 +29,21 @@ import {
   useRef,
   useState,
 } from 'react';
-import { SETTINGS } from '../../settings/pages';
 import { askNext } from '../home/ask-next';
 import { onceClosed, openPage, useLayer } from '../layers';
 import { freshPass } from '../pass';
 import { remember } from '../person/remember';
 import { useFrame } from '../shell/frame';
-import { MAIN_NAV, NAV_GROUPS, type NavItem } from '../shell/nav';
+import { MAIN_NAV, type NavItem } from '../shell/nav';
 import { cannotOpen } from '../shell/offline-strip';
 import { isTyping } from '../typing';
+import { matchPages } from './pages';
 
 /**
  * One box that finds anything: a seller by name, place or number, or by their
- * solicitor or agent, and any page by what it is for. Ctrl+K (Cmd+K on a Mac)
- * or "/" from anywhere, the search button at the top of every page, or the box
- * in the menu.
+ * solicitor or agent, and any page by its name, its old name or what it is
+ * for (pages.ts). Ctrl+K (Cmd+K on a Mac) or "/" from anywhere, the search
+ * button at the top of every page, or the box in the menu.
  *
  * With nothing typed it shows the sellers touched last, because "the person I
  * was just on" is the search people make most.
@@ -52,28 +52,6 @@ import { isTyping } from '../typing';
 const FindContext = createContext<() => void>(() => undefined);
 /** Opens the Find box. */
 export const useFind = () => useContext(FindContext);
-
-const PAGES: NavItem[] = [
-  ...MAIN_NAV,
-  ...NAV_GROUPS.flatMap((g) => g.items),
-  ...SETTINGS.flatMap((g) => g.pages),
-];
-
-/** A page matches when every word typed starts a word in its name or its job. */
-export function matchPages(q: string, pages: NavItem[] = PAGES): NavItem[] {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) {
-    return [];
-  }
-  const starts = (text: string, word: string) =>
-    ` ${text.toLowerCase()}`.includes(` ${word}`);
-  return pages
-    .filter((p) => words.every((w) => starts(`${p.title} ${p.hint}`, w)))
-    .sort(
-      (a, b) =>
-        Number(starts(b.title, words[0])) - Number(starts(a.title, words[0]))
-    );
-}
 
 type Search = Found & { state: 'loading' | 'ready' | 'failed' };
 
@@ -294,13 +272,13 @@ function FindBody({ close }: { close: () => void }) {
           </p>
         )}
         {!pagesFirst && sellerRows}
+        {pageRows}
+        {pagesFirst && sellerRows}
         {nobody && (
           <p className="px-3 pt-4 pb-1 text-base text-muted-foreground">
             No seller matches “{q}”.
           </p>
         )}
-        {pageRows}
-        {pagesFirst && sellerRows}
         {q.length >= 3 && (
           <Command.Group heading="Ask Kept">
             <Row

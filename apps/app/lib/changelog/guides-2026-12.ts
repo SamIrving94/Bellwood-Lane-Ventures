@@ -73,7 +73,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'row', cells: ['Jo Example', 'AB1'], badge: 'Talking' },
         ],
         result:
-          'It finds pages and settings too. On a computer, press **Ctrl K**.',
+          'It finds pages and settings too, by their **old names** as well. On a computer, press **Ctrl K**.',
       },
       {
         title: 'See the week in **Coming up**',

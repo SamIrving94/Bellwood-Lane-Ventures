@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '🔎',
-        text: '**Find** knows every seller, home and page, even with a **spelling mistake**. Look for the magnifying glass.',
+        text: '**Find** knows every seller, home and page, even with a **spelling mistake**. Pages have plainer names now, and it knows the **old names** too.',
       },
       {
         emoji: '📶',

@@ -2,7 +2,6 @@ import {
   BotIcon,
   CalendarClockIcon,
   GaugeIcon,
-  type LucideIcon,
   MailIcon,
   MapPinIcon,
   MessageSquareTextIcon,
@@ -12,6 +11,7 @@ import {
   SmartphoneIcon,
   UserPlusIcon,
 } from 'lucide-react';
+import type { NavItem } from '../components/shell/nav';
 import type { StandingKey } from './standing';
 
 /**
@@ -19,12 +19,7 @@ import type { StandingKey } from './standing';
  * this, so typing "alerts" or "booking" goes straight there.
  */
 
-export type SettingsPage = {
-  title: string;
-  url: string;
-  icon: LucideIcon;
-  /** What it is for, in plain words. Shown and searched in the Find box. */
-  hint: string;
+export type SettingsPage = NavItem & {
   /** The list says how this one stands instead. */
   standing?: StandingKey;
 };
@@ -40,6 +35,7 @@ export const SETTINGS: SettingsGroup[] = [
         url: '/settings/phone',
         icon: SmartphoneIcon,
         hint: 'Put Kept on your phone, and choose what buzzes',
+        also: 'notifications push install',
         standing: 'phone',
       },
     ],
@@ -52,6 +48,7 @@ export const SETTINGS: SettingsGroup[] = [
         url: '/settings/messages',
         icon: MessageSquareTextIcon,
         hint: 'The words of every text, WhatsApp and holiday message',
+        also: 'templates wording away',
         standing: 'messages',
       },
       {
@@ -59,6 +56,7 @@ export const SETTINGS: SettingsGroup[] = [
         url: '/settings/text-number',
         icon: PhoneCallIcon,
         hint: 'Who takes the calls, and is it working',
+        also: 'twilio sms',
         standing: 'number',
       },
       {
@@ -66,6 +64,7 @@ export const SETTINGS: SettingsGroup[] = [
         url: '/settings/booking',
         icon: CalendarClockIcon,
         hint: 'The link where sellers pick a time',
+        also: 'calendly',
         standing: 'booking',
       },
     ],
@@ -85,6 +84,7 @@ export const SETTINGS: SettingsGroup[] = [
         url: '/settings/marketing-access',
         icon: UserPlusIcon,
         hint: 'Who outside Kept can open the marketing report',
+        also: 'freelancer',
         standing: 'marketing',
       },
     ],
@@ -97,6 +97,8 @@ export const SETTINGS: SettingsGroup[] = [
         url: '/settings/scouting',
         icon: MapPinIcon,
         hint: 'Your areas, and Run scout now',
+        was: 'Scouting',
+        also: 'districts postcodes',
         standing: 'areas',
       },
       {
@@ -104,18 +106,24 @@ export const SETTINGS: SettingsGroup[] = [
         url: '/leads/scorer-config',
         icon: GaugeIcon,
         hint: 'What makes a home Strong, Viable or Thin',
+        was: 'Tune the lead scorer',
+        also: 'scorer weights',
       },
       {
         title: 'How a home is valued',
         url: '/settings/valuation',
         icon: SlidersHorizontalIcon,
         hint: 'What work costs, and the profit we want',
+        was: 'Valuation method',
+        also: 'avm',
       },
       {
         title: 'How an offer is worked out',
         url: '/deals/offer-config',
         icon: PoundSterlingIcon,
         hint: 'How far under its value we buy',
+        was: 'Tune offer policy',
+        also: 'rules margin',
       },
     ],
   },
@@ -127,6 +135,8 @@ export const SETTINGS: SettingsGroup[] = [
         url: '/settings/ai',
         icon: BotIcon,
         hint: 'Which AI model does which job, and what it costs',
+        was: 'AI models',
+        also: 'llm usage openrouter',
       },
     ],
   },

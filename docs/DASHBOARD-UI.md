@@ -56,6 +56,9 @@ red of the dot (`wax`) is only for the promise.
   to pictures, and the tab bar on a phone, with a Menu that comes up from the
   bottom. Pages go in `shell/nav.ts`. The menu, Find and the "Show me round"
   tours all read it.
+- **When a page gets a new name, its old one goes in `was`.** Whoever types the
+  old name in Find gets the page, and is told the new name. Words people use
+  for it that are nowhere on the screen go in `also`.
 - **Open a page from code with `openPage`** (`layers.ts`), never
   `router.push`. Back closes what is open on top first, and only then leaves
   the page.

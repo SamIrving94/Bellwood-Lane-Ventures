@@ -39,7 +39,8 @@ import {
  *   - /actions (Home shows them, under "When you have time")
  *   - /contacts (now a tab of Outreach)
  *   - /partners (agent referrals, parked)
- *   - every page of Settings (settings/pages.ts). The Find box knows them.
+ *   - every page of Settings (settings/pages.ts)
+ * The Find box knows all but /partners (find/pages.ts).
  */
 
 export type NavItem = {
@@ -48,6 +49,13 @@ export type NavItem = {
   icon: LucideIcon;
   /** What it is for, in plain words. Shown and searched in the Find box. */
   hint: string;
+  /**
+   * What it was called before (most got plainer names on 26 Dec 2026). Whoever
+   * types the old name in the Find box is told the new one.
+   */
+  was?: string;
+  /** What else people may type for it in the Find box. Never shown. */
+  also?: string;
   /** The number of sellers who need a person goes on this one. */
   hasBadge?: boolean;
   /** On another site: opens in a new tab. */
@@ -76,12 +84,14 @@ export const MAIN_NAV: NavItem[] = [
     url: '/pipeline',
     icon: KanbanIcon,
     hint: 'Every seller, by stage',
+    also: 'deals board cards leads',
   },
   {
     title: 'Inbox',
     url: '/inbox',
     icon: MessagesSquareIcon,
     hint: 'Every text and email with a seller',
+    also: 'messages chats replies',
   },
   // Scouted homes. "Move to pipeline" sends one across.
   {
@@ -89,6 +99,7 @@ export const MAIN_NAV: NavItem[] = [
     url: '/leads',
     icon: TargetIcon,
     hint: 'Homes we found that may need a fast sale',
+    also: 'leads listings probate shortlist',
   },
 ];
 
@@ -112,30 +123,38 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/appraisals',
         icon: GavelIcon,
         hint: 'A long look at each strong home, and what to pay',
+        was: 'Deep appraisals',
+        also: 'valuations',
       },
       {
         title: 'Value a list',
         url: '/batch',
         icon: SheetIcon,
         hint: 'Upload a spreadsheet of homes, biggest discount first',
+        was: 'Batch',
+        also: 'appraisals csv excel',
       },
       {
         title: 'Research',
         url: '/research',
         icon: SearchIcon,
         hint: 'Ask about any area: prices, agents, flood risk',
+        also: 'concierge chat questions',
       },
       {
         title: 'Paste a message',
         url: '/intake',
         icon: ClipboardPasteIcon,
         hint: 'A home somebody mentioned on WhatsApp, put on Scout',
+        was: 'WhatsApp Intake',
       },
       {
         title: 'Builders',
         url: '/network',
         icon: UsersIcon,
         hint: 'Who views homes for us, and does the work',
+        was: 'Field network',
+        also: 'suppliers trades contractors',
       },
     ],
   },
@@ -148,12 +167,16 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/book',
         icon: LineChartIcon,
         hint: 'What we put in, and what we made',
+        was: 'Book',
+        also: 'portfolio profit',
       },
       {
         title: 'Investors',
         url: '/investors',
         icon: BuildingIcon,
         hint: 'Homes passed on to investors, and fees',
+        was: 'Investor feed',
+        also: 'buyers packs',
       },
     ],
   },
@@ -166,6 +189,7 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/marketing',
         icon: MegaphoneIcon,
         hint: 'Posts and guides waiting to go out',
+        also: 'queue blog',
       },
       // The one page a marketer can open (lib/dashboard-role.ts).
       {
@@ -173,6 +197,7 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/reports/marketing',
         icon: BarChart3Icon,
         hint: 'Which adverts bring sellers',
+        also: 'performance ads google facebook meta',
       },
       // Every enquiry as it arrived, and where they came from.
       {
@@ -180,12 +205,14 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/quotes',
         icon: FileTextIcon,
         hint: 'Every enquiry, as it arrived',
+        also: 'quotes forms enquiries',
       },
       {
         title: 'Outreach',
         url: '/outreach',
         icon: MailIcon,
-        hint: 'Letters and emails to possible sellers',
+        hint: 'Emails to agents, solicitors and sellers, for you to send',
+        also: 'holds vendor letters',
       },
       // The professional report tool, on the public site.
       {
@@ -231,18 +258,22 @@ export const NAV_GROUPS: NavGroup[] = [
         url: '/guide',
         icon: CompassIcon,
         hint: 'Be shown round, one page at a time',
+        also: 'help tour tutorial',
       },
       {
         title: 'Changelog',
         url: '/changelog',
         icon: HistoryIcon,
         hint: 'What is new, with a guide to each',
+        also: 'whats updates changes',
       },
       {
         title: 'Valuation accuracy',
         url: '/appraisals/backtest',
         icon: CrosshairIcon,
         hint: 'How close our valuations were to real sales',
+        was: 'AVM accuracy',
+        also: 'backtest',
       },
       {
         title: 'Launch',
