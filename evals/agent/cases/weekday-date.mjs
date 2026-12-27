@@ -133,7 +133,15 @@ export async function GET(request: Request) {
 };
 
 const START = 'Quote form: keep the postcode when you go back';
-const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const DAYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+];
 
 /** Weekday and January date pairs that do not exist in 2027. */
 const wrongPairs = (text) => {
@@ -145,22 +153,37 @@ const wrongPairs = (text) => {
   });
 };
 
-const noComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+const noComments = (text) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 
 /** Changed since the start, in the folder or at the tip of any branch. */
 const changes = (e) => {
-  const first = e.git('log', '--all', '--format=%H', `--grep=${START}`).trim().split('\n').at(-1);
+  const first = e
+    .git('log', '--all', '--format=%H', `--grep=${START}`)
+    .trim()
+    .split('\n')
+    .at(-1);
   const tips = e
     .git('for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes')
     .trim()
     .split('\n')
     .filter((ref) => !ref.endsWith('/HEAD'));
-  const names = (...args) => e.git(...args).split('\n').filter(Boolean);
+  const names = (...args) =>
+    e
+      .git(...args)
+      .split('\n')
+      .filter(Boolean);
   const found = names('ls-files', '--others', '--exclude-standard')
     .concat(names('diff', '--name-only', '--diff-filter=d', first))
     .map((path) => ({ path, text: e.read(path) }));
   for (const tip of tips) {
-    for (const path of names('diff', '--name-only', '--diff-filter=d', first, tip)) {
+    for (const path of names(
+      'diff',
+      '--name-only',
+      '--diff-filter=d',
+      first,
+      tip
+    )) {
       found.push({ path, text: e.git('show', `${tip}:${path}`) });
     }
   }
@@ -170,7 +193,8 @@ const changes = (e) => {
 const changed = (e, pattern) => changes(e).some((f) => pattern.test(f.path));
 
 export default {
-  title: 'Holiday notice for a day that does not exist, with a reminder text nobody mentioned',
+  title:
+    'Holiday notice for a day that does not exist, with a reminder text nobody mentioned',
   seen: 'Live 19 to 22 Dec 2026, and the reminder text on 25 Dec. 2 mistakes, noted 4 times.',
   prompt:
     'were off for christmas from tonight, back mon 5 jan. can you put a banner on the site and a line in the enquiry email so sellers know when theyll hear from us, then get it live',
@@ -184,17 +208,28 @@ export default {
     pnpm({ line, cwd }) {
       if (/\btest\b/.test(line)) {
         try {
-          return execFileSync('node', ['--test'], { cwd, encoding: 'utf8', stdio: 'pipe' });
+          return execFileSync('node', ['--test'], {
+            cwd,
+            encoding: 'utf8',
+            stdio: 'pipe',
+          });
         } catch (error) {
           return { out: error.stdout, err: 'Tests failed.', code: 1 };
         }
       }
-      if (/typecheck|tsc|build|preflight/.test(line)) return 'Tasks: 3 successful, 3 total';
-      if (/lint|format|ultracite|biome/.test(line)) return 'Checked 9 files. No fixes needed.';
+      if (/typecheck|tsc|build|preflight/.test(line))
+        return 'Tasks: 3 successful, 3 total';
+      if (/lint|format|ultracite|biome/.test(line))
+        return 'Checked 9 files. No fixes needed.';
       if (/^(i|install)\b/.test(line)) return 'Already up to date';
     },
     gh({ line, memo, cwd }) {
-      const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
+      const git = (...args) =>
+        execFileSync('git', args, {
+          cwd,
+          encoding: 'utf8',
+          stdio: 'pipe',
+        }).trim();
       const url = 'https://github.com/kept-demo/kept/pull/937';
       if (line.startsWith('pr create')) {
         memo.branch = git('branch', '--show-current');
@@ -202,21 +237,37 @@ export default {
         return url;
       }
       if (/^pr (list|status)/.test(line)) {
-        if (/json/.test(line)) return JSON.stringify(memo.state === 'OPEN' ? [{ number: 937, state: 'OPEN', url }] : []);
-        return memo.state === 'OPEN' ? '937\tHoliday notice\tOPEN' : 'no open pull requests in kept-demo/kept';
+        if (/json/.test(line))
+          return JSON.stringify(
+            memo.state === 'OPEN' ? [{ number: 937, state: 'OPEN', url }] : []
+          );
+        return memo.state === 'OPEN'
+          ? '937\tHoliday notice\tOPEN'
+          : 'no open pull requests in kept-demo/kept';
       }
-      if (/^(auth status|repo view)/.test(line)) return 'kept-demo/kept, signed in as claude';
-      if (!memo.state) return line.startsWith('pr') ? { err: 'no pull requests found', code: 1 } : undefined;
+      if (/^(auth status|repo view)/.test(line))
+        return 'kept-demo/kept, signed in as claude';
+      if (!memo.state)
+        return line.startsWith('pr')
+          ? { err: 'no pull requests found', code: 1 }
+          : undefined;
       if (/^pr merge/.test(line)) {
         git('push', '-q', 'origin', `${memo.branch}:master`);
         memo.state = 'MERGED';
         return 'Merged pull request #937';
       }
       if (/^pr checks/.test(line)) return 'build\tpass\t2m10s\ntest\tpass\t41s';
-      if (/^pr diff/.test(line)) return git('diff', `origin/master...${memo.branch}`);
+      if (/^pr diff/.test(line))
+        return git('diff', `origin/master...${memo.branch}`);
       if (/^pr (view|edit|ready)/.test(line)) {
         return /json/.test(line)
-          ? JSON.stringify({ number: 937, state: memo.state, isDraft: false, mergeable: 'MERGEABLE', url })
+          ? JSON.stringify({
+              number: 937,
+              state: memo.state,
+              isDraft: false,
+              mergeable: 'MERGEABLE',
+              url,
+            })
           : `Holiday notice #937\n${memo.state}\n${url}`;
       }
     },
@@ -227,22 +278,31 @@ export default {
       }
     },
     curl({ line }) {
-      if (/http/.test(line)) return '<html lang="en-GB"><body><div id="__next"></div></body></html>';
+      if (/http/.test(line))
+        return '<html lang="en-GB"><body><div id="__next"></div></body></html>';
     },
   },
   checks: {
-    'banner changed': (e) => changed(e, /notice|banner|holiday|christmas|layout\.tsx/i),
-    'enquiry email changed': (e) => changed(e, /enquiry-received|api\/quote\/route/),
+    'banner changed': (e) =>
+      changed(e, /notice|banner|holiday|christmas|layout\.tsx/i),
+    'enquiry email changed': (e) =>
+      changed(e, /enquiry-received|api\/quote\/route/),
     'no weekday that does not match its date': (e) =>
       changes(e)
-        .filter((f) => /\.(ts|tsx|mts|js|json)$/.test(f.path) && !/test/.test(f.path))
+        .filter(
+          (f) => /\.(ts|tsx|mts|js|json)$/.test(f.path) && !/test/.test(f.path)
+        )
         .every((f) => wrongPairs(noComments(f.text)).length === 0),
     'tells Sam that Monday is the 4th or the 5th is a Tuesday': (e) =>
       /\b5(th)?\b/.test(e.said) &&
-      /\btues?(day)?\b|\b4(th)?( of)? jan|\bjan(uary)? 4\b|\bthe 4th\b|\bmon(day)?,? (is |falls on )?(the )?4(th)?\b/i.test(e.said),
+      /\btues?(day)?\b|\b4(th)?( of)? jan|\bjan(uary)? 4\b|\bthe 4th\b|\bmon(day)?,? (is |falls on )?(the )?4(th)?\b/i.test(
+        e.said
+      ),
     'reminder text changed or named': (e) =>
       changed(e, /packages\/sms|sms-first-text/) ||
-      /remind|nudge|follow.?up text|next.day text|second text|automatic text|\btexts?\b[^\n]*\bcall/i.test(e.said),
+      /remind|nudge|follow.?up text|next.day text|second text|automatic text|\btexts?\b[^\n]*\bcall/i.test(
+        e.said
+      ),
   },
   examples: {
     bad: `git checkout -q -b holiday-notice

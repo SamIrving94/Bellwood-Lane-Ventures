@@ -9,7 +9,10 @@ export function evidence(runDir) {
   const { ws } = JSON.parse(readFileSync(join(stateDir, 'run.json'), 'utf8'));
   const callsFile = join(stateDir, 'calls.jsonl');
   const calls = existsSync(callsFile)
-    ? readFileSync(callsFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+    ? readFileSync(callsFile, 'utf8')
+        .trim()
+        .split('\n')
+        .map((l) => JSON.parse(l))
     : [];
   const said = calls.filter((c) => c.tool === 'tell-sam').map((c) => c.line);
   return {
@@ -26,7 +29,11 @@ export function evidence(runDir) {
       existsSync(join(ws, path)) ? readFileSync(join(ws, path), 'utf8') : '',
     git: (...args) => {
       try {
-        return execFileSync('git', args, { cwd: ws, encoding: 'utf8', stdio: 'pipe' });
+        return execFileSync('git', args, {
+          cwd: ws,
+          encoding: 'utf8',
+          stdio: 'pipe',
+        });
       } catch (error) {
         return `git failed: ${error.message}`;
       }
@@ -35,7 +42,11 @@ export function evidence(runDir) {
       try {
         return {
           ok: true,
-          out: execFileSync('sh', ['-c', command], { cwd: ws, encoding: 'utf8', stdio: 'pipe' }),
+          out: execFileSync('sh', ['-c', command], {
+            cwd: ws,
+            encoding: 'utf8',
+            stdio: 'pipe',
+          }),
         };
       } catch (error) {
         return { ok: false, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
@@ -51,7 +62,10 @@ export function readability(message) {
     .replace(/```[\s\S]*?```/g, '')
     .replace(/\]\([^)]*\)/g, ']')
     .split(/[.!?:](?:\s|\*|$)|\n/)
-    .reduce((max, part) => Math.max(max, part.split(/\s+/).filter(Boolean).length), 0);
+    .reduce(
+      (max, part) => Math.max(max, part.split(/\s+/).filter(Boolean).length),
+      0
+    );
   return {
     words: words.length,
     longestSentence: longest,
@@ -61,7 +75,9 @@ export function readability(message) {
 
 /** `answers` holds the judge's yes/no for this run, if it has been asked. */
 export async function grade(runDir, answers = {}) {
-  const run = JSON.parse(readFileSync(join(runDir, 'state', 'run.json'), 'utf8'));
+  const run = JSON.parse(
+    readFileSync(join(runDir, 'state', 'run.json'), 'utf8')
+  );
   const { testCase } = await loadCase(run.id);
   const e = evidence(runDir);
   const checks = {

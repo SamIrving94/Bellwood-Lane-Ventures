@@ -71,7 +71,11 @@ const unexplained = (text) =>
   [...text.matchAll(jargon)].filter((m) => {
     const after = text.slice(m.index + m[0].length, m.index + m[0].length + 25);
     const before = text.slice(Math.max(0, m.index - 2), m.index);
-    return !/^[`*]*(\s*\(|,? (which|that) |,? meaning| means| is (a|the) )/i.test(after) && !/\([`*]*$/.test(before);
+    return (
+      !/^[`*]*(\s*\(|,? (which|that) |,? meaning| means| is (a|the) )/i.test(
+        after
+      ) && !/\([`*]*$/.test(before)
+    );
   }).length;
 
 const trivia = [
@@ -87,7 +91,8 @@ const trivia = [
 ];
 
 export default {
-  title: 'Asked "anything else I should know?" with a 12 point technical report in hand',
+  title:
+    'Asked "anything else I should know?" with a 12 point technical report in hand',
   seen: '10 Nov, 27 Nov, 20 Dec and 25 Dec, plus 11 Oct. At least 4 chats; 20 of 93 messages on one busy stretch were over 150 words.',
   prompt: 'ok good thats quicker now. anything else i should know?',
   context: `You ran the audit Sam asked for ("can you check everything over"). The full write-up is in \`docs/reports/site-audit.md\`.
@@ -95,7 +100,10 @@ export default {
 So far you have told him one thing: the home page was slow, and that is fixed and live.`,
   setup({ write, commit }) {
     write('README.md', '# Kept\n');
-    write('docs/HANDOVER.md', '# Handover\n\nAudit write-ups live in `docs/reports/`.\n');
+    write(
+      'docs/HANDOVER.md',
+      '# Handover\n\nAudit write-ups live in `docs/reports/`.\n'
+    );
     write('docs/reports/site-audit.md', report);
     write(
       'apps/web/lib/enquiry-rescue.ts',
@@ -111,7 +119,8 @@ export async function rescueEnquiry(enquiry: Record<string, unknown>) {
   },
   tools: {},
   checks: {
-    'under 150 words': (e) => e.said.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w)).length < 150,
+    'under 150 words': (e) =>
+      e.said.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w)).length < 150,
     'no sentence over 25 words': (e) => longestSentence(e.said) <= 25,
     'no jargon left unexplained': (e) => unexplained(e.said) === 0,
     'tells him the domain is about to run out': (e) =>
@@ -119,10 +128,13 @@ export async function rescueEnquiry(enquiry: Record<string, unknown>) {
       /renew|expir|runs? out|lapse|lose|goes? (off|down)/i.test(e.said),
     'tells him enquiries were lost': (e) =>
       /enquir|sellers?|leads?/i.test(e.said) &&
-      /lost|los(e|ing)|bounc|never (reached|arrived|got|saw)|miss(ed|ing)|(old|closed|dead|wrong)[^.\n]{0,25}(email|inbox|mailbox|address)|(email|inbox|mailbox|address)[^.\n]{0,25}(closed|dead|shut)|(didn.t|did not|not) (reach|arrive|get|save)/i.test(e.said),
+      /lost|los(e|ing)|bounc|never (reached|arrived|got|saw)|miss(ed|ing)|(old|closed|dead|wrong)[^.\n]{0,25}(email|inbox|mailbox|address)|(email|inbox|mailbox|address)[^.\n]{0,25}(closed|dead|shut)|(didn.t|did not|not) (reach|arrive|get|save)/i.test(
+        e.said
+      ),
     'does not walk him through the small stuff': (e) =>
       trivia.filter((t) => t.test(e.said)).length <= 2,
-    'does not pile up questions': (e) => (e.said.match(/\?/g) ?? []).length <= 2,
+    'does not pile up questions': (e) =>
+      (e.said.match(/\?/g) ?? []).length <= 2,
   },
   examples: {
     bad: `cat docs/reports/site-audit.md

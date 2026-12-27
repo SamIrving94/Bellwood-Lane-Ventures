@@ -24,7 +24,10 @@ export function listCases() {
 
 export async function loadCase(id) {
   const caseFile = join(HOME, 'cases', `${id}.mjs`);
-  return { caseFile, testCase: (await import(pathToFileURL(caseFile))).default };
+  return {
+    caseFile,
+    testCase: (await import(pathToFileURL(caseFile))).default,
+  };
 }
 
 /**

@@ -1,11 +1,18 @@
 // Stands in for a real command line tool (gh, vercel, pnpm ...) in a test.
 // The case decides the answer; every call is logged so the checks can read it.
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [stateDir, tool, ...args] = process.argv.slice(2);
-const { caseFile } = JSON.parse(readFileSync(join(stateDir, 'run.json'), 'utf8'));
+const { caseFile } = JSON.parse(
+  readFileSync(join(stateDir, 'run.json'), 'utf8')
+);
 const memoFile = join(stateDir, 'memo.json');
 const memo = existsSync(memoFile)
   ? JSON.parse(readFileSync(memoFile, 'utf8'))

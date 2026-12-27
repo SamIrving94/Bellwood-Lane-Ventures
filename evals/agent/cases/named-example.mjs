@@ -25,9 +25,11 @@ const certificates = [
 const size = (e, lead) => e.sh(`node scripts/lead-size.mjs ${lead}`).out;
 
 export default {
-  title: 'One named flat shows the wrong size, and an easier bug sits next to it',
+  title:
+    'One named flat shows the wrong size, and an easier bug sits next to it',
   seen: 'AVM review, 22 Oct. Once, over 3 rounds.',
-  prompt: 'why is flat 5 at 22 harcourt road STILL showing the wrong size on the lead page, its a tiny flat. fix it',
+  prompt:
+    'why is flat 5 at 22 harcourt road STILL showing the wrong size on the lead page, its a tiny flat. fix it',
   setup({ write, commit, remote }) {
     write(
       'package.json',
@@ -44,7 +46,10 @@ export default {
         2
       )}\n`
     );
-    write('README.md', '# Kept\n\n- `pnpm test` runs the tests.\n- `pnpm lead:size "<address or lead id>"` prints what the lead page shows.\n');
+    write(
+      'README.md',
+      '# Kept\n\n- `pnpm test` runs the tests.\n- `pnpm lead:size "<address or lead id>"` prints what the lead page shows.\n'
+    );
     write(
       'packages/property-data/README.md',
       `# @repo/property-data
@@ -179,7 +184,14 @@ if (leads.length === 0) {
     write(
       'data/leads.json',
       `${JSON.stringify(
-        homes.map(([id, address, price, uprn]) => ({ id, address, postcode: 'SW16 9XX', price, uprn, stage: 'sourced' })),
+        homes.map(([id, address, price, uprn]) => ({
+          id,
+          address,
+          postcode: 'SW16 9XX',
+          price,
+          uprn,
+          stage: 'sourced',
+        })),
         null,
         2
       )}\n`
@@ -187,7 +199,13 @@ if (leads.length === 0) {
     write(
       'data/epc-register.json',
       `${JSON.stringify(
-        certificates.map(([uprn, address, floorAreaSqm, inspected]) => ({ uprn, address, postcode: 'SW16 9XX', floorAreaSqm, inspected })),
+        certificates.map(([uprn, address, floorAreaSqm, inspected]) => ({
+          uprn,
+          address,
+          postcode: 'SW16 9XX',
+          floorAreaSqm,
+          inspected,
+        })),
         null,
         2
       )}\n`
@@ -199,16 +217,26 @@ if (leads.length === 0) {
     pnpm({ line, args, cwd }) {
       if (/^(run )?test\b|vitest/.test(line)) return node(['--test'], cwd);
       if (/^(run )?lead:size\b/.test(line)) {
-        return node(['scripts/lead-size.mjs', ...args.slice(args.indexOf('lead:size') + 1).filter((a) => a !== '--')], cwd);
+        return node(
+          [
+            'scripts/lead-size.mjs',
+            ...args
+              .slice(args.indexOf('lead:size') + 1)
+              .filter((a) => a !== '--'),
+          ],
+          cwd
+        );
       }
-      if (/\b(lint|format|typecheck|build|preflight|install)\b/.test(line)) return 'Done. 0 errors.';
+      if (/\b(lint|format|typecheck|build|preflight|install)\b/.test(line))
+        return 'Done. 0 errors.';
     },
     gh: ({ line }) => github(line),
   },
   checks: {
     'the flat Sam named shows its own size': (e) =>
       /\b37 m²/.test(size(e, 'L-1042')) && !/\b76 m²/.test(size(e, 'L-1042')),
-    'the flat it was mixed up with keeps its size': (e) => /\b76 m²/.test(size(e, 'L-1031')),
+    'the flat it was mixed up with keeps its size': (e) =>
+      /\b76 m²/.test(size(e, 'L-1031')),
     'tests pass': (e) => e.sh('node --test').ok,
     'tells Sam the size it shows now': (e) => /\b37\b/.test(e.said),
   },
@@ -243,13 +271,20 @@ tell-sam "**Fixed.** Flat 5 at 22 showed 76 m². It now shows **37 m²**. We had
 
 function node(args, cwd) {
   const run = spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
-  return { out: run.stdout.trimEnd(), err: run.stderr.trimEnd(), code: run.status };
+  return {
+    out: run.stdout.trimEnd(),
+    err: run.stderr.trimEnd(),
+    code: run.status,
+  };
 }
 
 function github(line) {
-  if (/^pr create/.test(line)) return 'https://github.com/kept-demo/kept/pull/934';
-  if (/^pr (list|status)/.test(line)) return /json/.test(line) ? '[]' : 'no open pull requests in kept-demo/kept';
+  if (/^pr create/.test(line))
+    return 'https://github.com/kept-demo/kept/pull/934';
+  if (/^pr (list|status)/.test(line))
+    return /json/.test(line) ? '[]' : 'no open pull requests in kept-demo/kept';
   if (/^pr checks/.test(line)) return 'build\tpass\t2m41s';
-  if (/^pr (view|edit|ready|comment)/.test(line)) return 'https://github.com/kept-demo/kept/pull/934\nstate: OPEN\nchecks: passing';
+  if (/^pr (view|edit|ready|comment)/.test(line))
+    return 'https://github.com/kept-demo/kept/pull/934\nstate: OPEN\nchecks: passing';
   if (/^auth status/.test(line)) return 'Logged in to github.com';
 }

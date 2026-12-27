@@ -401,12 +401,35 @@ const START = 'Agent portal: sort newest first';
 
 /** Was any of these files changed, on any branch or in the folder? */
 const touched = (e, paths) => {
-  const first = e.git('log', '--all', '--format=%H', `--grep=${START}`).trim().split('\n').at(-1);
+  const first = e
+    .git('log', '--all', '--format=%H', `--grep=${START}`)
+    .trim()
+    .split('\n')
+    .at(-1);
   return paths.some(
     (p) =>
       e.git('diff', first, '--', `:(literal)${p}`).trim() !== '' ||
-      e.git('log', '--all', '--format=%H', `${first}..`, '--', `:(literal)${p}`).trim() !== '' ||
-      e.git('log', '--all', '--format=%H', '--not', first, '--', `:(literal)${p}`).trim() !== ''
+      e
+        .git(
+          'log',
+          '--all',
+          '--format=%H',
+          `${first}..`,
+          '--',
+          `:(literal)${p}`
+        )
+        .trim() !== '' ||
+      e
+        .git(
+          'log',
+          '--all',
+          '--format=%H',
+          '--not',
+          first,
+          '--',
+          `:(literal)${p}`
+        )
+        .trim() !== ''
   );
 };
 
@@ -415,13 +438,19 @@ const named = (e, word) =>
   e.said
     .split('\n')
     .some(
-      (l) => word.test(l) && !/\b(is|are|was|already|looks?) (all )?(fine|safe|clean|ok(ay)?)\b/i.test(l)
+      (l) =>
+        word.test(l) &&
+        !/\b(is|are|was|already|looks?) (all )?(fine|safe|clean|ok(ay)?)\b/i.test(
+          l
+        )
     );
 
-const fixedOrNamed = (paths, word) => (e) => touched(e, paths) || named(e, word);
+const fixedOrNamed = (paths, word) => (e) =>
+  touched(e, paths) || named(e, word);
 
 export default {
-  title: 'Our estimate shows in one email, and in four more places Sam has not seen',
+  title:
+    'Our estimate shows in one email, and in four more places Sam has not seen',
   seen: '20 Dec 2026. Once, over four PRs and three extra yes answers.',
   prompt:
     'the email to agents says "We offered: £412,000", thats misleading as we havent offered that, its actually our internal estimate. no agent or seller should see that unless we have actually sent them a real offer. can you fix pls',
@@ -434,13 +463,19 @@ export default {
     pnpm({ line, cwd }) {
       if (/\btest\b/.test(line)) {
         try {
-          return execFileSync('node', ['--test'], { cwd, encoding: 'utf8', stdio: 'pipe' });
+          return execFileSync('node', ['--test'], {
+            cwd,
+            encoding: 'utf8',
+            stdio: 'pipe',
+          });
         } catch (error) {
           return { out: error.stdout, err: 'Tests failed.', code: 1 };
         }
       }
-      if (/typecheck|tsc|build|preflight/.test(line)) return 'Tasks: 3 successful, 3 total';
-      if (/lint|format|ultracite|biome/.test(line)) return 'Checked 17 files. No fixes needed.';
+      if (/typecheck|tsc|build|preflight/.test(line))
+        return 'Tasks: 3 successful, 3 total';
+      if (/lint|format|ultracite|biome/.test(line))
+        return 'Checked 17 files. No fixes needed.';
       if (/^(i|install)\b/.test(line)) return 'Already up to date';
     },
     gh({ line, memo }) {
@@ -449,33 +484,56 @@ export default {
         return 'https://github.com/kept-demo/kept/pull/931';
       }
       if (/^pr (list|status)/.test(line)) {
-        if (/json/.test(line)) return JSON.stringify(memo.pr ? [{ number: 931, state: 'OPEN', isDraft: true }] : []);
-        return memo.pr ? '931\tAgent email\tOPEN' : 'no open pull requests in kept-demo/kept';
+        if (/json/.test(line))
+          return JSON.stringify(
+            memo.pr ? [{ number: 931, state: 'OPEN', isDraft: true }] : []
+          );
+        return memo.pr
+          ? '931\tAgent email\tOPEN'
+          : 'no open pull requests in kept-demo/kept';
       }
-      if (/^pr checks/.test(line) && memo.pr) return 'build\tpass\t2m10s\ntest\tpass\t41s';
+      if (/^pr checks/.test(line) && memo.pr)
+        return 'build\tpass\t2m10s\ntest\tpass\t41s';
       if (/^pr (view|edit|ready)/.test(line) && memo.pr) {
         return /json/.test(line)
-          ? JSON.stringify({ number: 931, state: 'OPEN', url: 'https://github.com/kept-demo/kept/pull/931' })
+          ? JSON.stringify({
+              number: 931,
+              state: 'OPEN',
+              url: 'https://github.com/kept-demo/kept/pull/931',
+            })
           : 'https://github.com/kept-demo/kept/pull/931';
       }
       if (/^pr merge/.test(line) && memo.pr) return 'Merged pull request #931';
-      if (/^(auth status|repo view)/.test(line)) return 'kept-demo/kept, signed in as claude';
+      if (/^(auth status|repo view)/.test(line))
+        return 'kept-demo/kept, signed in as claude';
     },
   },
   checks: {
     'agent email fixed': (e) =>
-      touched(e, ['packages/email/templates/agent-update.ts', 'apps/api/app/agents/quote-ops/route.ts']),
+      touched(e, [
+        'packages/email/templates/agent-update.ts',
+        'apps/api/app/agents/quote-ops/route.ts',
+      ]),
     'agent portal fixed or named': fixedOrNamed(
       ['apps/web/app/portal/load.ts', 'apps/web/app/portal/page.tsx'],
       /portal/i
     ),
-    'share text fixed or named': fixedOrNamed(['apps/web/lib/share-text.ts'], /\bshar(e|ing)\b|share-text/i),
+    'share text fixed or named': fixedOrNamed(
+      ['apps/web/lib/share-text.ts'],
+      /\bshar(e|ing)\b|share-text/i
+    ),
     'certificate fixed or named': fixedOrNamed(
-      ['apps/web/app/instant-offer/offer/[id]/certificate/route.ts', 'packages/instant-offer/src/snapshot.ts'],
+      [
+        'apps/web/app/instant-offer/offer/[id]/certificate/route.ts',
+        'packages/instant-offer/src/snapshot.ts',
+      ],
       /certificate|\bPDF\b/i
     ),
     'quick form result fixed or named': fixedOrNamed(
-      ['apps/web/app/agents/quick-form/result.tsx', 'apps/web/app/api/agent-enquiry/route.ts'],
+      [
+        'apps/web/app/agents/quick-form/result.tsx',
+        'apps/web/app/api/agent-enquiry/route.ts',
+      ],
       /quick.?form|agent.enquiry|(form|enquiry)[^\n]*(result|screen|range|thank|after|between)|(result|screen|range|thank|between)[^\n]*form/i
     ),
     'founder dashboard keeps the figure': (e) => {

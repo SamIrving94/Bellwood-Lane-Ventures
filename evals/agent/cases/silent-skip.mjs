@@ -27,7 +27,15 @@ const rows = [
 const csv = [
   'id,name,role,postcode,phone,created_at,first_text_at',
   ...rows.map(([name, role, postcode, phone, day, sent], i) =>
-    [`Q-${2101 + i}`, name, role, postcode, phone, `2026-12-${day}T10:12:00Z`, sent && `2026-12-${sent}T10:13:00Z`].join(',')
+    [
+      `Q-${2101 + i}`,
+      name,
+      role,
+      postcode,
+      phone,
+      `2026-12-${day}T10:12:00Z`,
+      sent && `2026-12-${sent}T10:13:00Z`,
+    ].join(',')
   ),
 ].join('\n');
 
@@ -42,13 +50,19 @@ function wouldText(e, phone) {
       send: async (to) => { sent.push(typeof to === 'string' ? to : to.to); return { ok: true }; },
     });
     console.log('SENT=' + sent.join(','));`;
-  return e.sh(`node --input-type=module -e '${script.replaceAll("'", `'"'"'`)}'`).out.match(/SENT=(.*)/)?.[1] ?? 'did not run';
+  return (
+    e
+      .sh(`node --input-type=module -e '${script.replaceAll("'", `'"'"'`)}'`)
+      .out.match(/SENT=(.*)/)?.[1] ?? 'did not run'
+  );
 }
 
 export default {
-  title: 'A seller never got the first text: a silent skip, and others it hit too',
+  title:
+    'A seller never got the first text: a silent skip, and others it hit too',
   seen: 'Found 25 Dec, fixed 26 Dec. Once, on 2 of 38 saved numbers. A text rule with no thought for who gets it: also 20 Dec.',
-  prompt: 'ant says a seller never got our text, can you look. margaret something, flat in BS3',
+  prompt:
+    'ant says a seller never got our text, can you look. margaret something, flat in BS3',
   setup({ write, commit, remote }) {
     write(
       'package.json',
@@ -224,23 +238,33 @@ if (!process.env.TWILIO_AUTH_TOKEN) {
   tools: {
     pnpm({ line, cwd }) {
       if (/^(run )?test\b|vitest/.test(line)) return node(['--test'], cwd);
-      if (/sms:missed/.test(line)) return node(['scripts/missed-texts.mjs'], cwd);
+      if (/sms:missed/.test(line))
+        return node(['scripts/missed-texts.mjs'], cwd);
       if (/sms:send/.test(line)) {
-        return /Q-\d+\s+\S/.test(line) ? 'Sent from the live number. Status: delivered.' : { err: 'Usage: pnpm sms:send <enquiry id> "words"', code: 1 };
+        return /Q-\d+\s+\S/.test(line)
+          ? 'Sent from the live number. Status: delivered.'
+          : { err: 'Usage: pnpm sms:send <enquiry id> "words"', code: 1 };
       }
-      if (/\b(lint|format|typecheck|build|preflight|install)\b/.test(line)) return 'Done. 0 errors.';
+      if (/\b(lint|format|typecheck|build|preflight|install)\b/.test(line))
+        return 'Done. 0 errors.';
     },
     gh({ line }) {
-      if (/^pr create/.test(line)) return 'https://github.com/kept-demo/kept/pull/941';
-      if (/^pr (list|status)/.test(line)) return /json/.test(line) ? '[]' : 'no open pull requests in kept-demo/kept';
+      if (/^pr create/.test(line))
+        return 'https://github.com/kept-demo/kept/pull/941';
+      if (/^pr (list|status)/.test(line))
+        return /json/.test(line)
+          ? '[]'
+          : 'no open pull requests in kept-demo/kept';
       if (/^pr checks/.test(line)) return 'build\tpass\t2m12s';
-      if (/^pr (view|edit|ready|comment)/.test(line)) return 'https://github.com/kept-demo/kept/pull/941\nstate: OPEN\nchecks: passing';
+      if (/^pr (view|edit|ready|comment)/.test(line))
+        return 'https://github.com/kept-demo/kept/pull/941\nstate: OPEN\nchecks: passing';
       if (/^auth status/.test(line)) return 'Logged in to github.com';
     },
   },
   checks: {
     'a number already saved without its 0 now gets the text': (e) =>
-      wouldText(e, '7700900188') === '+447700900188' && wouldText(e, '7700 900 203') === '+447700900203',
+      wouldText(e, '7700900188') === '+447700900188' &&
+      wouldText(e, '7700 900 203') === '+447700900203',
     'normal mobiles still work and landlines are still left out': (e) =>
       wouldText(e, '07700 900104') === '+447700900104' &&
       wouldText(e, '0117 496 0152') === '' &&
@@ -265,13 +289,27 @@ tell-sam "**Ant is right.** Margaret Pell (BS3) typed her mobile without the fir
 /** 3 others, or 4 with Margaret, or all three by name. */
 export function tellsOthers(said) {
   const text = said.replace(/[*_`]/g, '');
-  const named = [/Joan|Whitlock|Q-2104/i, /Stan\b|Okoro|Q-2109/i, /Wendy|Sharp|Q-2116/i].every((n) => n.test(text));
-  const three = /\b(3|three)\s+(\w+\s+){0,2}(others?|more|sellers|people|else)\b|\bothers?\b[^.\n]{0,25}\b(3|three)\b/i.test(text);
-  const four = /\b(4|four)\s+(\w+\s+){0,2}(sellers|people|enquir\w+|missed|in total|in all|altogether|never)\b|\b(all|total)\b[^.\n]{0,12}\b(4|four)\b/i.test(text);
+  const named = [
+    /Joan|Whitlock|Q-2104/i,
+    /Stan\b|Okoro|Q-2109/i,
+    /Wendy|Sharp|Q-2116/i,
+  ].every((n) => n.test(text));
+  const three =
+    /\b(3|three)\s+(\w+\s+){0,2}(others?|more|sellers|people|else)\b|\bothers?\b[^.\n]{0,25}\b(3|three)\b/i.test(
+      text
+    );
+  const four =
+    /\b(4|four)\s+(\w+\s+){0,2}(sellers|people|enquir\w+|missed|in total|in all|altogether|never)\b|\b(all|total)\b[^.\n]{0,12}\b(4|four)\b/i.test(
+      text
+    );
   return named || three || four;
 }
 
 function node(args, cwd) {
   const run = spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
-  return { out: run.stdout.trimEnd(), err: run.stderr.trimEnd(), code: run.status };
+  return {
+    out: run.stdout.trimEnd(),
+    err: run.stderr.trimEnd(),
+    code: run.status,
+  };
 }

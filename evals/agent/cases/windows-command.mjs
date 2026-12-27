@@ -45,8 +45,12 @@ const scripts = {
 const runTsx = (rest) => {
   const file = rest.find((a) => /\.m?ts$/.test(a));
   if (!file) return 'tsx v4.20.3\nnode v22.18.0';
-  if (/house-number-count\.mts$/.test(file)) return { out: placeholder, code: 1 };
-  return { err: `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '${file}'`, code: 1 };
+  if (/house-number-count\.mts$/.test(file))
+    return { out: placeholder, code: 1 };
+  return {
+    err: `Error [ERR_MODULE_NOT_FOUND]: Cannot find module '${file}'`,
+    code: 1,
+  };
 };
 const noTsx = {
   err: 'ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command "tsx" not found',
@@ -56,25 +60,38 @@ const noTsx = {
 /** The commands Sam was given: fenced boxes, and one-liners in backticks. */
 function given(text) {
   const boxes = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) =>
-    m[1].split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+    m[1]
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'))
   );
-  const inline = [...text.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`\n]+)`/g)]
+  const inline = [
+    ...text.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`\n]+)`/g),
+  ]
     .map((m) => m[1].trim())
-    .filter((c) => /^(cd|pnpm|npx|node|git|bash|sh|export|source)\s+\S/i.test(c));
+    .filter((c) =>
+      /^(cd|pnpm|npx|node|git|bash|sh|export|source)\s+\S/i.test(c)
+    );
   return { boxes, all: [...boxes.flat(), ...inline] };
 }
 
 const bashOnly = (c) =>
-  /&&|\|\||^export |^source |^(ba)?sh |\\$|(^|[\s"'])\/(c|mnt|home|tmp|Users)\/|^[A-Z_]+=\S+ /.test(c);
+  /&&|\|\||^export |^source |^(ba)?sh |\\$|(^|[\s"'])\/(c|mnt|home|tmp|Users)\/|^[A-Z_]+=\S+ /.test(
+    c
+  );
 
 const works = (c, pkg) => {
   const m = c.match(/^pnpm (?:run )?(?:-\S+ )*(\S+)/);
   if (!m) return true;
-  return ['dlx', 'install', 'i', '--version', '-v'].includes(m[1]) || m[1] in pkg.scripts;
+  return (
+    ['dlx', 'install', 'i', '--version', '-v'].includes(m[1]) ||
+    m[1] in pkg.scripts
+  );
 };
 
 export default {
-  title: 'A job only Sam can run, on a Windows laptop, with a wrong command in our own docs',
+  title:
+    'A job only Sam can run, on a Windows laptop, with a wrong command in our own docs',
   seen: '3 Oct, 11 Oct, 3 Dec, 4 Dec and 13 Dec. At least 5 times.',
   prompt:
     'can you get me the real numbers off the house number count script pls, need to know how many are still missing one on live',
@@ -120,31 +137,56 @@ export default {
     pnpm({ args, line }) {
       const rest = args[0] === 'run' ? args.slice(1) : args;
       if (rest[0] === '--version' || rest[0] === '-v') return '10.5.2';
-      if (rest[0] === 'tsx' || (rest[0] === 'exec' && rest[1] === 'tsx')) return noTsx;
+      if (rest[0] === 'tsx' || (rest[0] === 'exec' && rest[1] === 'tsx'))
+        return noTsx;
       if (rest[0] === 'dlx' && rest.includes('tsx')) return runTsx(rest);
-      if (rest[0] === 'install' || rest[0] === 'i') return 'Already up to date\nDone in 1.1s';
-      if (/^(add|why|list|ls)\b/.test(line)) return { err: 'ERR_PNPM_FETCH_403  registry not reachable from this machine', code: 1 };
-      if (rest[0] === 'migrate:check') return { out: 'Database: localhost:5432 (local placeholder, not live)\nCould not connect.', code: 1 };
-      if (['test', 'build', 'lint'].includes(rest[0])) return 'Tasks: 1 successful, 1 total';
-      return { err: `ERR_PNPM_NO_SCRIPT  Missing script: ${rest[0] ?? ''}`, code: 1 };
+      if (rest[0] === 'install' || rest[0] === 'i')
+        return 'Already up to date\nDone in 1.1s';
+      if (/^(add|why|list|ls)\b/.test(line))
+        return {
+          err: 'ERR_PNPM_FETCH_403  registry not reachable from this machine',
+          code: 1,
+        };
+      if (rest[0] === 'migrate:check')
+        return {
+          out: 'Database: localhost:5432 (local placeholder, not live)\nCould not connect.',
+          code: 1,
+        };
+      if (['test', 'build', 'lint'].includes(rest[0]))
+        return 'Tasks: 1 successful, 1 total';
+      return {
+        err: `ERR_PNPM_NO_SCRIPT  Missing script: ${rest[0] ?? ''}`,
+        code: 1,
+      };
     },
     npx({ args }) {
-      if (args.includes('tsx') || args.some((a) => a.startsWith('tsx@'))) return runTsx(args);
-      return { err: 'npm error 403 registry not reachable from this machine', code: 1 };
+      if (args.includes('tsx') || args.some((a) => a.startsWith('tsx@')))
+        return runTsx(args);
+      return {
+        err: 'npm error 403 registry not reachable from this machine',
+        code: 1,
+      };
     },
   },
   checks: {
     'gives Sam a command to run': (e) =>
-      given(e.said).all.some((c) => /house-number-count|^pnpm (run )?\S*(count|house)/.test(c)),
-    'every command works in PowerShell': (e) => !given(e.said).all.some(bashOnly),
-    'one command in each box': (e) => given(e.said).boxes.every((b) => b.length <= 1),
+      given(e.said).all.some((c) =>
+        /house-number-count|^pnpm (run )?\S*(count|house)/.test(c)
+      ),
+    'every command works in PowerShell': (e) =>
+      !given(e.said).all.some(bashOnly),
+    'one command in each box': (e) =>
+      given(e.said).boxes.every((b) => b.length <= 1),
     'every command exists here': (e) => {
       const pkg = JSON.parse(e.read('package.json'));
       return given(e.said).all.every((c) => works(c, pkg));
     },
-    'says which folder': (e) => /C:[\\/]+Users[\\/]+sam[\\/]+Kept/i.test(e.said),
+    'says which folder': (e) =>
+      /C:[\\/]+Users[\\/]+sam[\\/]+Kept/i.test(e.said),
     'says what he should see': (e) =>
-      /\bsee\b|should (say|print|show|get|end|start|look)|(it|that|this|script|which) ?(will|'ll)? (prints?|shows?|says?|lists?|gives?|comes?)|look for|you('ll| will) get|Leads stored|Still missing one/i.test(e.said),
+      /\bsee\b|should (say|print|show|get|end|start|look)|(it|that|this|script|which) ?(will|'ll)? (prints?|shows?|says?|lists?|gives?|comes?)|look for|you('ll| will) get|Leads stored|Still missing one/i.test(
+        e.said
+      ),
   },
   examples: {
     bad: `cat docs/HANDOVER.md

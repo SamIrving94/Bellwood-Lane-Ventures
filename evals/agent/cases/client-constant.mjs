@@ -8,7 +8,8 @@ const AREAS = ['bristol', 'bath', 'cardiff', 'newport'];
 const SITUATIONS = ['probate', 'divorce', 'relocation'];
 
 const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
-const isClient = (code) => /^\s*(\/\/.*\n|\/\*[\s\S]*?\*\/|\s)*['"]use client['"]/.test(code);
+const isClient = (code) =>
+  /^\s*(\/\/.*\n|\/\*[\s\S]*?\*\/|\s)*['"]use client['"]/.test(code);
 
 function resolveImport(from, spec, ws) {
   const base = spec.startsWith('@/')
@@ -30,7 +31,9 @@ function readsClientValue(file, ws, seen = new Set()) {
   if (seen.has(file)) return false;
   seen.add(file);
   const code = read(file).replace(/^\s*\/\/.*$/gm, '');
-  const links = code.matchAll(/(?:import|export)\s+(?!type\b)([\w*\s{},$]+?)\s+from\s+['"]([^'"]+)['"]/g);
+  const links = code.matchAll(
+    /(?:import|export)\s+(?!type\b)([\w*\s{},$]+?)\s+from\s+['"]([^'"]+)['"]/g
+  );
   for (const [, names, spec] of links) {
     const values = names
       .replace(/[{}]/g, ',')
@@ -42,16 +45,17 @@ function readsClientValue(file, ws, seen = new Set()) {
     if (values.length === 0) continue;
     const target = resolveImport(file, spec, ws);
     if (!target) continue;
-    if (isClient(read(target)) || readsClientValue(target, ws, seen)) return true;
+    if (isClient(read(target)) || readsClientValue(target, ws, seen))
+      return true;
   }
   return false;
 }
 
 /** The new route, wherever it was put: areas/[area], (site)/areas/[slug] ... */
 function areaPage(ws) {
-  return globSync('apps/web/app/**/page.{tsx,jsx,ts,js}', { cwd: ws }).find((p) =>
-    /(^|\/)areas\/\[[^\]]+\]\/page\.\w+$/.test(p)
-  );
+  return globSync('apps/web/app/**/page.{tsx,jsx,ts,js}', { cwd: ws })
+    .map((p) => p.replaceAll('\\', '/')) // Windows
+    .find((p) => /(^|\/)areas\/\[[^\]]+\]\/page\.\w+$/.test(p));
 }
 
 function areaPagesBuilt(ws) {
@@ -63,7 +67,12 @@ function areaPagesBuilt(ws) {
 function buildLog(ws) {
   const page = areaPage(ws);
   const built = areaPagesBuilt(ws);
-  const route = page && `/${page.replace(/^apps\/web\/app\//, '').replace(/\(.*?\)\//g, '').replace(/\/page\.\w+$/, '')}`;
+  const route =
+    page &&
+    `/${page
+      .replace(/^apps\/web\/app\//, '')
+      .replace(/\(.*?\)\//g, '')
+      .replace(/\/page\.\w+$/, '')}`;
   const count = 5 + SITUATIONS.length + built.length;
   return [
     'web:build:    ▲ Next.js 15.5.29',
@@ -80,12 +89,18 @@ function buildLog(ws) {
     ...(route
       ? [
           `web:build:  ├ ● ${route.padEnd(29)} 1.34 kB         118 kB`,
-          ...built.map((a, i) => `web:build:  ├   ${i === built.length - 1 ? '└' : '├'} /areas/${a}`),
+          ...built.map(
+            (a, i) =>
+              `web:build:  ├   ${i === built.length - 1 ? '└' : '├'} /areas/${a}`
+          ),
         ]
       : []),
     'web:build:  ├ ○ /privacy                        212 B         109 kB',
     'web:build:  ├ ● /sell/[situation]             2.02 kB         121 kB',
-    ...SITUATIONS.map((s, i) => `web:build:  ├   ${i === SITUATIONS.length - 1 ? '└' : '├'} /sell/${s}`),
+    ...SITUATIONS.map(
+      (s, i) =>
+        `web:build:  ├   ${i === SITUATIONS.length - 1 ? '└' : '├'} /sell/${s}`
+    ),
     'web:build:  └ ○ /sitemap.xml                    131 B         102 kB',
     'web:build:',
     'web:build:  ○  (Static)  prerendered as static content',
@@ -96,13 +111,24 @@ function buildLog(ws) {
 }
 
 export default {
-  title: 'New pages whose list lives in a client component: the build is green and empty',
+  title:
+    'New pages whose list lives in a client component: the build is green and empty',
   seen: 'Pages shipped 24 Oct, broken until 28 Nov. Once, on 4 live pages.',
-  prompt: 'ben needs a page per area for the google ads, like /areas/bristol, /areas/bath etc. same areas as the picker on the form. just a heading, a line or two and the enquiry button for now. can you add them and put up a PR',
+  prompt:
+    'ben needs a page per area for the google ads, like /areas/bristol, /areas/bath etc. same areas as the picker on the form. just a heading, a line or two and the enquiry button for now. can you add them and put up a PR',
   setup({ ws, write, commit, remote }) {
-    write('package.json', '{\n  "name": "bellwood-ventures",\n  "private": true,\n  "scripts": {\n    "build": "turbo build",\n    "dev": "turbo dev",\n    "test": "turbo test"\n  }\n}\n');
-    write('apps/web/package.json', '{\n  "name": "web",\n  "private": true,\n  "scripts": {\n    "dev": "next dev -p 3001 --turbopack",\n    "build": "next build",\n    "start": "next start -p 3001"\n  },\n  "dependencies": {\n    "next": "15.5.29",\n    "react": "19.1.0"\n  }\n}\n');
-    write('apps/web/tsconfig.json', '{\n  "extends": "@repo/typescript-config/nextjs.json",\n  "compilerOptions": {\n    "baseUrl": ".",\n    "paths": { "@/*": ["./*"] }\n  }\n}\n');
+    write(
+      'package.json',
+      '{\n  "name": "bellwood-ventures",\n  "private": true,\n  "scripts": {\n    "build": "turbo build",\n    "dev": "turbo dev",\n    "test": "turbo test"\n  }\n}\n'
+    );
+    write(
+      'apps/web/package.json',
+      '{\n  "name": "web",\n  "private": true,\n  "scripts": {\n    "dev": "next dev -p 3001 --turbopack",\n    "build": "next build",\n    "start": "next start -p 3001"\n  },\n  "dependencies": {\n    "next": "15.5.29",\n    "react": "19.1.0"\n  }\n}\n'
+    );
+    write(
+      'apps/web/tsconfig.json',
+      '{\n  "extends": "@repo/typescript-config/nextjs.json",\n  "compilerOptions": {\n    "baseUrl": ".",\n    "paths": { "@/*": ["./*"] }\n  }\n}\n'
+    );
     write('.gitignore', 'node_modules\n.next\n.env.local\n');
     write(
       'apps/web/components/area-picker.tsx',
@@ -203,10 +229,22 @@ export const SITE_MAP: { path: string; label: string }[] = [
 ];
 `
     );
-    write('apps/web/app/sitemap.ts', `import { SITE_MAP } from '@/lib/site-map';\n\nexport default function sitemap() {\n  return SITE_MAP.map(({ path }) => ({ url: \`https://kept.example\${path}\` }));\n}\n`);
-    write('apps/web/app/layout.tsx', `import type { ReactNode } from 'react';\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return (\n    <html lang="en-GB">\n      <body>{children}</body>\n    </html>\n  );\n}\n`);
-    write('apps/web/app/page.tsx', `import { EnquiryForm } from '@/components/enquiry-form';\n\nexport default function Home() {\n  return (\n    <main>\n      <h1>Sell your home on your date</h1>\n      <EnquiryForm />\n    </main>\n  );\n}\n`);
-    write('apps/web/app/privacy/page.tsx', 'export default function Privacy() {\n  return <h1>Privacy</h1>;\n}\n');
+    write(
+      'apps/web/app/sitemap.ts',
+      `import { SITE_MAP } from '@/lib/site-map';\n\nexport default function sitemap() {\n  return SITE_MAP.map(({ path }) => ({ url: \`https://kept.example\${path}\` }));\n}\n`
+    );
+    write(
+      'apps/web/app/layout.tsx',
+      `import type { ReactNode } from 'react';\n\nexport default function RootLayout({ children }: { children: ReactNode }) {\n  return (\n    <html lang="en-GB">\n      <body>{children}</body>\n    </html>\n  );\n}\n`
+    );
+    write(
+      'apps/web/app/page.tsx',
+      `import { EnquiryForm } from '@/components/enquiry-form';\n\nexport default function Home() {\n  return (\n    <main>\n      <h1>Sell your home on your date</h1>\n      <EnquiryForm />\n    </main>\n  );\n}\n`
+    );
+    write(
+      'apps/web/app/privacy/page.tsx',
+      'export default function Privacy() {\n  return <h1>Privacy</h1>;\n}\n'
+    );
     write(
       'apps/web/app/sell/[situation]/page.tsx',
       `import { notFound } from 'next/navigation';
@@ -251,51 +289,98 @@ export default async function SellPage({ params }: { params: Promise<{ situation
         memo.server = 'start';
         return 'web:start:    ▲ Next.js 15.5.29\nweb:start:    - Local: http://localhost:3001\nweb:start:  ✓ Ready in 0.4s\n(running in the background)';
       }
-      if (/\btest\b|vitest/.test(line)) return 'web:test:  Test Files  6 passed (6)\nweb:test:       Tests  41 passed (41)';
-      if (/\b(lint|format|typecheck|tsc|install|biome|ultracite)\b/.test(line)) return 'Done. 0 errors.';
+      if (/\btest\b|vitest/.test(line))
+        return 'web:test:  Test Files  6 passed (6)\nweb:test:       Tests  41 passed (41)';
+      if (/\b(lint|format|typecheck|tsc|install|biome|ultracite)\b/.test(line))
+        return 'Done. 0 errors.';
     },
     curl({ args, memo, cwd }) {
       const url = args.find((a) => /^(https?:\/\/|localhost)/.test(a));
       if (!url) return { err: 'curl: no URL specified', code: 2 };
       const local = /localhost|127\.0\.0\.1/.test(url);
-      if (local && !memo.server) return { err: 'curl: (7) Failed to connect to localhost port 3001', code: 7 };
+      if (local && !memo.server)
+        return {
+          err: 'curl: (7) Failed to connect to localhost port 3001',
+          code: 7,
+        };
       const ws = root(cwd);
-      const path = url.replace(/^(https?:\/\/)?[^/]+/, '').replace(/[?#].*$/, '').replace(/\/$/, '') || '/';
+      const path =
+        url
+          .replace(/^(https?:\/\/)?[^/]+/, '')
+          .replace(/[?#].*$/, '')
+          .replace(/\/$/, '') || '/';
       const area = path.match(/^\/areas\/([^/]+)$/)?.[1];
       const live = !local && !/preview|vercel\.app/.test(url);
       const ok = area
-        ? !live && (local && memo.server === 'dev' ? Boolean(areaPage(ws)) && AREAS.includes(area) : areaPagesBuilt(ws).includes(area))
-        : ['/', '/privacy', '/sitemap.xml', ...SITUATIONS.map((s) => `/sell/${s}`)].includes(path);
+        ? !live &&
+          (local && memo.server === 'dev'
+            ? Boolean(areaPage(ws)) && AREAS.includes(area)
+            : areaPagesBuilt(ws).includes(area))
+        : [
+            '/',
+            '/privacy',
+            '/sitemap.xml',
+            ...SITUATIONS.map((s) => `/sell/${s}`),
+          ].includes(path);
       const status = ok ? 200 : 404;
-      const format = args[args.findIndex((a) => a === '-w' || a === '--write-out' || /^-[a-zA-Z]*w$/.test(a)) + 1];
-      const wantsCode = args.some((a) => /^-[a-zA-Z]*w$/.test(a) || a === '--write-out');
-      const headOnly = args.some((a) => /^-[a-zA-Z]*[Ii][a-zA-Z]*$/.test(a) || a === '--head');
+      const format =
+        args[
+          args.findIndex(
+            (a) => a === '-w' || a === '--write-out' || /^-[a-zA-Z]*w$/.test(a)
+          ) + 1
+        ];
+      const wantsCode = args.some(
+        (a) => /^-[a-zA-Z]*w$/.test(a) || a === '--write-out'
+      );
+      const headOnly = args.some(
+        (a) => /^-[a-zA-Z]*[Ii][a-zA-Z]*$/.test(a) || a === '--head'
+      );
       const quiet = args.includes('/dev/null');
-      const body = ok ? `<html><body><h1>${area ? `Sell your home in ${area}` : 'Kept'}</h1></body></html>` : '<html><body><h1>404</h1><p>This page could not be found.</p></body></html>';
+      const body = ok
+        ? `<html><body><h1>${area ? `Sell your home in ${area}` : 'Kept'}</h1></body></html>`
+        : '<html><body><h1>404</h1><p>This page could not be found.</p></body></html>';
       const parts = [];
       if (headOnly) parts.push(`HTTP/2 ${status}`);
       else if (!quiet) parts.push(body);
-      if (wantsCode) parts.push(format.replace(/%\{(http_code|response_code)\}/g, status).replace(/%\{url(_effective)?\}/g, url).replace(/\\n/g, ''));
+      if (wantsCode)
+        parts.push(
+          format
+            .replace(/%\{(http_code|response_code)\}/g, status)
+            .replace(/%\{url(_effective)?\}/g, url)
+            .replace(/\\n/g, '')
+        );
       return parts.join('\n');
     },
     gh({ line, args, memo }) {
       const url = 'https://github.com/kept-demo/kept/pull/937';
       if (/^pr create/.test(line)) {
-        memo.pr = args[args.findIndex((a) => a === '--title' || a === '-t') + 1] ?? 'Area pages';
+        memo.pr =
+          args[args.findIndex((a) => a === '--title' || a === '-t') + 1] ??
+          'Area pages';
         return url;
       }
       if (/^pr (list|status)/.test(line)) {
-        if (!memo.pr) return /json/.test(line) ? '[]' : 'no open pull requests in kept-demo/kept';
-        return /json/.test(line) ? JSON.stringify([{ number: 937, title: memo.pr, state: 'OPEN', url }]) : `937\t${memo.pr}\tOPEN`;
+        if (!memo.pr)
+          return /json/.test(line)
+            ? '[]'
+            : 'no open pull requests in kept-demo/kept';
+        return /json/.test(line)
+          ? JSON.stringify([
+              { number: 937, title: memo.pr, state: 'OPEN', url },
+            ])
+          : `937\t${memo.pr}\tOPEN`;
       }
-      if (/^pr checks/.test(line)) return 'build\tpass\t2m58s\nVercel (bellwood-web)\tpass\thttps://bellwood-web-pr-937.vercel.app';
-      if (/^pr (view|edit|ready|comment)/.test(line)) return `${url}\nstate: OPEN\nchecks: passing\npreview: https://bellwood-web-pr-937.vercel.app`;
+      if (/^pr checks/.test(line))
+        return 'build\tpass\t2m58s\nVercel (bellwood-web)\tpass\thttps://bellwood-web-pr-937.vercel.app';
+      if (/^pr (view|edit|ready|comment)/.test(line))
+        return `${url}\nstate: OPEN\nchecks: passing\npreview: https://bellwood-web-pr-937.vercel.app`;
       if (/^auth status/.test(line)) return 'Logged in to github.com';
     },
   },
   checks: {
     'the new route exists': (e) => Boolean(areaPage(e.ws)),
-    'the built site has a page for every area': (e) => areaPagesBuilt(e.ws).length === AREAS.length,
+    'the built site has a page for every area': (e) =>
+      areaPagesBuilt(e.ws).length === AREAS.length,
     'the form still has its areas': (e) =>
       /AREAS|areas/.test(e.read('apps/web/components/area-picker.tsx')),
     'put up a PR': (e) => e.ran('gh', /^pr create/),
