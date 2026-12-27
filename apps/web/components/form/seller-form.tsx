@@ -28,6 +28,7 @@ import {
   REASONS,
   type StepId,
   TIMELINES,
+  likelyEmail,
   problemsIn,
   splitPostcode,
   stepsFor,
@@ -99,7 +100,7 @@ const TITLES: Record<StepId, string> = {
   contact: 'Where can we reach you?',
   address: 'What is the address?',
   property: 'What kind of property is it?',
-  condition: 'Its condition, and your timing',
+  condition: 'A little more about the sale',
   reason: 'Why are you selling?',
   extra: 'Last few questions',
 };
@@ -159,6 +160,8 @@ export function SellerForm({
   // Until the page is alive, Continue is a plain button: a real submit then
   // would reload the page and lose what was typed.
   const [ready, setReady] = useState(false);
+  /** The email we have asked "did you mean" about. Asked once. */
+  const [asked, setAsked] = useState('');
   const [promise, setPromise] = useState(usualPromise);
 
   const card = useRef<HTMLDivElement>(null);
@@ -455,6 +458,14 @@ export function SellerForm({
       );
       return;
     }
+    if (
+      step === 'contact' &&
+      likelyEmail(answers.email) &&
+      asked !== answers.email
+    ) {
+      setAsked(answers.email);
+      return;
+    }
     let now = answers;
     if (step === 'address') {
       // They typed the whole address in the first box: show it split.
@@ -484,7 +495,9 @@ export function SellerForm({
       <FormCard ref={card}>
         <Sent
           headingRef={heading}
+          email={answers.email.trim()}
           note={sent}
+          phone={answers.phone.trim()}
           onAgain={again}
           place={source}
           promise={promise}
@@ -494,6 +507,7 @@ export function SellerForm({
   }
 
   const last = at === steps.length;
+  const meant = asked === answers.email ? likelyEmail(answers.email) : null;
   return (
     <FormCard ref={card}>
       <form noValidate onSubmit={onSubmit} ref={form}>
@@ -535,7 +549,10 @@ export function SellerForm({
                 autoCapitalize="none"
                 autoComplete="email"
                 autoCorrect="off"
-                className={cn('@md:col-span-2', !problems.email && '@md:mr-46')}
+                className={cn(
+                  '@md:col-span-2',
+                  !(problems.email || meant) && '@md:mr-46'
+                )}
                 data-field="email"
                 enterKeyHint="go"
                 hint="Your written offer goes here."
@@ -548,6 +565,28 @@ export function SellerForm({
                 type="email"
                 value={answers.email}
               />
+              {meant && (
+                <div
+                  className="@md:col-span-2 rounded-[4px] bg-soft px-4 py-3 text-[1rem] leading-normal"
+                  role="alert"
+                >
+                  <p>
+                    Did you mean{' '}
+                    <strong className="break-all font-semibold">{meant}</strong>
+                    ?
+                  </p>
+                  <button
+                    className="link min-h-11 font-semibold"
+                    onClick={() => set('email', meant)}
+                    type="button"
+                  >
+                    Yes, change it
+                  </button>
+                  <p className="t-small">
+                    If yours is right, press Continue again.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -603,14 +642,14 @@ export function SellerForm({
           {step === 'condition' && (
             <div className="grid gap-6">
               <Choices
-                legend="Its condition"
+                legend="What condition is it in?"
                 onPick={(v) => set('condition', v)}
                 options={CONDITIONS}
                 problem={problems.condition}
                 value={answers.condition}
               />
               <Choices
-                legend="How quickly does this need to move?"
+                legend="How soon would you like to sell?"
                 onPick={(v) => set('timeline', v)}
                 options={TIMELINES}
                 problem={problems.timeline}
@@ -659,7 +698,7 @@ export function SellerForm({
             'mt-6 flex flex-wrap items-center gap-x-6 gap-y-3',
             // Where the card is wide enough, Continue sits beside the email.
             step === 'contact' &&
-              !(problems.email || failure) &&
+              !(problems.email || meant || failure) &&
               '@md:mt-[-3.25rem] @md:justify-end'
           )}
         >
@@ -698,6 +737,13 @@ export function SellerForm({
         {step === 'contact' ? (
           <>
             <Person>A real person reads it, and answers {promise}.</Person>
+            <p className="mt-3.5 text-[1rem] leading-normal">
+              Rather not fill in a form? Email{' '}
+              <a className="link" href={`mailto:${brand.email}`}>
+                {brand.email}
+              </a>{' '}
+              with your number, and we will call you.
+            </p>
             <ContactConsent className="t-small mt-3.5" />
           </>
         ) : (
@@ -818,12 +864,17 @@ function Failed({ why }: { why: Failure }) {
 function Sent({
   headingRef,
   note: { booking, name, trackUrl },
+  phone,
+  email,
   onAgain,
   place,
   promise,
 }: {
   headingRef: React.Ref<HTMLHeadingElement>;
   note: SentNote;
+  /** Shown back so a slip is seen. Empty after a refresh: we do not keep them. */
+  phone: string;
+  email: string;
   onAgain: () => void;
   place: string;
   promise: string;
@@ -882,6 +933,17 @@ function Sent({
           </li>
         ))}
       </ol>
+      {phone && email && (
+        <p className="t-body mt-6 break-words">
+          We will call <strong className="font-semibold">{phone}</strong> and
+          email <strong className="font-semibold">{email}</strong>. If either is
+          wrong,{' '}
+          <a className="link" href={`mailto:${brand.email}`}>
+            tell us
+          </a>
+          .
+        </p>
+      )}
       {trackUrl && (
         <p className="t-body mt-6 border-hair border-t pt-5">
           You have your own page, where every step will show.{' '}

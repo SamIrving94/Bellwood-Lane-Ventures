@@ -139,6 +139,44 @@ const EMAIL_RE =
 
 export const isEmail = (typed: string) => EMAIL_RE.test(typed.trim());
 
+/** Slips seen in the big free mailboxes, and what was meant. */
+const EMAIL_SLIPS: Record<string, string> = {
+  'gmial.com': 'gmail.com',
+  'gmai.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gamil.com': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'gmail.con': 'gmail.com',
+  'gmail.cm': 'gmail.com',
+  'gmail.co.uk': 'gmail.com',
+  'hotmial.com': 'hotmail.com',
+  'hotmal.com': 'hotmail.com',
+  'hotmail.con': 'hotmail.com',
+  'hotmail.co': 'hotmail.com',
+  'hotmial.co.uk': 'hotmail.co.uk',
+  'outlok.com': 'outlook.com',
+  'outlook.con': 'outlook.com',
+  'yaho.com': 'yahoo.com',
+  'yahoo.con': 'yahoo.com',
+  'yaho.co.uk': 'yahoo.co.uk',
+  'icloud.con': 'icloud.com',
+  'iclod.com': 'icloud.com',
+  'btinternet.con': 'btinternet.com',
+  'btinernet.com': 'btinternet.com',
+};
+
+/**
+ * The address they probably meant, or null. The written offer goes to this
+ * address, so a slip in it is an offer nobody reads. Asked, never changed
+ * for them: some of these could be real.
+ */
+export const likelyEmail = (typed: string): string | null => {
+  const [who, domain] = typed.trim().split('@');
+  const meant = domain && EMAIL_SLIPS[domain.toLowerCase()];
+  return meant ? `${who}@${meant}` : null;
+};
+
 const HAS_A_WORD_RE = /\p{L}{2,}/u;
 
 const digits = (p: string) => p.replace(/\D/g, '');

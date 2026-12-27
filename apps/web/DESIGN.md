@@ -63,7 +63,7 @@ next one's too. `__tests__/look.test.ts` fails when a page goes its own way.
 | `Steps`, `Fold`, `Closing` | `components/page-parts.tsx` | Numbered steps, a question that opens, the end of a page |
 | `WrittenPage`, `SorryPage` | `components/` | Legal pages; not found and errors |
 | `SellerForm`, `FormBar` | `components/form/` | The enquiry form and the phone's way back to it |
-| `TextField`, `TextArea`, `Choices` | `components/form/fields.tsx` | Label above the box, the problem under it |
+| `TextField`, `TextArea`, `Choices` | `components/form/fields.tsx` | Label above the box, the problem under it. A wrong box stays red with the cursor in it |
 | `ReplyTime`, `Say` | `components/reply-time.tsx` | How soon we answer. Knows about a holiday, so never type "within 24 hours" into a page |
 
 ### The form's rules

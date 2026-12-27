@@ -320,7 +320,7 @@ export default async function TrackPage({
 
         <section className="mt-14 border-hair border-t pt-10">
           <h2 className="t-sub text-forest">Ask us anything</h2>
-          <p className="t-body mt-2">
+          <p className="t-body mt-2 max-w-[60ch]">
             Anyone with this link sees the same page at the same time: you, your
             solicitor, an agent if there is one. That includes the price, once
             there is one, so share it only with people you trust.

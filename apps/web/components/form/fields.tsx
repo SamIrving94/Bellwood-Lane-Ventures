@@ -47,8 +47,12 @@ function Problem({ id, children }: { id: string; children?: string }) {
 
 const boxClass = (problem?: string) =>
   cn(
-    'mt-2 block min-h-13 w-full rounded-[4px] border bg-white px-3.5 py-3 text-[1.0625rem] text-forest outline-none transition-[border-color,box-shadow] duration-150 focus:border-leaf focus:shadow-[0_0_0_3px_rgba(46,125,91,0.22)]',
-    problem ? 'border-2 border-destructive' : 'border-edge'
+    'mt-2 block min-h-13 w-full rounded-[4px] border bg-white px-3.5 py-3 text-[1.0625rem] text-forest outline-none transition-[border-color,box-shadow] duration-150',
+    // A box that is wrong stays red with the cursor in it. It used to turn
+    // green there, so the one box to put right looked like the right one.
+    problem
+      ? 'border-2 border-destructive focus:shadow-[0_0_0_3px_rgba(179,38,30,0.2)]'
+      : 'border-edge focus:border-leaf focus:shadow-[0_0_0_3px_rgba(46,125,91,0.22)]'
   );
 
 const LABEL = 'block font-semibold text-[1rem] text-forest leading-snug';

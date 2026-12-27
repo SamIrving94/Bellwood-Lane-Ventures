@@ -167,7 +167,7 @@ const FAQ = [
   },
   {
     q: 'What’s the catch?',
-    a: 'There isn’t one. It’s simple: we’ll make you an offer that reflects the value of a committed cash buyer and a timeline that suits you, with no agency fees and no last-minute price drops. If the offer isn’t right for you, you’re free to walk away any time prior to exchange with no penalty.',
+    a: 'The price. Our offer is below open-market value, because we buy for cash, charge no fee and carry the risk of the sale falling through. If you can wait, a good local agent will very likely get you more. If the offer isn’t right for you, you’re free to walk away any time before exchange, with no penalty.',
   },
   {
     q: 'How is the offer calculated?',

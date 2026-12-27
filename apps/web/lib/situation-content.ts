@@ -43,7 +43,8 @@ export type SituationContent = {
   cards: Array<{ t: string; d: string }>;
   stepsEyebrow: string;
   stepsTitle: string;
-  steps: Array<{ n: string; t: string; d: string }>;
+  /** `when` is the date that matters for a step, set in bold. */
+  steps: Array<{ n: string; t: string; d: string; when?: string }>;
   qaTitle: string;
   faqs: Array<{ q: string; a: string }>;
   honestTitle: string;
@@ -96,7 +97,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     eyebrow: 'a guide for executors',
     h1a: 'Probate,',
     h1b: 'in plain English.',
-    sub: 'You have lost someone, and now there is a house to deal with as well. This page sets out what happens next: the steps in the order they come, the two dates that genuinely matter, and where selling fits. Nothing here needs doing today. And if you would rather talk it through than read it, Anthony answers himself, {reply}.',
+    sub: 'You have lost someone, and now there is a house to deal with as well. This page sets out the steps in order, with the two dates that genuinely matter in bold. If you would rather talk it through, Anthony answers himself, {reply}.',
     disclaimer:
       'This is general information, not legal or tax advice. For the estate’s specific position, speak to a solicitor.',
     fitTitle: 'Agree the price now. Complete once the grant arrives.',
@@ -131,7 +132,8 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
         // register office for the exact date. The plugin's inherited-home
         // plan has this step too (packages/kept-tools/src/inherited-home.ts):
         // change the two together.
-        d: 'Within 5 days of the medical examiner’s office confirming you can register, unless a coroner is involved. Your register office can tell you exactly when the 5 days start. The register office gives you certified copies of the death certificate. Order several, because banks, insurers and the probate registry all want their own.',
+        when: 'Within 5 days of the medical examiner’s office confirming you can register',
+        d: 'The 5 days do not apply if a coroner is involved. Your register office can tell you exactly when the 5 days start. The register office gives you certified copies of the death certificate. Order several, because banks, insurers and the probate registry all want their own.',
       },
       {
         n: '02',
@@ -141,7 +143,8 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
       {
         n: '03',
         t: 'Value the estate for inheritance tax',
-        d: 'Everything the person owned, including the property, valued at the date of death. Inheritance tax is due by the end of the sixth month after the death. A solicitor or probate specialist will walk you through this part. It is the bit most executors would rather not do alone.',
+        when: 'Any tax is due by the end of the sixth month after the death',
+        d: 'Everything the person owned, including the property, valued at the date of death. A solicitor or probate specialist will walk you through this part. It is the bit most executors would rather not do alone.',
       },
       {
         n: '04',
@@ -250,13 +253,14 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     qaTitle: 'Questions sellers ask us.',
     faqs: [
       { q: 'What does it cost me?', a: FEE_A },
+      { q: 'Can the offer change later?', a: CHANGE_A },
       { q: 'Can I change my mind after I accept?', a: MIND_A },
       { q: 'How quickly can you complete?', a: SPEED_A },
       { q: 'Are you regulated?', a: REG_A },
     ],
     honestTitle: 'If the goal is the highest possible price, say so.',
     honestBody:
-      'Our offer is below open-market value by design. If both of you want to maximise every pound and you can live with the wait and the viewings, a good local agent is the better route, and we will tell you that on the phone.',
+      'If both of you want to maximise every pound and you can live with the wait and the viewings, a good local agent is the better route, and we will tell you that on the phone.',
     ctaLabel: 'Send us your details',
   },
   relocation: {
@@ -296,7 +300,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     ],
     honestTitle: 'A good house in a good street sells itself.',
     honestBody:
-      'If the property is in excellent condition and high demand, and your move can absorb a few months of chain risk, a good high-street agent will very likely net you more. That is their wedge, not ours.',
+      'If the property is in excellent condition and high demand, and your move can absorb a few months of chain risk, a good high-street agent will very likely net you more. In that case, use an agent.',
     ctaLabel: 'Send us your details',
   },
   'problem-property': {
@@ -389,7 +393,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     ],
     honestTitle: 'We are not the answer to every situation.',
     honestBody:
-      'Our offer is below open-market value by design. If you can wait, and the house is in good shape, a good local agent will very likely net you more. And if a faster sale would leave you with debt you cannot service, talk to StepChange (stepchange.org) or Citizens Advice first. They are free, they will not judge, and a sale is only one of the levers. If that is you, we will say so.',
+      'If you can wait, and the house is in good shape, a good local agent will very likely net you more. And if a faster sale would leave you with debt you cannot service, talk to StepChange (stepchange.org) or Citizens Advice first. They are free, they will not judge, and a sale is only one of the levers. If that is you, we will say so.',
     ctaLabel: 'Send us your details',
   },
 };

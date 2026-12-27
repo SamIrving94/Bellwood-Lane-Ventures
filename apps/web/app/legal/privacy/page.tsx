@@ -145,9 +145,9 @@ const SECTIONS: WrittenSection[] = [
             and so on), your timescale, and an asking price if you give one.
           </li>
           <li>
-            <strong>You.</strong> Name, email address, and phone number if you
-            provide it. Your relationship to the property (seller, agent,
-            solicitor), and if you are an agent, your firm name.
+            <strong>You.</strong> Name, email address and phone number. Your
+            relationship to the property (seller, agent, solicitor), and if you
+            are an agent, your firm name.
           </li>
           <li>
             <strong>Anything you type in a free-text field</strong>, including

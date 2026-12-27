@@ -1,5 +1,6 @@
 import { Eyebrow } from '@/components/brand';
 import { Closing } from '@/components/page-parts';
+import { ReplyTime } from '@/components/reply-time';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { METHODOLOGY_PUBLIC } from '@/lib/public-sections';
@@ -83,8 +84,8 @@ export default function AboutPage() {
                   research is automated, which is why it&rsquo;s fast. The
                   judgment isn&rsquo;t. No figure reaches you until one of us
                   has read it, checked it and put our name to it. Write to us
-                  and it&rsquo;s Anthony who reads it. 24-hour response, Monday
-                  to Friday.
+                  and it&rsquo;s Anthony who reads it, and answers <ReplyTime />
+                  .
                 </p>
                 <p>
                   We view every property before we price it, and the price we
@@ -110,8 +111,8 @@ export default function AboutPage() {
 
         <Closing href="/sell#offer">
           <p>
-            24-hour response, Monday to Friday. No figure until we&rsquo;ve
-            stood in the house.
+            We reply <ReplyTime />. No figure until we&rsquo;ve stood in the
+            house.
           </p>
         </Closing>
       </main>

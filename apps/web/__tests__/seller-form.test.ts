@@ -1,6 +1,7 @@
 import { HOLIDAY_BACK_ON, replyPromise } from '@/lib/holiday';
 import {
   NO_ANSWERS,
+  likelyEmail,
   problemsIn,
   readPostcode,
   splitPostcode,
@@ -132,5 +133,17 @@ describe('how soon we say we answer', () => {
     const back = Date.parse(`${HOLIDAY_BACK_ON}T00:00:00Z`);
     expect(replyPromise(back - 1)).toContain('Monday 4 January');
     expect(replyPromise(back)).toBe('within 24 hours, Monday to Friday');
+  });
+});
+
+describe('a slip in the email address', () => {
+  it('offers what was probably meant', () => {
+    expect(likelyEmail('jean@gmial.com')).toBe('jean@gmail.com');
+    expect(likelyEmail(' Jean@Hotmail.con ')).toBe('Jean@hotmail.com');
+  });
+  it('says nothing about an address that is fine', () => {
+    for (const ok of ['a@gmail.com', 'a@hotmail.co.uk', 'a@kept.test', 'a']) {
+      expect(likelyEmail(ok)).toBeNull();
+    }
   });
 });

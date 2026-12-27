@@ -231,6 +231,10 @@
   font-size: 1.0625rem;
   line-height: 1.7;
   color: var(--color-body);
+  /* Under 80 letters a line, or the eye loses its place. */
+  & > :is(p, ul, ol) {
+    max-width: 60ch;
+  }
   & > * + * {
     margin-top: 1.125rem;
   }
