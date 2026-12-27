@@ -34,6 +34,13 @@ export const OVER_THE_HEADING =
 /** The name and the line under it, and the gap after them. */
 export const UNDER_THE_HEADING = 'pb-5 md:pb-6';
 
+/** The line under the name. */
+export const INTRO =
+  'mt-1.5 max-w-2xl text-pretty text-base text-muted-foreground md:mt-1';
+
+/** The page's own row of tabs, close under those words. */
+export const PAGE_TABS = '-mt-2 shrink-0 border-b md:gap-6';
+
 export function Page({
   title,
   intro,
@@ -77,11 +84,7 @@ export function Page({
             >
               {glued(title)}
             </h1>
-            {intro && (
-              <div className="mt-1.5 max-w-2xl text-pretty text-base text-muted-foreground md:mt-1">
-                {glued(intro)}
-              </div>
-            )}
+            {intro && <div className={INTRO}>{glued(intro)}</div>}
           </div>
           <div className={cn('flex min-h-0 flex-1 flex-col gap-6', className)}>
             {children}
@@ -188,7 +191,7 @@ export function Stat({
   hint,
   className,
 }: {
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
   className?: string;

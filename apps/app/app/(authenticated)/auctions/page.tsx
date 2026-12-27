@@ -9,7 +9,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { DidNotLoad } from '../components/did-not-load';
 import { Page } from '../components/page-frame';
-import { CardBones } from '../leads/components/card-bones';
+import { LotCardBones } from '../leads/components/card-bones';
 import { Auctions } from './components/auctions';
 
 export const metadata: Metadata = {
@@ -138,7 +138,7 @@ const AuctionsPage = async () => {
       title="Auctions"
       intro="Homes that went to auction and did not sell. The auction house is open to offers, so ring them, not the owner."
     >
-      <Suspense fallback={<CardBones />}>
+      <Suspense fallback={<LotCardBones />}>
         <Lots />
       </Suspense>
     </Page>

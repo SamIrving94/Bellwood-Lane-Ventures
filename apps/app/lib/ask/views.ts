@@ -473,6 +473,15 @@ const stepAt = (rank: number): number =>
 const LOST = new Set(['rejected', 'withdrawn']);
 const TOP_REASONS = 4;
 
+/** "3 lost: 2 at Talking, 1 at New", but "26 lost, all at New". */
+const lostAt = (
+  where: { label: string; lost: number }[],
+  lost: number
+): string =>
+  where.length === 1
+    ? `${lost} lost, ${lost > 1 ? 'all ' : ''}at ${where[0].label}`
+    : `${lost} lost: ${where.map((s) => `${s.lost} at ${s.label}`).join(', ')}`;
+
 /**
  * Where we lose sellers. Only the ones we have really lost: a seller still
  * at Talking has not stopped there, and one who said "not now" may be back.
@@ -535,8 +544,7 @@ export function buildDropoff(
     real.length > 0 &&
       lost === 0 &&
       `${all} in the last ${days} days, and none lost.`,
-    lost > 0 &&
-      `${all} in the last ${days} days, and ${lost} lost: ${where.map((s) => `${s.lost} at ${s.label}`).join(', ')}.`,
+    lost > 0 && `${all} in the last ${days} days, and ${lostAt(where, lost)}.`,
     lostReasons[0] && `The main reason: ${lostReasons[0].reason}.`,
   ]
     .filter(Boolean)

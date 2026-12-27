@@ -1,7 +1,7 @@
 import { POST_TYPES } from '@/lib/todo-links';
 import { database } from '@repo/database';
 import type { ReactNode } from 'react';
-import { Page } from '../components/page-frame';
+import { PAGE_TABS, Page } from '../components/page-frame';
 import { Tabs } from '../components/tabs';
 
 const none = () => 0;
@@ -47,7 +47,7 @@ export async function MarketingPage({
           },
           { key: 'done', title: 'Done', href: '/marketing/done' },
         ]}
-        className="-mt-2 border-b md:gap-6"
+        className={PAGE_TABS}
       />
       {children}
     </Page>

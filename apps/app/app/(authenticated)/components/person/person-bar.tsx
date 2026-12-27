@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { QUIET_BUTTON } from '../seller/button-style';
 import { useOnScreen } from '../seller/on-screen';
+import { WordBone } from '../shell/bones';
+import { Late } from '../shell/late';
 import { Tabs } from '../tabs';
 import { BAR_OVER_BOTH } from './halves';
 import { remember } from './remember';
@@ -60,6 +62,9 @@ function Halves({ dealId, tab }: { dealId: string; tab: SellerTab }) {
   );
 }
 
+const NAME = 'truncate font-semibold text-lg leading-snug';
+const UNDER = 'truncate text-muted-foreground text-sm leading-snug';
+
 export function PersonBar({
   dealId = null,
   tab = 'messages',
@@ -96,25 +101,17 @@ export function PersonBar({
         <BackButton className="md:-mr-1.5 split:hidden md:w-9" />
         <div className="min-w-0 flex-1 py-2.5">
           {name ? (
-            <h1 className="truncate font-semibold text-lg leading-snug">
-              {name}
-            </h1>
+            <h1 className={NAME}>{name}</h1>
           ) : (
-            <span
-              aria-hidden
-              className="mb-1 block h-5 w-36 animate-late rounded-md bg-muted"
-            />
+            <Late className={NAME}>
+              <WordBone className="w-36" />
+            </Late>
           )}
-          {under && (
-            <p className="truncate text-muted-foreground text-sm leading-snug">
-              {under}
-            </p>
-          )}
+          {under && <p className={UNDER}>{under}</p>}
           {under === undefined && (
-            <span
-              aria-hidden
-              className="my-0.5 block h-4 w-44 max-w-full animate-late rounded-md bg-muted"
-            />
+            <Late className={UNDER}>
+              <WordBone className="w-44" />
+            </Late>
           )}
         </div>
         {dealId && <Halves dealId={dealId} tab={tab} />}

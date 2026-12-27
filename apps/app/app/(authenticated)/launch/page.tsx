@@ -7,7 +7,7 @@ import { loadTicked } from '@/lib/launch-ticked';
 import { currentUser } from '@repo/auth/server';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Page } from '../components/page-frame';
+import { PAGE_TABS, Page } from '../components/page-frame';
 import { Tabs } from '../components/tabs';
 import { LaunchBoard } from './board';
 
@@ -40,6 +40,7 @@ export default async function LaunchPage({
     >
       <Tabs
         label="Whose jobs"
+        className={PAGE_TABS}
         now={owner}
         replace
         tabs={OWNERS.map((o) => ({

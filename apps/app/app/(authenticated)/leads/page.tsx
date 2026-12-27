@@ -6,7 +6,8 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { Page } from '../components/page-frame';
-import { CardBones } from './components/card-bones';
+import { IntroBones } from '../components/shell/bones';
+import { HomeCardBones } from './components/card-bones';
 import { Scout } from './components/scout';
 import { ScoutMenu } from './components/scout-menu';
 
@@ -72,7 +73,7 @@ const ScoutPage = async ({
     <Page
       title="Scout"
       intro={
-        <Suspense fallback={<p>&nbsp;</p>}>
+        <Suspense fallback={<IntroBones lines={[2, 1]} />}>
           <HowMany />
         </Suspense>
       }
@@ -82,7 +83,7 @@ const ScoutPage = async ({
         </Suspense>
       }
     >
-      <Suspense fallback={<CardBones />}>
+      <Suspense fallback={<HomeCardBones />}>
         <Homes ask={ask} />
       </Suspense>
     </Page>

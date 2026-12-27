@@ -31,7 +31,7 @@ Ant, on a phone, between calls. Sam, who wants it short and plain. So:
 | Numbers | `Stats` and `Stat` |
 | A row that opens a page | `LinkRow`. A person with Call and Email: `PersonRow` |
 | A row that opens in place | `FoldRow`, inside `Panel flush` |
-| Halves of a page | `Tabs` |
+| Halves of a page | `Tabs`, with `PAGE_TABS` when they are the page's own row |
 | A long list | `SearchField`, "Show more", and `useKeptHere` so Back finds it as it was. Lists that scroll by themselves: `useKeptPlaces` |
 | An empty list | `Nothing`: why, and what to do about it |
 | A box to fill in | `form.tsx` (`TextField`, `AreaField`, `SelectField`, `MoneyField`), or the `field` class |
@@ -61,8 +61,16 @@ red of the dot (`wax`) is only for the promise.
   the page.
 - **Back names where it goes.** `came-from.ts` remembers the page a person
   came from, so "‹ Inbox" is true.
-- **`loading.tsx` draws the page it stands in for** (`page-shapes.ts`): the
-  same heading in the same place, so nothing jumps.
+- **`loading.tsx` draws the page it stands in for**: the same heading and the
+  same first words in the same place, then grey shapes made of the page's own
+  parts (`shell/bones.tsx`). A new page goes in `page-shapes.ts` with its
+  words copied out, and a test fails when the two differ. Words that change
+  with the data get their number of lines instead. Measured on a slow line:
+  without this, 40 pages dropped 25 to 75 pixels as they arrived.
+- **Grey shapes go in `Late`** (`shell/late.tsx`). It holds them back for a
+  quarter of a second, and when a page arrives in two parts the second lot
+  carries on from the first. A bare `animate-late` starts again, and blinks.
+  It also does nothing on a `Bone` itself: the shimmer wins.
 - **Containers, not screen sizes.** `board:`, `split:` and `both:` (in
   `styles.css`) ask how wide the page is, because the menu can be open or
   shut.

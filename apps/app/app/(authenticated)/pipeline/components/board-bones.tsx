@@ -1,16 +1,20 @@
 import { STAGES } from '@/lib/pipeline-stages';
-import { Bone, RowBones } from '../../components/shell/bones';
+import { Bone, RowBones, WordBone } from '../../components/shell/bones';
+import { Late } from '../../components/shell/late';
 
 /** The board's grey shapes: six tiles and a list, or six columns. */
 export function BoardBones() {
   return (
-    <div className="flex min-h-0 flex-1 animate-late flex-col gap-5">
+    <Late className="flex min-h-0 flex-1 flex-col gap-5">
       <div className="grid board:hidden grid-cols-3 gap-2">
         {STAGES.map((s) => (
           <Bone key={s.key} className="h-[4.125rem] rounded-xl" />
         ))}
       </div>
       <div className="board:hidden">
+        <p className="px-1 pb-2.5 text-lg">
+          <WordBone className="w-32" />
+        </p>
         <RowBones />
       </div>
       <div className="board:grid hidden min-h-0 flex-1 grid-cols-6 gap-2">
@@ -31,6 +35,6 @@ export function BoardBones() {
           </div>
         ))}
       </div>
-    </div>
+    </Late>
   );
 }

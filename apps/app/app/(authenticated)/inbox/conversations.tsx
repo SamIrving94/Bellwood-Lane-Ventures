@@ -6,7 +6,7 @@ import { Suspense } from 'react';
 import { DidNotLoad } from '../components/did-not-load';
 import { FoldRow } from '../components/fold-row';
 import { Page, Panel, Section } from '../components/page-frame';
-import { RowBones } from '../components/shell/bones';
+import { IntroBones, LateRows } from '../components/shell/bones';
 import { InboxRows } from './inbox-rows';
 
 /** Gmail emails about a deal that the importer would not guess a card for. */
@@ -125,12 +125,12 @@ export function Conversations() {
       title="Inbox"
       width="text"
       intro={
-        <Suspense fallback={<p>&nbsp;</p>}>
+        <Suspense fallback={<IntroBones lines={[1, 1]} />}>
           <HowManyWait />
         </Suspense>
       }
     >
-      <Suspense fallback={<RowBones rows={8} />}>
+      <Suspense fallback={<LateRows rows={8} />}>
         <Lists />
       </Suspense>
     </Page>

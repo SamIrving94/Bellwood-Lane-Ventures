@@ -18,6 +18,7 @@ import { DidNotLoad } from '../../../(authenticated)/components/did-not-load';
 import { Nothing } from '../../../(authenticated)/components/nothing';
 import {
   HEADING,
+  PAGE_TABS,
   Page,
   Panel,
   Section,
@@ -29,6 +30,7 @@ import {
 } from '../../../(authenticated)/components/seller/button-style';
 import { Tabs } from '../../../(authenticated)/components/tabs';
 import { EnquiryTable, SummaryTable } from './report';
+import { INTRO, TITLE } from './words';
 
 export const metadata: Metadata = {
   title: 'Marketing report — Kept',
@@ -37,10 +39,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = 'force-dynamic';
-
-const TITLE = 'Marketing report';
-const INTRO =
-  'Every enquiry, the advert it came from, and where it stands now.';
 
 /** How many of the list to show at a time. */
 const STEP = 50;
@@ -161,7 +159,7 @@ const MarketingReportPage = async ({
       <Tabs
         label="How far back"
         replace
-        className="border-b"
+        className={PAGE_TABS}
         now={String(days)}
         tabs={REPORT_WINDOWS.map((w) => ({
           key: String(w),

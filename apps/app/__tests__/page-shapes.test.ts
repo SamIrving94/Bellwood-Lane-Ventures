@@ -12,9 +12,9 @@ import {
 import { SETTINGS } from '../app/(authenticated)/settings/pages';
 
 /**
- * The picture that stands in for a page has to have the page's own name and
- * width, or everything jumps when the page lands. The table is written by
- * hand, so this reads the pages and compares.
+ * The picture that stands in for a page has to have the page's own name, first
+ * words and width, or everything jumps when the page lands. The table is
+ * written by hand, so this reads the pages and compares.
  */
 
 const ROOT = join(__dirname, '../app/(authenticated)');
@@ -50,16 +50,19 @@ function drawn(path: string) {
   const width = /\bwidth=(?:"(\w+)"|\{open \? '(\w+)')/.exec(tag ?? '');
   return {
     title: /\btitle="([^"]+)"/.exec(tag ?? '')?.[1],
+    // Words that change with what is on the page can only be waited for.
+    intro: /\bintro="([^"]+)"/.exec(tag ?? '')?.[1] ?? 'its own',
     width: width?.[1] ?? width?.[2] ?? 'normal',
     back: /\bback=/.test(tag ?? ''),
   };
 }
 
 describe('the picture of a page on its way', () => {
-  it.each(paths)('%s has the name, width and way back of the page', (path) => {
+  it.each(paths)('%s has the page’s own name, words and width', (path) => {
     const looks = looksOf(path);
     expect({
       title: looks.title,
+      intro: typeof looks.intro === 'string' ? looks.intro : 'its own',
       width: looks.width,
       back: Boolean(looks.back),
     }).toEqual(drawn(path));

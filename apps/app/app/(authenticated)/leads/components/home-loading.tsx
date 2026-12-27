@@ -5,11 +5,15 @@ import { useSearchParams } from 'next/navigation';
 import { BackLink } from '../../components/back-link';
 import { PageBar } from '../../components/page-bar';
 import {
+  HEADING,
+  INTRO,
   OVER_THE_HEADING,
   Panel,
+  UNDER_THE_HEADING,
   pageColumn,
 } from '../../components/page-frame';
-import { Bone, Loading } from '../../components/shell/bones';
+import { Bone, Loading, WordBone } from '../../components/shell/bones';
+import { Late } from '../../components/shell/late';
 
 /** One scouted home on its way: its photo, its price, then what it is worth. */
 export function ScoutedHomeLoading() {
@@ -23,9 +27,15 @@ export function ScoutedHomeLoading() {
       <div className={pageColumn('normal')}>
         <Loading />
         <BackLink to={back} className={OVER_THE_HEADING} />
-        <div className="animate-late">
-          <Bone className="my-0.5 h-8 w-72 max-w-full md:my-1.5 md:h-9" />
-          <Bone className="mt-3 mb-6 h-5 w-24" />
+        <Late>
+          <div className={UNDER_THE_HEADING}>
+            <p className={HEADING}>
+              <WordBone className="w-72" />
+            </p>
+            <div className={INTRO}>
+              <WordBone className="w-24" />
+            </div>
+          </div>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
             <div className="grid gap-4 md:grid-cols-2 lg:order-last lg:grid-cols-1 lg:self-start">
               <Bone className="h-56 rounded-2xl md:h-60" />
@@ -52,7 +62,7 @@ export function ScoutedHomeLoading() {
               </Panel>
             </div>
           </div>
-        </div>
+        </Late>
       </div>
     </>
   );

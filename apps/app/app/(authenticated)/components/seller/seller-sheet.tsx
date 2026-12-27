@@ -156,7 +156,11 @@ function wordsFor(step: Step, ask: SheetRequest) {
     default:
       return {
         title: dateFor(step, ask)?.title ?? 'When do you talk next?',
-        hint: `${who} is off your list until then.`,
+        // Moving a card answers nobody (`leavesTheList` in needs-you.ts).
+        hint:
+          ask.move && seller.waiting
+            ? `${who} stays on your list until you answer them.`
+            : `${who} is off your list until then.`,
       };
   }
 }

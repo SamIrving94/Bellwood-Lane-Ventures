@@ -4,6 +4,7 @@ import type { SellerTab } from '@/lib/seller-people';
 import { cn } from '@repo/design-system/lib/utils';
 import { Panel } from '../page-frame';
 import { Bone, Loading } from '../shell/bones';
+import { Late } from '../shell/late';
 import { FULL_HEIGHT } from '../thread/full-height';
 import { KNOWN, KNOWN_GRID, SAID } from './halves';
 import { PersonBar } from './person-bar';
@@ -25,14 +26,14 @@ const BUBBLES = [
 export function MessageBones() {
   return (
     <>
-      <div className="mx-auto flex w-full max-w-2xl flex-1 animate-late flex-col justify-end gap-5 overflow-hidden px-4 pb-6 md:px-6">
+      <Late className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-end gap-5 overflow-hidden px-4 pb-6 md:px-6">
         {BUBBLES.map((shape) => (
           <Bone
             key={shape}
             className={cn('shrink-0 rounded-[1.25rem]', shape)}
           />
         ))}
-      </div>
+      </Late>
       <div className="mx-auto w-full max-w-2xl px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
         <div className="h-[6.75rem] rounded-[1.375rem] border border-input bg-card" />
       </div>
@@ -46,7 +47,7 @@ function DetailBones() {
   return (
     <div className="both:flex">
       <div className={KNOWN}>
-        <div className={cn(KNOWN_GRID, 'animate-late')}>
+        <Late className={KNOWN_GRID}>
           <Panel className="h-fit space-y-4">
             <Bone className="h-5 w-3/5" />
             <Bone className="h-12 w-full rounded-xl" />
@@ -59,7 +60,7 @@ function DetailBones() {
               </span>
             ))}
           </Panel>
-        </div>
+        </Late>
       </div>
       <div className={SAID}>
         <MessageBones />
@@ -85,7 +86,11 @@ export function PersonLoading({
         tab={tab}
         name={known?.name ?? null}
         under={known?.under}
-        action={<Bone className="h-12 w-24 rounded-xl" />}
+        action={
+          <Late>
+            <Bone className="h-12 w-24 rounded-xl" />
+          </Late>
+        }
       />
       {tab === 'messages' ? <MessageBones /> : <DetailBones />}
     </div>

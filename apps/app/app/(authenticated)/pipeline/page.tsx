@@ -6,8 +6,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
-import { Page, Panel } from '../components/page-frame';
-import { RowBones } from '../components/shell/bones';
+import { PAGE_TABS, Page, Panel } from '../components/page-frame';
+import { IntroBones, LateRows } from '../components/shell/bones';
 import { Tabs } from '../components/tabs';
 import { AddSeller } from './components/add-seller';
 import { Board } from './components/board';
@@ -62,7 +62,7 @@ async function HowMany() {
 
 const INTRO: Record<PipelineTab, React.ReactNode> = {
   deals: (
-    <Suspense fallback={<p>&nbsp;</p>}>
+    <Suspense fallback={<IntroBones lines={[1, 1]} />}>
       <HowMany />
     </Suspense>
   ),
@@ -118,9 +118,9 @@ const PipelinePage = async ({
         label="Pipeline"
         tabs={PIPELINE_TABS}
         now={tab}
-        className="-mt-2 shrink-0 border-b md:gap-6"
+        className={PAGE_TABS}
       />
-      <Suspense key={tab} fallback={open ? <BoardBones /> : <RowBones />}>
+      <Suspense key={tab} fallback={open ? <BoardBones /> : <LateRows />}>
         {open && <Open />}
         {tab === 'notnow' && <NotNow />}
         {tab === 'archive' && <LostAndDone />}

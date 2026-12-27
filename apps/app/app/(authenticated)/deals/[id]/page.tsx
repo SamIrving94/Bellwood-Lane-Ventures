@@ -17,7 +17,7 @@ import {
 import { PersonBar } from '../../components/person/person-bar';
 import { MessageBones } from '../../components/person/person-loading';
 import { CallButton } from '../../components/seller/seller-buttons';
-import { RowBones } from '../../components/shell/bones';
+import { LateRows } from '../../components/shell/bones';
 import { SellerConversation } from '../../components/thread/seller-conversation';
 import { AboutPanel } from './about-panel';
 import { MoreRows } from './more-rows';
@@ -77,7 +77,7 @@ const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                 letterFor={seller.letterFor}
               />
               <div className={KNOWN_LAST}>
-                <Suspense fallback={<RowBones rows={7} />}>
+                <Suspense fallback={<LateRows rows={7} />}>
                   <MoreRows seller={seller} now={now} />
                 </Suspense>
               </div>

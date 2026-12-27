@@ -250,7 +250,7 @@ describe('where we lose sellers', () => {
     expect(v.worst).toBe('Viewing');
     expect(v.lostReasons).toEqual([{ reason: 'Went with an agent', count: 1 }]);
     expect(v.summary).toBe(
-      '5 new sellers in the last 90 days, and 1 lost: 1 at Viewing. The main reason: Went with an agent.'
+      '5 new sellers in the last 90 days, and 1 lost, at Viewing. The main reason: Went with an agent.'
     );
   });
 

@@ -6,7 +6,7 @@ import { ChevronRightIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Nothing } from '../components/nothing';
-import { Page, Panel } from '../components/page-frame';
+import { PAGE_TABS, Page, Panel } from '../components/page-frame';
 import { Tabs } from '../components/tabs';
 import { Pill } from '../components/tone';
 
@@ -38,7 +38,7 @@ const AppraisalsPage = async ({
         label="Appraisals"
         now={read ? 'read' : 'open'}
         replace
-        className="border-b"
+        className={PAGE_TABS}
         tabs={[
           {
             key: 'open',

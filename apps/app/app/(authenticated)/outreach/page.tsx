@@ -12,7 +12,7 @@ import { DraftRows } from '../components/draft-row';
 import { FoldRow } from '../components/fold-row';
 import { Nothing } from '../components/nothing';
 import { OpenLinkedRow } from '../components/open-linked-row';
-import { Page, Panel, Section } from '../components/page-frame';
+import { PAGE_TABS, Page, Panel, Section } from '../components/page-frame';
 import { Tabs } from '../components/tabs';
 import { AddContact } from './components/contact-form';
 import { type HeldEmail, HeldEmails } from './components/held-emails';
@@ -93,7 +93,7 @@ const OutreachPage = async ({
               ]
             : []),
         ]}
-        className="-mt-2 border-b md:gap-6"
+        className={PAGE_TABS}
       />
       {tab === 'send' && <ToSend />}
       {tab === 'sent' && <Sent />}

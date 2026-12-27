@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ClearActionsButton } from '../clear-actions-button';
 import { Bone, LineBones } from '../shell/bones';
+import { Late } from '../shell/late';
 
 /**
  * Everything that is not a seller waiting: drafts, appraisals, the scout's
@@ -24,10 +25,10 @@ const TAP = 'hover:text-link active:text-link';
 
 /** Holds the space while the rest of the page is already up. */
 export const WaitingForLater = () => (
-  <div className="animate-late">
+  <Late>
     <Bone className="mb-3 h-5 w-40" />
     <LineBones rows={3} pictures={false} />
-  </div>
+  </Late>
 );
 
 function Closed({
