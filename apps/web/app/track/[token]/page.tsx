@@ -6,8 +6,10 @@ import { LogoLockup } from '@/components/brand';
 import { replyPromise } from '@/lib/holiday';
 import { stillToCome } from '@/lib/still-to-come';
 import { findBookedCall, formatUkTime } from '@repo/calendly/booking';
+import { callOf } from '@repo/calendly/calls';
 import { getSellerBookingLink } from '@repo/calendly/settings';
 import { database } from '@repo/database';
+import { cardOfQuote } from '@repo/database/pipeline';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
 import { cn } from '@repo/design-system/lib/utils';
 import type { Metadata } from 'next';
@@ -131,10 +133,23 @@ export default async function TrackPage({
   const callStillAhead =
     !bookedStart || bookedStart.getTime() > Date.now() - 60 * 60 * 1000;
 
+  // A time they picked on our own page: held until one of us says yes.
+  const dealId =
+    trackToken.dealId ??
+    (quoteRequest
+      ? await cardOfQuote(database, quoteRequest.id).catch(() => null)
+      : null);
+  const picked = dealId
+    ? await callOf(database, dealId).catch(() => null)
+    : null;
+  const pickedAhead =
+    picked && new Date(picked.record.at).getTime() > Date.now() ? picked : null;
+
   const booking =
-    quoteRequest && !offerSentByPerson && !bookedCall
+    quoteRequest && !offerSentByPerson && !bookedCall && !pickedAhead
       ? await getSellerBookingLink({
           refId: quoteRequest.id,
+          quoteRequestId: quoteRequest.id,
           name: quoteRequest.contactName,
           email: quoteRequest.contactEmail,
         })
@@ -190,6 +205,27 @@ export default async function TrackPage({
                 </p>
               </>
             )}
+          </section>
+        )}
+
+        {pickedAhead && !offerSentByPerson && (
+          <section className="mt-8 rounded-[4px] border border-hair bg-white p-6 sm:p-8">
+            <h2 className="font-semibold text-[1rem] text-forest">
+              {pickedAhead.record.status === 'confirmed'
+                ? 'Your call is confirmed'
+                : 'We are holding this time for you'}
+            </h2>
+            <p className="t-title mt-1 text-forest">
+              {formatUkTime(new Date(pickedAhead.record.at))}
+            </p>
+            <p className="t-body mt-3">
+              {pickedAhead.record.status === 'confirmed'
+                ? 'We will ring you then.'
+                : 'It is not fixed yet. We still have to check it and confirm.'}{' '}
+              <Link className="link" href={`/call/${token}`}>
+                Change or cancel it
+              </Link>
+            </p>
           </section>
         )}
 

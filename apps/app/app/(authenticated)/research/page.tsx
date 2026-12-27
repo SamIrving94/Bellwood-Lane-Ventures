@@ -1,3 +1,4 @@
+import { signedInOnly } from '@/lib/signed-in';
 import { getAccountCredits } from '@repo/property-data';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -29,21 +30,24 @@ const Left = async () => {
 };
 
 /** Questions about an area, answered by PropertyData's own assistant. */
-const ResearchPage = () => (
-  <Page
-    title="Research"
-    intro="Ask about any area in the UK: prices, agents, flood risk, planning."
-    width="text"
-  >
-    <Research />
-    <p className="text-muted-foreground text-sm">
-      The answers come from PropertyData, so check anything you will rely on.
-      Each question uses {COST} of our searches.
-      <Suspense fallback={null}>
-        <Left />
-      </Suspense>
-    </p>
-  </Page>
-);
+const ResearchPage = async () => {
+  await signedInOnly();
+  return (
+    <Page
+      title="Research"
+      intro="Ask about any area in the UK: prices, agents, flood risk, planning."
+      width="text"
+    >
+      <Research />
+      <p className="text-muted-foreground text-sm">
+        The answers come from PropertyData, so check anything you will rely on.
+        Each question uses {COST} of our searches.
+        <Suspense fallback={null}>
+          <Left />
+        </Suspense>
+      </p>
+    </Page>
+  );
+};
 
 export default ResearchPage;

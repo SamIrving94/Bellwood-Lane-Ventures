@@ -29,12 +29,14 @@ import {
  * whether or not a phone buzzes. See docs/PHONE-APP.md.
  */
 
-export type { AlertKind, PushAlert } from './message';
+export type { AlertDeal, AlertKind, PushAlert } from './message';
 export {
   ALERT_CHOICES,
   alertFor,
   alertPrefsKey,
   deviceLabel,
+  dueAlert,
+  outwardCode,
   readOffKinds,
   TEST_ALERT,
   unknownTextAlert,
@@ -208,7 +210,7 @@ export async function pushToUser(
  * `await notifyDeal(...)` without its own try.
  */
 export async function notifyDeal(
-  kind: Exclude<AlertKind, 'test'>,
+  kind: Exclude<AlertKind, 'test' | 'call_due'>,
   dealId: string,
   opts: { via?: string } = {}
 ): Promise<SendResult> {

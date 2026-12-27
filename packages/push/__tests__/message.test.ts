@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   alertFor,
   deviceLabel,
+  dueAlert,
   outwardCode,
   readOffKinds,
   unknownTextAlert,
@@ -100,5 +101,23 @@ describe('readOffKinds', () => {
   it('treats anything odd as nothing switched off', () => {
     expect(readOffKinds(null)).toEqual([]);
     expect(readOffKinds({ off: 'new_lead' })).toEqual([]);
+  });
+});
+
+describe('a call that is due', () => {
+  const deal = { id: 'd1', sellerName: 'Margaret Smith', postcode: 'SE9 1AB' };
+  it('says what, when and who, and no more', () => {
+    const soon = { what: 'Call', clock: '2pm', when: 'soon' } as const;
+    expect(dueAlert(deal, soon)).toMatchObject({
+      title: 'Call at 2pm',
+      body: 'Margaret, SE9',
+      url: '/deals/d1',
+    });
+    expect(dueAlert(deal, { ...soon, unconfirmed: true }).body).toBe(
+      'Margaret, SE9 · not confirmed yet'
+    );
+    expect(dueAlert(deal, { ...soon, when: 'after' }).title).toBe(
+      'Did you ring at 2pm?'
+    );
   });
 });

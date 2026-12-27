@@ -1,6 +1,6 @@
 # Seller texts (SMS)
 
-_Last verified: 2026-12-25_
+_Last verified: 2026-12-27_
 
 Founders' decision, 20 Dec 2026 (Sam: "yes to texts sending without us").
 Every enquiry with a UK mobile gets a **first text within a minute**. A
@@ -13,6 +13,13 @@ morning better?", `callChoice` picks it from the time of day, plus the
 booking link from Settings → Booking if there is one). Their answer is
 kept on the card as they wrote it, and nothing more is sent by itself.
 Anything else the seller says (reason, name) is still noted on the card.
+
+**Since 27 Dec 2026**, when Settings → Booking a call has hours switched on,
+that last text offers **three real times** instead ("Reply 1, 2 or 3"), and
+code, never the model, reads the answer (`pickedTime`). A picked time is
+held until one of us says yes. A YES or NO from our own mobile is caught
+before anything else and never treated as a seller's text
+(`answeredByUs`). See `docs/BOOKING.md`.
 
 Five more rules from the same day (Sam's yes to all five):
 - **Only ask for what's missing.** If the form already gave the full

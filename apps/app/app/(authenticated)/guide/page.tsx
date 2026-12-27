@@ -1,5 +1,6 @@
 import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { threadPath } from '@/lib/seller-people';
+import { signedInOnly } from '@/lib/signed-in';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -40,6 +41,7 @@ const KEYS: { keys: string[]; does: string }[] = [
 ];
 
 export default async function GuidePage() {
+  await signedInOnly();
   const seller = await anySeller();
   const row = (id: TourId, url?: string) => ({
     id,

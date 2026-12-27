@@ -20,6 +20,7 @@ import {
   hasAddress,
   isQuietDay,
   mergeFacts,
+  pickedTime,
 } from '../rules';
 import { fakeDb } from './fake-db';
 
@@ -61,6 +62,44 @@ const deal = () => ({
 const outbound = (db: ReturnType<typeof fakeDb>) =>
   db.smsMessage.rows.filter((m) => m.direction === 'outbound');
 const blocked = (t: string) => expect(checkAssistantReply(t).ok).toBe(false);
+
+const TIMES = [
+  new Date('2027-01-05T10:00:00Z'),
+  new Date('2027-01-05T13:00:00Z'),
+  new Date('2027-01-06T10:00:00Z'),
+];
+const page = { link: 'https://kept.example/call/abc', caller: 'Ant' };
+
+/** A seller who has just been sent three times, and can answer. */
+async function offeredTimes() {
+  const db = fakeDb({ deals: [deal()] });
+  const held: string[] = [];
+  let n = 0;
+  const reply = (body: string) =>
+    handleInbound(
+      db as never,
+      { from: '07700900123', body, providerId: `SMpick${n++}` },
+      {
+        send: okSend,
+        offerCalls: async () => ({ times: TIMES, ...page }),
+        bookCall: async (_, at) => {
+          held.push(at.toISOString());
+          return { result: 'ok' as const, page };
+        },
+        assistant: async () =>
+          say({
+            facts: {
+              ...say({}).facts,
+              address: '1 High St',
+              postcode: 'ME14 1AA',
+            },
+          }),
+      }
+    );
+  await reply('1 High St ME14 1AA');
+  expect(outbound(db).at(-1)?.template).toBe('offerTimes');
+  return { db, held, reply };
+}
 
 const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
   'no-figure': () => {
@@ -479,6 +518,42 @@ const CHECKS: Record<SmsRuleId, () => void | Promise<void>> = {
     expect(outbound(db).filter((m) => m.author === 'assistant')).toHaveLength(
       MAX_ASSISTANT_TURNS
     );
+  },
+  'books-only-offered': async () => {
+    for (const [said, pick] of [
+      ['2', 1],
+      ['2 please', 1],
+      ['Option 3', 2],
+      ['number one, thanks', 0],
+      ['Two!', 1],
+      ['1pm', null],
+      ['2 or 3', null],
+      ['not 2', null],
+      ['4', null],
+      ['any time', null],
+      ['', null],
+    ] as const) {
+      expect([said, pickedTime(said, 3)]).toEqual([said, pick]);
+    }
+    const { db, held, reply } = await offeredTimes();
+    await reply('Tuesday would be best');
+    expect(held).toEqual([]);
+    await reply('2 please');
+    expect(held).toEqual([TIMES[1].toISOString()]);
+    // The offer is used up: this 2 is about something else.
+    await reply('2');
+    expect(held).toHaveLength(1);
+    expect(db.smsThread.rows[0].facts.offered).toEqual([]);
+  },
+  'held-not-booked': async () => {
+    expect(DEFAULT_SMS_SETTINGS.held).toMatch(/holding .* confirm/);
+    expect(DEFAULT_SMS_SETTINGS.held).not.toMatch(/booked|all set/i);
+    const { db, reply } = await offeredTimes();
+    await reply('1');
+    const last = outbound(db).at(-1);
+    expect(last?.template).toBe('held');
+    expect(last?.body).toContain('Tue 5 Jan, 10am');
+    expect(last?.body).toContain('Ant will check it');
   },
   'founder-text-checked': () => {
     const bad: [MessageKey, string][] = [

@@ -171,6 +171,9 @@ export const LIMITS = {
     limit: 30,
     windowMs: 60 * 60 * 1000,
   },
+  /** A seller picking, moving or cancelling a call, or one of us answering. */
+  callByToken: { bucket: 'call:token', limit: 20, windowMs: 60 * 60 * 1000 },
+  callByIp: { bucket: 'call:ip', limit: 40, windowMs: 60 * 60 * 1000 },
   /**
    * Accepting an offer is the gate on turning a quote into a real Deal at a
    * recorded price, so the per-quote cap is really a brute-force cap on the

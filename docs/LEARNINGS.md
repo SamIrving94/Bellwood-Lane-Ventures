@@ -6,6 +6,42 @@ the scout, the AVM, or any PropertyData call.
 
 ---
 
+## 2026-12-27 — The new Inbox showed its list to somebody not signed in
+
+The rebuilt dashboard went live at 06:31. At 06:35 a check of the live app, as
+a visitor who had not signed in, opened `/inbox/j.docherty%40example.co.uk`.
+The page said there was an error. The code that came with it held the real
+Inbox list: names, messages, some home addresses. Rolled back at 06:37. Every
+such request writes an error in the logs, and the only two were ours.
+
+**It took two faults together.**
+- The sign-in check skips files, and its rule called an address a file when a
+  file ending was ANYWHERE in it. `j.docherty` has `.doc` in it, so nobody was
+  asked to sign in.
+- The list had moved out of the page and into a layout, and the layout did not
+  ask who was there. The page inside it did. That does not help: Next draws a
+  layout and its page at the same time, and sends each as it is ready.
+
+**Why no test saw it.** The private copy the tests run on skips sign-in, so
+that they can get in. 643 tap checks, and none of them was a stranger.
+
+**The rules.**
+- **An address is a file only when it ENDS like one** (`middleware.ts`). One
+  that is not there gets a plain "Not found" (`lib/no-such-file.ts`).
+- **Every page and every layout asks for itself, first**:
+  `await signedInOnly()` (`lib/signed-in.ts`), before it reads anything. The
+  rebuild had taken that line off five pages, because "the gate does it".
+  `__tests__/second-lock.test.ts` fails when one is missing.
+- **Before a release, be a stranger.** Build with the real sign-in code, open
+  every page and odd addresses with no sign-in, and search the answers for
+  names from the database. Then do it again with the gate taken out. That run
+  now finds nothing, in 2,771 tries each way. On the faulty version it found
+  sellers' details 162 times, and 607 times with no gate.
+- **An "error" page is not an empty page.** Read what was sent, not what is
+  on screen.
+- **Read the live logs in the first minutes.** What gave it away was an odd
+  line about sign-in, on a script that did not matter.
+
 ## 2026-12-26 — Going over every page: what was broken, and nobody had said
 
 Every page of the dashboard was used by hand on a finished build, with

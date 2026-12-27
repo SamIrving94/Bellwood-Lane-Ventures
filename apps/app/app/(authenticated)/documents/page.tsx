@@ -1,5 +1,6 @@
 import { isUnread, paperTitle } from '@/lib/grant-words';
 import { cardName } from '@/lib/seller-people';
+import { signedInOnly } from '@/lib/signed-in';
 import { ukPast } from '@/lib/uk-time';
 import { calmAddress } from '@/lib/words';
 import { database } from '@repo/database';
@@ -18,6 +19,7 @@ const MOST = 50;
 
 /** Grants of probate, read by the app and kept as facts. */
 const DocumentsPage = async () => {
+  await signedInOnly();
   const now = new Date();
   const [papers, deals] = await Promise.all([
     database.documentExtract.findMany({

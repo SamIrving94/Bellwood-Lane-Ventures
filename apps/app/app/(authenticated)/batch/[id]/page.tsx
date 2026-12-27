@@ -1,5 +1,6 @@
 import { homeWords, whyNot } from '@/lib/batch/words';
 import { aboutPounds } from '@/lib/money';
+import { signedInOnly } from '@/lib/signed-in';
 import { ukOn } from '@/lib/uk-time';
 import { getFounderSession } from '@repo/auth/server';
 import { database } from '@repo/database';
@@ -66,6 +67,7 @@ const isValued = (i: Item): i is Item & Valued =>
 
 /** One uploaded list: what is left to value, then the best discounts. */
 const ListPage = async ({ params }: { params: Promise<{ id: string }> }) => {
+  await signedInOnly();
   const [found, session] = await Promise.all([
     loadList((await params).id),
     getFounderSession(),

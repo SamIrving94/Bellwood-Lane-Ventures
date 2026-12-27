@@ -1,4 +1,5 @@
 import { MOST_ENQUIRIES, loadEnquiries } from '@/lib/enquiry-queries';
+import { signedInOnly } from '@/lib/signed-in';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Page } from '../components/page-frame';
@@ -22,6 +23,7 @@ function howMany(month: number, today: number): string | null {
 }
 
 const EnquiryLogPage = async () => {
+  await signedInOnly();
   const { rows, all, thisMonth, today } = await loadEnquiries(new Date());
 
   return (

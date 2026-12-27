@@ -881,6 +881,7 @@ export async function POST(request: Request) {
     // from the thank-you screen and from the acknowledgement email.
     const booking = await getSellerBookingLink({
       refId: quoteRequest.id,
+      quoteRequestId: quoteRequest.id,
       name: input.contactName,
       email: input.contactEmail,
     });

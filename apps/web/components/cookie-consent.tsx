@@ -104,6 +104,7 @@ type Consent = { analytics: boolean; advertising: boolean };
 const PRIVATE_PATHS = [
   '/track',
   '/viewing',
+  '/call',
   '/investors',
   '/portal',
   '/instant-offer/offer',

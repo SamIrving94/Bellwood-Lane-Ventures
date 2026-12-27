@@ -18,6 +18,10 @@ type Db = Pick<PrismaClient, 'deal' | 'dealActivity' | 'dealPlan'>;
 /** How the step it books starts, so a moved call replaces its own step. */
 export const BOOKED_CALL_NOTE = 'Call: they booked it';
 
+/** Whether a card's next step is a call they booked. */
+export const isBookedCall = (note: string | null | undefined): boolean =>
+  note?.startsWith(BOOKED_CALL_NOTE) ?? false;
+
 /** A chase the app planned (nextChaseStep). A booked call makes it stale. */
 const CHASE_NOTE = /^(2nd try|3rd try|No reply after)/;
 
@@ -67,7 +71,7 @@ export async function bookCallOnCard(
   });
   const step = plan?.nextStepAt ?? null;
   const note = plan?.nextStepNote ?? '';
-  const ours = note.startsWith(BOOKED_CALL_NOTE);
+  const ours = isBookedCall(note);
   // A date one of us picked, still to come: a viewing, say.
   const planned = step && step > now && !ours && !CHASE_NOTE.test(note);
   if (planned && step <= at) {
@@ -84,16 +88,24 @@ export async function bookCallOnCard(
 }
 
 /**
- * They cancelled. The step goes with the call; the log line puts them back
- * on the list as somebody who got in touch.
+ * The call is off. The step goes with it. When they cancelled, the log line
+ * puts them back on the list as somebody who got in touch; when we did, they
+ * are back on it with no next step.
  */
-export async function cancelCallOnCard(db: Db, dealId: string): Promise<void> {
+export async function cancelCallOnCard(
+  db: Db,
+  dealId: string,
+  /** One of us can't do it: what the log says, and who. */
+  by?: { ours: string; userId: string | null }
+): Promise<void> {
   await db.dealActivity.create({
-    data: {
-      dealId,
-      action: 'call_cancelled',
-      detail: 'They cancelled the call',
-    },
+    data: by
+      ? { dealId, action: 'call_declined', detail: by.ours, userId: by.userId }
+      : {
+          dealId,
+          action: 'call_cancelled',
+          detail: 'They cancelled the call',
+        },
   });
   await db.deal.update({
     where: { id: dealId },

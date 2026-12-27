@@ -4,6 +4,7 @@ import { isPhone } from '@/lib/is-phone';
 import { timesTaken } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
 import { whoIs } from '@/lib/who';
+import { canTranscribe } from '@repo/ai/transcribe';
 import { currentUser } from '@repo/auth/server';
 import { cookies, headers } from 'next/headers';
 import type { ReactNode } from 'react';
@@ -63,16 +64,17 @@ export async function FounderShell({ children }: { children: ReactNode }) {
         <TapsProvider>
           <ConfirmProvider>
             <FindProvider>
-              {/* Round every page: "How did it go?" must outlive a list
-                  refresh. */}
-              <SellerSheetProvider>
-                <SpeechProvider ready={Boolean(process.env.OPENAI_API_KEY)}>
+              {/* Round the sheet: "Say how it went" is in it. */}
+              <SpeechProvider ready={canTranscribe()}>
+                {/* Round every page: "How did it go?" must outlive a list
+                    refresh. */}
+                <SellerSheetProvider>
                   <TourProvider>
                     <Rail who={whoIs(user)} />
                     <PageArea>{children}</PageArea>
                   </TourProvider>
-                </SpeechProvider>
-              </SellerSheetProvider>
+                </SellerSheetProvider>
+              </SpeechProvider>
             </FindProvider>
           </ConfirmProvider>
         </TapsProvider>

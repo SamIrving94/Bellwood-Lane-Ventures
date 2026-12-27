@@ -1,6 +1,7 @@
 import type { Appraisal } from '@/lib/appraisal';
 import { type AppraisalRow, loadAppraisals } from '@/lib/appraisal-queries';
 import { aboutPounds } from '@/lib/money';
+import { signedInOnly } from '@/lib/signed-in';
 import { ukPast } from '@/lib/uk-time';
 import { ChevronRightIcon } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
 const AppraisalsPage = async ({
   searchParams,
 }: { searchParams: Promise<{ tab?: string }> }) => {
+  await signedInOnly();
   const read = (await searchParams).tab === 'read';
   const now = new Date();
   const { rows, waiting } = await loadAppraisals(read, now);

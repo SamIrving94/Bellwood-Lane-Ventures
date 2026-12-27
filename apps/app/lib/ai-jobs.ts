@@ -11,6 +11,7 @@ const JOBS: Record<string, string> = {
   avm_worst_misses: 'Finding what our worst valuations share',
   blog_compliance_audit: 'Checking an article is safe to publish',
   blog_draft: 'Writing articles',
+  call_notes: 'Writing up your calls',
   comp_rationale: 'Saying why a value is what it is',
   deal_email_digest: 'A short read of each email',
   dealbreaker_screen: 'Spotting homes you never buy',
@@ -34,6 +35,7 @@ const JOBS: Record<string, string> = {
   sms_assistant: 'Texting with sellers',
   solicitor_outreach: 'Letters to solicitors',
   vendor_reply_triage: 'Sorting replies from sellers',
+  voice_note: 'Writing down what you say',
   whatsapp_parse: 'Reading pasted WhatsApp messages',
 };
 

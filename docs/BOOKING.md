@@ -1,6 +1,6 @@
 # Booking calls with sellers
 
-_Last verified against the code: 2026-12-24_
+_Last verified against the code: 2026-12-27_
 
 Sellers pick a time for a call themselves, in the founder's calendar.
 No emails back and forth to find a slot.
@@ -10,7 +10,47 @@ Booking. That is Ant's. There is no hard-coded fallback any more: until
 1 Dec 2026 `CALENDLY_EVENT_URL` defaulted to one founder's personal
 Calendly, so deal and lead links booked into the wrong calendar.
 
-## Set up (once)
+## Our own booking page (Sam, 27 Dec 2026)
+
+Nobody has to open or link a calendar. Settings → **Booking a call** →
+**Let sellers pick a time**: which days, from when to when, and who rings.
+Off until a founder turns it on. While it is on it is used everywhere, in
+place of an outside booking page.
+
+1. **The seller picks.** Our text offers three times and they reply 1, 2 or
+   3, or open `/call/<token>` for more. A call is half an hour, from an hour
+   ahead to two weeks ahead, never on a bank holiday, a day we are away
+   (the holiday text), or a time already promised to somebody
+   (`packages/calendly/slots.ts`).
+2. **The time is HELD, not booked.** Every word to the seller says so until
+   one of us says yes (Sam: "manage sellers' expectations ... honesty is
+   key"). The page also says we give no price on the call. Two rules test
+   the wording: `held-not-booked` and `books-only-offered` in
+   `packages/sms/rules.ts`.
+3. **We get a text** on the mobile in Settings → Text number: "Jo in ME14
+   picked Tue 5 Jan, 2pm. Reply YES or NO", with a link that asks the same.
+   One reminder after two hours. The seller's card asks it too. With two
+   waiting, a bare YES is never guessed: it answers with a link for each.
+4. **YES** puts it in the connected Kept Google calendar and tells the
+   seller. **NO** says sorry and asks them to pick again. Moving or
+   cancelling takes the old one out of the calendar.
+
+How it is kept: one `Setting` row per call, `booking.call:<dealId>`
+(`packages/calendly/calls.ts`), so no table change. A change is a
+compare-and-set on `rev`, and picking a time takes a database lock, so two
+sellers cannot get the same slot and two runs cannot send a text twice.
+`/cron/calls` (every minute) does whatever is still missing
+(`apps/api/app/cron/_lib/booked-calls.ts`). Texts go 8am to 9pm only.
+
+`/call/...` pages need no sign-in: the secret in the link is the key. They
+show a first name, the first half of a postcode and the time, never a
+number. They are rate-limited, `noindex`, and in `PRIVATE_PATHS`. Opening
+one changes nothing, because phones open links by themselves.
+
+The rest of this page is the outside booking page, which still works when
+the hours are off.
+
+## Set up an outside booking page (once)
 
 Founder decision (1 Dec 2026): use a **Google Calendar appointment
 schedule**, not Calendly. No new tool, and bookings land in Ant's calendar.

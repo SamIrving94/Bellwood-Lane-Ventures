@@ -64,7 +64,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/auctions` | Auction scrapers: upcoming lots (Auction House UK / Allsop / Savills / Clive Emson) and **unsold lots still available** (Auction House UK, Clive Emson: `getUnsoldLots`), plus the unsold shortlist: lot-page reader, signals and ranking (`unsold-signals.ts`, `unsold-rank.ts`) |
 | `@repo/email` | Resend wrapper with graceful fallback |
 | `@repo/push` | Web Push alerts to the founders' phones (`notifyDeal`), graceful skip without VAPID keys. See `docs/PHONE-APP.md` |
-| `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking a call, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
+| `@repo/calendly` | Seller call booking: our own page (`/call/<token>`) with the hours set in Settings → Booking a call (`booking.hours`), else an outside booking page (`booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
 | `@repo/sms` | Seller texts: first text, the text assistant (feature `sms_assistant`), a person's own texts, and texts from numbers on no card (`unknown-number.ts`). Calls to the number go to the founder set in Settings → Text number (`calls.ts`, `/webhooks/sms/voice`). Twilio behind `twilio.ts`. Rules in `rules.ts`. See `docs/SMS.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
 | `@repo/whatsapp-parser` | Parse inbound WhatsApp intake messages |
@@ -115,6 +115,7 @@ drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also puts sellers
 gives any enquiry from the last 14 days that has no pipeline card its card,
 then refreshes the one-line AI read on changed cards, `pipeline_card_summary`)
 `sms-first-text` (every minute; the first text to new enquiries, 8am to 9pm, see `docs/SMS.md`),
+`calls` (every minute; texts us about a call a seller picked, puts a confirmed one in the calendar, and buzzes when a call is due, see `docs/BOOKING.md`),
 `auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody),
 `auction-unsold-enrich` (25 minutes later; opens each NEW Auction House UK lot page once, reads its signals with code, and adds Land Registry sold prices for sorting: free, no model)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
@@ -415,6 +416,15 @@ Run a task for one workspace with a filter, e.g.
   with the check-in as its next step (no schema change); Closed leaves
   those out. The card's AI read is a `DealActivity` (`ai_summary`),
   display-only, never shown to a seller, no prices or contact details.
+- **A call a seller picks is HELD until one of us says yes** (Sam, 27 Dec
+  2026: "manage sellers' expectations ... honesty is key"). Never tell a
+  seller it is booked, fixed or confirmed before that, on any page or text.
+  A YES by text, on the link or on the card confirms it, and only then does
+  it go in the calendar. See `docs/BOOKING.md`.
+- **Spoken call notes suggest, a person saves** (Sam, 27 Dec 2026). A detail
+  with no matching words in what was said is dropped by code, one already on
+  the card is never ticked for them, and a phone number or email is never
+  taken from speech (`apps/app/lib/call-notes.ts`).
 - **Home is one list, and it empties** (founder, 24 Dec 2026: "so it's not
   overwhelming for Ant"; the badge had said 47, the heading 20, the list
   19). `/` is the Ask box, then the sellers who need a person now. Who that
@@ -483,7 +493,11 @@ Run a task for one workspace with a filter, e.g.
   in the layout; everything under `(authenticated)` stays founder-only, and is checked on
   every request by `apps/app/middleware.ts`: a path is founder-only unless
   `apps/app/lib/founder-gate.ts` lists it as open (a layout check alone can
-  be stepped round). Sign-ups are invite-only in Clerk: a marketer is
+  be stepped round). That gate has a second lock behind it: the first line of
+  every page AND every layout there is `await signedInOnly()`
+  (`apps/app/lib/signed-in.ts`). On 27 Dec 2026 one address slipped past the
+  gate and a layout without that line sent out the Inbox list
+  (`docs/LEARNINGS.md`). Sign-ups are invite-only in Clerk: a marketer is
   invited from the Clerk dashboard, never sent the sign-up link. The
   founder cleared **contact details** for that page (name, phone, email,
   address) and nothing else: the `select` in

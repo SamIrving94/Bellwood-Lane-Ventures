@@ -40,7 +40,43 @@ const JO = {
   callTime: 'Tuesday 10am',
   caller: 'Ant',
   choice: 'later today or tomorrow morning',
+  when: 'Tue 5 Jan, 2pm',
+  times:
+    '1. Tue 5 Jan, 10am\n2. Tue 5 Jan, 1pm\n3. Wed 6 Jan, 10am\nReply 1, 2 or 3.',
 };
+
+const CALL_TEXTS = [
+  {
+    key: 'offerTimes',
+    title: 'Times to pick from',
+    hint: 'Sent once we have their address. It must have {times} and {link}. You can use {name} and {caller}.',
+  },
+  {
+    key: 'firstTextOfferTimes',
+    title: 'Times to pick from, as the first text',
+    hint: 'When the form gave the address. It must have {times} and {link}. You can use {name} and {caller}.',
+  },
+  {
+    key: 'held',
+    title: 'They picked a time',
+    hint: 'It is only held until you say yes, so do not call it booked. It must have {when}. You can use {caller} and {link}.',
+  },
+  {
+    key: 'confirmed',
+    title: 'You said yes',
+    hint: 'It must have {when}. You can use {caller} and {link}.',
+  },
+  {
+    key: 'cantMake',
+    title: 'You said no',
+    hint: 'It must have {when} and {link}. You can use {caller}.',
+  },
+  {
+    key: 'timeGone',
+    title: 'Somebody else took that time',
+    hint: 'It must have {link}.',
+  },
+] as const;
 
 const OTHER_TEXTS = [
   {
@@ -253,6 +289,25 @@ export function Texts({
               }
             />
           )}
+        </Panel>
+      </Section>
+
+      <Section
+        title="Booking a call"
+        intro="Used when your hours are on, in Booking a call."
+      >
+        <Panel flush>
+          {CALL_TEXTS.map(({ key, title, hint }) => (
+            <MessageRow
+              key={key}
+              title={title}
+              hint={hint}
+              words={now[key]}
+              first={DEFAULT_SMS_SETTINGS[key]}
+              example={(words) => fillTemplate(words, JO)}
+              onSave={(words) => change({ [key]: words })}
+            />
+          ))}
         </Panel>
       </Section>
 

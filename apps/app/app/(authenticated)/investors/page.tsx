@@ -8,6 +8,7 @@ import {
   seenWords,
 } from '@/lib/investor-words';
 import { aboutPounds, pounds } from '@/lib/money';
+import { signedInOnly } from '@/lib/signed-in';
 import { ukOn } from '@/lib/uk-time';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
@@ -116,6 +117,7 @@ const HomeRow = ({ h, now }: { h: Home; now: Date }) => (
 
 /** What is out with investors, what it has earned, and who can see it. */
 const InvestorsPage = async () => {
+  await signedInOnly();
   const now = new Date();
   const [homes, packs, tokens] = await Promise.all([
     readHomes(),
