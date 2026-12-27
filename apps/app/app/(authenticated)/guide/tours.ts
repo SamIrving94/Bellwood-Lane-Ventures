@@ -1,409 +1,275 @@
 /**
- * Tour definitions for driver.js.
+ * The tours on the Guide page. Data only: components/tour draws them over the
+ * real page.
  *
- * Pure data, no React. Each tour is an array of steps the launcher feeds
- * straight into `driver({ steps })`. Add a new tour by appending an entry
- * to TOURS; the launcher and /guide cards pick it up automatically as
- * long as the id is wired into TOUR_META below.
+ * `at` is a `data-tour` name: the first one in sight, so every row of a list
+ * can carry it. When there is none that step is left out, because the list is
+ * empty. A phone and a computer can draw one thing two ways. Give each its
+ * step with the same title, and the first in sight is the one that shows.
  *
- * Voice rules (the founder is dyslexic):
- *   - UK English.
- *   - ~30 words per step, short sentences, no jargon, no emoji.
- *   - Explain what the section is FOR, not what is on the page.
+ * Say what a thing is FOR and what happens next, in two short sentences.
+ * __tests__/tours.test.ts fails when a name here is no longer on any page.
  */
 
-export type TourStep = {
-  element?: string;
-  popover: {
-    title: string;
-    description: string;
-    side?: 'top' | 'right' | 'bottom' | 'left';
-    align?: 'start' | 'center' | 'end';
-  };
-};
+import { sellerAt } from '@/lib/seller-people';
+
+export type TourStep = { at: string; title: string; words: string };
 
 export type TourId =
-  | 'onboarding'
-  | 'today'
-  | 'leads'
+  | 'menu'
+  | 'home'
+  | 'seller'
+  | 'pipeline'
+  | 'scout'
   | 'appraisals'
   | 'marketing';
 
-export const TOURS: Record<TourId, TourStep[]> = {
-  // ─────────────────────────────────────────────────────────────────────
-  // Onboarding — full sidebar walk-through. Default tour from /guide.
-  // ─────────────────────────────────────────────────────────────────────
-  onboarding: [
-    {
-      element: '[data-tour="sidebar-home"]',
-      popover: {
-        title: 'Home',
-        description:
-          'Your daily start. It shows the sellers who need you now. The red number is how many. When it is gone, you are done.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-quotes"]',
-      popover: {
-        title: 'Quotes',
-        description:
-          'Agent quick-form submissions with a four-hour offer SLA. An accepted quote converts straight into the pipeline from here.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-leads"]',
-      popover: {
-        title: 'Leads',
-        description:
-          'Everything the scout found, scored and ranked. Triage each one with Shortlist, Watch or Pass, then convert the winners.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-appraisals"]',
-      popover: {
-        title: 'Appraisals',
-        description:
-          'Deep, structured valuations. Strong leads land here at 08:30 with comparables, ARV, environmental risks and a bid cap.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-pipeline"]',
-      popover: {
-        title: 'Pipeline',
-        description:
-          'Every live deal, grouped by stage. Move deals along the board; close them out from the deal page when done.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-book"]',
-      popover: {
-        title: 'Book',
-        description:
-          'The trade track record. Every deal you have bought, with realised profit, blended ROI and capital deployed.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-investors"]',
-      popover: {
-        title: 'Investors',
-        description:
-          'Deals we have passed on and released. Share read-only access links, log interest and track sourcing fees.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-research"]',
-      popover: {
-        title: 'Research',
-        description:
-          'Concierge for postcodes, agents and deals. Ask it anything; it pulls the data the rest of the app uses.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-marketing"]',
-      popover: {
-        title: 'Marketing',
-        description:
-          'Drafts waiting for approval. Instagram, LinkedIn and blog posts queue up here, gated by the thirty-day anonymisation rule.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-outreach"]',
-      popover: {
-        title: 'Outreach',
-        description:
-          'People, campaigns, the reply inbox and templates in one hub. All contact with sellers and partners lives here now.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-documents"]',
-      popover: {
-        title: 'Documents',
-        description:
-          'Probate, lease and contract reviews. Drop a file in and the pipeline extracts the key points for you.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="sidebar-guide"]',
-      popover: {
-        title: 'Guide',
-        description:
-          'You are here. Launch any tour again from this page. New tours land here as the app grows.',
-        side: 'right',
-        align: 'start',
-      },
-    },
-  ],
-
-  // ─────────────────────────────────────────────────────────────────────
-  // Home — the one list, and how a seller comes off it.
-  // ─────────────────────────────────────────────────────────────────────
-  today: [
-    {
-      element: '[data-tour="home-count"]',
-      popover: {
-        title: 'One number',
-        description:
-          'How many sellers need you now. The red badge in the menu is the same number. It goes down as you deal with them.',
-        side: 'bottom',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="home-ask"]',
-      popover: {
-        title: 'Ask anything',
-        description:
-          'Type or say a question, like "Who should I call today?". It can open a page, or set up a change for you to tap.',
-        side: 'bottom',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="home-list"]',
-      popover: {
-        title: 'Your list',
-        description:
-          'Start at the top. Tap Call or Reply, then say how it went. The next step books itself and they leave the list.',
-        side: 'top',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="home-later"]',
-      popover: {
-        title: 'When you have time',
-        description:
-          'Everything that is not a seller waiting: leads to check, marketing to approve, the numbers. It is not in the number at the top.',
-        side: 'top',
-        align: 'start',
-      },
-    },
-  ],
-
-  // ─────────────────────────────────────────────────────────────────────
-  // Leads — daily triage: Shortlist / Watch / Pass, and how the scorer
-  // stars differ from the triage buttons.
-  // ─────────────────────────────────────────────────────────────────────
-  leads: [
-    {
-      element: '[data-tour="leads-filters"]',
-      popover: {
-        title: 'Start at Needs triage',
-        description:
-          'The default view. Every new lead worth a look waits here until you make a call on it. Aim to clear it daily.',
-        side: 'bottom',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="leads-triage"]',
-      popover: {
-        title: 'Make one call per lead',
-        description:
-          'Shortlist means we want it. Watch means not yet, keep an eye on it. Pass means not for us. Click again to undo.',
-        side: 'top',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="leads-filters"]',
-      popover: {
-        title: 'Your shortlist is saved',
-        description:
-          'The Shortlist filter shows every lead either of you shortlisted. How many are on it also shows on Home, under When you have time.',
-        side: 'bottom',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="leads-score"]',
-      popover: {
-        title: 'Score is the machine, buttons are you',
-        description:
-          'The score and verdict come from the scorer. Your triage call sits alongside them and never changes the score.',
-        side: 'left',
-        align: 'start',
-      },
-    },
-    {
-      popover: {
-        title: 'Stars are different',
-        description:
-          'On a lead detail page you can also star-rate the SCORER. That is calibration feedback — was the score right — not a shortlist.',
-      },
-    },
-    {
-      popover: {
-        title: 'From shortlist to deal',
-        description:
-          'Open a shortlisted lead, run the appraisal, then press Convert to Deal next to the Deal decision panel. It joins the pipeline.',
-      },
-    },
-  ],
-
-  // ─────────────────────────────────────────────────────────────────────
-  // Appraisals — the nine-section deep appraisal layout.
-  // ─────────────────────────────────────────────────────────────────────
-  appraisals: [
-    {
-      element: '[data-tour="appraisal-header"]',
-      popover: {
-        title: 'Verdict at a glance',
-        description:
-          'Bid, walk, bid with caveats or further investigation. The headline is the one-line reason for the call.',
-        side: 'bottom',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="appraisal-arv"]',
-      popover: {
-        title: 'After-repair value',
-        description:
-          'The point estimate plus the eighty percent confidence band. The hard cap is the most we will pay under any scenario.',
-        side: 'left',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="appraisal-comparables"]',
-      popover: {
-        title: 'Comparables',
-        description:
-          'Recent sales used to anchor the ARV. The row marked BEST is the cleanest match on size, type and date.',
-        side: 'top',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="appraisal-environment"]',
-      popover: {
-        title: 'Environmental risk',
-        description:
-          'Coal mining, radon, flood, knotweed and noise. Material risks feed straight into the bid cap discount stack.',
-        side: 'top',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="appraisal-escalations"]',
-      popover: {
-        title: 'Confidence and escalations',
-        description:
-          'The estimated error band and anything the model wants you to look at by hand before bidding.',
-        side: 'left',
-        align: 'start',
-      },
-    },
-  ],
-
-  // ─────────────────────────────────────────────────────────────────────
-  // Marketing — the queue, the gate, and the calendar.
-  // ─────────────────────────────────────────────────────────────────────
-  marketing: [
-    {
-      element: '[data-tour="marketing-tab-queue"]',
-      popover: {
-        title: 'Queue',
-        description:
-          'Drafts waiting for your approval. Instagram, LinkedIn, blog and paid ads all funnel here before they go live.',
-        side: 'bottom',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="marketing-queue-row"]',
-      popover: {
-        title: 'One draft, one decision',
-        description:
-          'Expand a row to read the caption or body. Approve to schedule it, dismiss to drop it.',
-        side: 'top',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="marketing-anonymisation"]',
-      popover: {
-        title: 'Anonymisation gate',
-        description:
-          'A draft tied to a recent deal is locked until thirty days after completion. The badge shows when it unlocks.',
-        side: 'top',
-        align: 'start',
-      },
-    },
-    {
-      element: '[data-tour="marketing-tab-calendar"]',
-      popover: {
-        title: 'Calendar',
-        description:
-          'Approved posts laid out by date. Use it to spot gaps and to confirm what is scheduled to publish next.',
-        side: 'bottom',
-        align: 'start',
-      },
-    },
-  ],
+export type Tour = {
+  title: string;
+  /** What you will know at the end. */
+  line: string;
+  /** The page it is about. Null when it is the same on every page. */
+  url: string | null;
+  steps: TourStep[];
 };
 
-/**
- * Display metadata for the /guide tour-index cards. Kept here so the data
- * file owns both the steps and the marketing copy for them.
- */
-export const TOUR_META: Record<TourId, { title: string; description: string }> =
-  {
-    onboarding: {
-      title: 'Onboarding',
-      description: 'A guided walk through every section in the sidebar.',
-    },
-    today: {
-      title: 'Home',
-      description: 'Your list of sellers, and how each one comes off it.',
-    },
-    leads: {
-      title: 'Leads',
-      description:
-        'Daily triage with Shortlist, Watch and Pass — and how it differs from scorer stars.',
-    },
-    appraisals: {
-      title: 'Appraisals',
-      description: 'The nine sections of a deep appraisal, explained.',
-    },
-    marketing: {
-      title: 'Marketing',
-      description: 'How the draft queue, anonymisation gate and calendar work.',
-    },
-  };
+export const TOURS: Record<TourId, Tour> = {
+  menu: {
+    title: 'Find your way about',
+    line: 'Where everything is. Start here if you are new.',
+    url: null,
+    steps: [
+      {
+        at: 'menu-home',
+        title: 'Home',
+        words:
+          'Start here every day. It is the list of sellers who need you, and the number says how many.',
+      },
+      {
+        at: 'menu-pipeline',
+        title: 'Pipeline',
+        words: 'Every seller, in six steps, from new enquiry to exchange.',
+      },
+      {
+        at: 'menu-inbox',
+        title: 'Inbox',
+        words: 'Every text and email, one conversation for each person.',
+      },
+      {
+        at: 'menu-scout',
+        title: 'Scout',
+        words:
+          'Homes the app has found that may need a fast sale. You say which are worth a look.',
+      },
+      {
+        at: 'menu-more',
+        title: 'Everything else',
+        words:
+          'The pages you need now and then. Pick a heading and it opens underneath.',
+      },
+      {
+        at: 'find',
+        title: 'Find anything',
+        words:
+          'A seller, a page or a setting, by name. Ctrl and K on the keyboard opens it too.',
+      },
+      {
+        at: 'show-round',
+        title: 'Lost on a page?',
+        words: 'This explains whichever page you are on.',
+      },
+      {
+        at: 'find-icon',
+        title: 'Find anything',
+        words: 'A seller, a page or a setting, by name.',
+      },
+      {
+        at: 'menu',
+        title: 'Menu',
+        words:
+          'Everything else is in here. Show me round is at the bottom: it explains whichever page you are on.',
+      },
+    ],
+  },
+  home: {
+    title: 'Home',
+    line: 'Your list of sellers, and how each one comes off it.',
+    url: '/',
+    steps: [
+      {
+        at: 'home-count',
+        title: 'One number',
+        words:
+          'How many sellers need you now. The number in the menu is always the same one.',
+      },
+      {
+        at: 'home-ask',
+        title: 'Ask Kept',
+        words:
+          'Ask in your own words, like “Who should I call today?”. It can open a page, or get a change ready for you to tap.',
+      },
+      {
+        at: 'home-first',
+        title: 'The first seller is open',
+        words: 'You can read the last thing they said. The rest wait below.',
+      },
+      {
+        at: 'home-do',
+        title: 'Deal with them here',
+        words:
+          'Call or write to them, then say how it went. That books what is next, and they leave your list.',
+      },
+      {
+        at: 'home-later',
+        title: 'When you have time',
+        words:
+          'Jobs where no seller is waiting. They are never in the number at the top.',
+      },
+    ],
+  },
+  seller: {
+    title: 'One seller',
+    line: 'What was said, what we know, and what happens next.',
+    // The Guide picks one of them.
+    url: '/inbox/seller',
+    steps: [
+      {
+        at: 'tabs',
+        title: 'Two halves',
+        words:
+          'Messages is everything that was said. Details is what we know: the home, the offer, the legal steps and the money.',
+      },
+      {
+        at: 'call',
+        title: 'Call',
+        words:
+          'This rings them from your phone. When you come back, it asks how it went.',
+      },
+      {
+        at: 'next',
+        title: 'What happens next',
+        words:
+          'When it is dealt with, tap Done and say how it went. The next step books itself.',
+      },
+      {
+        at: 'write',
+        title: 'Write to them',
+        words:
+          'Pick Text, Email or WhatsApp. A Note is just for us, and they never see it.',
+      },
+    ],
+  },
+  pipeline: {
+    title: 'Pipeline',
+    line: 'Every seller, by how far along they are.',
+    url: '/pipeline',
+    steps: [
+      {
+        at: 'pipeline-tiles',
+        title: 'Six steps',
+        words:
+          'The number is how many sellers are at that step. Tap one to see who they are.',
+      },
+      {
+        at: 'pipeline-column',
+        title: 'Six steps',
+        words:
+          'Each column is one step. When something changes, drag the seller across.',
+      },
+      {
+        at: 'pipeline-card',
+        title: 'One seller',
+        words:
+          'Tap to open them. The three dots move them on, put them off, or close them.',
+      },
+      {
+        at: 'add-seller',
+        title: 'Add a seller',
+        words: 'For somebody who rang, or who was passed on to you.',
+      },
+      {
+        at: 'tabs',
+        title: 'Not now, and Closed',
+        words:
+          'Not now is for people who are not ready. They come back to your list on the day you pick.',
+      },
+    ],
+  },
+  scout: {
+    title: 'Scout',
+    line: 'Homes the app found, and what to do with each one.',
+    url: '/leads',
+    steps: [
+      {
+        at: 'tabs',
+        title: 'New comes first',
+        words:
+          'Nobody has looked at these yet. The other tabs hold the ones you have decided on.',
+      },
+      {
+        at: 'scout-card',
+        title: 'Why it is here',
+        words:
+          'The number is how strong it looks. The words say why, and what to check.',
+      },
+      {
+        at: 'scout-answers',
+        title: 'Three answers',
+        words:
+          'Shortlist if we want it. Watch if not yet. Pass if it is not for us. You can undo any of them.',
+      },
+      {
+        at: 'sort',
+        title: 'Sort and filter',
+        words: 'Best first, only the strong ones, or only one place we look.',
+      },
+    ],
+  },
+  appraisals: {
+    title: 'Appraisals',
+    line: 'A long look at one home, and the most to pay for it.',
+    url: '/appraisals',
+    steps: [
+      {
+        at: 'tabs',
+        title: 'To read',
+        words:
+          'New ones land here in the morning. When you say you have read one, it moves to Read.',
+      },
+      {
+        at: 'row',
+        title: 'The answer comes first',
+        words:
+          'Go for it, worth it with care, or leave it. Then what the home is worth. Open it for the reasons.',
+      },
+    ],
+  },
+  marketing: {
+    title: 'Marketing',
+    line: 'Words the app writes for you, ready to post.',
+    url: '/marketing',
+    steps: [
+      {
+        at: 'tabs',
+        title: 'Posts and guides',
+        words:
+          'To post is for social media and adverts. Guides are for our website.',
+      },
+      {
+        at: 'row',
+        title: 'Nothing posts itself',
+        words:
+          'Open one, copy the words, and post it yourself. Then tick it off.',
+      },
+    ],
+  },
+};
 
-/**
- * Map a pathname to the tour that fits it. Used by the topbar button so
- * a click on /appraisals fires the appraisals tour, /marketing fires the
- * marketing tour, etc. Everything else falls back to onboarding.
- */
-export function tourIdForPath(pathname: string): TourId {
-  if (pathname.startsWith('/appraisals')) return 'appraisals';
-  if (pathname.startsWith('/marketing')) return 'marketing';
-  if (pathname.startsWith('/leads')) return 'leads';
-  if (pathname === '/') return 'today';
-  return 'onboarding';
+/** The tour for the page somebody is on. The menu's, when it has none. */
+export function tourFor(path: string): TourId {
+  if (sellerAt(path)) {
+    return 'seller';
+  }
+  const ids = Object.keys(TOURS) as TourId[];
+  return ids.find((id) => TOURS[id].url === path) ?? 'menu';
 }

@@ -2,6 +2,7 @@ import { env } from '@/env';
 import { database } from '@repo/database';
 import { sendFirstTexts, sendNudges } from '@repo/sms';
 import { NextResponse } from 'next/server';
+import { offerCalls } from '../_lib/booked-calls';
 
 /**
  * /cron/sms-first-text — every minute.
@@ -25,7 +26,12 @@ async function handle(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   try {
-    const result = await sendFirstTexts(database);
+    const result = await sendFirstTexts(
+      database,
+      undefined,
+      undefined,
+      offerCalls
+    );
     // Then the one reminder, next day, to anyone who never replied.
     const nudges = await sendNudges(database).catch((err) => {
       console.warn('[sms-first-text] nudges failed', err);

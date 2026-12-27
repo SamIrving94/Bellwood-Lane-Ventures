@@ -76,10 +76,34 @@ const MESSAGE_LABELS: Record<MessageKey, string> = {
   botAnswer: 'Answer to "is this a real person?"',
   closingWithLink: 'Booking text',
   closingNoLink: 'Booking text (no booking page)',
+  offerTimes: 'Times to pick from',
+  firstTextOfferTimes: 'First text, with times to pick from',
+  held: 'We are holding a time',
+  confirmed: 'The call is confirmed',
+  cantMake: 'We can’t do that time',
+  timeGone: 'That time has gone',
   stopConfirm: 'Reply to STOP',
   handover: 'Hand-over text',
   holidayText: 'Holiday text',
 };
+
+/** The texts about a call they pick for themselves. */
+const CALL_TEXTS = [
+  'offerTimes',
+  'firstTextOfferTimes',
+  'held',
+  'confirmed',
+  'cantMake',
+  'timeGone',
+] as const satisfies readonly MessageKey[];
+
+type CallTexts = Pick<SmsSettings, (typeof CALL_TEXTS)[number]>;
+
+/** Empty goes back to ours, as with the others. */
+const callTexts = (input: SmsSettings) =>
+  Object.fromEntries(
+    CALL_TEXTS.map((k) => [k, input[k]?.trim() || DEFAULT_SMS_SETTINGS[k]])
+  ) as CallTexts;
 
 /**
  * Seller texts: the switches, every message we send, and the A/B test.
@@ -111,6 +135,7 @@ export async function saveSmsSettings(
       input.closingWithLink.trim() || DEFAULT_SMS_SETTINGS.closingWithLink,
     closingNoLink:
       input.closingNoLink.trim() || DEFAULT_SMS_SETTINGS.closingNoLink,
+    ...callTexts(input),
     stopConfirm: input.stopConfirm.trim() || DEFAULT_SMS_SETTINGS.stopConfirm,
     handover: input.handover.trim() || DEFAULT_SMS_SETTINGS.handover,
     holidayOn: input.holidayOn === true,
@@ -129,6 +154,7 @@ export async function saveSmsSettings(
     'botAnswer',
     'closingWithLink',
     'closingNoLink',
+    ...CALL_TEXTS,
     'stopConfirm',
     'handover',
     'holidayText',

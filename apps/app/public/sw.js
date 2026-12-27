@@ -1,17 +1,68 @@
 /*
- * Kept service worker: push alerts only (docs/PHONE-APP.md).
+ * Kept service worker: push alerts, and one page for "no internet"
+ * (docs/PHONE-APP.md).
  *
- * It caches nothing on purpose. Every page is live data behind sign-in, and a
- * cached copy could show a founder an old pipeline. No fetch handler, so the
- * browser handles every request exactly as it would without this file.
+ * It keeps NO app page and NO data on the phone. Every page is live and behind
+ * sign-in, and a kept copy could show a founder an old pipeline. The only thing
+ * stored is /offline.html, which has no data in it: without it, opening the app
+ * with no signal showed the browser's own error, and the app looked broken.
  */
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+const OFFLINE_PAGE = '/offline.html';
+// Change the number when offline.html changes, so phones fetch it again.
+const STORE = 'kept-offline-1';
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(STORE)
+      .then((store) =>
+        store.add(new Request(OFFLINE_PAGE, { cache: 'reload' }))
+      )
+      // Alerts matter more than this page. Never fail to install over it.
+      .catch(() => undefined)
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter((name) => name !== STORE)
+          .map((name) => caches.delete(name))
+      );
+      // Lets the browser ask for the page while this file is still waking up,
+      // so opening the app is no slower for having it.
+      if (self.registration.navigationPreload) {
+        await self.registration.navigationPreload.enable();
+      }
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  // Only whole pages. Everything else goes straight to the network, exactly as
+  // it would without this file.
+  if (event.request.mode !== 'navigate') {
+    return;
+  }
+  event.respondWith(
+    (async () => {
+      try {
+        return (await event.preloadResponse) || (await fetch(event.request));
+      } catch (error) {
+        const page = await caches.match(OFFLINE_PAGE);
+        if (page) {
+          return page;
+        }
+        throw error;
+      }
+    })()
+  );
 });
 
 self.addEventListener('push', (event) => {

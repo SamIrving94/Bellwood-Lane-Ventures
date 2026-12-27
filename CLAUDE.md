@@ -24,11 +24,11 @@ they are always held for founder review.
 ## Tech stack
 
 - **Monorepo:** Turborepo + **pnpm 10.5.2** (workspaces: `apps/*`, `packages/*`, `services/*`)
-- **Framework:** Next.js 15.5.29 (App Router, Turbopack in dev), React 19, TypeScript 5.8. Keep `next` and the root `pnpm.overrides` pin in step when patching. `apps/app/react-missed-update.cjs` puts one React fix into the dashboard build (without it taps look dead on a finished build, never in dev); delete it on Next 16.3 or later.
+- **Framework:** Next.js 15.5.29 (App Router, Turbopack in dev), React 19, TypeScript 5.8. Keep `next` and the root `pnpm.overrides` pin in step when patching. Four faults in it are mended when the dashboard is built, none of which shows in dev: `apps/app/react-missed-update.cjs` (taps look dead) and `next-lost-save.cjs` (a save lost without a word), both to delete on Next 16.3 or later, `next-late-answer.cjs` (one seller's messages under another's address) and `next-lost-signal.cjs` (the page goes when the signal does). Each stops the build if Next changes under it; read its note then.
 - **Auth:** Clerk
 - **Database:** Neon Postgres via **Prisma** + `@prisma/adapter-neon` (WebSocket driver adapter)
 - **Email:** Resend (`@repo/email`, graceful fallback when no token)
-- **AI:** **OpenRouter only** (founder decision, 3 Oct 2026) through `@repo/ai/claude` on the Vercel AI SDK (7.x since 13 Dec 2026; `packages/ai/__tests__/wire.test.ts` checks what reaches OpenRouter, so run it after any AI library bump). One bill, any model; routing per feature in Settings → AI models. Anthropic direct is retired and unfunded: no raw Anthropic fetches, no `@anthropic-ai/sdk`, no `if (!ANTHROPIC_API_KEY)` gates (use `hasLlmProvider()`). See `docs/LLM-ROUTING.md`.
+- **AI:** **OpenRouter only** (founder decision, 3 Oct 2026) through `@repo/ai/claude` on the Vercel AI SDK (7.x since 13 Dec 2026; `packages/ai/__tests__/wire.test.ts` checks what reaches OpenRouter, so run it after any AI library bump). One bill, any model; routing per feature in Settings → AI. Anthropic direct is retired and unfunded: no raw Anthropic fetches, no `@anthropic-ai/sdk`, no `if (!ANTHROPIC_API_KEY)` gates (use `hasLlmProvider()`). See `docs/LLM-ROUTING.md`.
 - **Lint/format:** **Biome** via **Ultracite** preset (`pnpm lint` / `pnpm format`)
 - **Tests:** Vitest
 - **Hosting:** Vercel — two projects: `bellwood-app` (dashboard) and `bellwood-api` (crons/agents)
@@ -64,7 +64,7 @@ Business-logic packages (the custom part of this codebase):
 | `@repo/auctions` | Auction scrapers: upcoming lots (Auction House UK / Allsop / Savills / Clive Emson) and **unsold lots still available** (Auction House UK, Clive Emson: `getUnsoldLots`), plus the unsold shortlist: lot-page reader, signals and ranking (`unsold-signals.ts`, `unsold-rank.ts`) |
 | `@repo/email` | Resend wrapper with graceful fallback |
 | `@repo/push` | Web Push alerts to the founders' phones (`notifyDeal`), graceful skip without VAPID keys. See `docs/PHONE-APP.md` |
-| `@repo/calendly` | Seller call booking: the founder's booking page (Settings → Booking, `Setting` key `booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
+| `@repo/calendly` | Seller call booking: our own page (`/call/<token>`) with the hours set in Settings → Booking a call (`booking.hours`), else an outside booking page (`booking.link`), per-enquiry links, Calendly webhook verification. See `docs/BOOKING.md` |
 | `@repo/sms` | Seller texts: first text, the text assistant (feature `sms_assistant`), a person's own texts, and texts from numbers on no card (`unknown-number.ts`). Calls to the number go to the founder set in Settings → Text number (`calls.ts`, `/webhooks/sms/voice`). Twilio behind `twilio.ts`. Rules in `rules.ts`. See `docs/SMS.md` |
 | `@repo/google` | The Kept Google Workspace connection (Gmail drafts, Calendar, Drive), plus extra Kept mailboxes for the email log. Graceful skip when not connected. See `docs/GOOGLE-WORKSPACE.md` |
 | `@repo/whatsapp-parser` | Parse inbound WhatsApp intake messages |
@@ -115,10 +115,11 @@ drafts, see `docs/META-LEADS.md`), `google-sync` (half-hourly; also puts sellers
 gives any enquiry from the last 14 days that has no pipeline card its card,
 then refreshes the one-line AI read on changed cards, `pipeline_card_summary`)
 `sms-first-text` (every minute; the first text to new enquiries, 8am to 9pm, see `docs/SMS.md`),
+`calls` (every minute; texts us about a call a seller picked, puts a confirmed one in the calendar, and buzzes when a call is due, see `docs/BOOKING.md`),
 `auction-unsold` (every morning; reads the auction houses' own public unsold-lot lists into `UnsoldAuctionLot`: free, no model, contacts nobody),
 `auction-unsold-enrich` (25 minutes later; opens each NEW Auction House UK lot page once, reads its signals with code, and adds Land Registry sold prices for sorting: free, no model)
 and `google-daily` (no-ops until Google is connected). **Exception:** `scouting` has NO schedule (founder decision,
-27 Aug 2026) — it is founder-triggered from Settings → Scouting ("Run scout
+27 Aug 2026) — it is founder-triggered from Settings → Where the scout looks ("Run scout
 now") to control PropertyData spend; same route, same CRON_SECRET auth.
 - **Auth:** `Authorization: Bearer <CRON_SECRET>` (checked inline in each route).
 - Long-running routes set `export const maxDuration = 300;` (Vercel Pro cap).
@@ -350,8 +351,8 @@ Run a task for one workspace with a filter, e.g.
   13 Dec 2026: "wire up the free route first, then decide on EIG"). The
   `auction-unsold` cron reads Auction House UK `/unsold` (418 lots that day)
   and Clive Emson's unsold list with code, no model, and stores them in
-  `UnsoldAuctionLot`, shown at the top of `/auctions` with the founder's
-  scan areas first. `getPastAuctionResults` is NOT the route: its three
+  `UnsoldAuctionLot`, shown on `/auctions` with the founder's scan areas
+  first. `getPastAuctionResults` is NOT the route: its three
   per-house readers are stubs that return nothing. Rules: a lot is keyed on
   the house's stable lot id, never its lot number; no postcode on the page
   means the lot is dropped, and no printed sale date means null, never a
@@ -377,7 +378,9 @@ Run a task for one workspace with a filter, e.g.
   `/auctions` groups repeat listings into one home (`groupUnsoldHomes`: a
   home at two sales is ONE row that "failed at 2 sales") and ranks it
   (`rankUnsoldHome`); "Worth a call" is score 9 or more with no caution but
-  cash-only. A page that would not load is "not read yet", never "gone".
+  cash-only. The page is five lists of cards, and each home is one tap
+  (Contacted, Pass) with Undo. A page that would not load is "not read yet",
+  never "gone".
   The sold prices come from HM Land Registry's yearly Price Paid files
   (`ppd-bulk.ts`: free, plain http only, about 270 MB a run, re-read per
   home every 30 days): the MIDDLE price for that kind of home in the
@@ -396,8 +399,8 @@ Run a task for one workspace with a filter, e.g.
   only when exactly ONE matches on the same seller (phone or email) and
   property (postcode); otherwise a new card says "possible duplicate".
   Never widen that match. Scout leads (`ScoutLead`, the **Scout** page,
-  route `/leads`) stay apart until "Move to pipeline". Next step and lost
-  reason live in `DealPlan`. Both new tables are their own tables (not
+  route `/leads`; on screen a "home", never a "lead") stay apart until "Move
+  to pipeline". Next step and lost reason live in `DealPlan`. Both new tables are their own tables (not
   columns) so a deploy before `pnpm migrate` loses no enquiry. The card's
   WhatsApp button opens the founder's own WhatsApp with a draft (`wa.me`):
   nothing is sent automatically. Plain stage names: `apps/app/lib/pipeline-stages.ts`.
@@ -410,22 +413,35 @@ Run a task for one workspace with a filter, e.g.
   Lost, "No reply". A finished website enquiry starts at New: only an
   `accepted` quote starts at Talking (`stageForQuote`).
   "Not now" (Nurture) is status `withdrawn` + `DealPlan.lostReason` "Not now"
-  with the check-in as its next step (no schema change); Lost & done leaves
+  with the check-in as its next step (no schema change); Closed leaves
   those out. The card's AI read is a `DealActivity` (`ai_summary`),
   display-only, never shown to a seller, no prices or contact details.
+- **A call a seller picks is HELD until one of us says yes** (Sam, 27 Dec
+  2026: "manage sellers' expectations ... honesty is key"). Never tell a
+  seller it is booked, fixed or confirmed before that, on any page or text.
+  A YES by text, on the link or on the card confirms it, and only then does
+  it go in the calendar. See `docs/BOOKING.md`.
+- **Spoken call notes suggest, a person saves** (Sam, 27 Dec 2026). A detail
+  with no matching words in what was said is dropped by code, one already on
+  the card is never ticked for them, and a phone number or email is never
+  taken from speech (`apps/app/lib/call-notes.ts`).
 - **Home is one list, and it empties** (founder, 24 Dec 2026: "so it's not
   overwhelming for Ant"; the badge had said 47, the heading 20, the list
   19). `/` is the Ask box, then the sellers who need a person now. Who that
-  is has ONE rule (`apps/app/lib/needs-you.ts`: they got in touch, new,
-  booked for today, catch up, three tries) and one read
+  is has ONE rule (`apps/app/lib/needs-you.ts`: due now, they got in touch,
+  new, booked for today, catch up, three tries) and one read
   (`needs-you-queries.ts`). The red badge, the heading, the list, the
   Pipeline's flags, "Waiting for you" in the Inbox and Ask Kept all use it:
   never count sellers a second way. Everyone else has a later date and stays
   off the list until then. If a read fails the page says so, never "all
-  done" or "No contact yet". Other jobs sit in closed groups
-  (`today-groups.ts`), outside the number. A to-do that repeats a seller
+  done" or "No contact yet". Other jobs sit in closed groups under "When you
+  have time" (`today-groups.ts`), outside the number. A to-do that repeats a seller
   with a card is left out, and is ticked off when that seller is dealt with
-  (`seller-todos.ts`).
+  (`seller-todos.ts`). Time is real on it (26 Dec 2026): an agreed time goes
+  to the top as it falls due and then says how late it is; more than 24
+  hours without an answer (the public promise) shows in red. A step the app
+  books by itself has a day and no clock time, and never lands on a weekend,
+  a bank holiday or a day we are away (`lib/days-off.ts`).
 - **Every tap on a seller ends with a date, or a close** (24 Dec 2026).
   "Spoke to them" used to leave "No next step", so the list never went down.
   Call, Reply, WhatsApp, Done and Close all go through
@@ -434,25 +450,40 @@ Run a task for one workspace with a filter, e.g.
   and it renames the log rows `undone`, it does not delete them. Other counts
   read the log's words ("Called, no answer", "Opened WhatsApp"), so do not
   reword them. A call the seller books becomes the card's next step
-  (`@repo/database/booked-call`). `/catch-up` shows the quiet sellers one at
-  a time; a person decides each one. Nothing closes by itself.
+  (`@repo/database/booked-call`), and so does a viewing. After a viewing the
+  app asks how it went; "We want to buy it" books "Send the offer" two
+  working days after the viewing, which is the public promise, and only
+  sending it or closing the seller ends that step (`lib/viewing-step.ts`).
+  `/catch-up` shows the quiet sellers one at a time; a person decides each
+  one. Nothing closes by itself. Two people share the list: `/api/fresh` says
+  when the other one changed something (`lib/changes.ts`), and it stops
+  asking after 15 quiet minutes, because the database bills by the hour.
+- **One rule for what to call a seller** (26 Dec 2026: "Mr John Smith" was
+  getting "Hi Mr"). `firstName` (`@repo/database/person-name`) for the app,
+  the texts, the alerts and the emails from `apps/api`. Never split a name by
+  hand. The public site's own emails do not use it yet.
 - **One thread per seller** (founder, 24 Dec 2026: "Why shouldn't it just
-  show in the whole thread?"). `/inbox/seller/<dealId>` holds their texts,
+  show in the whole thread?"). On a computer it sits beside their details,
+  as one page. `/inbox/seller/<dealId>` holds their texts,
   the emails sent from the app, the Gmail emails, calls and messages from
   their tracking page (`apps/app/lib/seller-thread.ts`); an email kept in
   both logs shows once (Message-ID). WhatsApp cannot be read: the thread
   only says it was opened. What goes out from its box is typed and sent by a
   person (`app/actions/inbox/send.ts`). The words on a seller's row are
   built by code from real rows (`latest-update.ts`), never by a model. A text from a
-  number on no card shows as "Unknown number", and a PERSON says whose it is
-  (`packages/sms/unknown-number.ts`): never match one by guesswork. A
+  number on no card shows by its number, and a PERSON says whose it is
+  (`packages/sms/unknown-number.ts`): never match one by guesswork. A **note**
+  can be written from the same box: only Kept sees it, and it does not count
+  as answering somebody. A message that did not go stays on the phone, and
+  every page says so until it is sent or thrown away (`thread/outbox.ts`). A
   seller's email buzzes the phones the moment it lands (the Resend webhook);
   the Gmail read stays quiet about one that already has.
 - **The dashboard has two roles, and the second is one page** (founder,
   13 Dec 2026: the freelancer running the Google and Meta ads needed in).
   `founder` is everything (`requireFounder`, env allowlist). `marketer` is
   the **Marketing report** only (`/reports/marketing`): every enquiry, the
-  advert it came from, its stage now, and a CSV of the same.
+  advert it came from, its stage now, and a CSV of the same. A founder sees
+  the same page inside the app, menu and all.
   The list of marketers is a `Setting` (`access.marketing`), edited in
   Settings → Marketing access; matched on a **verified** Clerk email only
   (`apps/app/lib/dashboard-role.ts`). Rules: a marketer never passes
@@ -462,7 +493,11 @@ Run a task for one workspace with a filter, e.g.
   in the layout; everything under `(authenticated)` stays founder-only, and is checked on
   every request by `apps/app/middleware.ts`: a path is founder-only unless
   `apps/app/lib/founder-gate.ts` lists it as open (a layout check alone can
-  be stepped round). Sign-ups are invite-only in Clerk: a marketer is
+  be stepped round). That gate has a second lock behind it: the first line of
+  every page AND every layout there is `await signedInOnly()`
+  (`apps/app/lib/signed-in.ts`). On 27 Dec 2026 one address slipped past the
+  gate and a layout without that line sent out the Inbox list
+  (`docs/LEARNINGS.md`). Sign-ups are invite-only in Clerk: a marketer is
   invited from the Clerk dashboard, never sent the sign-up link. The
   founder cleared **contact details** for that page (name, phone, email,
   address) and nothing else: the `select` in
@@ -473,7 +508,9 @@ Run a task for one workspace with a filter, e.g.
 - **The phone app: alerts say little, Ask Kept only suggests** (founders,
   20 Dec 2026). The dashboard installs as a home-screen app opening on Home
   (`/`; `/ask` redirects there, and the manifest keeps `id: '/ask'` so
-  phones that have the app do not see a new one); `sw.js` caches nothing.
+  phones that have the app do not see a new one). `sw.js` keeps ONE page on
+  the phone, the plain "No internet" one (26 Dec 2026), and never a page of
+  the app or anything about a seller.
   `@repo/push` (`notifyDeal`) buzzes both founders' devices for a new card, a
   text or email in, and a booked call; it never throws and skips without
   VAPID keys. An alert carries only what happened, the seller's first name
@@ -486,6 +523,14 @@ Run a task for one workspace with a filter, e.g.
   call list) are counted by code from a fixed menu (`lib/ask/views.ts`):
   the model only picks from the menu, never writes a number on screen,
   and a question never changes data. See `docs/PHONE-APP.md`.
+- **Every dashboard page is built from the same parts** (26 Dec 2026, the
+  "someone who builds apps for a living would be impressed" pass):
+  `Page`, `Section`, `Panel`, `FoldRow`, `FormPopUp`, `useSave` and the rest
+  are listed in `docs/DASHBOARD-UI.md`, with the traps each one is there for.
+  Read it before adding or changing a page in `apps/app`. In short: 17px
+  text, no capitals or slanted letters, colours by meaning and never a
+  Tailwind colour (`__tests__/look.test.ts`), a save that shows on the tap,
+  Undo before "Are you sure?", and taps tested on a finished build.
 - **Never fabricate identifiers and hope downstream accepts them.** Resolve
   them, or fail loudly at the moment of input. The SW3 incident (Aug 2026):
   the area resolver guessed `"SW3 1AA"` for an unknown district, PropertyData
@@ -594,8 +639,8 @@ Rules:
   2026: "every time we make a new change then we use this"). When you ship
   a founder-visible feature:
   1. Add an entry to the TOP of `apps/app/lib/whats-new.ts` (fresh `id`,
-     fun copy, one emoji per bullet). The newest entry is a one-time popup
-     at next login.
+     fun copy, one emoji per bullet). The newest entry pops up once for each
+     person, not each phone, and never on somebody's first day.
   2. Add its guide, keyed by the same id, to
      `apps/app/lib/changelog/guides-YYYY-MM.ts`: `area`, `who`, `value`
      (why it matters: time, money or risk) and 2 to 6 `steps`. Each step

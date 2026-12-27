@@ -13,6 +13,7 @@ describe('normalisePhone', () => {
     expect(normalisePhone('+44 7700 900123')).toBe('07700900123');
     expect(normalisePhone('0044 7700 900123')).toBe('07700900123');
     expect(normalisePhone('07700 900 123')).toBe('07700900123');
+    expect(normalisePhone('7700 900 123')).toBe('07700900123');
   });
   it('refuses something too short to be a phone', () => {
     expect(normalisePhone('12345')).toBeNull();

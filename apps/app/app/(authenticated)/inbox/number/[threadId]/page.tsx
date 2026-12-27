@@ -8,7 +8,7 @@ import {
   threadPath,
 } from '@/lib/seller-people';
 import { readTexts } from '@/lib/seller-thread';
-import { textMessage, threadDays } from '@/lib/seller-thread-items';
+import { ourLatest, textMessage, threadDays } from '@/lib/seller-thread-items';
 import { loadStaffNames } from '@/lib/staff-names';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
@@ -17,9 +17,10 @@ import { type SmsFacts, phoneKey, smsConfigured } from '@repo/sms';
 import { PhoneIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { Header } from '../../../components/header';
+import { PersonBar } from '../../../components/person/person-bar';
 import { buttonStyle } from '../../../components/seller/button-style';
 import { Composer } from '../../../components/thread/composer';
+import type { Sending } from '../../../components/thread/outgoing';
 import { ThreadFrame } from '../../../components/thread/thread-frame';
 import { type SellerOption, WhoseIsThis } from './whose-is-this';
 
@@ -100,59 +101,56 @@ const UnknownNumberPage = async ({
     .filter(Boolean)
     .join('. ');
   const stopped = thread.optedOutAt !== null;
+  const items = texts.map((t) => textMessage(t, names));
+  const path = `/inbox/number/${threadId}`;
+  const sending: Sending = {
+    path,
+    landed: ourLatest(items),
+    send: sendToNumber.bind(null, threadId),
+  };
 
   return (
-    <>
-      <div className="hidden md:block">
-        <Header pages={[{ title: 'Inbox', url: '/inbox' }]} page={phone} />
-      </div>
-      <ThreadFrame
-        name={phone}
-        under="Not on any card yet"
-        action={
-          dial && (
-            <a href={`tel:${dial}`} className={buttonStyle(false)}>
-              <PhoneIcon aria-hidden className="h-[18px] w-[18px] shrink-0" />
-              Call
-            </a>
-          )
-        }
-        days={threadDays(
-          texts.map((t) => textMessage(t, names)),
-          now
-        )}
-        after={
-          <>
-            {told && (
-              <p className="rounded-xl bg-secondary px-4 py-3 text-[15px]">
-                <b>They told us:</b> {told}
-              </p>
-            )}
-            <WhoseIsThis
-              threadId={threadId}
-              theirName={facts.fullName ?? null}
-              sellers={cards.map(option)}
-            />
-          </>
-        }
-      >
-        <Composer
-          key={threadId}
-          name="them"
-          ways={stopped || !smsConfigured() ? [] : ['text']}
-          start="text"
-          count={texts.length}
-          send={sendToNumber.bind(null, threadId)}
-          notice={
-            stopped
-              ? 'They said STOP, so no more texts.'
-              : thread.mode === 'assistant'
-                ? 'Kept is answering their texts by itself. It stops when you write.'
-                : null
+    <ThreadFrame
+      bar={
+        <PersonBar
+          name={phone}
+          under="Not on any card yet"
+          action={
+            dial && (
+              <a href={`tel:${dial}`} className={buttonStyle(false)}>
+                <PhoneIcon aria-hidden className="size-[1.125rem] shrink-0" />
+                Call
+              </a>
+            )
           }
         />
-      </ThreadFrame>
-    </>
+      }
+      days={threadDays(items, now)}
+      sending={sending}
+      after={
+        <>
+          {told && (
+            <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-sm">
+              <span className="font-semibold">They told us:</span> {told}
+            </p>
+          )}
+          <WhoseIsThis
+            threadId={threadId}
+            theirName={facts.fullName ?? null}
+            sellers={cards.map(option)}
+          />
+        </>
+      }
+    >
+      <Composer
+        key={threadId}
+        sending={sending}
+        name="them"
+        ways={stopped || !smsConfigured() ? [] : ['text']}
+        start="text"
+        notice={stopped ? 'They said STOP, so no more texts.' : null}
+      />
+    </ThreadFrame>
   );
 };
 

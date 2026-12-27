@@ -1,6 +1,6 @@
 # Seller texts (SMS)
 
-_Last verified: 2026-12-24_
+_Last verified: 2026-12-27_
 
 Founders' decision, 20 Dec 2026 (Sam: "yes to texts sending without us").
 Every enquiry with a UK mobile gets a **first text within a minute**. A
@@ -14,6 +14,13 @@ booking link from Settings → Booking if there is one). Their answer is
 kept on the card as they wrote it, and nothing more is sent by itself.
 Anything else the seller says (reason, name) is still noted on the card.
 
+**Since 27 Dec 2026**, when Settings → Booking a call has hours switched on,
+that last text offers **three real times** instead ("Reply 1, 2 or 3"), and
+code, never the model, reads the answer (`pickedTime`). A picked time is
+held until one of us says yes. A YES or NO from our own mobile is caught
+before anything else and never treated as a seller's text
+(`answeredByUs`). See `docs/BOOKING.md`.
+
 Five more rules from the same day (Sam's yes to all five):
 - **Only ask for what's missing.** If the form already gave the full
   address, the first text skips the address question and goes straight
@@ -24,7 +31,8 @@ Five more rules from the same day (Sam's yes to all five):
 - **One nudge, then stop.** A seller who never replied gets ONE reminder
   20 to 72 hours later, 8am to 9pm, only while the card is still New and
   nobody has texted them from the card (`sendNudges`, run by the same
-  every-minute cron). After that the chase tries are a person's.
+  every-minute cron). After that the chase tries are a person's. It never
+  goes on Christmas Day, Boxing Day or New Year's Day (`isQuietDay`).
 - **Honest if asked.** "Is this a real person?" gets a fixed answer from
   code ("I'm Kept's text assistant, not a person. Ant will call you"),
   never the model's words. A founder cannot save an answer that drops
@@ -34,10 +42,19 @@ Five more rules from the same day (Sam's yes to all five):
   it is on, the second text thanks them and says the day we are back, with
   no call-time question and no booking link. If the form already gave the
   address, the first text says the same, and there is no next-day reminder.
+  A seller we asked for the address still gets the reminder, and it says the
+  day we are back too (`nudgeFor`).
   It stops by itself at midnight UK time on the day we are back. The
   website banner has its own date in `apps/web/lib/holiday.ts`: change both.
+- `{name}` is what to call the seller, by one rule for the app, the texts, the
+  emails and the alerts (`packages/database/person-name.ts`, 26 Dec 2026).
+  "Mr John Smith" is John, "mr smith" is Mr Smith, and a name typed in
+  capitals is written normally. Nobody gets "Hi Mr".
 - `{caller}` in a text is the first name in Settings → Text number (who
   takes calls), else "Someone from Kept".
+A mobile typed without its first 0 ("7700 900123") still gets its texts
+(`withFirstZero`). A landline gets none.
+
 Every text in and out shows in **one thread with that seller**, beside their
 emails and calls (`/inbox/seller/<dealId>`). The end of it is on their card
 under **Messages**. Founders reply from the thread.

@@ -24,8 +24,15 @@
  * outward code, the same as an alert.
  */
 
-import { type NeedKind, type WroteBy, needsYouLine } from '../needs-you';
-import { howLong, ukClock } from '../uk-time';
+import {
+  HOW_WAS_IT,
+  type NeedKind,
+  type WroteBy,
+  isLate,
+  needsYouLine,
+} from '../needs-you';
+import { howLate, isAnyTime } from '../pipeline-stages';
+import { longAgo, ukClock, ukOn } from '../uk-time';
 
 export const MEASURES = [
   'new_leads',
@@ -71,14 +78,14 @@ export type ViewSpec =
   | { type: 'call_list' };
 
 const MEASURE_LABEL: Record<Measure, string> = {
-  new_leads: 'New leads',
+  new_leads: 'New sellers',
   calls: 'Calls made',
   conversations: 'Calls answered',
   viewings: 'Viewings booked',
   offers: 'Offers sent',
   completed: 'Completed',
   lost: 'Lost',
-  open_cards: 'Open cards',
+  open_cards: 'Open sellers',
 };
 
 const GROUP_LABEL: Record<GroupBy, string> = {
@@ -107,9 +114,17 @@ export type ChartView = {
 export type DropoffView = {
   kind: 'dropoff';
   days: number;
-  steps: { label: string; count: number }[];
-  /** The step after which most leads were lost, null when none were. */
-  biggestDrop: { from: string; to: string; lost: number } | null;
+  steps: {
+    label: string;
+    /** Got at least this far. */
+    count: number;
+    /** Got this far and no further, and we lost them. */
+    lost: number;
+    /** Got this far and no further yet. */
+    going: number;
+  }[];
+  /** The stage where the most were lost. Null when no one stage stands out. */
+  worst: string | null;
   lostReasons: { reason: string; count: number }[];
   summary: string;
 };
@@ -450,6 +465,27 @@ export function stagesInMove(detail: string | null): number[] {
     .filter((r) => r >= 0);
 }
 
+/** Exchanged is short and rare, so it is shown as part of Agreed. */
+const STEPS = LADDER.filter((s) => s.key !== 'exchanged');
+const stepAt = (rank: number): number =>
+  STEPS.filter((s) => rankOf(s.key) <= rank).length - 1;
+
+const LOST = new Set(['rejected', 'withdrawn']);
+const TOP_REASONS = 4;
+
+/** "3 lost: 2 at Talking, 1 at New", but "26 lost, all at New". */
+const lostAt = (
+  where: { label: string; lost: number }[],
+  lost: number
+): string =>
+  where.length === 1
+    ? `${lost} lost, ${lost > 1 ? 'all ' : ''}at ${where[0].label}`
+    : `${lost} lost: ${where.map((s) => `${s.lost} at ${s.label}`).join(', ')}`;
+
+/**
+ * Where we lose sellers. Only the ones we have really lost: a seller still
+ * at Talking has not stopped there, and one who said "not now" may be back.
+ */
 export function buildDropoff(
   input: {
     deals: { id: string; status: string; lostReason: string | null }[];
@@ -461,67 +497,64 @@ export function buildDropoff(
   const real = input.deals.filter(
     (d) => !(d.lostReason && NOT_A_SELLER.has(d.lostReason))
   );
-  const furthest = new Map<string, number>();
-  for (const d of real) {
-    furthest.set(d.id, Math.max(0, rankOf(d.status)));
-  }
+  const furthest = new Map(
+    real.map((d) => [d.id, Math.max(0, rankOf(d.status))])
+  );
   for (const m of input.moves) {
-    const cur = furthest.get(m.dealId);
-    if (cur === undefined) {
-      continue;
+    const now = furthest.get(m.dealId);
+    if (now !== undefined) {
+      furthest.set(m.dealId, Math.max(now, ...stagesInMove(m.detail)));
     }
-    furthest.set(m.dealId, Math.max(cur, ...stagesInMove(m.detail)));
   }
 
-  // Exchanged is short-lived and rare; fold it into Agreed's column so the
-  // funnel stays five readable steps.
-  const shown = LADDER.filter((s) => s.key !== 'exchanged');
-  const steps = shown.map((s) => ({
-    label: s.label,
-    count: [...furthest.values()].filter((r) => r >= rankOf(s.key)).length,
+  const isLost = (d: (typeof real)[number]) =>
+    LOST.has(d.status) && d.lostReason !== input.notNowReason;
+  const reached = real.map((d) => ({
+    step: stepAt(furthest.get(d.id) ?? 0),
+    lost: isLost(d),
   }));
-
-  let biggestDrop: DropoffView['biggestDrop'] = null;
-  for (let i = 0; i < steps.length - 1; i++) {
-    const lost = steps[i].count - steps[i + 1].count;
-    if (lost > 0 && (!biggestDrop || lost > biggestDrop.lost)) {
-      biggestDrop = { from: steps[i].label, to: steps[i + 1].label, lost };
-    }
-  }
+  const last = STEPS.length - 1;
+  const steps = STEPS.map(({ label }, i) => {
+    const here = reached.filter((r) => r.step === i);
+    const lost = here.filter((r) => r.lost).length;
+    return {
+      label,
+      count: reached.filter((r) => r.step >= i).length,
+      lost,
+      going: i === last ? 0 : here.length - lost,
+    };
+  });
 
   const reasons = new Map<string, number>();
-  for (const d of real) {
-    if (
-      d.lostReason &&
-      d.lostReason !== input.notNowReason &&
-      (d.status === 'rejected' || d.status === 'withdrawn')
-    ) {
+  for (const d of real.filter(isLost)) {
+    if (d.lostReason) {
       reasons.set(d.lostReason, (reasons.get(d.lostReason) ?? 0) + 1);
     }
   }
   const lostReasons = [...reasons.entries()]
     .map(([reason, count]) => ({ reason, count }))
     .sort((a, b) => b.count - a.count)
-    .slice(0, 4);
+    .slice(0, TOP_REASONS);
 
-  const total = steps[0].count;
-  let summary: string;
-  if (total === 0) {
-    summary = `No leads in the last ${days} days yet.`;
-  } else if (biggestDrop) {
-    summary = `Of ${total} leads in the last ${days} days, the most stop between ${biggestDrop.from} and ${biggestDrop.to}: ${biggestDrop.lost} of them.`;
-  } else {
-    summary = `${total} leads in the last ${days} days, none lost yet.`;
-  }
-  if (lostReasons[0]) {
-    summary += ` Top reason lost: ${lostReasons[0].reason}.`;
-  }
+  const where = steps.filter((s) => s.lost > 0).sort((a, b) => b.lost - a.lost);
+  const lost = where.reduce((sum, s) => sum + s.lost, 0);
+  const all = plural(real.length, 'new sellers');
+  const summary = [
+    real.length === 0 && `No new sellers in the last ${days} days yet.`,
+    real.length > 0 &&
+      lost === 0 &&
+      `${all} in the last ${days} days, and none lost.`,
+    lost > 0 && `${all} in the last ${days} days, and ${lostAt(where, lost)}.`,
+    lostReasons[0] && `The main reason: ${lostReasons[0].reason}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return {
     kind: 'dropoff',
     days,
     steps,
-    biggestDrop,
+    worst: where[0]?.lost > (where[1]?.lost ?? 0) ? where[0].label : null,
     lostReasons,
     summary,
   };
@@ -539,6 +572,12 @@ export type CallNeed = {
   by: WroteBy | null;
   tries: number;
   note: string | null;
+  /** The time somebody agreed, once it is here. */
+  due: Date | null;
+  /** When we saw their home, and nobody has said how it went. */
+  viewed: Date | null;
+  /** New, and longer ago than we say anybody waits. */
+  waited: boolean;
 };
 
 export type CallNeeds = {
@@ -551,26 +590,44 @@ export type CallNeeds = {
 
 const MAX_CALLS = 8;
 
-const TONES: Record<NeedKind, CallListView['items'][number]['tone']> = {
-  wrote: 'red',
-  new: 'amber',
-  today: 'amber',
-  late: 'red',
-  letgo: 'green',
-};
+type Tone = CallListView['items'][number]['tone'];
+
+/** The same colours as the dot on their Pipeline card (board-card.ts). */
+function toneOf(n: CallNeed, now: Date): Tone {
+  if (n.due) {
+    return isLate(n.due, now) ? 'red' : 'amber';
+  }
+  // A date that went by was a promise. No date at all is only a gap.
+  return n.waited || n.kind === 'wrote' || (n.kind === 'late' && n.at)
+    ? 'red'
+    : 'amber';
+}
 
 function whyNow(n: CallNeed, now: Date): string {
   const note = n.note ? `: ${n.note.slice(0, 50)}` : '';
   const at = n.at ?? now;
+  if (n.viewed) {
+    return `Seen ${ukOn(n.viewed, now)}. ${HOW_WAS_IT}`;
+  }
+  if (n.due) {
+    const late = isLate(n.due, now) && `${howLate(n.due, n.note, now)} late`;
+    return isAnyTime(n.note)
+      ? [n.note, late].filter(Boolean).join(', ')
+      : `Booked for ${ukClock(n.due)}${late ? `, ${late}` : ''}${note}`;
+  }
   switch (n.kind) {
     case 'wrote':
-      return `${n.by === 'call' ? 'Rang' : 'Wrote to'} us ${howLong(at, now)} ago`;
+      return `${n.by === 'call' ? 'Rang' : 'Wrote to'} us ${longAgo(at, now)}`;
     case 'new':
-      return `New lead, came in ${howLong(at, now)} ago`;
+      return `New, came in ${longAgo(at, now)}`;
     case 'today':
-      return `Booked for ${ukClock(at)}${note}`;
+      return isAnyTime(n.note)
+        ? `For today${note}`
+        : `Booked for ${ukClock(at)}${note}`;
     case 'late':
-      return n.at ? `${howLong(at, now)} late${note}` : 'Nothing is booked';
+      return n.at
+        ? `${howLate(at, n.note, now)} late${note}`
+        : 'Nothing is booked';
     default:
       return `${n.tries} tries, no reply`;
   }
@@ -606,7 +663,7 @@ export function buildCallList(
       name: n.name,
       stageName: n.stageName,
       why: whyNow(n, now),
-      tone: TONES[n.kind],
+      tone: toneOf(n, now),
     })),
     more: Math.max(0, items.length - MAX_CALLS),
     summary: bits.join(' '),
@@ -658,7 +715,7 @@ export function specForQuestion(question: string): ViewSpec | null {
     };
   }
   if (
-    /\b(leads?|enquir(y|ies))\b.*\b(by week|per week|weekly|each week|a week|this week|trend|doing|coming in)\b|\bhow (many|are)\b.*\b(leads?|enquir(y|ies))\b/.test(
+    /\b(leads?|enquir(y|ies)|new sellers?)\b.*\b(by week|per week|weekly|each week|a week|this week|trend|doing|coming in)\b|\bhow (many|are)\b.*\b(leads?|enquir(y|ies)|new sellers)\b/.test(
       q
     )
   ) {

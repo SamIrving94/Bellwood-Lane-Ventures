@@ -1,6 +1,5 @@
 'use server';
 
-import { getCronSecret } from '@/lib/cron-secret';
 import { getFounderSession } from '@repo/auth/server';
 import { database } from '@repo/database';
 import {
@@ -9,12 +8,7 @@ import {
 } from '@repo/property-data/src/propertydata';
 import { outwardCode } from '@repo/scouting/src/track';
 import { revalidatePath } from 'next/cache';
-import {
-  DISTRICT_SAMPLES,
-  TOWN_SAMPLES,
-  resolveArea,
-  titleCase,
-} from './area-resolution';
+import { resolveArea, resolveDistrictOf } from './area-resolution';
 
 const AREAS_KEY = 'scouting.areas';
 const LEGACY_DISTRICTS_KEY = 'scouting.targetPostcodes';
@@ -120,8 +114,6 @@ async function probeArea(
     return { kind: 'ok', listingCount: 0 };
   }
   const upstream = (raw.body as { message?: string } | null)?.message;
-  const detail =
-    upstream ?? raw.error ?? `HTTP ${raw.status ?? 'error'} from PropertyData`;
   if (
     typeof raw.status === 'number' &&
     raw.status >= 400 &&
@@ -130,10 +122,18 @@ async function probeArea(
   ) {
     return {
       kind: 'invalid',
-      message: `PropertyData rejected this area (HTTP ${raw.status}): ${detail}`,
+      message: upstream
+        ? `PropertyData will not search there. It says: ${upstream}`
+        : 'PropertyData will not search there. Try a town or postcode nearby.',
     };
   }
-  return { kind: 'transient', message: detail };
+  console.error(
+    `[scouting] could not check ${seedPostcode}: ${raw.status ?? ''} ${raw.error ?? ''}`
+  );
+  return {
+    kind: 'transient',
+    message: 'PropertyData did not answer. Check it again in a few minutes.',
+  };
 }
 
 /** Flatten a probe into the lastProbe shape stored on an Area. */
@@ -283,82 +283,6 @@ async function migrateLegacyIfNeeded(userId: string): Promise<Area[]> {
 // Public actions
 // ───────────────────────────────────────────────────────────────────────
 
-// ───────────────────────────────────────────────────────────────────────
-// Typeahead — built-in table, then postcodes.io, dedupe by district
-// ───────────────────────────────────────────────────────────────────────
-
-export type Suggestion = {
-  label: string;
-  seedPostcode: string;
-  district: string;
-  source: 'postcodes-io' | 'builtin';
-};
-
-export async function searchAreaSuggestions(
-  query: string
-): Promise<Suggestion[]> {
-  const userId = (await getFounderSession())?.userId;
-  if (!userId || !query.trim() || query.trim().length < 2) return [];
-
-  const trimmed = query.trim();
-  const out: Suggestion[] = [];
-  const seen = new Set<string>();
-
-  // 1. Built-in town/district map first — instant, no network
-  const lower = trimmed.toLowerCase();
-  for (const [town, postcode] of Object.entries(TOWN_SAMPLES)) {
-    if (town.startsWith(lower) && out.length < 5) {
-      const district = outwardCode(postcode);
-      if (district && !seen.has(district)) {
-        seen.add(district);
-        out.push({
-          label: titleCase(town),
-          seedPostcode: postcode,
-          district,
-          source: 'builtin',
-        });
-      }
-    }
-  }
-  const upper = trimmed.toUpperCase().replace(/\s/g, '');
-  for (const [district, postcode] of Object.entries(DISTRICT_SAMPLES)) {
-    if (district.startsWith(upper) && out.length < 8 && !seen.has(district)) {
-      seen.add(district);
-      out.push({
-        label: district,
-        seedPostcode: postcode,
-        district,
-        source: 'builtin',
-      });
-    }
-  }
-
-  // 2. Anything the tables did not cover (a full postcode, an unlisted
-  //    district) goes through the same resolver "Add" uses: verified against
-  //    postcodes.io, free and keyless. OS Places used to answer free-text
-  //    town and street searches here; its trial lapsed in Oct 2026 and was
-  //    not renewed, so an unlisted town now gets no live suggestion and the
-  //    founder types its district or a postcode instead.
-  if (out.length < 8) {
-    try {
-      const resolved = await resolveArea(trimmed);
-      if (resolved.ok && !seen.has(resolved.district)) {
-        seen.add(resolved.district);
-        out.push({
-          label: resolved.label,
-          seedPostcode: resolved.seedPostcode,
-          district: resolved.district,
-          source: 'postcodes-io',
-        });
-      }
-    } catch {
-      // Silent — built-in results are still useful
-    }
-  }
-
-  return out;
-}
-
 export async function getAreas(): Promise<Area[]> {
   const userId = (await getFounderSession())?.userId;
   if (!userId) return [];
@@ -370,7 +294,7 @@ export async function addArea(
   track: AreaTrack = 'volume'
 ): Promise<{ ok: true; area: Area } | { ok: false; error: string }> {
   const userId = (await getFounderSession())?.userId;
-  if (!userId) return { ok: false, error: 'Unauthorized' };
+  if (!userId) return { ok: false, error: 'Only a founder can change this.' };
 
   const resolved = await resolveArea(input);
   if (!resolved.ok) return { ok: false, error: resolved.error };
@@ -383,28 +307,27 @@ export async function addArea(
   });
 }
 
-/**
- * Add directly from a typeahead suggestion — skips the input parser since
- * we already have a resolved postcode + district.
- */
+/** Adds a place picked from the list, whose district we already know. */
 export async function addAreaFromSuggestion(
-  suggestion: {
-    label: string;
-    seedPostcode: string;
-    district: string;
-  },
+  place: { label: string; seedPostcode: string | null; district: string },
   track: AreaTrack = 'volume'
 ): Promise<{ ok: true; area: Area } | { ok: false; error: string }> {
   const userId = (await getFounderSession())?.userId;
-  if (!userId) return { ok: false, error: 'Unauthorized' };
+  if (!userId) return { ok: false, error: 'Only a founder can change this.' };
 
-  return addResolvedArea(userId, {
-    label: suggestion.label,
-    seedPostcode: suggestion.seedPostcode,
-    district: suggestion.district,
-    radiusMiles: 1.5,
-    track,
-  });
+  if (place.seedPostcode) {
+    return addResolvedArea(userId, {
+      label: place.label,
+      seedPostcode: place.seedPostcode,
+      district: place.district,
+      radiusMiles: 1.5,
+      track,
+    });
+  }
+  const resolved = await resolveDistrictOf(place.label, place.district);
+  return resolved.ok
+    ? addResolvedArea(userId, { ...resolved, track })
+    : { ok: false, error: resolved.error };
 }
 
 async function addResolvedArea(
@@ -459,10 +382,11 @@ export async function setAreaTrack(
   track: AreaTrack
 ): Promise<{ ok: true; area: Area } | { ok: false; error: string }> {
   const userId = (await getFounderSession())?.userId;
-  if (!userId) return { ok: false, error: 'Unauthorized' };
+  if (!userId) return { ok: false, error: 'Only a founder can change this.' };
   const existing = await loadAreas();
   const idx = existing.findIndex((a) => a.id === id);
-  if (idx === -1) return { ok: false, error: 'Area not found' };
+  if (idx === -1)
+    return { ok: false, error: 'That area has gone. Open the page again.' };
 
   const updated: Area = { ...existing[idx]!, track };
   const next = [...existing];
@@ -482,14 +406,36 @@ export async function removeArea(id: string): Promise<{ ok: boolean }> {
   return { ok: true };
 }
 
+/** Undo for the one above: the same area, back in the place it had. */
+export async function putAreaBack(
+  area: Area,
+  at: number
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const userId = (await getFounderSession())?.userId;
+  if (!userId) {
+    return { ok: false, error: 'Only a founder can change this.' };
+  }
+  const existing = await loadAreas();
+  if (existing.some((a) => a.district === area.district)) {
+    return { ok: true };
+  }
+  await saveAreas(
+    [...existing.slice(0, at), area, ...existing.slice(at)],
+    userId
+  );
+  revalidatePath('/settings/scouting');
+  return { ok: true };
+}
+
 export async function widenArea(
   id: string
 ): Promise<{ ok: true; area: Area } | { ok: false; error: string }> {
   const userId = (await getFounderSession())?.userId;
-  if (!userId) return { ok: false, error: 'Unauthorized' };
+  if (!userId) return { ok: false, error: 'Only a founder can change this.' };
   const existing = await loadAreas();
   const idx = existing.findIndex((a) => a.id === id);
-  if (idx === -1) return { ok: false, error: 'Area not found' };
+  if (idx === -1)
+    return { ok: false, error: 'That area has gone. Open the page again.' };
 
   const current = existing[idx]!;
   const newRadius = Math.min(20, current.radiusMiles + 1.5);
@@ -516,10 +462,11 @@ export async function reProbeArea(
   id: string
 ): Promise<{ ok: true; area: Area } | { ok: false; error: string }> {
   const userId = (await getFounderSession())?.userId;
-  if (!userId) return { ok: false, error: 'Unauthorized' };
+  if (!userId) return { ok: false, error: 'Only a founder can change this.' };
   const existing = await loadAreas();
   const idx = existing.findIndex((a) => a.id === id);
-  if (idx === -1) return { ok: false, error: 'Area not found' };
+  if (idx === -1)
+    return { ok: false, error: 'That area has gone. Open the page again.' };
 
   const current = existing[idx]!;
   const probe = await probeArea(current.seedPostcode, current.radiusMiles);
@@ -617,7 +564,7 @@ export async function clearAllLeads(): Promise<{
       ok: false,
       deletedLeads: 0,
       deletedFeedback: 0,
-      error: 'Unauthorized',
+      error: 'Only a founder can change this.',
     };
   }
   try {
@@ -640,28 +587,5 @@ export async function clearAllLeads(): Promise<{
       deletedFeedback: 0,
       error: (err as Error).message,
     };
-  }
-}
-
-export async function triggerScoutNow(): Promise<{
-  ok: boolean;
-  result?: Record<string, unknown>;
-  error?: string;
-}> {
-  const userId = (await getFounderSession())?.userId;
-  if (!userId) return { ok: false, error: 'Unauthorized' };
-  const cronSecret = getCronSecret();
-  if (!cronSecret) return { ok: false, error: 'CRON_SECRET not configured' };
-  try {
-    const res = await fetch('https://bellwood-api.vercel.app/cron/scouting', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${cronSecret}` },
-    });
-    const result = await res.json().catch(() => ({}));
-    if (!res.ok)
-      return { ok: false, error: `Cron returned HTTP ${res.status}` };
-    return { ok: true, result };
-  } catch (err) {
-    return { ok: false, error: (err as Error).message };
   }
 }

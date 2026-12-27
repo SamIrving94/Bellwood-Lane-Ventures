@@ -1,3 +1,5 @@
+import { withFirstZero } from '@repo/database/phone';
+
 /**
  * UK mobile numbers in the one form texts need: +447XXXXXXXXX. Landlines
  * cannot get texts, so they come back null, and so does anything that is
@@ -9,7 +11,7 @@ export function ukMobileE164(phone: string | null | undefined): string | null {
   if (!phone) {
     return null;
   }
-  let d = phone.replace(NON_DIGITS, '');
+  let d = withFirstZero(phone).replace(NON_DIGITS, '');
   if (d.startsWith('00')) {
     d = d.slice(2);
   }

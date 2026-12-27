@@ -2,24 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   alertFor,
   deviceLabel,
-  firstName,
+  dueAlert,
   outwardCode,
   readOffKinds,
   unknownTextAlert,
 } from '../message';
-
-describe('firstName', () => {
-  it('keeps the first name only', () => {
-    expect(firstName('Margaret Smith')).toBe('Margaret');
-    expect(firstName('mrs jane doe')).toBe('Jane');
-    expect(firstName('Dr. A. Patel')).toBe('Patel');
-  });
-  it('shows nothing for an email or a number', () => {
-    expect(firstName('jane@example.com')).toBeNull();
-    expect(firstName('07700 900123')).toBeNull();
-    expect(firstName(null)).toBeNull();
-  });
-});
 
 describe('outwardCode', () => {
   it('keeps the first half of a postcode', () => {
@@ -114,5 +101,23 @@ describe('readOffKinds', () => {
   it('treats anything odd as nothing switched off', () => {
     expect(readOffKinds(null)).toEqual([]);
     expect(readOffKinds({ off: 'new_lead' })).toEqual([]);
+  });
+});
+
+describe('a call that is due', () => {
+  const deal = { id: 'd1', sellerName: 'Margaret Smith', postcode: 'SE9 1AB' };
+  it('says what, when and who, and no more', () => {
+    const soon = { what: 'Call', clock: '2pm', when: 'soon' } as const;
+    expect(dueAlert(deal, soon)).toMatchObject({
+      title: 'Call at 2pm',
+      body: 'Margaret, SE9',
+      url: '/deals/d1',
+    });
+    expect(dueAlert(deal, { ...soon, unconfirmed: true }).body).toBe(
+      'Margaret, SE9 · not confirmed yet'
+    );
+    expect(dueAlert(deal, { ...soon, when: 'after' }).title).toBe(
+      'Did you ring at 2pm?'
+    );
   });
 });

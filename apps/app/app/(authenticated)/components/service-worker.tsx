@@ -3,9 +3,8 @@
 import { useEffect } from 'react';
 
 /**
- * Registers /sw.js (push alerts only, it caches nothing) so a phone that
- * turned alerts on keeps the newest copy. Turning alerts on lives in
- * Settings → Phone app.
+ * Registers /sw.js: push alerts, and the "no internet" page. It keeps no app
+ * page and no data. Turning alerts on lives in Settings → Phone app.
  */
 export function ServiceWorker() {
   useEffect(() => {

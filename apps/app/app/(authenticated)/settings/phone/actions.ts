@@ -3,7 +3,6 @@
 import { requireFounder } from '@repo/auth/server';
 import {
   TEST_ALERT,
-  listDevices,
   pushToUser,
   removeSubscription,
   saveSubscription,
@@ -55,7 +54,7 @@ export async function savePushDevice(
   } catch {
     return {
       ok: false,
-      error: 'Could not save. The database may need `pnpm migrate:add-only`.',
+      error: 'That did not save. Try again in a minute.',
     };
   }
   revalidatePath('/settings/phone');
@@ -67,7 +66,7 @@ export async function forgetPushDevice(input: {
   endpoint?: string;
 }): Promise<void> {
   const { userId } = await requireFounder();
-  await removeSubscription({ userId, ...input }).catch(() => undefined);
+  await removeSubscription({ userId, ...input });
   revalidatePath('/settings/phone');
 }
 
@@ -87,10 +86,10 @@ export async function sendTestAlert(): Promise<{
       repair: result.reason === 'no devices',
       text:
         result.reason === 'VAPID keys not set'
-          ? 'Alerts are not set up on the server yet (VAPID keys).'
+          ? 'Kept’s own alert keys are missing. Ask Sam to add them.'
           : result.reason === 'no devices'
             ? 'Turn alerts on first.'
-            : 'Could not send. Try again.',
+            : 'That did not send. Try again.',
     };
   }
   if (result.sent > 0) {
@@ -105,15 +104,10 @@ export async function sendTestAlert(): Promise<{
   };
 }
 
-export async function myDevices() {
-  const { userId } = await requireFounder();
-  return listDevices(userId);
-}
-
 /** Which alerts buzz this founder's devices (all on unless switched off). */
 export async function saveAlertChoices(
   off: string[]
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const { userId } = await requireFounder();
   try {
     await setOffKinds(userId, off as Parameters<typeof setOffKinds>[1]);

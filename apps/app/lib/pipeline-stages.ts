@@ -1,5 +1,12 @@
 import type { DealStatus } from '@repo/database/generated/client';
-import { ukAt, ukDay } from './uk-time';
+import { greetingName } from '@repo/database/person-name';
+import { withFirstZero } from '@repo/database/phone';
+import { CHASE_DONE_NOTE, OWN_STEPS, isAnyTime } from '@repo/database/steps';
+import { type BackOn, workdayFrom } from './days-off';
+import { tidyPostcode } from './postcode';
+import { howLong, howManyDays, ukDay, ukFuture, ukFutureDay } from './uk-time';
+
+export { CHASE_DONE_NOTE, OWN_STEPS, isAnyTime };
 
 /**
  * One pipeline (founder, 5 Dec 2026): the plain names and rules the board,
@@ -26,8 +33,8 @@ export const STAGES: Stage[] = [
 
 export const CLOSED_STAGES: { key: DealStatus; label: string }[] = [
   { key: 'completed', label: 'Completed' },
-  { key: 'rejected', label: 'Lost' },
-  { key: 'withdrawn', label: 'Withdrawn' },
+  { key: 'rejected', label: 'Closed' },
+  { key: 'withdrawn', label: 'Closed' },
 ];
 
 export function stageLabel(status: DealStatus): string {
@@ -43,14 +50,21 @@ export function stageLabel(status: DealStatus): string {
  * move used to leave "No next step", so the seller stayed on the list
  * (founder, 24 Dec 2026). New is not here: a new seller has no date yet.
  */
-export const STAGE_ASKS: Partial<
-  Record<DealStatus, { title: string; note: string }>
-> = {
+export type StageAsk = {
+  title: string;
+  /** What the step says when they write nothing of their own. */
+  note: string;
+  /** A sum of money that is known at the same moment, and what to call it. */
+  money?: string;
+};
+
+export const STAGE_ASKS: Partial<Record<DealStatus, StageAsk>> = {
   contacted: { title: 'When do you talk next?', note: 'Call' },
   valuation: { title: 'When is the viewing?', note: 'Viewing' },
   offer_made: {
     title: 'When do you ask about the offer?',
     note: 'Offer: ask how they feel',
+    money: 'What did we offer?',
   },
   under_offer: {
     title: 'When do you check on the legal work?',
@@ -72,61 +86,6 @@ export const LOST_REASONS = [
   'Duplicate',
 ] as const;
 
-export type CardFlag = {
-  tone: 'red' | 'amber' | 'green';
-  /** Two or three words, shown on the card. */
-  text: string;
-};
-
-/**
- * The one flag a card shows, most urgent first.
- *
- * - New and not spoken to: a speed-to-lead timer. Green inside the first
- *   hour, amber up to 24 hours (the public promise), red after.
- * - Next step overdue: red. No next step at all: red.
- * - A next step booked in the future: no flag, however long the card has
- *   sat in its stage (Pipedrive's "rotting" flags those too; a booked call
- *   or viewing is not a stale card).
- */
-export function cardFlag(input: {
-  status: DealStatus;
-  stageEnteredAt: Date;
-  nextStepAt: Date | null;
-  now?: Date;
-}): CardFlag | null {
-  const now = input.now ?? new Date();
-  const ageMs = now.getTime() - new Date(input.stageEnteredAt).getTime();
-  const nextAt = input.nextStepAt ? new Date(input.nextStepAt) : null;
-
-  if (input.status === 'new_lead' && !nextAt) {
-    const mins = Math.max(0, Math.round(ageMs / 60_000));
-    const hours = Math.round(mins / 60);
-    let text = `${mins}m waiting`;
-    if (hours >= 48) {
-      // "686h" is a sum to do in your head; "29 days" is not.
-      text = `${Math.floor(hours / 24)} days waiting`;
-    } else if (mins >= 60) {
-      text = `${hours}h waiting`;
-    }
-    if (mins < 60) {
-      return { tone: 'green', text: `Call now · ${text}` };
-    }
-    if (mins < 24 * 60) {
-      return { tone: 'amber', text: `Call · ${text}` };
-    }
-    return { tone: 'red', text: `Late · ${text}` };
-  }
-
-  if (nextAt && nextAt.getTime() < now.getTime()) {
-    return { tone: 'red', text: 'Next step overdue' };
-  }
-  if (!nextAt) {
-    return { tone: 'red', text: 'No next step' };
-  }
-
-  return null;
-}
-
 /** UK number to the international digits wa.me needs (447...). */
 export function whatsappNumber(
   phone: string | null | undefined
@@ -134,7 +93,7 @@ export function whatsappNumber(
   if (!phone) {
     return null;
   }
-  let d = phone.replace(/\D/g, '');
+  let d = withFirstZero(phone).replace(/\D/g, '');
   if (d.startsWith('00')) {
     d = d.slice(2);
   }
@@ -160,9 +119,9 @@ export const WHATSAPP_MESSAGE_MAX = 600;
 /**
  * Fill a message template for one seller. A missing name or postcode is
  * taken out cleanly ("Hi Jo," or "Hi,", "your home in ME14 1AA" or "your
- * home"), never left as a gap or a placeholder.
+ * home"), never left as a gap or a placeholder. However they typed them,
+ * both read as a person would write them.
  */
-const SPACES = /\s+/;
 const NAME_GAP = / ?\{name\}/g;
 const POSTCODE_PHRASE = / (in|near|at) \{postcode\}/g;
 const POSTCODE_GAP = / ?\{postcode\}/g;
@@ -175,8 +134,9 @@ export function fillMessage(
   template: string,
   input: { sellerName: string | null; postcode: string | null }
 ): string {
-  const first = input.sellerName?.trim().split(SPACES)[0] || '';
-  const postcode = input.postcode?.trim() || '';
+  const first = greetingName(input.sellerName) ?? '';
+  const typed = input.postcode?.trim() ?? '';
+  const postcode = tidyPostcode(typed) ?? typed;
   let text = template;
   if (!first) {
     text = text.replace(NAME_GAP, '');
@@ -232,6 +192,9 @@ export const CHASE_LIMIT = 3;
 /** Days to the next try after try 1 and try 2. */
 export const CHASE_GAP_DAYS = [1, 3] as const;
 
+/** How the log line about an offer starts. Its figure comes after. */
+export const OFFER_SENT = 'Offer sent';
+
 const TRY_DETAILS = new Set([
   'Called, no answer',
   'Opened WhatsApp',
@@ -260,23 +223,60 @@ export function chaseTries(
   return days.size;
 }
 
-/** The step a card gets after the last try: a person decides, not the app. */
-export const CHASE_DONE_NOTE = 'No reply after 3 tries: close it?';
+/** How late a step is. In whole days, when no time was agreed. */
+export const howLate = (
+  at: Date,
+  stepNote: string | null,
+  now: Date = new Date()
+): string => (isAnyTime(stepNote) ? howManyDays : howLong)(at, now);
+
+/** When a step is: "tomorrow, 10am", or "tomorrow" when no time was agreed. */
+export const stepWhen = (
+  at: Date,
+  stepNote: string | null,
+  now: Date = new Date()
+): string => (isAnyTime(stepNote) ? ukFutureDay : ukFuture)(at, now);
+
+const ENDS_ITSELF = /[.!?…”]$/;
+
+export const asSentence = (note: string): string =>
+  ENDS_ITSELF.test(note) ? note : `${note}.`;
 
 /**
- * What comes after a try: the next try with its date (10am UK time), or,
- * after the third, a prompt to close the card.
+ * A step and its day in one line: "Call, tomorrow, 10am", "Did they reply?
+ * Tomorrow", "Send the offer by Tue 5 Jan".
+ */
+export function stepLine(
+  at: Date,
+  note: string,
+  now: Date = new Date()
+): string {
+  const when = stepWhen(at, note, now);
+  if (note === OWN_STEPS.sendOffer) {
+    return `${note} ${when === 'today' ? '' : 'by '}${when}`;
+  }
+  return ENDS_ITSELF.test(note)
+    ? `${note} ${when.charAt(0).toUpperCase()}${when.slice(1)}`
+    : `${note}, ${when}`;
+}
+
+/**
+ * What comes after a try: the next try with its day, never one we have off,
+ * or, after the third, a prompt to close the card.
  */
 export function nextChaseStep(
   tries: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  backOn: BackOn = null
 ): { at: Date; note: string } {
   if (tries >= CHASE_LIMIT) {
     return { at: now, note: CHASE_DONE_NOTE };
   }
   const gap = CHASE_GAP_DAYS[Math.max(0, tries - 1)] ?? 1;
-  const label = tries + 1 === 2 ? '2nd try' : '3rd try';
-  return { at: ukAt(now, gap, 10), note: label };
+  return {
+    at: workdayFrom(now, gap, 10, backOn),
+    note: tries + 1 === 2 ? OWN_STEPS.secondTry : OWN_STEPS.thirdTry,
+  };
 }
 
 /**
@@ -329,7 +329,7 @@ export function cardSourceLabel(input: {
  * next year). The card leaves the board with a check-in date and comes back
  * on Home on that date. Stored as status Withdrawn with this
  * reason in DealPlan, and the check-in as its next step, so it needs no
- * schema change; "Lost & done" leaves these out.
+ * schema change; "Closed" leaves these out.
  */
 export const NOT_NOW = 'Not now';
 

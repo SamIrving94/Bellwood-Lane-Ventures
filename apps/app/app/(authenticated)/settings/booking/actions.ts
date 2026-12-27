@@ -8,12 +8,40 @@ import {
   normaliseCalendarEmail,
   normaliseHostName,
 } from '@repo/calendly/booking';
+import {
+  BOOKING_HOURS_KEY,
+  type BookingHours,
+  hoursProblem,
+  parseBookingHours,
+} from '@repo/calendly/slots';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
 
 export type SaveBookingResult =
   | { ok: true; settings: BookingSettings | null }
   | { ok: false; error: string };
+
+/** The hours sellers can pick a call from. Off takes the page down at once. */
+export async function saveBookingHours(
+  input: BookingHours
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const userId = (await getFounderSession())?.userId;
+  if (!userId) {
+    return { ok: false, error: 'Please sign in again.' };
+  }
+  const problem = hoursProblem(input);
+  if (problem) {
+    return { ok: false, error: problem };
+  }
+  const value = parseBookingHours(input);
+  await database.setting.upsert({
+    where: { key: BOOKING_HOURS_KEY },
+    create: { key: BOOKING_HOURS_KEY, value, updatedBy: userId },
+    update: { value, updatedBy: userId },
+  });
+  revalidatePath('/settings/booking');
+  return { ok: true };
+}
 
 /**
  * Save the booking page from Settings → Booking. An empty link clears it,

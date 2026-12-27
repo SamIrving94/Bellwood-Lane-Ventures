@@ -5,7 +5,109 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
-  '2026-12-25-low-balance-check': {
+  '2026-12-27-calls-made-easy': {
+    area: 'Pipeline',
+    who: 'Ant, on every call',
+    value:
+      'Finding a time to talk was the slowest part, and what was said on a call lived in your head. Now the seller **picks the time**, your phone **reminds you**, and the notes take **30 seconds** of talking.',
+    steps: [
+      {
+        title: 'Set **your hours**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/booking',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Booking a call' },
+          { kind: 'checkbox', label: 'Let sellers pick a time', checked: true },
+          { kind: 'input', label: 'Who rings them', value: 'Ant' },
+          { kind: 'row', cells: ['Monday', '10am', 'to', '5pm'] },
+          { kind: 'row', cells: ['Saturday', 'No calls'] },
+          { kind: 'button', label: 'Save', target: true },
+        ],
+        result: 'It is **off** until you turn it on here.',
+      },
+      {
+        title: 'A seller picks. You reply **YES**',
+        surface: 'phone',
+        path: 'Text message',
+        action: 'type',
+        screen: [
+          {
+            kind: 'text',
+            text: 'Kept: New call. Jo in AB1 picked Tue 5 Jan, 2pm. Reply YES or NO.',
+          },
+          { kind: 'input', label: 'Reply', value: 'YES', target: true },
+        ],
+        result:
+          'It goes in **your calendar** and Jo is told. Say **NO** and they are asked to pick again.',
+      },
+      {
+        title: 'Your phone **buzzes** before the call',
+        surface: 'phone',
+        path: 'Lock screen',
+        action: 'look',
+        screen: [
+          { kind: 'card', title: 'Call at 2pm', text: 'Jo, AB1', target: true },
+        ],
+        result:
+          'Turn alerts on once for each phone, in **Settings**, **Kept on your phone**.',
+      },
+      {
+        title: 'After the call, tap **Say how it went**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'How did it go with Jo?' },
+          {
+            kind: 'card',
+            title: 'Say how it went',
+            text: 'Talk, and Kept writes it up',
+            target: true,
+          },
+          {
+            kind: 'card',
+            title: 'No answer',
+            text: 'The next try books itself',
+          },
+          {
+            kind: 'card',
+            title: 'Spoke to them',
+            text: 'Pick when you talk next',
+          },
+        ],
+        result:
+          'Tap **Say it**, talk, then tap **Stop**. You can type instead.',
+      },
+      {
+        title: 'Look at it, then **save**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          {
+            kind: 'input',
+            label: 'The note',
+            value: 'It was their mum’s home.',
+          },
+          { kind: 'checkbox', label: 'Bedrooms: 3', checked: true },
+          {
+            kind: 'checkbox',
+            label: 'Why they are selling: Inherited home',
+            checked: true,
+          },
+          { kind: 'text', text: 'Call, Thu 7 Jan, 2pm' },
+          { kind: 'button', label: 'Save and book it', target: true },
+        ],
+        result:
+          'Nothing is saved until you tap. It never changes what is **already there** unless you tick it.',
+      },
+    ],
+  },
+  '2026-12-27-low-balance-check': {
     area: 'Behind the scenes',
     who: 'Sam and Ant, only when something is low',
     value:
@@ -47,6 +149,128 @@ export const GUIDES: Record<string, ChangeGuide> = {
           'The next morning’s check sees it is fixed and closes the card.',
       },
     ],
+  },
+  '2026-12-26-a-fresh-look': {
+    area: 'Pipeline',
+    who: 'Ant and Sam, every day',
+    value:
+      'A booked call used to sit under sixty other people, and an offer we promised could be forgotten. Now the app keeps **our promises on time**: a reply within 24 hours, and an offer within two working days of the viewing.',
+    steps: [
+      {
+        title: 'Start with **Due now**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: '6 sellers need you' },
+          { kind: 'heading', text: 'Due now' },
+          { kind: 'row', cells: ['Jo Example', 'AB1'], badge: '10am' },
+          { kind: 'button', label: 'Call', target: true },
+          { kind: 'button', label: 'Message', variant: 'outline' },
+          { kind: 'button', label: 'Done', variant: 'outline' },
+          { kind: 'heading', text: 'They got in touch' },
+          { kind: 'row', cells: ['Rosa Sample', 'CD2'], badge: '9:12am' },
+        ],
+        result:
+          'A time you agreed comes first. After that it says **how late** it is.',
+      },
+      {
+        title: 'After a viewing, say **how it went**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'How did the viewing go?' },
+          {
+            kind: 'card',
+            title: 'We want to buy it',
+            text: 'Send the offer by Thursday',
+            target: true,
+          },
+          { kind: 'card', title: 'Talk to them again', text: 'Pick when' },
+          {
+            kind: 'card',
+            title: 'It did not happen',
+            text: 'Pick another day for it',
+          },
+          { kind: 'card', title: 'Not for us', text: 'Close this seller' },
+        ],
+        result:
+          '**Send the offer** is now their next step, on the day the website promises it.',
+      },
+      {
+        title: 'Lost somebody? Use **Find**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'type',
+        screen: [
+          {
+            kind: 'input',
+            label: 'Find',
+            value: 'Jo Exampel',
+            placeholder: 'Name, postcode or phone',
+            target: true,
+          },
+          { kind: 'heading', text: 'Did you mean' },
+          { kind: 'row', cells: ['Jo Example', 'AB1'], badge: 'Talking' },
+        ],
+        result:
+          'It finds pages and settings too, by their **old names** as well. On a computer, press **Ctrl K**.',
+      },
+      {
+        title: 'See the week in **Coming up**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/coming-up',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Coming up' },
+          { kind: 'text', text: 'Tomorrow' },
+          { kind: 'row', cells: ['10am', 'Jo Example', 'Call'] },
+          {
+            kind: 'row',
+            cells: ['Any time', 'Rosa Sample', 'Did they reply?'],
+          },
+          { kind: 'text', text: 'Thursday' },
+          { kind: 'row', cells: ['2pm', 'Sam Pretend', 'Viewing'] },
+        ],
+        result: 'Each of them joins your list on Home **on their day**.',
+      },
+      {
+        title: 'No signal? **Carry on**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'look',
+        screen: [
+          { kind: 'badge', label: 'No internet. 1 result kept on this phone.' },
+          { kind: 'heading', text: '5 sellers need you' },
+          { kind: 'row', cells: ['Rosa Sample', 'CD2'], badge: '9:12am' },
+        ],
+        result:
+          'It is saved **once**, by itself, when you are back online. Nothing to press.',
+      },
+      {
+        title: 'The other pages are in the **menu**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'look',
+        screen: [
+          { kind: 'row', cells: ['Finding homes'] },
+          { kind: 'row', cells: ['Money'] },
+          { kind: 'row', cells: ['Marketing'] },
+          { kind: 'row', cells: ['Paperwork'] },
+          { kind: 'row', cells: ['Settings and help'] },
+        ],
+        result:
+          'Nothing has gone. **Contacts** and emails to check are now in **Outreach**.',
+      },
+    ],
+    prs: [242],
   },
   '2026-12-24-one-list-one-thread': {
     area: 'Pipeline',
@@ -815,7 +1039,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
         ],
         result:
-          'The card moves to Lost & done as **No reply**. Open it and tap Bring back if they get in touch.',
+          'The card moves to Closed as **No reply**. Open it and tap Bring back if they get in touch.',
       },
       {
         title: 'Write your own WhatsApp message',
@@ -845,7 +1069,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
         screen: [
           {
             kind: 'tabs',
-            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            items: ['Pipeline', 'Not now', 'Closed', 'Numbers'],
             active: 3,
           },
           {
@@ -1010,7 +1234,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
         screen: [
           {
             kind: 'tabs',
-            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            items: ['Pipeline', 'Not now', 'Closed', 'Numbers'],
             active: 3,
           },
           { kind: 'stat', label: 'New sellers', value: '6' },
@@ -1284,13 +1508,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [206],
     steps: [
       {
-        title: 'Open **AVM accuracy**',
+        title: 'Open **Valuation accuracy**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'AVM accuracy' },
+          { kind: 'heading', text: 'Valuation accuracy' },
           { kind: 'stat', label: 'Median error', value: '12%' },
           {
             kind: 'card',
@@ -1305,7 +1529,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **What they share**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1334,7 +1558,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **The model’s read**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1356,7 +1580,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Check the **worst misses table**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1808,11 +2032,11 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'button', label: 'Duplicate', variant: 'outline' },
           {
             kind: 'text',
-            text: 'It moves to Lost & done. Nothing is deleted.',
+            text: 'It moves to Closed. Nothing is deleted.',
           },
         ],
         result:
-          'The card moves to **Lost & done**. Move it back from the card to undo.',
+          'The card moves to **Closed**. Move it back from the card to undo.',
       },
       {
         title: 'Chase a Scout lead: **Move to pipeline**',
@@ -2010,6 +2234,121 @@ export const GUIDES: Record<string, ChangeGuide> = {
  * Newest first.
  */
 export const EXTRA: ChangelogEntry[] = [
+  {
+    id: '2026-12-25-no-reminder-on-christmas-day',
+    date: '2026-12-25',
+    emoji: '🎁',
+    title: 'No reminder texts on Christmas Day',
+    intro:
+      'A seller who does not reply gets one reminder the next day. It now skips the big days, and says when you are back.',
+    bullets: [
+      {
+        emoji: '🎄',
+        text: '**No reminder** goes on Christmas Day, Boxing Day or New Year’s Day.',
+      },
+      {
+        emoji: '📅',
+        text: '**While you are away**, it ends with the day you are back.',
+      },
+    ],
+    area: 'Pipeline',
+    prs: [241],
+    who: 'Sam and Ant. There is nothing to do.',
+    value:
+      'One reminder went out at 8am on Christmas Day. It also said we would call, when we are **away until 4 January**.',
+    steps: [
+      {
+        title: 'Find **Reminder, the next day**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Other texts we send' },
+          {
+            kind: 'card',
+            title: 'Reminder, the next day',
+            text: 'Example: Hi Jo, it’s Kept again. No rush at all. If you’d still like to talk about selling, just reply here and Ant will call you. We’re back on Monday 4 January. Reply STOP to stop texts.',
+            target: true,
+          },
+        ],
+        result:
+          'You can still change the words. The app adds the last two lines.',
+      },
+      {
+        title: 'The day comes from **First day back**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/messages',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: '🎄 Holiday text' },
+          { kind: 'checkbox', label: 'We are away', checked: true },
+          {
+            kind: 'input',
+            label: 'First day back',
+            value: '04/01/2027',
+            target: true,
+          },
+        ],
+        result: 'From that day the reminder goes back to normal by itself.',
+      },
+    ],
+  },
+  {
+    id: '2026-12-25-mobile-without-the-first-0',
+    date: '2026-12-25',
+    emoji: '📱',
+    title: 'A mobile typed without its first 0 now works',
+    intro:
+      'About 1 seller in 20 leaves the first 0 off their mobile. One of them got no text from us. We now put the 0 back.',
+    bullets: [
+      {
+        emoji: '💬',
+        text: '**They get their first text**, like everyone else.',
+      },
+      {
+        emoji: '📞',
+        text: '**Call** and **WhatsApp** on their card work.',
+      },
+    ],
+    area: 'Pipeline',
+    prs: [241],
+    who: 'Ant. There is nothing to do.',
+    value: 'No seller is **missed** because of one missing number.',
+    steps: [
+      {
+        title: 'A seller types their mobile without the first 0',
+        surface: 'website',
+        path: 'wearekept.co.uk/sell',
+        action: 'type',
+        screen: [
+          { kind: 'input', label: 'Your name', value: 'Jane Example' },
+          {
+            kind: 'input',
+            label: 'Phone',
+            value: '7700 900123',
+            target: true,
+          },
+          { kind: 'button', label: 'Continue', variant: 'primary' },
+        ],
+        result: 'Their card is saved with **07700 900123**.',
+      },
+      {
+        title: 'Tap **Call** on their card',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Jane Example' },
+          { kind: 'button', label: 'Call', variant: 'primary', target: true },
+          { kind: 'button', label: 'WhatsApp', variant: 'outline' },
+        ],
+        result: 'It rings the right number.',
+      },
+    ],
+  },
   {
     id: '2026-12-24-leads-when-the-app-is-down',
     date: '2026-12-24',
@@ -2384,6 +2723,14 @@ export const EXTRA: ChangelogEntry[] = [
       'Small faults found in a sweep of the app, now fixed. Most you will never see. A few you will.',
     bullets: [
       {
+        emoji: '🚪',
+        text: '**The sign-in page looks like Kept now.** Same email, same password. To change either one, or to sign out, open **Settings, Your account**.',
+      },
+      {
+        emoji: '🌙',
+        text: '**Light or dark** can be picked in **Settings** too. And if you like your text large, words no longer break in the middle.',
+      },
+      {
         emoji: '🧭',
         text: 'The **Guide** page opens again. It crashed every time.',
       },
@@ -2413,7 +2760,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '🎯',
-        text: 'The monthly **AVM accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
+        text: 'The monthly **Valuation accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
       },
       {
         emoji: '🐕',

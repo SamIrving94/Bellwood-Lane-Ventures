@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { LEGAL_STEPS } from '@repo/database/legal-steps';
@@ -30,7 +31,7 @@ export async function toggleLegalStep(stepId: string) {
     where: { id: stepId },
     select: { dealId: true, completed: true, stepKey: true },
   });
-  if (!step) throw new Error('Legal step not found');
+  if (!step) throw new Say('That step is gone. Refresh the page.');
 
   const completed = !step.completed;
   await database.legalStep.update({
@@ -45,18 +46,6 @@ export async function toggleLegalStep(stepId: string) {
       detail: step.stepKey.replace(/_/g, ' '),
       userId,
     },
-  });
-
-  revalidatePath(`/deals/${step.dealId}`);
-}
-
-export async function saveLegalStepNote(stepId: string, notes: string) {
-  await requireFounder();
-
-  const step = await database.legalStep.update({
-    where: { id: stepId },
-    data: { notes: notes.trim() || null },
-    select: { dealId: true },
   });
 
   revalidatePath(`/deals/${step.dealId}`);
@@ -114,11 +103,9 @@ export async function sendSolicitorChaser(
     where: { id: dealId },
     select: { solicitorEmail: true, solicitorName: true, address: true },
   });
-  if (!deal) throw new Error('Deal not found');
+  if (!deal) throw new Say('That seller is no longer in the app.');
   if (!deal.solicitorEmail) {
-    throw new Error(
-      'No solicitor email on this deal — add the panel firm first.'
-    );
+    throw new Say('Add the solicitor’s email first.');
   }
 
   const result = await sendEmail({
@@ -127,7 +114,7 @@ export async function sendSolicitorChaser(
     text: input.body.trim(),
   });
   if (result.skipped) {
-    throw new Error(`Email not sent: ${result.reason}`);
+    throw new Say(`Not sent: ${result.reason}`);
   }
 
   await database.deal.update({

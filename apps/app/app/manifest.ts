@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/ask',
     name: 'Kept',
     short_name: 'Kept',
-    description: 'Kept: leads, sellers and the pipeline, on your phone.',
+    description: 'Kept: every seller, and what to do next, on your phone.',
     start_url: '/?source=app',
     scope: '/',
     display: 'standalone',

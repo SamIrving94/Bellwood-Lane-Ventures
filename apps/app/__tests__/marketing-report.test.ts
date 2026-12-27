@@ -94,7 +94,7 @@ describe('marketing report: rows', () => {
       phone: '+44 7700 900123',
       address: '1 High Street',
       postcode: 'SW16 1AA',
-      situation: 'chain break',
+      situation: 'chain_break',
       form: 'Website',
       channel: 'google_ads',
       channelLabel: 'Google Ads',

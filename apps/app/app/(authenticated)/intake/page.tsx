@@ -1,167 +1,106 @@
+import { ukPast } from '@/lib/uk-time';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
-import { formatDistanceToNow } from 'date-fns';
+import type { ParseStatus } from '@repo/database/generated/client';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Header } from '../components/header';
+import { FoldRow } from '../components/fold-row';
+import { Page, Panel, Section } from '../components/page-frame';
+import { buttonStyle } from '../components/seller/button-style';
 import { PasteForm } from './paste-form';
 
 export const metadata: Metadata = {
-  title: 'WhatsApp Intake — Kept',
-  description:
-    'Receive and parse property leads shared in WhatsApp groups.',
+  title: 'Paste a message — Kept',
+  description: 'Turn a WhatsApp message about a home into one on Scout.',
 };
 
-const sourceBadge: Record<string, { label: string; cls: string }> = {
-  bridge: {
-    label: 'Bridge',
-    cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
-  },
-  paste: {
-    label: 'Paste',
-    cls: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400',
-  },
-  share_sheet: {
-    label: 'Shared',
-    cls: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-400',
-  },
-  email: {
-    label: 'Email',
-    cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400',
-  },
+export const dynamic = 'force-dynamic';
+
+const RECENT = 20;
+
+const CAME_OF_IT: Record<ParseStatus, { say: string; look: boolean }> = {
+  parsed: { say: 'On Scout', look: false },
+  manual_review: { say: 'Needs a look', look: true },
+  failed: { say: 'Could not be read', look: true },
+  pending: { say: 'Being read', look: false },
 };
 
-const statusBadge: Record<string, { label: string; cls: string }> = {
-  pending: {
-    label: 'Pending',
-    cls: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-  },
-  parsed: {
-    label: 'Parsed',
-    cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
-  },
-  failed: {
-    label: 'Failed',
-    cls: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400',
-  },
-  manual_review: {
-    label: 'Manual review',
-    cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400',
-  },
-};
+/** "3 bed terrace in M14, probate sale…": enough to know which one it was. */
+const FIRST_WORDS = 70;
 
-const IntakePage = async () => {
+function firstWords(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return line.length > FIRST_WORDS
+    ? `${line.slice(0, line.lastIndexOf(' ', FIRST_WORDS)).replace(/[.,;:!?]+$/, '')}…`
+    : line;
+}
+
+/**
+ * A home somebody mentioned in a WhatsApp group, pasted in by a person.
+ * Nothing reads WhatsApp by itself: the only way to do that broke its rules
+ * and risked the number being banned (founder, 23 Nov 2026).
+ */
+const PasteMessagePage = async () => {
   const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
-
-  const intakes = await database.whatsAppIntake.findMany({
+  if (!userId) {
+    redirect('/sign-in');
+  }
+  const now = new Date();
+  const messages = await database.whatsAppIntake.findMany({
     orderBy: { receivedAt: 'desc' },
-    take: 20,
+    take: RECENT,
   });
-
   return (
-    <>
-      <Header pages={[]} page="WhatsApp Intake" />
-      <div className="flex flex-1 flex-col gap-6 p-6">
-        {/* Paste form */}
-        <div className="rounded-lg border bg-card p-4">
-          <h2 className="mb-1 font-semibold text-lg">Paste a message</h2>
-          <p className="mb-4 text-muted-foreground text-sm">
-            Paste a WhatsApp message here to parse it into a ScoutLead. Nothing
-            reads WhatsApp on its own: the bridge that did was removed (it
-            used an unofficial client, which risks the number being banned).
-          </p>
-          <PasteForm />
-        </div>
-
-        {/* Recent intake */}
-        <div className="rounded-lg border bg-card">
-          <div className="border-b p-4">
-            <h2 className="font-semibold text-lg">Recent intake</h2>
-            <p className="text-muted-foreground text-sm">
-              Last 20 messages received.
-            </p>
-          </div>
-
-          {intakes.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground text-sm">
-              No intake yet. Paste a message above.
-            </div>
-          ) : (
-            <ul className="divide-y">
-              {intakes.map((i) => {
-                const src = sourceBadge[i.source] ?? sourceBadge.paste;
-                const st = statusBadge[i.parseStatus] ?? statusBadge.pending;
-                return (
-                  <li key={i.id} className="p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                          <span
-                            className={`rounded-full px-2 py-0.5 font-medium ${src.cls}`}
-                          >
-                            {src.label}
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 font-medium ${st.cls}`}
-                          >
-                            {st.label}
-                          </span>
-                          {i.groupName && (
-                            <span className="text-muted-foreground">
-                              {i.groupName}
-                            </span>
-                          )}
-                          {i.senderName && (
-                            <span className="text-muted-foreground">
-                              from {i.senderName}
-                            </span>
-                          )}
-                          <span className="text-muted-foreground">
-                            {formatDistanceToNow(new Date(i.receivedAt), {
-                              addSuffix: true,
-                            })}
-                          </span>
-                        </div>
-                        <p className="truncate text-sm">
-                          {i.rawText.slice(0, 100)}
-                          {i.rawText.length > 100 ? '...' : ''}
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-3 text-xs">
-                          {i.scoutLeadId && (
-                            <Link
-                              href={`/leads?lead=${i.scoutLeadId}`}
-                              className="text-primary underline underline-offset-2"
-                            >
-                              View lead
-                            </Link>
-                          )}
-                          {i.founderActionId && (
-                            <Link
-                              href="/actions"
-                              className="text-primary underline underline-offset-2"
-                            >
-                              Review action
-                            </Link>
-                          )}
-                          {typeof i.parsedConfidence === 'number' && (
-                            <span className="text-muted-foreground">
-                              confidence {i.parsedConfidence.toFixed(2)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+    <Page
+      title="Paste a message"
+      width="text"
+      intro="Seen a home for sale in a WhatsApp group? Paste the message here, and we will read it and put the home on Scout."
+    >
+      <PasteForm />
+      {messages.length > 0 && (
+        <Section title="Pasted before">
+          <Panel flush>
+            {messages.map((m) => {
+              const { say, look } = CAME_OF_IT[m.parseStatus];
+              const from = [m.senderName, m.groupName]
+                .filter(Boolean)
+                .join(', ');
+              return (
+                <FoldRow
+                  key={m.id}
+                  title={firstWords(m.rawText)}
+                  status={`${say}. ${ukPast(m.receivedAt, now)}`}
+                  look={look}
+                >
+                  <p className="max-w-[38rem] whitespace-pre-line leading-relaxed [overflow-wrap:anywhere]">
+                    {m.rawText}
+                  </p>
+                  {from && (
+                    <p className="mt-2 text-muted-foreground">From {from}</p>
+                  )}
+                  {(m.scoutLeadId || m.founderActionId) && (
+                    <div className="mt-4 flex">
+                      <Link
+                        href={
+                          m.scoutLeadId
+                            ? `/leads/${m.scoutLeadId}`
+                            : `/actions#${m.founderActionId}`
+                        }
+                        className={`${buttonStyle(false)} px-5 sm:flex-none`}
+                      >
+                        {m.scoutLeadId ? 'Open the home' : 'Sort it out'}
+                      </Link>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </div>
-    </>
+                  )}
+                </FoldRow>
+              );
+            })}
+          </Panel>
+        </Section>
+      )}
+    </Page>
   );
 };
 
-export default IntakePage;
+export default PasteMessagePage;

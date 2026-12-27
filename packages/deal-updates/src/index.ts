@@ -27,6 +27,7 @@ import {
   type Prisma,
   database,
 } from '@repo/database';
+import { ensureTrackToken as ensureToken } from '@repo/database/track-token';
 import { sendEmail } from '@repo/email';
 import { SIGNED_OFFER_NOTIFIER } from './constants';
 import { type UpdateEmailContext, renderUpdateEmail } from './email-templates';
@@ -196,41 +197,10 @@ export async function recordDealUpdate(
 // Track token
 // ---------------------------------------------------------------------------
 
-export async function ensureTrackToken(input: {
+export const ensureTrackToken = (input: {
   dealId?: string;
   quoteRequestId?: string;
-}): Promise<{ token: string }> {
-  const where = input.dealId
-    ? { dealId: input.dealId }
-    : { quoteRequestId: input.quoteRequestId! };
-  const existing = await database.trackToken.findFirst({ where });
-  if (existing) return { token: existing.token };
-
-  const token = generateToken();
-  const created = await database.trackToken.create({
-    data: {
-      token,
-      dealId: input.dealId,
-      quoteRequestId: input.quoteRequestId,
-    },
-  });
-  return { token: created.token };
-}
-
-function generateToken(): string {
-  // 24 chars of url-safe base64 from random bytes
-  const bytes = new Uint8Array(18);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i++) bytes[i] = (Math.random() * 256) | 0;
-  }
-  return Buffer.from(bytes)
-    .toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
+}): Promise<{ token: string }> => ensureToken(database, input);
 
 // ---------------------------------------------------------------------------
 // Chain resolution

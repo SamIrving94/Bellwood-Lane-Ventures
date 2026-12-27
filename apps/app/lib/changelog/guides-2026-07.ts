@@ -510,8 +510,8 @@ export const EXTRA: ChangelogEntry[] = [
       {
         title: 'See every AI call on **LLM usage**',
         surface: 'dashboard',
-        nav: 'LLM usage',
-        path: '/admin/llm-usage',
+        nav: 'Settings',
+        path: '/settings/ai',
         action: 'look',
         screen: [
           { kind: 'heading', text: 'LLM usage' },

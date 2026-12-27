@@ -5,6 +5,7 @@
   "exports": {
     ".": "./index.ts",
     "./claude": "./claude.ts",
+    "./transcribe": "./transcribe.ts",
     "./keys": "./keys.ts",
     "./brand-voice": "./brand-voice.ts"
   },

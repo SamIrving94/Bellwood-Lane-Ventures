@@ -22,9 +22,13 @@ describe('UK mobiles', () => {
     expect(ukMobileE164('07700 900123')).toBe('+447700900123');
     expect(ukMobileE164('+44 (0)7700 900123')).toBe('+447700900123');
     expect(ukMobileE164('0044 7700 900123')).toBe('+447700900123');
+    // Typed without the first 0, as about 1 seller in 20 does.
+    expect(ukMobileE164('7700 900123')).toBe('+447700900123');
   });
   it('refuses landlines and junk, never guesses', () => {
     expect(ukMobileE164('01622 123456')).toBeNull();
+    expect(ukMobileE164('1622 123456')).toBeNull();
+    expect(ukMobileE164('+7 700 900 1234')).toBeNull();
     expect(ukMobileE164('12345')).toBeNull();
     expect(ukMobileE164(null)).toBeNull();
   });

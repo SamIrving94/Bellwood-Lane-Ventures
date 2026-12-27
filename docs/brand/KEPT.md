@@ -64,7 +64,9 @@ The set, unchanged by the hosting move:
   Trial A: `kept.` in **Libre Caslon Bold lowercase** (serif mark, ties
   the logo to the document world). Trial B: a characterful free grotesk
   (e.g. Hanken Grotesk) at 700, −0.03em. Decide in Claude Design; the
-  drawn dot/circle is constant either way.
+  drawn dot/circle is constant either way. Since Dec 2026 the **dashboard**
+  draws Trial A, to match its icon on the phone. The public site is still to
+  be decided.
 - Eyebrows: 10.5–11px, letterspacing .24–.28em, uppercase, leaf (or wax
   for "honest version" sections).
 

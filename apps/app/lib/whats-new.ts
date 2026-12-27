@@ -2,9 +2,9 @@
  * What's New — the release notes behind the login "moment of joy" popup.
  *
  * HOW TO ANNOUNCE A FEATURE: add an entry to the TOP of WHATS_NEW with a
- * fresh `id`. The popup shows the newest entry once per browser (dismissal
- * is remembered in localStorage under the entry id), so a new id = a new
- * moment for everyone at next login.
+ * fresh `id`. The popup shows the newest entry once to each of us, on
+ * whichever phone or computer they open first (app/api/whats-new), so a new
+ * id = a new moment for everyone at next login.
  *
  * Copy rules (the founders read fast, one is dyslexic): short lines, bold
  * keywords, one emoji per bullet, playful but concrete — say what they can
@@ -26,8 +26,34 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
-    id: '2026-12-25-low-balance-check',
-    date: '2026-12-25',
+    id: '2026-12-27-calls-made-easy',
+    date: '2026-12-27',
+    emoji: '📞',
+    title: 'Calls that look after themselves',
+    intro: 'Sellers pick the time. You say yes. Then just talk.',
+    bullets: [
+      {
+        emoji: '📅',
+        text: 'Set **your hours** once. Sellers **pick a time** from our text. No calendar to open up.',
+      },
+      {
+        emoji: '👍',
+        text: 'You get a text. Reply **YES** and it goes **in your calendar**. Until then we only tell them it is **held**.',
+      },
+      {
+        emoji: '⏰',
+        text: 'Your phone **buzzes ten minutes before** a call.',
+      },
+      {
+        emoji: '🎙️',
+        text: 'After a call, tap **Say how it went** and talk. Kept **writes the note** and fills in their page. You check it, then save.',
+      },
+    ],
+    cta: { label: 'Set your hours', href: '/settings/booking' },
+  },
+  {
+    id: '2026-12-27-low-balance-check',
+    date: '2026-12-27',
     emoji: '🔋',
     title: 'We tell you before it runs out',
     intro: 'Every morning, Kept checks the services that run on credit.',
@@ -49,6 +75,32 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'The email says **what to press**. The card on Home **closes itself** once it is fixed.',
       },
     ],
+  },
+  {
+    id: '2026-12-26-a-fresh-look',
+    date: '2026-12-26',
+    emoji: '✨',
+    title: 'A fresh look, and nothing gets lost',
+    intro: 'Same sellers, same jobs. Easier to read, and harder to miss one.',
+    bullets: [
+      {
+        emoji: '⏰',
+        text: 'A call you booked goes to the **top of the list** when it is time. Reminders **skip weekends and bank holidays**.',
+      },
+      {
+        emoji: '🏡',
+        text: 'Seen a home? Say **how the viewing went**. Kept then tells you the day to **send the offer**.',
+      },
+      {
+        emoji: '🔎',
+        text: '**Find** knows every seller, home and page, even with a **spelling mistake**. Pages have plainer names now, and it knows the **old names** too.',
+      },
+      {
+        emoji: '📶',
+        text: '**No signal?** Carry on. How a call went is **kept on your phone**, and saved when you are back online.',
+      },
+    ],
+    cta: { label: 'Open Home', href: '/' },
   },
   {
     id: '2026-12-24-one-list-one-thread',
@@ -503,7 +555,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     bullets: [
       {
         emoji: '📉',
-        text: '**AVM accuracy → Worst misses.** The worst tenth of the matched sales, each with its estimate, its sale price and the gap.',
+        text: '**Valuation accuracy → Worst misses.** The worst tenth of the matched sales, each with its estimate, its sale price and the gap.',
       },
       {
         emoji: '🧮',
@@ -526,7 +578,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: '**Also new today:** Auctions → **Worth a call**, the unsold lots sorted for you every morning.',
       },
     ],
-    cta: { label: 'Open AVM accuracy', href: '/appraisals/backtest' },
+    cta: { label: 'Open Valuation accuracy', href: '/appraisals/backtest' },
   },
   {
     id: '2026-12-13-unsold-lots-worth-a-call',
@@ -643,7 +695,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '✕',
-        text: '**Remove** a card in one tap (spam, test, duplicate). It moves to Lost & done. Nothing is deleted.',
+        text: '**Remove** a card in one tap (spam, test, duplicate). It moves to Closed. Nothing is deleted.',
       },
       {
         emoji: '⏱️',
@@ -1078,7 +1130,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     id: '2026-10-21-backtest-floor-area',
     date: '2026-10-21',
     emoji: '📏',
-    title: 'AVM accuracy, split by home size source',
+    title: 'Valuation accuracy, split by home size source',
     intro:
       'Did sizing homes from their own EPC help? The accuracy page will show it.',
     bullets: [
@@ -1099,7 +1151,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'It fills in from the **next monthly check** (28th).',
       },
     ],
-    cta: { label: 'Open AVM accuracy', href: '/appraisals/backtest' },
+    cta: { label: 'Open Valuation accuracy', href: '/appraisals/backtest' },
   },
   {
     id: '2026-10-21-provider-health',
@@ -1496,14 +1548,14 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '📊',
-        text: '**AVM accuracy page** — median error, which way it leans, and how often the range catches the sale, split by confidence, comps path and price band.',
+        text: '**Valuation accuracy page** — median error, which way it leans, and how often the range catches the sale, split by confidence, comps path and price band.',
       },
       {
         emoji: '🛑',
         text: '**Honest about sample size** — under 30 sales it says "too few". The first matches land a few months from now.',
       },
     ],
-    cta: { label: 'See AVM accuracy', href: '/appraisals/backtest' },
+    cta: { label: 'See Valuation accuracy', href: '/appraisals/backtest' },
   },
   {
     id: '2026-09-12-scout-reads-desk-drafts',
@@ -1601,7 +1653,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
         text: 'The limit is about £21.4m per cell. Anything above it is skipped, never guessed — fix the cell in the sheet and re-upload.',
       },
     ],
-    cta: { label: 'Open Batch', href: '/batch' },
+    cta: { label: 'Open Value a list', href: '/batch' },
   },
   {
     id: '2026-09-12-price-per-square-foot',
@@ -2067,7 +2119,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     bullets: [
       {
         emoji: '👷',
-        text: '**Field network** — add builders and retired contractors at /network. Assign one to a viewing and they get a **magic-link report form** for their phone: photos, condition scores, refurb gut-feel, how keen the seller is.',
+        text: '**Builders** — add builders and retired contractors at /network. Assign one to a viewing and they get a **magic-link report form** for their phone: photos, condition scores, refurb gut-feel, how keen the seller is.',
       },
       {
         emoji: '📱',
@@ -2083,14 +2135,14 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       },
       {
         emoji: '🔨',
-        text: '**Works tracker** — once a property is yours, open a refurb project: budget vs quoted vs actual, one work order per trade, late flags. Your field network doubles as the contractor pool.',
+        text: '**Works tracker** — once a property is yours, open a refurb project: budget vs quoted vs actual, one work order per trade, late flags. Your builders double as the contractor pool.',
       },
       {
         emoji: '📋',
         text: "**Ant: a proposal awaits you in Strategy** — go Farringdon-first (Orbital's AI-native law firm) for conveyancing. Read it, pick the backup firm, decide who makes the call.",
       },
     ],
-    cta: { label: 'Open the field network', href: '/network' },
+    cta: { label: 'Open Builders', href: '/network' },
   },
   {
     id: '2026-08-01-sell-page-shows-its-maths',
@@ -2265,6 +2317,27 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     cta: { label: 'See your Taste Profile', href: '/leads/calibration' },
   },
 ];
+
+/**
+ * Whether to show the newest note. Never on somebody's first day: it is all
+ * new to them, so there is nothing to announce.
+ */
+export function showNews({
+  id,
+  here,
+  known,
+}: {
+  id: string;
+  /** The last one this phone or computer remembers. */
+  here: string | null;
+  /** The last one this person is known to have seen, on anything. */
+  known: string | null;
+}): boolean {
+  if (here === id || known === id) {
+    return false;
+  }
+  return Boolean(here || known);
+}
 
 export function latestWhatsNew(): WhatsNewEntry | null {
   return WHATS_NEW[0] ?? null;

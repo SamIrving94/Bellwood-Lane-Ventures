@@ -6,6 +6,162 @@ the scout, the AVM, or any PropertyData call.
 
 ---
 
+## 2026-12-27 — The new Inbox showed its list to somebody not signed in
+
+The rebuilt dashboard went live at 06:31. At 06:35 a check of the live app, as
+a visitor who had not signed in, opened `/inbox/j.docherty%40example.co.uk`.
+The page said there was an error. The code that came with it held the real
+Inbox list: names, messages, some home addresses. Rolled back at 06:37. Every
+such request writes an error in the logs, and the only two were ours.
+
+**It took two faults together.**
+- The sign-in check skips files, and its rule called an address a file when a
+  file ending was ANYWHERE in it. `j.docherty` has `.doc` in it, so nobody was
+  asked to sign in.
+- The list had moved out of the page and into a layout, and the layout did not
+  ask who was there. The page inside it did. That does not help: Next draws a
+  layout and its page at the same time, and sends each as it is ready.
+
+**Why no test saw it.** The private copy the tests run on skips sign-in, so
+that they can get in. 643 tap checks, and none of them was a stranger.
+
+**The rules.**
+- **An address is a file only when it ENDS like one** (`middleware.ts`). One
+  that is not there gets a plain "Not found" (`lib/no-such-file.ts`).
+- **Every page and every layout asks for itself, first**:
+  `await signedInOnly()` (`lib/signed-in.ts`), before it reads anything. The
+  rebuild had taken that line off five pages, because "the gate does it".
+  `__tests__/second-lock.test.ts` fails when one is missing.
+- **Before a release, be a stranger.** Build with the real sign-in code, open
+  every page and odd addresses with no sign-in, and search the answers for
+  names from the database. Then do it again with the gate taken out. That run
+  now finds nothing, in 2,771 tries each way. On the faulty version it found
+  sellers' details 162 times, and 607 times with no gate.
+- **An "error" page is not an empty page.** Read what was sent, not what is
+  on screen.
+- **Read the live logs in the first minutes.** What gave it away was an odd
+  line about sign-in, on a script that did not matter.
+
+## 2026-12-26 — Going over every page: what was broken, and nobody had said
+
+Every page of the dashboard was used by hand on a finished build, with
+made-up sellers: a slow signal, no signal, fast taps, a full database and an
+empty one. None of what follows had raised an alarm.
+
+**The wrong seller's messages.** Tap one seller in the Inbox, then another
+before the first has loaded: the first one's messages came up under the
+second one's address. 32 times in 40 on a slow signal. Next 15.5 puts a late
+answer on screen even after you have left that page.
+- Mended when the app is built (`apps/app/next-late-answer.cjs`). A wrong
+  reply to a seller is a privacy problem, so this is the one to check first
+  after any change of Next.
+
+**A save that never went, and nobody was told.** Press Pass on a scouted home
+while the page is being read again, and nothing was saved: 4 of 4 times. The
+button was dead after it. Next does pages and saves in one queue, and a save
+asked for at that moment was put behind something already taken out of it.
+- Mended when the app is built (`apps/app/next-lost-save.cjs`). Next has it
+  from 16.3.
+
+**No signal, no page.** An open conversation looked for new messages every 20
+seconds. With no signal that look failed, and Next answers a failed look by
+opening the page afresh: "No internet", with what you were reading gone.
+- Mended the same way (`apps/app/next-lost-signal.cjs`).
+
+**Pages drawn twice.** On a busy computer 1 load in 5 was quietly drawn a
+second time, one copy under the other, and taps on one did nothing.
+- When part of a page is still to come, React starts its parent again and
+  looks for `<main>` among `<main>`'s own children. The page now sits one
+  step inside it (`Inside`, in `components/shell/page-area.tsx`). Do not
+  remove it.
+
+**Saved, but nothing moved.** Press Undo in a notice after moving to another
+page: it was saved, and the screen stayed as it was. Next redraws a page
+after a save only when that page holds the action.
+- A button in a notice goes through `thenLookAgain`
+  (`components/look-again.tsx`).
+
+**"That did not save", next to "Saved.".** A save failed, you pressed the same
+button again, and it worked. What went wrong the first time stayed up for 20
+seconds, still offering "Try again".
+- What starts a save says so first (`tryingAgain`, in `components/notice.ts`),
+  and that takes its own old failure down.
+
+**Dealt with, and still on the list.** On a slow signal: tap Done, open
+another page, come back before the save lands. The seller was still there,
+because the list had been read a moment too early and nothing read it again.
+- A save now notices that you have moved, and asks the page you are on to
+  look again once it lands (`send`, in `components/saving.ts`).
+
+**Two for one.** Double tap Pass on an auction lot and two were passed on: the
+next one had moved up under the finger. On Scout the second half opened the
+next home, and on Home it opened somebody's messages behind the question.
+- One guard for the whole app now (`components/double-tap.tsx`).
+
+**A list that stayed blank.** On a very busy computer, 1 page in 13 opened
+with nothing in it: the words were there, and Chrome never drew them. It
+loses a fade that is held at its end (`animation-fill-mode: both`) when the
+page is busy as the fade finishes. 11 times in 144 before, 0 in 220 after.
+- Our fades end with `backwards` (`styles.css`). `look.test.ts` checks.
+
+**The first tap after a phone call.** Being signed in is a pass that lasts a
+minute and is renewed by a timer, and a phone stops timers while you talk.
+So "How did it go?" could answer "That did not save".
+- Every save waits for a fresh pass first (`freshPass`, in
+  `components/pass.ts`).
+
+**Names in web addresses.** What was typed in Find went into the address of
+the request, so sellers' names were in the server's log.
+- What a person types goes in the body of a request, never the address.
+
+**Things that said yes and did nothing.**
+- A grant of probate could not be read at all: that code still called the
+  closed Anthropic account. It goes through `@repo/ai/claude` now.
+- A signed offer whose email failed was marked as sent. A held email that
+  failed vanished from the list.
+- "Convert to deal" wrote our own estimate over the offer on the card.
+- The AI page's privacy switch never showed as on, though it was saved.
+- Marketing drafts showed as empty boxes, and "Approve" changed nothing.
+- Viewing times were an hour out in summer.
+- The tours pointed at buttons that had gone. `tours.test.ts` checks every
+  step now.
+- **Rule:** after a save, show what the database or the email service
+  answered, not what was asked for. And press the button.
+
+**Two limits worth knowing.**
+- Vercel turns away anything over **4.5 MB**, before our code sees it. Upload
+  boxes check for 4 MB and say so.
+- `redirect()` in a page that has a loading screen is not instant: the
+  loading screen shows first, then it moves. A page that has moved for good
+  goes in `MOVED`, in `apps/app/next.config.ts`.
+
+**Rule for testing.** `pnpm dev` hides all of the first four. Test taps on
+`next build` and `next start`, with the network slowed down and then off.
+
+---
+
+## 2026-12-25 — A mobile without its first 0 got no text
+
+**What broke.** A seller sent the website form at 08:50 and typed their
+mobile as "7700 900123" (made up here). Their card was made. No text went to
+them, and nobody was told. On the card, Call would not have connected and the
+WhatsApp button was missing.
+
+**Root cause.** `ukMobileE164` returned null for ten digits that start with a
+7, and null means "not a mobile, do not text". The form only checked for ten
+digits. Each side was right on its own. We found it by asking the database
+which enquiries had no text, not from any alarm.
+
+**Rules.**
+
+- Look at what people really type before writing a rule for it. 2 of the 38
+  numbers we held had lost their first 0.
+- One place mends a number: `withFirstZero` (`packages/database/phone.ts`).
+  The forms use it when they save, and texts, Call, WhatsApp and the
+  same-seller match use it when they read, so old cards work too.
+
+---
+
 ## 2026-12-24 — The free database ran out, and an enquiry was lost
 
 **What broke.** At 18:44 UTC Neon began refusing every query: `53000`,

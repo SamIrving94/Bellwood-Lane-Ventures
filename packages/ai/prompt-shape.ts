@@ -27,10 +27,14 @@ import type { ModelMessage, SystemModelMessage } from 'ai';
 
 export type PromptImage = { data: string; mediaType: string };
 
+/** A document to read, such as a PDF. Base64 data. */
+export type PromptFile = { data: string; mediaType: string; filename: string };
+
 export type PromptInput = {
   system: string;
   user: string;
   images?: PromptImage[];
+  files?: PromptFile[];
 };
 
 export type PromptShape =
@@ -53,17 +57,24 @@ export const CACHE_CONTROL_PROVIDER_OPTIONS = {
 /**
  * Build what generateText / generateObject receive.
  *
- *   - No cache, no images → the simple `system` + `prompt` form.
+ *   - No cache, nothing to look at → the simple `system` + `prompt` form.
  *   - Cache on → `instructions` is a system message object (content a
  *     plain string) carrying `providerOptions` for the cache breakpoint.
- *   - Images → the user turn becomes image parts followed by the text.
+ *   - Images or files → the user turn becomes those parts, then the text.
  */
 export function buildPromptShape(
   input: PromptInput,
   enableCache: boolean
 ): PromptShape {
-  const images = input.images ?? [];
-  if (!enableCache && images.length === 0) {
+  const shown = [
+    ...(input.images ?? []).map((img) => ({
+      type: 'image' as const,
+      image: img.data,
+      mediaType: img.mediaType,
+    })),
+    ...(input.files ?? []).map((file) => ({ type: 'file' as const, ...file })),
+  ];
+  if (!enableCache && shown.length === 0) {
     return { mode: 'simple', system: input.system, prompt: input.user };
   }
 
@@ -80,17 +91,10 @@ export function buildPromptShape(
     : input.system;
 
   const userMsg: ModelMessage =
-    images.length > 0
+    shown.length > 0
       ? {
           role: 'user',
-          content: [
-            ...images.map((img) => ({
-              type: 'image' as const,
-              image: img.data,
-              mediaType: img.mediaType,
-            })),
-            { type: 'text' as const, text: input.user },
-          ],
+          content: [...shown, { type: 'text' as const, text: input.user }],
         }
       : { role: 'user', content: input.user };
 

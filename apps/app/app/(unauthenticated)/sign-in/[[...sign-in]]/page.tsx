@@ -1,23 +1,10 @@
+import { SignIn } from '@repo/auth/components/sign-in';
 import type { Metadata } from 'next';
-import dynamic from 'next/dynamic';
+import { Waiting } from '../../waiting';
 
-const title = 'Welcome back';
-const description = 'Enter your details to sign in.';
-const SignIn = dynamic(() =>
-  import('@repo/auth/components/sign-in').then((mod) => mod.SignIn)
-);
+export const metadata: Metadata = { title: 'Sign in — Kept' };
 
-// Plain metadata: the template's helper titled this tab "... | next-forge".
-export const metadata: Metadata = { title: 'Sign in — Kept', description };
-
-const SignInPage = () => (
-  <>
-    <div className="flex flex-col space-y-2 text-center">
-      <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
-      <p className="text-muted-foreground text-sm">{description}</p>
-    </div>
-    <SignIn />
-  </>
-);
+/** Clerk draws the form, in our colours and words (packages/auth/look.ts). */
+const SignInPage = () => <SignIn fallback={<Waiting title="Sign in" />} />;
 
 export default SignInPage;

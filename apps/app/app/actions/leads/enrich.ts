@@ -72,15 +72,20 @@ function resolveSellerType(leadType: string | null | undefined): string {
  * ran in the last 7 days, but always (re)runs the AVM, which is cheap once the
  * snapshot's HMLR comps are warm.
  */
-export async function enrichLeadById(leadId: string): Promise<{
-  ok: boolean;
-  fetched?: boolean;
-  error?: string;
-}> {
-  if (!(await isFounder())) return { ok: false, error: 'Unauthorized' };
+export async function enrichLeadById(leadId: string): Promise<
+  | {
+      ok: true;
+      /** False: no sale to stand on, so no figure was given. */
+      figure: boolean;
+    }
+  | { ok: false; error: string }
+> {
+  if (!(await isFounder())) {
+    return { ok: false, error: 'Only a founder can do this.' };
+  }
 
   const lead = await database.scoutLead.findUnique({ where: { id: leadId } });
-  if (!lead) return { ok: false, error: 'Lead not found' };
+  if (!lead) return { ok: false, error: 'That home is no longer on Scout.' };
 
   const raw = (lead.rawPayload ?? {}) as Record<string, unknown>;
   const pd = raw.propertyData as Record<string, unknown> | undefined;
@@ -126,6 +131,8 @@ export async function enrichLeadById(leadId: string): Promise<{
   // True only when THIS call produced the reading — the failure path below
   // reuses the previous avmFull, and stale readings must not re-emit telemetry.
   let avmRanFresh = false;
+  // Something broke on the way: the old figure stands, and we must say so.
+  let broke = false;
   try {
     // Prefer a precise (house-numbered) address when the listing gave one —
     // it lets the AVM match the exact EPC floor-area record for this house.
@@ -237,6 +244,8 @@ export async function enrichLeadById(leadId: string): Promise<{
     } else {
       // Any other AVM failure must not block snapshot enrichment — leave
       // avmFull as it was.
+      console.warn('[enrich] valuation failed', leadId, err);
+      broke = true;
       avmFull = (raw.avmFull as Record<string, unknown> | undefined) ?? null;
     }
   }
@@ -405,5 +414,11 @@ export async function enrichLeadById(leadId: string): Promise<{
 
   revalidatePath(`/leads/${leadId}`);
   revalidatePath('/leads');
-  return { ok: true, fetched: !snapshotFresh };
+  return broke
+    ? {
+        ok: false,
+        error:
+          'We could not get the sold prices just now, so the figure has not changed. Try again in a few minutes.',
+      }
+    : { ok: true, figure: avmRanFresh };
 }

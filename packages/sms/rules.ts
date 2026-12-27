@@ -1,3 +1,13 @@
+import {
+  DEFAULT_HOLIDAY_BACK_ON,
+  SMS_SETTINGS_KEY,
+  isRealDay,
+} from '@repo/calendly/away';
+import { callTimeWords } from '@repo/calendly/slots';
+import { greetingName } from '@repo/database/person-name';
+
+export { DEFAULT_HOLIDAY_BACK_ON, SMS_SETTINGS_KEY, isRealDay };
+
 /**
  * The rules every seller text follows, as pure functions so each one is
  * tested. The assistant (assistant.ts) writes words; these decide whether
@@ -17,6 +27,11 @@ export type SmsFacts = {
   fullName?: string | null;
   email?: string | null;
   callTime?: string | null;
+  /**
+   * The times our last text offered for a call, as ISO text, in the order it
+   * numbered them. Gone once they have answered, or a person has texted.
+   */
+  offered?: string[];
 };
 
 export type SmsSettings = {
@@ -46,6 +61,24 @@ export type SmsSettings = {
   closingWithLink: string;
   /** Once the address is in, when there is no booking page. */
   closingNoLink: string;
+  /**
+   * Once the address is in, when sellers can book a call in the app: three
+   * times to pick from. Needs {times} and {link}.
+   */
+  offerTimes: string;
+  /** The same as a first text, for a form that gave the address. */
+  firstTextOfferTimes: string;
+  /**
+   * They picked a time. It is held for them, NOT fixed, until one of us says
+   * yes (Sam, 27 Dec 2026: "honesty is key"). Needs {when}.
+   */
+  held: string;
+  /** One of us said yes to it. Needs {when}. */
+  confirmed: string;
+  /** One of us can't do it. Needs {when} and {link}. */
+  cantMake: string;
+  /** The time they picked has gone. Needs {link}. */
+  timeGone: string;
   /** The one reply to STOP. */
   stopConfirm: string;
   /** When the assistant steps back for a person. */
@@ -57,8 +90,6 @@ export type SmsSettings = {
   /** Sent once we have the address, while we are away. Needs {backOn}. */
   holidayText: string;
 };
-
-export const SMS_SETTINGS_KEY = 'sms.settings';
 
 export const DEFAULT_FIRST_TEXT =
   "Hi {name}, it's Kept. Thanks for your enquiry about selling your home. So we can look before we call, what's the full address of the home, with postcode?";
@@ -78,6 +109,29 @@ export const DEFAULT_CLOSING_WITH_LINK =
 
 export const DEFAULT_CLOSING_NO_LINK =
   "Thanks {name}, that's all we need for now. {caller} will call you. Is {choice} better?";
+
+/**
+ * Sam, 27 Dec 2026: sellers pick their own call. {times} is written by code
+ * (timesList): three numbered times from the hours set in Settings → Booking
+ * a call, and how to answer.
+ */
+export const DEFAULT_OFFER_TIMES =
+  "Thanks {name}, that's all we need for now. When suits for a call with {caller}?\n{times}\nOr see more times: {link}";
+
+export const DEFAULT_FIRST_TEXT_OFFER_TIMES =
+  "Hi {name}, it's Kept. Thanks for your enquiry about selling your home. When suits for a call with {caller}?\n{times}\nOr see more times: {link}";
+
+export const DEFAULT_HELD =
+  "Thanks. We're holding {when} for you. {caller} will check it and text you to confirm. Change it here: {link}";
+
+export const DEFAULT_CONFIRMED =
+  'All set. {caller} will call you on {when}. Need to change it? {link}';
+
+export const DEFAULT_CANT_MAKE =
+  "Sorry, {caller} can't do {when}. Please pick another time here: {link}";
+
+export const DEFAULT_TIME_GONE =
+  'Sorry, that time has just gone. Pick another one here: {link}';
 
 export const DEFAULT_INHERITED_LINE =
   "We're sorry for your loss, and there's no rush.";
@@ -103,7 +157,6 @@ export const DEFAULT_HANDOVER =
  * also goes to people who have just lost someone. Same date as the website
  * banner (apps/web/lib/holiday.ts).
  */
-export const DEFAULT_HOLIDAY_BACK_ON = '2027-01-04';
 export const DEFAULT_HOLIDAY_TEXT =
   "Thanks {name}, that's all the information we need for now. We're taking a short break over the holidays and will get back to you on {backOn}.";
 
@@ -123,23 +176,18 @@ export const DEFAULT_SMS_SETTINGS: SmsSettings = {
   abTestOn: false,
   closingWithLink: DEFAULT_CLOSING_WITH_LINK,
   closingNoLink: DEFAULT_CLOSING_NO_LINK,
+  offerTimes: DEFAULT_OFFER_TIMES,
+  firstTextOfferTimes: DEFAULT_FIRST_TEXT_OFFER_TIMES,
+  held: DEFAULT_HELD,
+  confirmed: DEFAULT_CONFIRMED,
+  cantMake: DEFAULT_CANT_MAKE,
+  timeGone: DEFAULT_TIME_GONE,
   stopConfirm: DEFAULT_STOP_CONFIRM,
   handover: DEFAULT_HANDOVER,
   holidayOn: true,
   holidayBackOn: DEFAULT_HOLIDAY_BACK_ON,
   holidayText: DEFAULT_HOLIDAY_TEXT,
 };
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** A real calendar day as YYYY-MM-DD (30 February is not one). */
-export function isRealDay(day: unknown): day is string {
-  if (typeof day !== 'string' || !DAY.test(day)) {
-    return false;
-  }
-  const t = Date.parse(`${day}T00:00:00Z`);
-  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(day);
-}
 
 /** "Monday 4 January". The weekday is worked out, never typed by hand. */
 export function dayLabel(day: string): string {
@@ -153,6 +201,15 @@ export function dayLabel(day: string): string {
     .replace(',', '');
 }
 
+/** The date in the UK, as YYYY-MM-DD. */
+const londonDay = (now: Date): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Europe/London',
+  }).format(now);
+
 /** Are we away? Until midnight UK time at the start of the day we are back. */
 export function isHolidayOn(
   settings: Pick<SmsSettings, 'holidayOn' | 'holidayBackOn'>,
@@ -161,13 +218,7 @@ export function isHolidayOn(
   if (!(settings.holidayOn && isRealDay(settings.holidayBackOn))) {
     return false;
   }
-  const today = new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Europe/London',
-  }).format(now);
-  return today < settings.holidayBackOn;
+  return londonDay(now) < settings.holidayBackOn;
 }
 
 /** The holiday text for one seller, as a reply to what they sent. */
@@ -218,6 +269,12 @@ export function parseSmsSettings(value: unknown): SmsSettings {
     abTestOn: bool(v.abTestOn, d.abTestOn) && b !== null,
     closingWithLink: text(v.closingWithLink, d.closingWithLink),
     closingNoLink: text(v.closingNoLink, d.closingNoLink),
+    offerTimes: text(v.offerTimes, d.offerTimes),
+    firstTextOfferTimes: text(v.firstTextOfferTimes, d.firstTextOfferTimes),
+    held: text(v.held, d.held),
+    confirmed: text(v.confirmed, d.confirmed),
+    cantMake: text(v.cantMake, d.cantMake),
+    timeGone: text(v.timeGone, d.timeGone),
     stopConfirm: text(v.stopConfirm, d.stopConfirm),
     handover: text(v.handover, d.handover),
     holidayOn: bool(v.holidayOn, d.holidayOn),
@@ -237,6 +294,12 @@ export type MessageKey =
   | 'botAnswer'
   | 'closingWithLink'
   | 'closingNoLink'
+  | 'offerTimes'
+  | 'firstTextOfferTimes'
+  | 'held'
+  | 'confirmed'
+  | 'cantMake'
+  | 'timeGone'
   | 'stopConfirm'
   | 'handover'
   | 'holidayText';
@@ -251,9 +314,36 @@ const ALLOWED_FIELDS: Record<MessageKey, string[]> = {
   botAnswer: ['caller'],
   closingWithLink: ['name', 'host', 'link', 'caller', 'choice'],
   closingNoLink: ['name', 'callTime', 'caller', 'choice'],
+  offerTimes: ['name', 'caller', 'times', 'link'],
+  firstTextOfferTimes: ['name', 'caller', 'times', 'link'],
+  held: ['name', 'caller', 'when', 'link'],
+  confirmed: ['name', 'caller', 'when', 'link'],
+  cantMake: ['name', 'caller', 'when', 'link'],
+  timeGone: ['name', 'link'],
   stopConfirm: [],
   handover: ['name'],
   holidayText: ['name', 'backOn'],
+};
+
+/** What a message is no use without, and what that is. */
+const NEEDED: Partial<Record<MessageKey, [field: string, is: string][]>> = {
+  closingWithLink: [['link', 'the booking page']],
+  offerTimes: [
+    ['times', 'the times to pick from'],
+    ['link', 'the booking page'],
+  ],
+  firstTextOfferTimes: [
+    ['times', 'the times to pick from'],
+    ['link', 'the booking page'],
+  ],
+  held: [['when', 'the time of the call']],
+  confirmed: [['when', 'the time of the call']],
+  cantMake: [
+    ['when', 'the time of the call'],
+    ['link', 'the booking page'],
+  ],
+  timeGone: [['link', 'the booking page']],
+  holidayText: [['backOn', 'the day you are back']],
 };
 
 /**
@@ -281,11 +371,10 @@ export function checkTemplate(key: MessageKey, template: string): ReplyCheck {
   if (key === 'botAnswer' && !/\bassistant\b/i.test(t)) {
     return { ok: false, reason: 'it must say it is an assistant' };
   }
-  if (key === 'closingWithLink' && !t.includes('{link}')) {
-    return { ok: false, reason: 'it needs {link} for the booking page' };
-  }
-  if (key === 'holidayText' && !t.includes('{backOn}')) {
-    return { ok: false, reason: 'it needs {backOn} for the day you are back' };
+  for (const [field, is] of NEEDED[key] ?? []) {
+    if (!t.includes(`{${field}}`)) {
+      return { ok: false, reason: `it needs {${field}} for ${is}` };
+    }
   }
   // Check the words with the fields blanked, so {link} is not a "link".
   const words = t.replace(BRACES, '');
@@ -304,6 +393,8 @@ export function fillTemplate(
     caller?: string | null;
     choice?: string | null;
     backOn?: string | null;
+    times?: string | null;
+    when?: string | null;
   }
 ): string {
   let out = template.replace(/\{caller\}/g, values.caller || DEFAULT_CALLER);
@@ -409,19 +500,24 @@ export function firstTextFor(
     choice?: string | null;
     /** The inherited-home line, added after the greeting. */
     gentle?: string | null;
+    /** Three times to pick from (timesList), and where to see the rest. */
+    times?: string | null;
+    link?: string | null;
   } = {}
 ): string {
-  const first = sellerName?.trim().split(/\s+/)[0] ?? '';
+  const first = greetingName(sellerName) ?? '';
   let text = (
     first ? template.replace(NAME, first) : template.replace(NAME_GAP, '')
   )
     .replace(SPACE_BEFORE_PUNCT, '$1')
     .trim();
-  if (/\{(caller|choice)\}/.test(text)) {
+  if (/\{(caller|choice|times|link)\}/.test(text)) {
     text = fillTemplate(text, {
       name: first || null,
       caller: extra.caller,
       choice: extra.choice,
+      times: extra.times,
+      link: extra.link,
     });
   }
   if (extra.gentle?.trim()) {
@@ -455,6 +551,38 @@ export function callChoice(now: Date = new Date()): string {
   return 'tomorrow morning or tomorrow afternoon';
 }
 
+/**
+ * The times to pick from, one to a line, and how to answer. Real dates, not
+ * "tomorrow": a text can be read the day after it was sent.
+ */
+export function timesList(times: Date[]): string {
+  const numbers = times.map((_, i) => String(i + 1));
+  const last = numbers.pop();
+  const answer = numbers.length > 0 ? `${numbers.join(', ')} or ${last}` : last;
+  return [
+    ...times.map((t, i) => `${i + 1}. ${callTimeWords(t)}`),
+    `Reply ${answer}.`,
+  ].join('\n');
+}
+
+const PICKED =
+  /^\W*(?:(?:option|number|no\.?|time)\s*)?(1|2|3|one|two|three)(?:st|nd|rd)?\W*(?:(?:please|pls|plz|thanks|thank you|ta|works|suits|is (?:good|fine|great|ok|best)|for me)\W*)*$/i;
+const NUMBERS = ['one', 'two', 'three'];
+
+/**
+ * Which of the offered times they picked, from "2", "2 please" or "Number
+ * two". Anything else, "1pm" and "2 or 3" with it, is null: a person reads
+ * it. Never a guess at what they meant.
+ */
+export function pickedTime(body: string, offered: number): number | null {
+  const said = PICKED.exec(body.trim())?.[1]?.toLowerCase();
+  if (!said) {
+    return null;
+  }
+  const index = NUMBERS.includes(said) ? NUMBERS.indexOf(said) : +said - 1;
+  return index < offered ? index : null;
+}
+
 /** "Is this a real person?", "am I talking to a bot?" and the like. */
 const BOT_QUESTION =
   /\b(are|is) (you|this|it) (a |an )?(real |actual )?(person|human|bot|robot|ai|computer|machine|automated)\b|\b(talking|speaking|texting|chatting) (to|with) (a |an )?(real person|person|human|bot|robot|ai|computer|machine)\b|\breal person\b|\bhuman\?|\bautomated\b|\b(a )?bot\?/i;
@@ -467,10 +595,37 @@ export function isAskingIfBot(body: string): boolean {
 export const NUDGE_AFTER_MS = 20 * 3600_000;
 export const NUDGE_UNTIL_MS = 72 * 3600_000;
 
+/** Christmas Day, Boxing Day and New Year's Day. */
+const QUIET_DAYS = new Set(['12-25', '12-26', '01-01']);
+
+/**
+ * No reminder on these days, every year. One went out at 8am on Christmas
+ * Day 2026. The first text still goes: it answers a form they just sent us.
+ */
+export const isQuietDay = (now: Date): boolean =>
+  QUIET_DAYS.has(londonDay(now).slice('YYYY-'.length));
+
 export const STOP_LINE = 'Reply STOP to stop texts.';
 
 export function withStopLine(text: string): string {
   return HAS_STOP.test(text) ? text : `${text} ${STOP_LINE}`;
+}
+
+/**
+ * The reminder for one seller. It says we will call, so while we are away it
+ * also says the day we are back.
+ */
+export function nudgeFor(
+  settings: Pick<SmsSettings, 'nudge' | 'holidayOn' | 'holidayBackOn'>,
+  who: { name: string | null; caller: string | null },
+  now: Date
+): string {
+  const words = fillTemplate(settings.nudge, who);
+  return withStopLine(
+    isHolidayOn(settings, now)
+      ? `${words} We're back on ${dayLabel(settings.holidayBackOn)}.`
+      : words
+  );
 }
 
 /** STOP, UNSUBSCRIBE, "stop texting me": the seller wants no more texts. */
@@ -687,11 +842,19 @@ export const SMS_RULES = [
   },
   {
     id: 'call-time-then-stop',
-    text: 'The last question is one call-time choice. After that, nothing more is sent by itself.',
+    text: 'The last question is one call-time choice. After that, nothing more is sent by itself, except about a call they picked.',
+  },
+  {
+    id: 'books-only-offered',
+    text: 'It holds a call only when they pick one of the times we offered. Anything else waits for you.',
+  },
+  {
+    id: 'held-not-booked',
+    text: 'A time they pick is "held", never "booked", until you say yes to it.',
   },
   {
     id: 'holiday-date',
-    text: 'While you are away, the last text says the day you are back and asks for no call time. It stops by itself that day.',
+    text: 'While you are away, the last text and the reminder say the day you are back, and we ask for no call time. It stops by itself that day.',
   },
   {
     id: 'gentle-inherited',
@@ -699,7 +862,7 @@ export const SMS_RULES = [
   },
   {
     id: 'one-nudge',
-    text: 'One reminder the next day if they have not replied, then no more.',
+    text: "One reminder the next day if they have not replied, then no more. Never on Christmas Day, Boxing Day or New Year's Day.",
   },
   {
     id: 'honest-assistant',

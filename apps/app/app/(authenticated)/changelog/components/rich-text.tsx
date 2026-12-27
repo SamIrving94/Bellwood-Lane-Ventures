@@ -2,11 +2,7 @@ import type { ReactNode } from 'react';
 
 const BOLD_PAIRS = /(\*\*[^*]+\*\*)/g;
 
-/**
- * Changelog copy is written with **bold** keywords (as What's New is).
- * Turn each **pair** into <strong>; anything unpaired stays as typed.
- * No 'use client': works in server and client components alike.
- */
+/** Changes are written with **bold** key words, as What's New is. */
 export function Rich({ text }: { text: string }): ReactNode {
   return text
     .split(BOLD_PAIRS)
@@ -22,5 +18,5 @@ export function Rich({ text }: { text: string }): ReactNode {
     );
 }
 
-/** The same text with the ** marks removed, for labels and titles. */
+/** The same words without the marks, for a title. */
 export const plain = (text: string): string => text.replaceAll('**', '');

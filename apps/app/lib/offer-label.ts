@@ -19,15 +19,3 @@ const OFFER_SENT_STAGES = new Set([
 export function isOfferSent(status: string): boolean {
   return OFFER_SENT_STAGES.has(status);
 }
-
-/** Short label for the figure: a sent offer, or an internal estimate. */
-export function offerFigureLabel(status: string): string {
-  return isOfferSent(status) ? 'Our offer' : 'Offer estimate (not sent)';
-}
-
-/** One-line version, e.g. beside a panel heading. */
-export function offerFigureLine(status: string, formatted: string): string {
-  return isOfferSent(status)
-    ? `We offered ${formatted}`
-    : `Internal estimate ${formatted} (not sent)`;
-}

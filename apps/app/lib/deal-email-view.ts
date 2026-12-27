@@ -166,10 +166,22 @@ export function gmailComposeUrl(input: {
   return `${GMAIL}?${params.toString()}`;
 }
 
-/** The same email as a `mailto:` link, for a phone or another mail app. */
-export function mailtoUrl(input: { to: string; subject: string }): string {
-  const to = encodeURIComponent(input.to).replace(/%40/g, '@');
-  return `mailto:${to}?subject=${encodeURIComponent(input.subject)}`;
+/**
+ * The same email as a `mailto:` link, for a phone or another mail app. It can
+ * carry the words as well, for a person to read, change and send.
+ */
+export function mailtoUrl(input: {
+  /** Null when we have no address for them: they fill it in. */
+  to: string | null;
+  subject: string;
+  body?: string;
+}): string {
+  const to = encodeURIComponent(input.to ?? '').replace(/%40/g, '@');
+  // A mail app wants both halves of a new line.
+  const body = input.body?.replace(/\r?\n/g, '\r\n');
+  return `mailto:${to}?subject=${encodeURIComponent(input.subject)}${
+    body ? `&body=${encodeURIComponent(body)}` : ''
+  }`;
 }
 
 /** Open a logged conversation in Gmail, where its attachments are. */

@@ -1,7 +1,8 @@
 'use server';
 
 import { LOST_REASONS } from '@/lib/pipeline-stages';
-import { stepLog } from '@/lib/seller-outcome';
+import { Say } from '@/lib/say';
+import { callReplaced, stepLog } from '@/lib/seller-outcome';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -25,10 +26,31 @@ export async function saveNextStep(
   const { userId } = await requireFounder();
   const at = input.at ? new Date(input.at) : null;
   if (at && Number.isNaN(at.getTime())) {
-    throw new Error('Pick a valid date');
+    throw new Say('Pick a date first.');
   }
   const note = input.note.trim().slice(0, 500) || null;
 
+  const before = await database.deal.findUnique({
+    where: { id: dealId },
+    select: {
+      calendlyEventAt: true,
+      plan: { select: { nextStepAt: true, nextStepNote: true } },
+    },
+  });
+  if (
+    before?.plan &&
+    callReplaced(
+      before.calendlyEventAt,
+      before.plan,
+      { nextStepAt: at },
+      new Date()
+    )
+  ) {
+    await database.deal.update({
+      where: { id: dealId },
+      data: { calendlyEventAt: null },
+    });
+  }
   await database.dealPlan.upsert({
     where: { dealId },
     create: { dealId, nextStepAt: at, nextStepNote: note, updatedBy: userId },
@@ -51,7 +73,7 @@ export async function setLostReason(
 ): Promise<void> {
   const { userId } = await requireFounder();
   if (!(LOST_REASONS as readonly string[]).includes(reason)) {
-    throw new Error('Unknown reason');
+    throw new Say('Pick one of the reasons.');
   }
   await database.dealPlan.upsert({
     where: { dealId },

@@ -1,7 +1,6 @@
 import { env } from '@/env';
-import { ModeToggle } from '@repo/design-system/components/mode-toggle';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Wordmark } from '../(authenticated)/components/wordmark';
 
 type AuthLayoutProps = {
   readonly children: ReactNode;
@@ -10,43 +9,38 @@ type AuthLayoutProps = {
 /**
  * The frame around sign-in and sign-up. It is the first Kept screen an
  * invited outsider sees (the ads freelancer signs up here), so it carries
- * the brand and nothing we cannot stand behind: until Dec 2026 it still
- * showed the template's "Acme Inc", an invented testimonial, and a link to
- * a Terms of Service page that does not exist.
+ * the brand and nothing we cannot stand behind.
+ *
+ * The form hangs from a line near the top, not from the middle: it changes
+ * height at every step, and in the middle the logo would jump each time.
  */
 const AuthLayout = ({ children }: AuthLayoutProps) => (
-  <div className="container relative grid h-dvh flex-col items-center justify-center lg:max-w-none lg:grid-cols-2 lg:px-0">
-    <div className="relative hidden h-full flex-col bg-forest p-10 text-cream lg:flex">
-      {/* kept. wordmark: lowercase, the full stop is the logo (wax). */}
-      <div className="font-semibold text-2xl tracking-tight">
-        kept<span className="text-wax">.</span>
-      </div>
-      <div className="absolute top-4 right-4">
-        <ModeToggle />
-      </div>
-      <p className="mt-auto max-w-sm text-cream/80 text-sm">
-        A private workspace for the Kept team and the people we invite.
-      </p>
-    </div>
-    <div className="lg:p-8">
-      <div className="mx-auto flex w-full max-w-[400px] flex-col justify-center space-y-6">
-        {/* The panel with the wordmark is hidden on a phone. */}
-        <div className="text-center font-semibold text-2xl tracking-tight lg:hidden">
-          kept<span className="text-wax">.</span>
-        </div>
-        {children}
-        <p className="px-8 text-center text-muted-foreground text-sm">
-          How we handle personal data:{' '}
-          <Link
-            href={new URL('/legal/privacy', env.NEXT_PUBLIC_WEB_URL).toString()}
-            className="underline underline-offset-4 hover:text-primary"
-          >
-            Privacy notice
-          </Link>
-          .
+  <div className="grid min-h-svh lg:grid-cols-[minmax(22rem,2fr)_3fr]">
+    <div className="hidden flex-col justify-between bg-sidebar p-12 text-sidebar-foreground lg:flex">
+      <Wordmark className="h-8 self-start" />
+      <div>
+        <p className="max-w-[14ch] font-serif text-4xl">
+          Every seller, and what to do next.
+        </p>
+        <p className="mt-5 max-w-xs text-sidebar-foreground/75 text-sm">
+          For the Kept team and the people we invite.
         </p>
       </div>
     </div>
+    <main className="flex flex-col items-center px-6 pt-[max(3rem,12svh)] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="w-full max-w-[24rem]">
+        <Wordmark className="mb-9 h-8 lg:hidden" />
+        {children}
+      </div>
+      <p className="mt-auto pt-10 text-muted-foreground text-sm">
+        <a
+          href={new URL('/legal/privacy', env.NEXT_PUBLIC_WEB_URL).toString()}
+          className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground"
+        >
+          How we handle personal data
+        </a>
+      </p>
+    </main>
   </div>
 );
 

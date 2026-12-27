@@ -1,3 +1,6 @@
+import type { DealStatus } from '@repo/database/generated/client';
+import { STAGES } from './pipeline-stages';
+
 /**
  * Weekly pipeline numbers (founder, 5 Dec 2026), worked out from what the
  * pipeline already records: cards, their activity log and lost reasons.
@@ -23,6 +26,8 @@ export type NumbersCard = {
 
 export type PipelineNumbersResult = {
   enquiries: number;
+  /** The ones who got in touch themselves, so the 24-hour promise is theirs. */
+  promised: number;
   /** New sellers who gave a phone number. */
   withPhone: number;
   /** Sellers who moved to Talking (we spoke, or they replied). */
@@ -141,6 +146,7 @@ export function computeNumbers(input: {
   const med = median(hours);
   return {
     enquiries: newCards.length,
+    promised: newCards.filter((c) => c.isEnquiry).length,
     withPhone: newCards.filter((c) => c.hasPhone).length,
     talking: talkingCards.size,
     completed: movedTo('completed'),
@@ -157,3 +163,45 @@ export function computeNumbers(input: {
     parked,
   };
 }
+
+/** From here on the price is ours: what we offered, or agreed to pay. */
+const OFFERED: ReadonlySet<DealStatus> = new Set([
+  'offer_made',
+  'under_offer',
+  'exchanged',
+]);
+
+export type StageMoney = {
+  key: DealStatus;
+  label: string;
+  sellers: number;
+  /** How many of them have a price on their card. */
+  priced: number;
+  pence: number;
+};
+
+/**
+ * What each stage adds up to. What the sellers hope for, until we have made
+ * an offer: the figure on a card before then is only our own estimate, and
+ * adding those to asking prices gave a total that meant nothing.
+ */
+export const stageMoney = (
+  cards: {
+    status: DealStatus;
+    askingPricePence: number | null;
+    ourOfferPence: number | null;
+  }[]
+): StageMoney[] =>
+  STAGES.map(({ key, label }) => {
+    const here = cards.filter((c) => c.status === key);
+    const prices = here
+      .map((c) => (OFFERED.has(key) ? c.ourOfferPence : c.askingPricePence))
+      .filter((p): p is number => p !== null && p > 0);
+    return {
+      key,
+      label,
+      sellers: here.length,
+      priced: prices.length,
+      pence: prices.reduce((sum, p) => sum + p, 0),
+    };
+  });

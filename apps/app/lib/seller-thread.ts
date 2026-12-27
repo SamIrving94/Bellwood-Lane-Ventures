@@ -3,9 +3,9 @@ import { ADDRESS_NOT_GIVEN } from '@repo/database/pipeline';
 import { replySubject } from '@repo/email/addresses';
 import { getGoogleStatus } from '@repo/google';
 import { smsConfigured, ukMobileE164 } from '@repo/sms';
-import type { NeedCard } from './needs-you';
+import type { Need, NeedCard } from './needs-you';
 import { NEED_CARD, cardFinder, toNeedCard } from './needs-you-queries';
-import { type Agent, factsLine, loadPeople } from './seller-cards';
+import { type Agent, loadPeople } from './seller-cards';
 import type { SellerPerson } from './seller-people';
 import {
   type AppEmailRow,
@@ -15,6 +15,7 @@ import {
   type TextRow,
   type ThreadItem,
   appEmail,
+  formItem,
   gmailMessage,
   lastWayIn,
   logItem,
@@ -165,9 +166,10 @@ export async function sellerWithEmail(address: string): Promise<string | null> {
 
 export async function loadSellerThread(
   dealId: string,
-  opts: { waiting: boolean; now?: Date }
+  /** Why they need a person now, if they do. */
+  need: Need | null,
+  now: Date = new Date()
 ): Promise<SellerThread | null> {
-  const now = opts.now ?? new Date();
   const deal = await database.deal.findUnique({
     where: { id: dealId },
     select: NEED_CARD,
@@ -252,17 +254,23 @@ export async function loadSellerThread(
             quoteRequest: {
               select: {
                 id: true,
+                createdAt: true,
+                role: true,
+                contactName: true,
                 source: true,
                 sellerSituation: true,
                 propertyType: true,
                 bedrooms: true,
-                createdAt: true,
+                condition: true,
+                urgencyDays: true,
+                askingPricePence: true,
+                notes: true,
               },
             },
           },
         })
       ),
-      loadPeople([card], () => opts.waiting, now),
+      loadPeople([card], () => need, now),
     ]);
 
   const [staff, account] = await Promise.all([
@@ -282,20 +290,11 @@ export async function loadSellerThread(
   const names: Names = { seller: person.first, sellerEmail: email, staff };
 
   const items: ThreadItem[] = [
-    ...forms.map(
-      ({ quoteRequest: q }): ThreadItem => ({
-        kind: 'event',
-        id: q.id,
-        at: q.createdAt,
-        icon: 'form',
-        text: factsLine({
-          sellerType: q.sellerSituation ?? '',
-          bedrooms: q.bedrooms,
-          propertyType: q.propertyType ?? '',
-          form: q.source,
-        }),
-        href: `/quotes/${q.id}`,
-      })
+    ...forms.map(({ quoteRequest: q }) =>
+      formItem(
+        { ...q, agent: q.role === 'seller' ? null : q.contactName },
+        names
+      )
     ),
     ...texts.map((t) => textMessage(t, names)),
     ...gmail.map((g) => gmailMessage(g, names, account)),

@@ -1,3 +1,5 @@
+import { firstName } from '@repo/database/person-name';
+
 /**
  * WHAT A PUSH ALERT SAYS
  * ----------------------
@@ -16,22 +18,21 @@ export type AlertKind =
   | 'seller_email'
   | 'seller_text'
   | 'call_booked'
+  | 'call_due'
   /** A service we pay for needs fixing. Cannot be switched off. */
   | 'service'
   | 'test';
 
-/** The kinds that are about a card. */
-export type DealAlertKind = Exclude<AlertKind, 'service' | 'test'>;
-
 /** The kinds a founder can switch off, in the order Settings shows them. */
 export const ALERT_CHOICES: {
-  kind: DealAlertKind;
+  kind: Exclude<AlertKind, 'test' | 'service'>;
   label: string;
 }[] = [
-  { kind: 'new_lead', label: 'New leads' },
-  { kind: 'seller_text', label: 'Texts from sellers' },
-  { kind: 'seller_email', label: 'Emails on a card' },
-  { kind: 'call_booked', label: 'Calls booked' },
+  { kind: 'new_lead', label: 'A new seller' },
+  { kind: 'seller_text', label: 'A text from a seller' },
+  { kind: 'seller_email', label: 'An email from a seller' },
+  { kind: 'call_booked', label: 'A seller books a call' },
+  { kind: 'call_due', label: 'A call or viewing is due' },
 ];
 
 /** Setting key holding one founder's switched-off kinds. */
@@ -68,24 +69,6 @@ export type AlertDeal = {
   postcode: string | null;
 };
 
-/** "Margaret Smith" → "Margaret". Titles and initials are skipped. */
-export function firstName(full: string | null | undefined): string | null {
-  if (!full) {
-    return null;
-  }
-  const words = full
-    .trim()
-    .split(/\s+/)
-    .filter((w) => !/^(mr|mrs|ms|miss|dr|mx)\.?$/i.test(w))
-    .filter((w) => w.replace(/\./g, '').length > 1);
-  const first = words[0];
-  if (!first || /[@\d]/.test(first)) {
-    // Looks like an email or a number, not a name: show nothing.
-    return null;
-  }
-  return first.charAt(0).toUpperCase() + first.slice(1);
-}
-
 /** "SE9 1AB" → "SE9". Anything that is not a UK postcode → null. */
 export function outwardCode(
   postcode: string | null | undefined
@@ -108,11 +91,11 @@ function who(deal: AlertDeal): string {
 }
 
 /**
- * The alert for a card. `via` says where a new lead came from, in plain
+ * The alert for a card. `via` says where a new seller came from, in plain
  * words ("website form", "Meta form").
  */
 export function alertFor(
-  kind: DealAlertKind,
+  kind: Exclude<AlertKind, 'test' | 'call_due' | 'service'>,
   deal: AlertDeal,
   opts: { via?: string } = {}
 ): PushAlert {
@@ -124,7 +107,7 @@ export function alertFor(
     case 'new_lead':
       return {
         kind,
-        title: 'New lead',
+        title: 'New seller',
         body: opts.via ? `${person} · ${opts.via}` : person,
         url,
         tag: `lead-${deal.id}`,
@@ -160,6 +143,36 @@ export function alertFor(
   }
 }
 
+/**
+ * A call or a viewing somebody agreed a time for. `soon` goes ten minutes
+ * before; `after` once, when it has passed and nobody has said how it went.
+ */
+export function dueAlert(
+  deal: AlertDeal,
+  due: {
+    what: 'Call' | 'Viewing';
+    /** "2pm". */
+    clock: string;
+    when: 'soon' | 'after';
+    /** They picked the time, and none of us has said yes to it. */
+    unconfirmed?: boolean;
+  }
+): PushAlert {
+  const person = who(deal);
+  const soon = due.when === 'soon';
+  return {
+    kind: 'call_due',
+    title: soon
+      ? `${due.what} at ${due.clock}`
+      : `Did you ring at ${due.clock}?`,
+    body: soon
+      ? `${person}${due.unconfirmed ? ' · not confirmed yet' : ''}`
+      : `${person}. Tap to say how it went`,
+    url: `/deals/${deal.id}`,
+    tag: `due-${deal.id}`,
+  };
+}
+
 /** A text from a number that is on no card. It opens "Whose is this?". */
 export const unknownTextAlert = (threadId: string): PushAlert => ({
   kind: 'seller_text',
@@ -172,7 +185,7 @@ export const unknownTextAlert = (threadId: string): PushAlert => ({
 export const TEST_ALERT: PushAlert = {
   kind: 'test',
   title: 'Kept alerts are on',
-  body: 'This phone will get new leads and seller replies.',
+  body: 'This phone will buzz for new sellers, and when one writes back.',
   url: '/pipeline',
   tag: 'test',
 };

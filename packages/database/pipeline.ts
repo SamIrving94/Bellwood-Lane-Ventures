@@ -31,6 +31,7 @@ import type {
   QuoteStatus,
   SellerType,
 } from './generated/client';
+import { withFirstZero } from './phone';
 
 type Db = Pick<
   PrismaClient,
@@ -106,7 +107,7 @@ export function normalisePhone(raw: string | null | undefined): string | null {
   if (!raw) {
     return null;
   }
-  let digits = raw.replace(/\D/g, '');
+  let digits = withFirstZero(raw).replace(/\D/g, '');
   if (digits.startsWith('0044')) {
     digits = `0${digits.slice(4)}`;
   } else if (digits.startsWith('44') && digits.length >= 12) {

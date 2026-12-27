@@ -16,6 +16,7 @@ Code lives in `packages/google`. Connect them at **Settings → Google**.
 | **Drive folders** | Deal reaches `valuation` (or the button on the deal page) | `Kept deals / <address>` with Photos, Legal, Offer, Comps. Never shared automatically. |
 | **Gmail labels** | `google-sync` cron, every 30 min | Inbox mail from a deal's seller, solicitor or a known agent gets `Kept/Seller`, `Kept/Solicitor`, `Kept/Agent`. Exact address match only. Solicitor mail is starred. |
 | **Deal email log** | `google-sync` cron, every 30 min | Deal mail from every connected Kept mailbox is copied onto its deal's page, with a two-line summary. Stored emails get the `Kept/Logged` label. See below. |
+| **Confirmed calls** | One of us says yes to a call a seller picked | A half-hour event with the seller's name, postcode and number and a link to their card. Moved or cancelled: it is taken out. See `docs/BOOKING.md`. |
 | **Call bookings** | `google-sync` cron, every 30 min | Reads Ant's calendar (Settings → Booking) for bookings by an enquiry's seller, exact email only, logs them on the quote, the track page and in Actions, and makes the call the next step on their card. Other events are ignored. See `docs/BOOKING.md`. |
 | **Morning brief** | `google-daily` cron, 06:40 UTC | One email from the Kept mailbox to itself. |
 | **Partner sheet** | `google-daily` cron, or the button in Settings | Anonymised pipeline Sheet. Private until the founder shares it. |
@@ -76,7 +77,7 @@ stored.
 
 - **It never guesses the deal.** Two deals in one postcode, or one solicitor
   on two purchases, and the email waits under "Needs a deal" with a card on
-  the Action Centre. Pick the deal once and the whole conversation follows.
+  To do. Pick the deal once and the whole conversation follows.
 - **A note between colleagues is never picked up**, even inside a deal's
   thread, even with a postcode. Want it on the deal? Label it `Kept/Log`.
 - **A postcode in someone else's email does not count.** A property
@@ -88,7 +89,7 @@ stored.
   takes you to the file. Nothing is copied into our storage.
 - **The summary is display-only.** Feature `deal_email_digest`, written by
   the cron after the import, one attempt per email. Tick **PII-safe pinning**
-  for it in Settings → AI models once the row appears.
+  for it in Settings → AI once the row appears.
 
 **Getting history.** The sync only looks forward (three days on each
 mailbox's first run). On a deal, **Find older emails** searches every

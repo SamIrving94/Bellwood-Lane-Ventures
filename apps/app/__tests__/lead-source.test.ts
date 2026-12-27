@@ -6,7 +6,6 @@ import {
   sanitizeLeadSource,
 } from '@repo/analytics/lead-source';
 import { describe, expect, it } from 'vitest';
-import { summariseLeadSources } from '../lib/lead-sources';
 
 /**
  * Mirrors PRIVATE_PATHS in apps/web/components/cookie-consent.tsx without
@@ -225,85 +224,5 @@ describe('labels', () => {
     expect(leadChannelLabel('meta')).toBe('Facebook / Instagram');
     expect(leadChannelLabel(null)).toBeNull();
     expect(leadChannelLabel('public_web')).toBeNull();
-  });
-});
-
-describe('the "Where enquiries came from" summary', () => {
-  const row = (
-    channel: string,
-    status: string,
-    extra: Partial<{
-      utmCampaign: string;
-      utmContent: string;
-      adCampaignId: string;
-    }> = {}
-  ) => ({
-    channel,
-    status,
-    utmCampaign: extra.utmCampaign ?? null,
-    utmContent: extra.utmContent ?? null,
-    adCampaignId: extra.adCampaignId ?? null,
-  });
-
-  it('counts enquiries, accepted offers and deals per source', () => {
-    // Seven enquiries in the window: four with a source we know, one with
-    // a channel this code does not know, two with none saved at all.
-    const s = summariseLeadSources(
-      [
-        row('google_ads', 'quoted'),
-        row('google_ads', 'accepted'),
-        row('google_ads', 'converted_to_deal'),
-        row('meta', 'processing'),
-        row('some_old_channel', 'quoted'),
-      ],
-      7
-    );
-    expect(s.channels).toEqual([
-      {
-        channel: 'google_ads',
-        label: 'Google Ads',
-        enquiries: 3,
-        // A deal was an accepted offer first: it counts in both.
-        accepted: 2,
-        deals: 1,
-      },
-      {
-        channel: 'meta',
-        label: 'Facebook / Instagram',
-        enquiries: 1,
-        accepted: 0,
-        deals: 0,
-      },
-    ]);
-    expect(s.notRecorded).toBe(3);
-    expect(s.adverts).toEqual([]);
-  });
-
-  it('breaks out campaign and advert when the link was tagged', () => {
-    const s = summariseLeadSources(
-      [
-        row('meta_ads', 'quoted', {
-          utmCampaign: 'Leads',
-          utmContent: 'Video A',
-        }),
-        row('meta_ads', 'accepted', {
-          utmCampaign: 'Leads',
-          utmContent: 'Video A',
-        }),
-        row('meta_ads', 'quoted', {
-          utmCampaign: 'Leads',
-          utmContent: 'Image B',
-        }),
-        row('google_ads', 'quoted', { adCampaignId: '2233' }),
-      ],
-      4
-    );
-    expect(s.notRecorded).toBe(0);
-    expect(s.adverts.map((a) => [a.campaign, a.advert, a.enquiries])).toEqual([
-      ['Leads', 'Video A', 2],
-      ['Leads', 'Image B', 1],
-      ['Campaign 2233', null, 1],
-    ]);
-    expect(s.adverts[0]?.accepted).toBe(1);
   });
 });

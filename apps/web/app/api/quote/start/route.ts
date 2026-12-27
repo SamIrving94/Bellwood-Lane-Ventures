@@ -11,6 +11,7 @@ import {
   sanitizeLeadSource,
 } from '@repo/analytics/lead-source';
 import { database } from '@repo/database';
+import { withFirstZero } from '@repo/database/phone';
 import { ADDRESS_NOT_GIVEN, ensureDealForQuote } from '@repo/database/pipeline';
 import { withinTime } from '@repo/database/within-time';
 import { NextResponse, after } from 'next/server';
@@ -41,7 +42,8 @@ const InputSchema = z.object({
     .trim()
     .min(7)
     .max(40)
-    .refine((p) => p.replace(/\D/g, '').length >= 10, 'Not a phone number'),
+    .refine((p) => p.replace(/\D/g, '').length >= 10, 'Not a phone number')
+    .transform(withFirstZero),
   situation: z.enum([
     'probate',
     'chain_break',
