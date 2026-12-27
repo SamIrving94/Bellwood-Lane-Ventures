@@ -2111,7 +2111,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
     ],
     area: 'Website',
-    prs: [],
+    prs: [245],
     who: 'Sellers. There is nothing for you to do.',
     value:
       'Fewer people give up part way, and nobody is told something we **cannot promise**.',
