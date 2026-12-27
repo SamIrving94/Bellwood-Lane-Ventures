@@ -1,4 +1,4 @@
-import { LogoLockup, Seal } from '@/components/brand';
+import { LogoLockup } from '@/components/brand';
 import { CookieSettingsButton } from '@/components/cookie-consent';
 import { hasConsentTags } from '@/lib/consent-tags';
 import { SITE_MAP } from '@/lib/site-map';
@@ -7,15 +7,16 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 /**
- * The shared site footer — the footer half of what SiteHeader did for the
- * top of the page. Every public page renders this one, so the whole IA
+ * The shared site footer. Every public page renders this one, so every page
  * (lib/site-map.ts), the privacy notice and the cookie choice are one click
- * from anywhere. Visual base is the signed-off /sell footer (seal, lockup,
- * no "Est." strapline).
+ * from anywhere.
  *
  * "Cookie settings" only appears when a tracking tag is configured: with
  * none there is no banner to reopen, and a dead button is worse than none.
  */
+const ITEM =
+  'inline-flex min-h-10 items-center text-left text-[1rem] text-forest underline-offset-4 hover:text-leaf hover:underline';
+
 export function SiteFooter({
   disclaimer,
 }: {
@@ -23,26 +24,33 @@ export function SiteFooter({
   readonly disclaimer?: ReactNode;
 }) {
   return (
-    <footer className="border-hair border-t bg-cream px-6 py-14 md:px-10 md:pt-[60px] md:pb-[52px]">
-      <div className="mx-auto max-w-6xl">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.2fr_repeat(4,1fr)]">
-          <div className="col-span-2 flex items-start gap-5 md:col-span-1">
-            <Seal className="shrink-0" />
-            <div>
-              <LogoLockup href="/sell" wordmarkClassName="text-base" />
-              <p className="mt-2 font-serif text-sm text-stone-500">
-                Direct-to-vendor property buyers &middot; UK
-              </p>
-            </div>
+    <footer className="border-hair border-t bg-cream" data-form-bar-off>
+      <div className="rail pt-12 pb-10 md:pt-16">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-9 md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
+          <div className="col-span-2 md:col-span-3 lg:col-span-1">
+            <LogoLockup href="/sell" />
+            <p className="t-body mt-2 max-w-[26ch]">
+              We buy homes in the UK, straight from the people who own them.
+            </p>
+            <p className="mt-4">
+              <a
+                className="link inline-block py-2 text-[1.0625rem] [overflow-wrap:anywhere]"
+                href={`mailto:${brand.email}`}
+              >
+                {brand.email}
+              </a>
+            </p>
           </div>
 
           {SITE_MAP.map((group) => (
-            <nav key={group.title} aria-label={group.title}>
-              <p className="font-serif text-[13px] text-leaf">{group.title}</p>
-              <ul className="mt-3 space-y-2 text-sm text-stone-600">
+            <nav aria-label={group.title} key={group.title}>
+              <p className="font-semibold text-[1rem] text-forest">
+                {group.title}
+              </p>
+              <ul className="mt-2">
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="hover:text-brand-deep">
+                    <Link className={ITEM} href={link.href}>
                       {link.label}
                     </Link>
                   </li>
@@ -50,8 +58,8 @@ export function SiteFooter({
                 {group.title === 'Legal' && hasConsentTags() && (
                   <li>
                     <CookieSettingsButton
+                      className={ITEM}
                       label="Cookie settings"
-                      className="text-left hover:text-brand-deep"
                     />
                   </li>
                 )}
@@ -60,29 +68,13 @@ export function SiteFooter({
           ))}
         </div>
 
-        <div className="mt-11 border-hair border-t pt-6">
-          {/* Its own line, not beside the lockup: at tablet widths it ran
-              into the "Sellers" column there. The address comes from
-              @repo/brand so it follows the active brand's one live mailbox. */}
-          <p className="mb-4 text-sm text-stone-600">
-            Email us:{' '}
-            <a
-              href={`mailto:${brand.email}`}
-              className="underline hover:text-brand-deep"
-            >
-              {brand.email}
-            </a>
-          </p>
-          <p className="font-serif text-[12px] text-stone-500">
-            Property Redress Scheme (PRS) &middot; HMRC AML supervised
-          </p>
-          <p className="mt-4 max-w-[96ch] text-[11px] text-stone-500 leading-[1.7]">
+        <div className="t-small mt-12 max-w-[80ch] space-y-3 border-hair border-t pt-6">
+          <p>Property Redress Scheme (PRS) &middot; HMRC AML supervised</p>
+          <p>
             {disclaimer ??
               'Kept is a UK cash property buyer, not an FCA-authorised firm. We do not provide financial or legal advice. Seek independent legal advice before accepting any offer. All offers are subject to satisfactory survey and title searches.'}
           </p>
-          <p className="mt-4 text-[11px] text-stone-400">
-            © {new Date().getFullYear()} Kept.
-          </p>
+          <p>© {new Date().getFullYear()} Kept.</p>
         </div>
       </div>
     </footer>

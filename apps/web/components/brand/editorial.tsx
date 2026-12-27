@@ -3,53 +3,42 @@ import { cn } from '@repo/design-system/lib/utils';
 /**
  * Kept. editorial labels.
  *
- * Eyebrow follows KEPT.md exactly: ~11px, uppercase, wide-tracked, leaf — with
- * a `wax` tone reserved for "the honest version" / promise sections. A short
- * rule leads the label. `SectionNumber` is the faint serif spine (01/02/03);
- * `StatusNote` is a quiet live note — its dot is leaf (live = interactive),
- * never wax (wax is the promise, not a status light).
+ * Eyebrow is the quiet line over a heading that says what the section is.
+ * Since 27 Dec 2026 it is set like a sentence: 16px, a capital only at the
+ * start, no rule in front. It was 11px capitals spaced a quarter of an em
+ * apart, which is the hardest way there is to read a word, and it stood over
+ * every heading on the page. Use it only where the heading does not say what
+ * the section is by itself.
+ *
+ * `wax` is reserved for "the honest version" / promise sections.
+ * `SectionNumber` is the faint serif spine (01/02/03); `StatusNote` is a
+ * quiet live note, its dot leaf, never wax.
  */
 
 export function Eyebrow({
   children,
   className,
-  /**
-   * 'accent' = leaf (default), 'muted' = warm grey, 'light' = on dark bands,
-   * 'wax' = the promise / "honest version" sections only.
-   */
-  tone = 'accent',
+  tone = 'muted',
 }: {
   children: React.ReactNode;
   className?: string;
   tone?: 'accent' | 'muted' | 'light' | 'wax';
 }) {
-  const text =
-    tone === 'light'
-      ? 'text-white/80'
-      : tone === 'muted'
-        ? 'text-body'
-        : tone === 'wax'
-          ? 'text-wax'
-          : 'text-leaf';
-  const rule =
-    tone === 'light'
-      ? 'bg-white/40'
-      : tone === 'muted'
-        ? 'bg-hair'
-        : tone === 'wax'
-          ? 'bg-wax'
-          : 'bg-leaf';
   return (
-    <span
+    <p
       className={cn(
-        'inline-flex items-center gap-3 font-medium text-[11px] uppercase tracking-[0.26em]',
-        text,
+        'font-medium text-[1rem] leading-snug first-letter:uppercase',
+        {
+          accent: 'text-leaf',
+          muted: 'text-body',
+          light: 'text-leaf-light',
+          wax: 'text-wax-dark',
+        }[tone],
         className
       )}
     >
-      <span className={cn('h-px w-6 shrink-0', rule)} aria-hidden />
       {children}
-    </span>
+    </p>
   );
 }
 

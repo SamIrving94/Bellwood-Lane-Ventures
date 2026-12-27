@@ -45,15 +45,16 @@ export type SituationContent = {
   honestTitle: string;
   honestBody: string;
   ctaLabel: string;
-  mobileNote: string;
 };
 
 const FEE_A =
   'There is no agent fee and no fee to us, at any point. You instruct your own solicitor and pay their costs; we pay ours. The figure in our offer is the figure we complete at, minus your own legal costs.';
 const BELOW_A =
   'Because we buy for cash, complete in weeks rather than months, charge no fee, and carry the risk of the sale falling through. The price reflects the speed and the certainty of the transaction.';
+// The last sentence: founder, 27 Dec 2026, never a false view of how long
+// things take. The homepage FAQ says the same; change the two together.
 const SPEED_A =
-  'At the pace you need. We can complete in as little as two weeks, or take as long as your circumstances require if you are waiting on a grant of probate, a court date, or an onward purchase. We instruct solicitors as soon as you accept and share proof of funds straight away.';
+  'At the pace you need. We can complete in as little as two weeks, or take as long as your circumstances require if you are waiting on a grant of probate, a court date, or an onward purchase. We instruct solicitors as soon as you accept and share proof of funds straight away. Two weeks is the quickest it can be, not a promise for every home: searches and solicitors take the time they take, and we tell you as soon as something slows down.';
 const CHANGE_A =
   'The price we confirm in writing is the price we complete at. There are only three exceptions, all documented in writing: (1) a structural survey reveals a material defect that was not visible or disclosed at viewing, (2) a title issue emerges during conveyancing that materially affects value, or (3) information provided about the property turns out to be materially incorrect. None of those apply? The price does not change.';
 const MIND_A =
@@ -174,7 +175,6 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'If the estate is under no time pressure, the property is in good condition, and the beneficiaries want every pound of value, a good local agent on the open market will very likely net more. We would rather say so than waste your time.',
     ctaLabel: 'Talk to us about the property',
-    mobileNote: 'No fees to the estate',
   },
   'chain-break': {
     situation: 'chain_break',
@@ -215,7 +215,6 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'If your onward purchase is safe and you can put the house back on the market for a few more months, the open market will almost certainly get you a better price. Speed is the trade you are paying for with us.',
     ctaLabel: 'Send us your details',
-    mobileNote: '24-hour response',
   },
   separation: {
     situation: 'other',
@@ -255,7 +254,6 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'Our offer is below open-market value by design. If both of you want to maximise every pound and you can live with the wait and the viewings, a good local agent is the better route, and we will tell you that on the phone.',
     ctaLabel: 'Send us your details',
-    mobileNote: 'Solicitor to solicitor',
   },
   relocation: {
     situation: 'relocation',
@@ -296,7 +294,6 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'If the property is in excellent condition and high demand, and your move can absorb a few months of chain risk, a good high-street agent will very likely net you more. That is their wedge, not ours.',
     ctaLabel: 'Send us your details',
-    mobileNote: '24-hour response',
   },
   'problem-property': {
     situation: 'problem_property',
@@ -347,7 +344,6 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'If the issue is cosmetic and you have the money and the time, a modest refurbishment and a good local agent will very likely net you more than we will. Our offer prices in the work and the risk, and that is a real cost to you. If that is your position, we will say so.',
     ctaLabel: 'Send us your details',
-    mobileNote: 'Nothing to fix first',
   },
   'your-situation': {
     situation: 'other',
@@ -391,6 +387,5 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'Our offer is below open-market value by design. If you can wait, and the house is in good shape, a good local agent will very likely net you more. And if a faster sale would leave you with debt you cannot service, talk to StepChange (stepchange.org) or Citizens Advice first. They are free, they will not judge, and a sale is only one of the levers. If that is you, we will say so.',
     ctaLabel: 'Send us your details',
-    mobileNote: 'Quietly and discreetly',
   },
 };

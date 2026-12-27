@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -13,57 +14,41 @@ export const metadata: Metadata = {
 export default function TeamPage() {
   return (
     <>
-      {/* Shared site header — it already renders the LogoLockup this page
-          used to build inline, plus the one canonical nav. */}
       <SiteHeader />
-
-      <section className="mx-auto max-w-5xl px-6 py-20">
-        <p className="mb-3 text-leaf text-xs uppercase tracking-widest">
-          The team
-        </p>
-        <h1 className="font-semibold font-serif text-5xl leading-tight">
-          Real people. Named. Accountable.
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg text-stone-600">
-          Every deal has a named owner from first contact to completion, and
-          nothing is sent to a seller until a person has read it and put their
-          name to it.
-        </p>
-
-        <div className="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2">
-          <div className="rounded-3xl border border-stone-200 bg-white p-8 shadow-sm">
-            <div className="overflow-hidden rounded-2xl">
-              <Image
-                src="/team/anthony-taylor.jpg"
-                alt="Anthony Taylor of Kept"
-                width={900}
-                height={1349}
-                className="h-auto w-full"
-              />
-            </div>
-            <h3 className="mt-6 font-semibold font-serif text-2xl">
-              Anthony Taylor
-            </h3>
-            <p className="text-leaf text-sm">Founder</p>
-            <p className="mt-4 text-stone-600">
-              Runs the Kept deal engine end-to-end — sourcing, appraisals,
-              offers, completions, and capital. Reads every enquiry that comes
-              in.
-            </p>
-          </div>
+      <main
+        className="rail grid items-start gap-x-16 gap-y-9 pt-8 pb-20 md:grid-cols-[1fr_18rem] md:pt-14 md:pb-28"
+        id="main"
+      >
+        <div>
+          <h1 className="t-display">Real people. Named. Accountable.</h1>
+          <p className="t-lead mt-5 max-w-[54ch]">
+            Every deal has a named owner from first contact to completion, and
+            nothing is sent to a seller until a person has read it and put their
+            name to it.
+          </p>
+          <h2 className="t-sub mt-10 text-forest">Anthony Taylor, founder</h2>
+          <p className="t-body mt-2 max-w-[54ch]">
+            Looks after every purchase from start to finish: viewings, offers
+            and completions. Reads every enquiry that comes in.
+          </p>
+          <p className="t-body mt-8 max-w-[54ch]">
+            Want to talk before you share anything?{' '}
+            <Link className="link" href="/sell#offer">
+              Leave your name and number
+            </Link>{' '}
+            and Anthony will come back to you within 24 hours, Monday to Friday.
+          </p>
         </div>
-
-        <p className="mt-12 text-[15px] text-stone-600">
-          Want to talk before you share anything?{' '}
-          <Link
-            href="/sell#offer"
-            className="text-leaf underline decoration-leaf/50 underline-offset-4 hover:decoration-leaf"
-          >
-            Start with the address
-          </Link>{' '}
-          and Anthony will come back to you within 24 hours, Monday to Friday.
-        </p>
-      </section>
+        <Image
+          alt="Anthony Taylor of Kept"
+          className="h-auto w-full max-w-72 rounded-[4px]"
+          height={1349}
+          sizes="288px"
+          src="/team/anthony-taylor.jpg"
+          width={900}
+        />
+      </main>
+      <SiteFooter />
     </>
   );
 }

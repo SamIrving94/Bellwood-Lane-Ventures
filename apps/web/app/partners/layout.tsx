@@ -1,4 +1,3 @@
-import { sansDocFont, serifDocFont } from '@repo/design-system/lib/fonts';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -9,9 +8,7 @@ export const metadata: Metadata = {
 
 export default function PartnersLayout({ children }: { children: ReactNode }) {
   return (
-    <div
-      className={`${serifDocFont.variable} ${sansDocFont.variable} min-h-screen bg-cream font-sans text-forest antialiased`}
-    >
+    <div className="min-h-screen bg-cream font-sans text-forest antialiased">
       {children}
     </div>
   );

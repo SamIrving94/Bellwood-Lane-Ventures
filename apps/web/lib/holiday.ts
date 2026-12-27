@@ -36,6 +36,16 @@ export const HOLIDAY_BANNER = {
 } as const;
 
 /**
+ * How soon we answer, as the form and its thank-you say it. The banner said
+ * we were away while the form under it still promised 24 hours (27 Dec 2026),
+ * so both now ask here. Call it in the browser, where the clock is today's.
+ */
+export const replyPromise = (now: number = Date.now()): string =>
+  isHolidayNoticeOn(now)
+    ? `within 24 hours of getting back on ${HOLIDAY_BACK_LABEL}`
+    : 'within 24 hours, Monday to Friday';
+
+/**
  * Replaces the 24-hour line in the seller's acknowledgement email while the
  * notice is on. Keeps the parts of the promise that still hold (a person
  * reads it, no figure before a viewing, written offer within two working

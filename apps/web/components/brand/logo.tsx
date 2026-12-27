@@ -21,7 +21,7 @@ import Link from 'next/link';
  * The landing full stop — the logo. Always wax. In animated contexts it drops
  * in and settles once; the animation is gated behind `prefers-reduced-motion`
  * via Tailwind's `motion-safe:` variant (keyframe `kept-dot-land` lives in
- * apps/web/app/[locale]/styles.css).
+ * apps/web/app/styles.css).
  */
 export function KeptDot({
   className,
@@ -140,12 +140,12 @@ export function LogoLockup({
     <Link
       href={href}
       aria-label={`${brand.name}, home`}
-      className={cn('group inline-flex items-center', className)}
+      className={cn('group inline-flex min-h-11 items-center', className)}
     >
       <Wordmark
         ventures={ventures}
         animate={animate}
-        className={cn('text-[19px] md:text-[21px]', wordmarkClassName)}
+        className={cn('text-[1.625rem]', wordmarkClassName)}
       />
     </Link>
   );

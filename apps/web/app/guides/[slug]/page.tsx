@@ -88,7 +88,7 @@ export default async function GuidePage({
     <>
       <JsonLd code={jsonLd} />
       <SiteHeader />
-      <main className="mx-auto max-w-[1100px] px-5 pb-24 md:px-10">
+      <main className="rail pt-8 pb-20 md:pt-14 md:pb-28" id="main">
         <GuideArticle
           guide={guide}
           date={guide.publishedAt ?? guide.updatedAt}

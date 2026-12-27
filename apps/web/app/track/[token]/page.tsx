@@ -2,12 +2,14 @@
 // update in real time. This is the transparency moat made literal.
 
 import { BookCallLink } from '@/components/book-call-link';
+import { LogoLockup } from '@/components/brand';
+import { replyPromise } from '@/lib/holiday';
 import { findBookedCall, formatUkTime } from '@repo/calendly/booking';
 import { getSellerBookingLink } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
+import { cn } from '@repo/design-system/lib/utils';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { VendorReplyForm } from './vendor-reply-form';
 
@@ -26,32 +28,18 @@ export async function generateMetadata({
   const property =
     t?.quoteRequest?.address ?? t?.deal?.address ?? 'your property';
   return {
-    title: `Live timeline · ${property} · Kept`,
+    title: `${property}, step by step · Kept`,
     robots: 'noindex',
   };
 }
 
-const KIND_LABEL: Record<string, string> = {
-  quote_requested: 'Quote received',
-  offer_sent: 'Offer issued',
-  offer_accepted: 'Offer accepted',
-  offer_declined: 'Offer declined',
-  offer_expired: 'Offer expired',
-  solicitor_instructed: 'Solicitor instructed',
-  searches_ordered: 'Searches ordered',
-  survey_scheduled: 'Survey scheduled',
-  survey_completed: 'Survey completed',
-  enquiries_raised: 'Enquiries raised',
-  enquiries_resolved: 'Enquiries resolved',
-  exchange_target_set: 'Exchange target',
-  exchanged: 'Contracts exchanged',
-  completion_target_set: 'Completion target',
-  completed: 'Completion confirmed',
-  delay: 'Delay',
-  founder_review: 'Founder review',
-  resale_listed: 'Resale listed',
-  note: 'Update',
-};
+/** The server's clock is not in the UK, so the zone is said out loud. */
+const when = (d: Date, withTime = true) =>
+  d.toLocaleString('en-GB', {
+    dateStyle: 'long',
+    ...(withTime ? { timeStyle: 'short' } : {}),
+    timeZone: 'Europe/London',
+  });
 
 function formatGBP(pence: number) {
   return `£${Math.round(pence / 100).toLocaleString('en-GB')}`;
@@ -145,174 +133,141 @@ export default async function TrackPage({
         })
       : null;
 
-  return (
-    <main className="min-h-screen bg-cream px-6 py-16 md:px-12 md:py-24">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          href="/instant-offer"
-          className="inline-flex items-center gap-2 font-serif text-[13px] text-stone-500 transition hover:text-leaf"
-        >
-          <span aria-hidden>←</span> wearekept.co.uk
-        </Link>
+  const squash = (x: string) => x.replace(/\s/g, '').toUpperCase();
+  const postcodeToShow =
+    property && !squash(property.address).includes(squash(property.postcode))
+      ? property.postcode
+      : null;
 
-        <p className="mt-12 font-serif text-[13px] text-leaf">
-          Live timeline · transparent
-        </p>
-        <h1
-          className="mt-3 font-semibold font-serif text-forest leading-[1.05] tracking-[-0.025em]"
-          style={{ fontSize: 'clamp(36px, 5vw, 56px)' }}
-        >
+  return (
+    <>
+      <header className="border-hair border-b bg-cream">
+        <div className="mx-auto flex min-h-16 max-w-[46rem] items-center px-5">
+          <LogoLockup href="/sell" />
+        </div>
+      </header>
+      <main
+        className="mx-auto max-w-[46rem] px-5 pt-8 pb-16 md:pt-12"
+        id="main"
+      >
+        <p className="t-body">Your sale, step by step</p>
+        <h1 className="t-title mt-1 break-words text-forest">
           {property?.address ?? 'Your sale'}
         </h1>
-        {property && (
-          <p className="mt-2 font-mono text-[12px] text-stone-500">
-            {property.postcode}
-          </p>
-        )}
+        {postcodeToShow && <p className="t-body mt-1">{postcodeToShow}</p>}
 
-        {/* Headline offer card */}
         {offer && (
-          <div className="mt-10 rounded-2xl border-2 border-leaf/40 bg-soft p-7">
-            <p className="font-serif text-[13px] text-stone-500">Cash offer</p>
-            <p className="mt-2 font-semibold font-serif text-[48px] text-forest leading-none tracking-[-0.025em] md:text-[64px]">
+          <section className="mt-8 rounded-[4px] border border-hair bg-white p-6 sm:p-8">
+            <h2 className="font-semibold text-[1rem] text-forest">
+              Our cash offer
+            </h2>
+            <p className="mt-1 font-bold font-serif text-[clamp(2.75rem,2rem+4vw,4rem)] text-forest leading-none tracking-[-0.025em]">
               {formatGBP(offer.offerPence)}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 font-mono text-[12px]">
-              <span className="text-stone-500">
-                Locked until{' '}
-                {offer.lockedUntil.toLocaleString('en-GB', {
-                  dateStyle: 'long',
-                  timeStyle: 'short',
-                })}
-              </span>
-              <span className="text-stone-300">·</span>
-              <span className="text-forest">
-                Target {offer.completionDays} days to completion
-              </span>
-            </div>
-          </div>
+            <p className="t-body mt-4">
+              We hold it until {when(offer.lockedUntil)}.
+            </p>
+            {/* An aim, never a promise: searches and the other solicitor are
+                not in our hands (founder, 27 Dec 2026: no false view of how
+                long things take). */}
+            <p className="t-body mt-1">
+              We aim to complete {offer.completionDays} days after you accept.
+              The legal work can take longer. If it does, we will tell you here.
+            </p>
+          </section>
         )}
 
         {bookedCall && callStillAhead && !offerSentByPerson && (
-          <div className="mt-10 rounded-2xl border-2 border-leaf/40 bg-soft p-7">
-            <p className="font-serif text-[13px] text-leaf">
+          <section className="mt-8 rounded-[4px] border border-hair bg-white p-6 sm:p-8">
+            <h2 className="font-semibold text-[1rem] text-forest">
               Your call is booked
-            </p>
-            <p className="mt-2 font-semibold font-serif text-[28px] text-forest leading-tight">
+            </h2>
+            <p className="t-title mt-1 text-forest">
               {bookedWhen ?? 'See your invite for the time'}
             </p>
-            {bookedWhen && (
-              <p className="mt-1 font-mono text-[12px] text-stone-500">
-                UK time
-              </p>
-            )}
-            <p className="mt-3 text-[14px] text-stone-600 leading-relaxed">
-              The invite is in your email. Need to change it? Use that
-              invite. This page catches up within half an hour.
+            {bookedWhen && <p className="t-body">UK time</p>}
+            <p className="t-body mt-3">
+              The invite is in your email. Need to change it? Use that invite.
+              This page catches up within half an hour.
             </p>
-          </div>
+          </section>
         )}
 
         {booking && (
-          <div className="mt-10 rounded-2xl border border-stone-200 bg-white p-7">
-            <p className="font-serif text-[13px] text-leaf">Next step</p>
-            <p className="mt-2 font-semibold font-serif text-[22px] text-forest">
-              A call to talk it through
+          <section className="mt-8 rounded-[4px] border border-hair bg-white p-6 sm:p-8">
+            <h2 className="t-sub text-forest">
+              Next: a call to talk it through
+            </h2>
+            <p className="t-body mt-2">
+              We will be in touch {replyPromise()}. If you would rather pick the
+              time, book it here.
             </p>
-            <p className="mt-2 text-[14px] text-stone-600 leading-relaxed">
-              We will be in touch within 24 hours, Monday to Friday. If you
-              would rather pick the time, book it here.
-            </p>
-            <BookCallLink booking={booking} place="track_page" buttonOnly />
-          </div>
+            <BookCallLink booking={booking} buttonOnly place="track_page" />
+          </section>
         )}
 
-        {/* Live status pill */}
-        <div className="mt-10 flex items-center gap-3">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-leaf-dark opacity-70" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-leaf-dark" />
-          </span>
-          <span className="font-serif text-[13px] text-stone-600">
-            Live · refresh any time to see new events
-          </span>
-        </div>
-
-        {/* Timeline */}
-        <ol className="mt-10 space-y-0 border-stone-200 border-l-2">
-          {updates.length === 0 ? (
-            <li className="ml-6 py-6 text-sm text-stone-500">
-              No updates yet. New events will appear here as the deal
-              progresses.
-            </li>
-          ) : (
-            updates.map((u, i) => (
-              <li
-                key={u.id}
-                className={`relative ml-6 ${i === 0 ? 'pb-8' : 'py-8'}`}
-              >
+        <h2 className="t-sub mt-12 text-forest">What has happened so far</h2>
+        {updates.length === 0 ? (
+          <p className="t-body mt-3">
+            Nothing yet. Each step will show here as it happens.
+          </p>
+        ) : (
+          <ol className="mt-6">
+            {updates.map((u, i) => (
+              <li className="relative flex gap-4 pb-8 last:pb-0" key={u.id}>
+                {i < updates.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-3 bottom-[-0.75rem] left-[0.5625rem] w-0.5 bg-leaf"
+                  />
+                )}
                 <span
-                  className={`-left-[33px] absolute top-8 flex h-4 w-4 items-center justify-center rounded-full border-2 ${
-                    i === 0
-                      ? 'border-leaf bg-leaf'
-                      : 'border-stone-300 bg-cream'
-                  }`}
+                  aria-hidden="true"
+                  className={cn(
+                    'relative mt-1.5 h-5 w-5 shrink-0 rounded-full border-2 border-leaf',
+                    i === 0 ? 'bg-cream p-[0.1875rem]' : 'bg-leaf'
+                  )}
                 >
                   {i === 0 && (
-                    <span className="block h-1.5 w-1.5 rounded-full bg-white" />
+                    <span className="block h-full w-full rounded-full bg-leaf" />
                   )}
                 </span>
-                <p className="font-serif text-[13px] text-leaf">
-                  {KIND_LABEL[u.kind] ?? u.kind}
-                </p>
-                <h2 className="mt-2 font-semibold font-serif text-2xl leading-tight">
-                  {u.title}
-                </h2>
-                {u.detail && (
-                  <p className="mt-3 text-[15px] text-stone-700 leading-relaxed">
-                    {u.detail}
-                  </p>
-                )}
-                <p className="mt-3 font-mono text-[11px] text-stone-500">
-                  {u.createdAt.toLocaleString('en-GB', {
-                    dateStyle: 'long',
-                    timeStyle: 'short',
-                  })}
-                </p>
+                <div className="min-w-0">
+                  <h3 className="t-sub text-forest">{u.title}</h3>
+                  <p className="t-small mt-0.5">{when(u.createdAt)}</p>
+                  {u.detail && (
+                    <p className="t-body mt-2 whitespace-pre-line">
+                      {u.detail}
+                    </p>
+                  )}
+                </div>
               </li>
-            ))
-          )}
-        </ol>
+            ))}
+          </ol>
+        )}
+        <p className="t-small mt-6">
+          Newest first. Come back to this page any time to see where things are.
+        </p>
 
-        <hr className="my-16 border-stone-200" />
-
-        <section>
-          <p className="font-serif text-[13px] text-stone-500">
-            Why this page exists
-          </p>
-          <p className="mt-4 text-[15px] text-stone-700 leading-relaxed">
-            Most cash buyers go silent between offer and completion. We
-            don&rsquo;t. Every party in the chain — seller, agent, solicitor —
-            sees this same timeline at the same moment.
-          </p>
-          <p className="mt-4 text-[15px] text-stone-700 leading-relaxed">
-            If anything looks wrong, reply to any of our emails or contact{' '}
-            <a
-              href="mailto:sam@wearekept.co.uk"
-              className="text-leaf underline"
-            >
+        <section className="mt-14 border-hair border-t pt-10">
+          <h2 className="t-sub text-forest">Ask us anything</h2>
+          <p className="t-body mt-2">
+            Anyone with this link sees the same page at the same time: you, your
+            solicitor, an agent if there is one. If something looks wrong, or
+            you want to know more, write to us here or at{' '}
+            <a className="link" href="mailto:sam@wearekept.co.uk">
               sam@wearekept.co.uk
-            </a>{' '}
-            — or use the form below.
+            </a>
+            .
           </p>
-
-          <VendorReplyForm token={token} />
+          <VendorReplyForm promise={replyPromise()} token={token} />
         </section>
 
-        <p className="mt-12 font-serif text-[13px] text-stone-400">
-          Kept · Property Redress Scheme (PRS) · HMRC AML supervised
+        <p className="t-small mt-14 border-hair border-t pt-6">
+          Kept &middot; Property Redress Scheme (PRS) &middot; HMRC AML
+          supervised
         </p>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

@@ -1,5 +1,5 @@
-import type { SituationValue } from '@/lib/situations';
 import { leadSource } from '@/lib/lead-source';
+import type { SituationValue } from '@/lib/situations';
 
 /**
  * Contact details first, on every seller form (founder, 13 and 15 Dec 2026:
@@ -10,11 +10,9 @@ import { leadSource } from '@/lib/lead-source';
  * presses Continue. It returns the saved enquiry's id, which the form sends
  * back with the finished enquiry (`startedQuoteId`) so /api/quote fills in
  * that same row instead of making a second one. A failed save returns null
- * and never stops the seller: the last screen saves everything anyway.
+ * and never stops the seller: the form moves on at once, tries again at the
+ * next step, and the last screen saves everything anyway.
  */
-
-/** A UK number has 10 or 11 digits; +44 makes 12. */
-export const isPhone = (p: string) => p.replace(/\D/g, '').length >= 10;
 
 export const saveContactFirst = async (input: {
   name: string;
@@ -29,6 +27,9 @@ export const saveContactFirst = async (input: {
     const res = await fetch('/api/quote/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      // Still goes if the seller closes the page the moment they press it.
+      keepalive: true,
+      signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({
         contactName: input.name,
         contactEmail: input.email,

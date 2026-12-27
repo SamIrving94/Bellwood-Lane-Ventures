@@ -1,10 +1,10 @@
 'use client';
 
 import { noPostHogPageView } from '@/components/cookie-consent';
-import { HOLIDAY_BANNER, isHolidayNoticeOn } from '@/lib/holiday';
+import { HOLIDAY_BACK_ON, HOLIDAY_BANNER } from '@/lib/holiday';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type CSSProperties, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 /**
  * "Keys under the mat": the Christmas-break notice at the top of every
@@ -12,9 +12,12 @@ import { type CSSProperties, useEffect, useState } from 'react';
  * page (Sam, 19 Dec: "bigger, and some nice animation on the rest of the
  * site"). Words and dates live in lib/holiday.ts.
  *
- * Client-side on purpose: most public pages are static, so a server check
- * would freeze at build time and the banner would outstay the break. Here
- * the visitor's clock decides, and it vanishes on its own when we are back.
+ * It is in the page from the start, so nothing jumps down when it arrives.
+ * Most pages are built once and served for days, so the line of script in
+ * front of it asks the visitor's own clock, before anything is drawn, and
+ * hides it once we are back. The layout leaves it out of any page built
+ * after that; only the layout asks, so the two can never disagree.
+ *
  * Not shown on private token pages or the hidden /journey frames (the same
  * list that keeps PostHog off them).
  *
@@ -23,45 +26,45 @@ import { type CSSProperties, useEffect, useState } from 'react';
  */
 export function HolidayBanner() {
   const pathname = usePathname() ?? '/';
-  const [on, setOn] = useState(false);
-
-  useEffect(() => {
-    setOn(isHolidayNoticeOn());
-  }, []);
-
-  if (!on || noPostHogPageView(pathname)) {
+  if (noPostHogPageView(pathname)) {
     return null;
   }
 
   return (
     <>
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: our own fixed text, no input.
+        dangerouslySetInnerHTML={{
+          __html: `if(Date.now()>=Date.parse('${HOLIDAY_BACK_ON}T00:00:00Z'))document.documentElement.classList.add('kept-we-are-back')`,
+        }}
+      />
       <style>{HOLIDAY_CSS}</style>
       <aside
         aria-label="Holiday opening times"
-        className="relative overflow-hidden border-hair border-b bg-forest text-cream"
+        className="on-dark kept-holiday relative overflow-hidden bg-forest text-cream"
       >
         <Snow count={26} tone="light" />
-        <div className="relative mx-auto flex max-w-7xl flex-col items-start gap-4 px-6 py-5 sm:flex-row sm:items-center md:gap-7 md:px-10 md:py-7">
-          <WreathHouse className="h-14 w-14 shrink-0 sm:h-20 sm:w-20 md:h-24 md:w-24" />
+        <div className="rail relative flex items-start gap-4 py-4 sm:items-center md:gap-7 md:py-6">
+          <WreathHouse className="h-11 w-11 shrink-0 md:h-20 md:w-20" />
           <div className="flex-1">
-            <p className="font-serif text-[26px] leading-tight md:text-[32px]">
+            <p className="font-bold font-serif text-[1.25rem] leading-tight md:text-[1.75rem]">
               {HOLIDAY_BANNER.heading}
-              <span className="text-wax">.</span>
+              <span className="text-wax-light">.</span>
             </p>
-            <p className="mt-1.5 max-w-2xl text-[16px] text-cream/85 leading-relaxed md:text-[18px]">
+            <p className="mt-1 max-w-[62ch] text-[1rem] text-cream leading-[1.45] md:mt-1.5 md:text-[1.0625rem]">
               {HOLIDAY_BANNER.body}
             </p>
           </div>
           <Link
+            className="hidden min-h-12 shrink-0 items-center rounded-full bg-cream px-6 font-semibold text-[1rem] text-forest transition-colors hover:bg-soft lg:inline-flex"
             href="/sell#offer"
-            className="shrink-0 rounded-full bg-cream px-6 py-3 font-semibold text-[15px] text-forest transition-colors hover:bg-soft"
           >
             Leave us a note
           </Link>
         </div>
       </aside>
       {/* The rest of the page: a few soft flakes drifting down. */}
-      <div aria-hidden="true" className="kept-snow-page">
+      <div aria-hidden="true" className="kept-snow-page kept-holiday">
         <Snow count={22} tone="soft" />
       </div>
     </>
@@ -168,6 +171,7 @@ function WreathHouse({ className }: { className?: string }) {
 }
 
 const HOLIDAY_CSS = `
+.kept-we-are-back .kept-holiday { display: none; }
 .kept-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .kept-snow-page { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
 .kept-flake {

@@ -5,10 +5,8 @@ import type { NextConfig } from 'next';
 
 let nextConfig: NextConfig = withLogging(config);
 
-// Skip strict type-checking on the web build. The legacy [locale]/* template
-// pages reference CMS code we have stubbed and are not in our
-// customer-facing surface. Our new code (instant-offer, partners, portal,
-// track, api/*) is type-safe and verified in CI / local. This keeps the
+// Skip strict type-checking on the web build. Our own code (instant-offer,
+// partners, portal, track, api/*) is type-safe and verified in CI / local. This keeps the
 // deploy moving without dragging dead code into our typing budget.
 nextConfig.typescript = { ignoreBuildErrors: true };
 
@@ -66,43 +64,37 @@ nextConfig.outputFileTracingIncludes = {
   '*': ['generated/client/**'],
 };
 
-if (process.env.NODE_ENV === 'production') {
-  const redirects: NextConfig['redirects'] = async () => [
-    {
-      // Bare root → English homepage. Without this, the Vercel-internal URL
-      // (bellwood-web.vercel.app/) 404s because everything lives under
-      // /[locale]/. Canonical bellwoodslane.co.uk works fine; this is just
-      // for the .vercel.app preview/prod URL.
-      source: '/',
-      destination: '/en',
-      statusCode: 307,
-    },
-    {
-      source: '/legal',
-      destination: '/legal/privacy',
-      statusCode: 301,
-    },
-    // Kept. domain cutover — GATED. Only active once the brand phase has
-    // flipped (NEXT_PUBLIC_BRAND_PHASE=dual|kept), which is itself gated on the
-    // trademark search + founder go (see docs/brand/REBRAND-NOTES.md). Until
-    // then the old domain is primary and this is omitted entirely. After the
-    // flip, every old-domain link 301s to Kept, permanently — no saved vendor
-    // link ever dies. Inert until bellwoodslane.co.uk is attached to the project.
-    ...(process.env.NEXT_PUBLIC_BRAND_PHASE === 'dual' ||
-    process.env.NEXT_PUBLIC_BRAND_PHASE === 'kept'
-      ? [
-          {
-            source: '/:path*',
-            has: [{ type: 'host' as const, value: 'bellwoodslane.co.uk' }],
-            destination: 'https://wearekept.co.uk/:path*',
-            statusCode: 301 as const,
-          },
-        ]
-      : []),
-  ];
-
-  nextConfig.redirects = redirects;
-}
+// The front door. Sellers are the ones who type the bare domain (from a
+// letter, a card, a text), so / is the seller page. It is done here, in one
+// hop, because a redirect here keeps the query string: until 27 Dec 2026 it
+// went / → /en → /sell, and the second hop dropped it, so a visit to the bare
+// domain lost its `utm_source` and `gclid` and its enquiry was saved as "not
+// known". Temporary (307) on purpose: / must stay free to become a page.
+nextConfig.redirects = async () => [
+  ...['/', '/en'].map((source) => ({
+    source,
+    destination: '/sell',
+    statusCode: 307 as const,
+  })),
+  { source: '/legal', destination: '/legal/privacy', statusCode: 301 },
+  // Kept. domain cutover — GATED. Only active once the brand phase has
+  // flipped (NEXT_PUBLIC_BRAND_PHASE=dual|kept), which is itself gated on the
+  // trademark search + founder go (see docs/brand/REBRAND-NOTES.md). Until
+  // then the old domain is primary and this is omitted entirely. After the
+  // flip, every old-domain link 301s to Kept, permanently — no saved vendor
+  // link ever dies. Inert until bellwoodslane.co.uk is attached to the project.
+  ...(process.env.NEXT_PUBLIC_BRAND_PHASE === 'dual' ||
+  process.env.NEXT_PUBLIC_BRAND_PHASE === 'kept'
+    ? [
+        {
+          source: '/:path*',
+          has: [{ type: 'host' as const, value: 'bellwoodslane.co.uk' }],
+          destination: 'https://wearekept.co.uk/:path*',
+          statusCode: 301 as const,
+        },
+      ]
+    : []),
+];
 
 // Sentry intentionally disabled on web — its instrumentation + source maps
 // add ~100MB to the bundle. We can re-enable once we move to a paid Vercel

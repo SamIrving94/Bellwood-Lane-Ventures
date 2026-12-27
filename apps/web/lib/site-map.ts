@@ -23,19 +23,34 @@ export type SiteLink = {
 
 export type SiteGroup = { title: string; links: SiteLink[] };
 
+/**
+ * The reasons people sell, each with its own page. The footer, the phone
+ * menu and the "page not found" page all list these.
+ */
+export const SELLER_SITUATIONS: SiteLink[] = [
+  { href: '/probate', label: 'Probate' },
+  { href: '/chain-break', label: 'My buyer pulled out' },
+  { href: '/separation', label: 'Separation' },
+  { href: '/relocation', label: 'Moving away' },
+  { href: '/problem-property', label: 'Problem property' },
+  { href: '/your-situation', label: 'Something else' },
+];
+
 export const SITE_MAP: SiteGroup[] = [
   {
-    title: 'Sellers',
+    title: 'Why are you selling?',
+    links: SELLER_SITUATIONS,
+  },
+  {
+    title: 'Selling to us',
     links: [
       { href: '/sell', label: 'Sell your home' },
-      { href: '/probate', label: 'Probate guide' },
       { href: '/guides', label: 'Guides' },
-      { href: '/chain-break', label: 'Chain break' },
-      { href: '/separation', label: 'Separation' },
-      { href: '/relocation', label: 'Relocation' },
-      { href: '/problem-property', label: 'Problem property' },
-      { href: '/your-situation', label: 'Something else' },
       { href: '/why-we-wont-buy-any-home', label: 'What we won’t buy' },
+      { href: '/about', label: 'Kept’s story' },
+      ...(METHODOLOGY_PUBLIC
+        ? [{ href: '/instant-offer/methodology', label: 'How we price' }]
+        : []),
     ],
   },
   // Hidden sections (lib/public-sections.ts) drop out of the footer and the
@@ -57,15 +72,6 @@ export const SITE_MAP: SiteGroup[] = [
         },
       ]
     : []),
-  {
-    title: 'Kept',
-    links: [
-      { href: '/about', label: 'Kept’s story' },
-      ...(METHODOLOGY_PUBLIC
-        ? [{ href: '/instant-offer/methodology', label: 'Methodology' }]
-        : []),
-    ],
-  },
   {
     title: 'Legal',
     links: [

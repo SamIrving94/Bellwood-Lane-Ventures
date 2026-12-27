@@ -42,20 +42,16 @@ export function BookCallLink({
     return null;
   }
   return (
-    <div
-      className={buttonOnly ? 'mt-2' : 'mt-4 border-[#EFE9DB] border-t pt-4'}
-    >
+    <div className={buttonOnly ? 'mt-4' : 'mt-5 border-hair border-t pt-5'}>
       {!buttonOnly && (
-        <p className="text-[13.5px] text-stone-600">
-          Rather choose the time yourself?
-        </p>
+        <p className="t-body mb-3">Rather choose the time yourself?</p>
       )}
       <a
         href={booking.url}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => track('book_call_clicked', { place })}
-        className="mt-2.5 inline-flex items-center gap-2.5 rounded-full bg-leaf px-6 py-3 font-semibold text-[15px] text-white transition hover:bg-leaf-dark"
+        className="inline-flex min-h-13 items-center gap-2.5 rounded-full bg-leaf px-7 py-3 font-semibold text-[1.0625rem] text-white leading-tight transition-[background-color,transform] duration-150 hover:bg-leaf-dark motion-safe:active:scale-[0.98]"
       >
         {booking.hostName
           ? `Book a call with ${booking.hostName}`

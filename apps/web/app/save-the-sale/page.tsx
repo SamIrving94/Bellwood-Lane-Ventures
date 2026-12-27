@@ -1,6 +1,5 @@
 import { LogoLockup } from '@/components/brand';
 import { SiteFooter } from '@/components/site-footer';
-import { sansDocFont, serifDocFont } from '@repo/design-system/lib/fonts';
 import { AGENT_SIDE_PUBLIC } from '@/lib/public-sections';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -36,9 +35,7 @@ export default async function SaveTheSalePage({
   // never re-types what they just entered.
   const { address, postcode, situation } = await searchParams;
   return (
-    <div
-      className={`${serifDocFont.variable} ${sansDocFont.variable} min-h-screen bg-cream font-sans text-forest antialiased`}
-    >
+    <div className="min-h-screen bg-cream font-sans text-forest antialiased">
       {/* ————— MINIMAL HEADER ————— */}
       <header className="border-stone-200/60 border-b bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4 md:px-10">

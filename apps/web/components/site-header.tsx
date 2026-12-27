@@ -1,77 +1,67 @@
 import { Button, LogoLockup } from '@/components/brand';
+import { SiteMenu } from '@/components/site-menu';
 import { AGENT_SIDE_PUBLIC, METHODOLOGY_PUBLIC } from '@/lib/public-sections';
+import { cn } from '@repo/design-system/lib/utils';
 import Link from 'next/link';
 
 /**
- * The shared site header — one shape for the whole public site (the UX
- * review found six). Logo always goes home; the nav is the same everywhere;
- * pages with a local sticky nav (/sell, /agents) keep theirs for anchor
- * links, everything else uses this. The mobile menu is a CSS-only
- * <details> so the header stays a server component.
+ * The one header, on every page a seller can reach (27 Dec 2026: there were
+ * four, and the home page had no menu at all on a phone).
+ *
+ *  - `formHere`: the enquiry form is on this page, so the button jumps down
+ *    to it. On a phone the button leaves the header, because the form is the
+ *    next thing they see and FormBar brings the button back when it is not.
+ *  - `bare`: the ad page. The name and the button, nowhere else to go.
  */
 
 const NAV = [
-  { href: '/sell', label: 'For sellers' },
-  { href: '/probate', label: 'Probate guide' },
+  { href: '/sell#how', label: 'How it works' },
+  { href: '/sell#promise', label: 'Our promise' },
   { href: '/guides', label: 'Guides' },
+  { href: '/about', label: 'Kept’s story' },
   ...(METHODOLOGY_PUBLIC
-    ? [{ href: '/instant-offer/methodology', label: 'Methodology' }]
+    ? [{ href: '/instant-offer/methodology', label: 'How we price' }]
     : []),
-  ...(AGENT_SIDE_PUBLIC
-    ? [
-        { href: '/agents', label: 'For agents' },
-        { href: '/save-the-sale', label: 'Save a sale' },
-      ]
-    : []),
+  ...(AGENT_SIDE_PUBLIC ? [{ href: '/agents', label: 'For agents' }] : []),
 ];
 
-export function SiteHeader() {
+export function SiteHeader({
+  formHere = false,
+  bare = false,
+}: {
+  formHere?: boolean;
+  bare?: boolean;
+}) {
   return (
-    <header className="sticky top-0 z-40 border-hair/70 border-b bg-cream/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3.5 md:px-10">
-        <LogoLockup href="/" />
-        <nav className="hidden items-center gap-7 text-[14px] text-stone-600 md:flex">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="transition-colors hover:text-brand-deep"
-            >
-              {item.label}
-            </Link>
-          ))}
-          <Button href="/sell#offer" className="px-5 py-2 text-sm">
+    <header className="sticky top-0 z-40 border-hair border-b bg-cream">
+      <div className="rail flex min-h-16 flex-wrap items-center justify-between gap-x-4">
+        <LogoLockup animate={formHere} href="/sell" />
+        <div className="flex items-center gap-2 lg:gap-8">
+          {!bare && (
+            <nav aria-label="Main" className="hidden gap-8 lg:flex">
+              {NAV.map((item) => (
+                <Link
+                  className="flex min-h-11 items-center text-[1rem] text-forest underline-offset-[6px] hover:text-leaf hover:underline"
+                  href={item.href}
+                  key={item.href}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <Button
+            arrow={false}
+            className={cn(
+              'min-h-11 whitespace-nowrap px-5 py-2 text-[1rem]',
+              formHere && 'max-md:hidden'
+            )}
+            href={formHere ? '#offer' : '/sell#offer'}
+          >
             Send us your details
           </Button>
-        </nav>
-        {/* Mobile menu — CSS-only disclosure, no client JS */}
-        <details className="group relative md:hidden">
-          <summary
-            className="flex cursor-pointer list-none flex-col justify-center gap-[5px] p-2 [&::-webkit-details-marker]:hidden"
-            aria-label="Menu"
-          >
-            <span className="block h-px w-6 bg-forest" />
-            <span className="block h-px w-6 bg-forest" />
-            <span className="block h-px w-6 bg-forest" />
-          </summary>
-          <nav className="absolute right-0 z-50 mt-3 flex w-56 flex-col rounded-sm border border-hair bg-cream p-2 shadow-[0_24px_48px_-24px_rgba(36,28,26,0.4)]">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-sm px-4 py-3 text-[15px] text-forest hover:bg-soft"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <Link
-              href="/sell#offer"
-              className="mt-1 rounded-full bg-leaf px-4 py-3 text-center font-semibold text-[15px] text-white"
-            >
-              Send us your details
-            </Link>
-          </nav>
-        </details>
+          {!bare && <SiteMenu />}
+        </div>
       </div>
     </header>
   );

@@ -1,132 +1,159 @@
 'use client';
 
-import { useState } from 'react';
+import { SendProblem, TextArea, TextField } from '@/components/form/fields';
+import { type FormEvent, useRef, useState } from 'react';
 
-type Status = 'idle' | 'submitting' | 'sent' | 'error';
-
-export function VendorReplyForm({ token }: { token: string }) {
+/**
+ * A message from the tracking page. It lands in the seller's thread on their
+ * card (app/api/track/[token]/reply). The name is asked because a solicitor
+ * or an agent can have this link too.
+ */
+export function VendorReplyForm({
+  token,
+  promise,
+}: {
+  token: string;
+  /** How soon we answer, worked out on the server: it differs over a break. */
+  promise: string;
+}) {
   const [message, setMessage] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState(''); // honeypot
-  const [status, setStatus] = useState<Status>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const busy = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!message.trim()) return;
-    setStatus('submitting');
-    setError(null);
+    if (busy.current) {
+      return;
+    }
+    if (!message.trim()) {
+      setMissing(true);
+      form.current?.querySelector('textarea')?.focus();
+      return;
+    }
+    busy.current = true;
+    setStatus('sending');
+    setFailed(null);
     try {
       const res = await fetch(`/api/track/${token}/reply`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
+        signal: AbortSignal.timeout(30_000),
         body: JSON.stringify({
-          message,
-          contactName: name || undefined,
-          contactEmail: email || undefined,
-          contactPhone: phone || undefined,
+          message: message.trim(),
+          contactName: name.trim() || undefined,
+          contactEmail: email.trim() || undefined,
           website,
         }),
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        throw new Error(data?.error ?? `Request failed: ${res.status}`);
+      if (res.ok) {
+        setStatus('sent');
+        return;
       }
-      setStatus('sent');
-      setMessage('');
-    } catch (err) {
-      setStatus('error');
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setStatus('idle');
+      setFailed(
+        res.status === 429
+          ? 'That is a lot of messages in a short time. Wait a while, or email us.'
+          : res.status === 400
+            ? 'Check the email address, or leave it empty, then press Send again.'
+            : 'That did not go through. Your message is still here. Try again, or email us.'
+      );
+    } catch {
+      setStatus('idle');
+      setFailed(
+        navigator.onLine
+          ? 'That did not go through. Your message is still here. Try again, or email us.'
+          : 'You are not connected to the internet. Your message is still here. Press Send again when you have a signal.'
+      );
+    } finally {
+      busy.current = false;
     }
   }
 
   if (status === 'sent') {
     return (
-      <div className="mt-6 rounded-2xl border border-leaf-dark/30 bg-leaf/10 p-6">
-        <p className="font-serif text-[13px] text-leaf-dark">
-          Message received
-        </p>
-        <p className="mt-3 text-[15px] text-stone-700 leading-relaxed">
-          Thank you. Anthony or someone on the team will reply within one
-          working day. Anything urgent — phone 0203 488 5612.
-        </p>
+      <div
+        className="mt-6 rounded-[4px] border border-hair bg-white p-6"
+        role="status"
+      >
+        <p className="t-sub text-forest">Thank you. We have your message.</p>
+        <p className="t-body mt-2">Anthony will reply {promise}.</p>
+        <button
+          className="link mt-3 min-h-11 text-[1.0625rem]"
+          onClick={() => {
+            setMessage('');
+            setStatus('idle');
+          }}
+          type="button"
+        >
+          Write another
+        </button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-4">
-      <label className="block">
-        <span className="font-serif text-[13px] text-stone-600">
-          Message
-        </span>
-        <textarea
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          required
-          rows={4}
-          maxLength={2000}
-          className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-[15px] text-stone-900 focus:border-leaf focus:outline-none"
-          placeholder="What would you like us to know? Question, concern, status request — anything."
-        />
-      </label>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Your name (optional)"
+    <form className="mt-6 grid gap-5" noValidate onSubmit={onSubmit} ref={form}>
+      <TextArea
+        label="Your message"
+        maxLength={2000}
+        onChange={(e) => {
+          setMessage(e.target.value);
+          setMissing(false);
+        }}
+        problem={missing ? 'Write your message first.' : undefined}
+        rows={4}
+        value={message}
+      />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField
+          autoComplete="name"
+          label="Your name (optional)"
           maxLength={120}
-          className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-[15px] text-stone-900 focus:border-leaf focus:outline-none"
+          onChange={(e) => setName(e.target.value)}
+          value={name}
         />
-        <input
+        <TextField
+          autoComplete="email"
+          inputMode="email"
+          label="Email (optional)"
+          maxLength={200}
+          onChange={(e) => setEmail(e.target.value)}
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email (optional)"
-          maxLength={200}
-          className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-[15px] text-stone-900 focus:border-leaf focus:outline-none"
-        />
-        <input
-          type="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="Phone (optional)"
-          maxLength={40}
-          className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-[15px] text-stone-900 focus:border-leaf focus:outline-none"
         />
       </div>
 
-      {/* Honeypot — hidden from humans */}
+      {/* Honeypot: hidden from people, filled in by bots. */}
       <input
-        type="text"
-        value={website}
+        aria-hidden="true"
+        autoComplete="off"
+        className="-left-[10000px] absolute h-0 w-0 overflow-hidden opacity-0"
         onChange={(e) => setWebsite(e.target.value)}
         tabIndex={-1}
-        autoComplete="off"
-        aria-hidden="true"
-        className="-left-[10000px] absolute h-0 w-0 overflow-hidden opacity-0"
+        type="text"
+        value={website}
       />
 
-      {error && <p className="font-mono text-[12px] text-red-600">{error}</p>}
+      {failed && <SendProblem>{failed}</SendProblem>}
 
-      <button
-        type="submit"
-        disabled={status === 'submitting' || !message.trim()}
-        className="inline-flex items-center gap-2 rounded-md bg-leaf px-6 py-3 font-serif text-[13px] text-white transition hover:bg-forest disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {status === 'submitting' ? 'Sending…' : 'Send message'}
-      </button>
-
-      <p className="font-mono text-[11px] text-stone-500">
-        Goes straight to Anthony. We read every message and reply by hand —
-        usually within a working day.
-      </p>
+      <div>
+        <button
+          aria-disabled={status === 'sending' || undefined}
+          className="inline-flex min-h-13 w-full items-center justify-center rounded-full bg-leaf px-8 py-3 font-semibold text-[1.0625rem] text-white transition-[background-color,transform] duration-150 hover:bg-leaf-dark motion-safe:active:scale-[0.98] sm:w-auto"
+          type="submit"
+        >
+          {status === 'sending' ? 'Sending' : 'Send message'}
+        </button>
+        <p className="t-small mt-3">
+          Goes straight to Anthony, who replies {promise}.
+        </p>
+      </div>
     </form>
   );
 }
-// Deploy trigger 2026-05-16T06:09:08Z

@@ -1,5 +1,7 @@
-import { Button, Eyebrow, LogoLockup } from '@/components/brand';
+import { Eyebrow } from '@/components/brand';
+import { Closing } from '@/components/page-parts';
 import { SiteFooter } from '@/components/site-footer';
+import { SiteHeader } from '@/components/site-header';
 import { METHODOLOGY_PUBLIC } from '@/lib/public-sections';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -25,131 +27,94 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <>
-      {/* ————— NAV ————— */}
-      <header className="border-hair border-b bg-white">
-        <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-6 px-5 py-3.5 md:px-10">
-          <LogoLockup href="/sell" animate />
-          <div className="flex items-center gap-6">
-            {METHODOLOGY_PUBLIC && (
-              <Link
-                href="/instant-offer/methodology"
-                className="hidden text-[13.5px] text-stone-600 transition-colors hover:text-brand-deep sm:block"
-              >
-                How we price
-              </Link>
-            )}
-            <Button href="/sell#offer" className="px-5 py-2 text-sm">
-              Send us your details
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1100px] px-5 pb-24 md:px-10">
-        {/* ————— WHY KEPT EXISTS ————— */}
-        <section className="max-w-3xl pt-9 md:pt-[52px]">
-          <Eyebrow>kept&rsquo;s story</Eyebrow>
-          <h1
-            className="mt-5 text-balance font-bold font-serif text-forest leading-[1.04] tracking-[-0.03em]"
-            style={{ fontSize: 'clamp(34px, 4.6vw, 56px)' }}
-          >
-            We don&rsquo;t just care about homes.
-            <br />
-            <span className="font-normal text-leaf">
+      <SiteHeader />
+      <main id="main">
+        <section className="rail pt-8 md:pt-14">
+          <Eyebrow>Kept&rsquo;s story</Eyebrow>
+          <h1 className="t-display mt-3">
+            We don&rsquo;t just care about homes.{' '}
+            <span className="block font-normal text-leaf">
               We care about people<span className="text-wax">.</span>
             </span>
           </h1>
-          <p className="mt-[22px] max-w-[58ch] text-[#44403c] text-[17px] leading-[1.75]">
-            We know there&rsquo;s more to a home than bricks and mortar. Every
-            property comes with lives lived, memories made and reasons for
-            moving on. That&rsquo;s why we built Kept: because we don&rsquo;t
-            just care about homes, we care about people.
-          </p>
-          <p className="mt-4 max-w-[58ch] text-[#44403c] text-[17px] leading-[1.75]">
-            When selling on the open market isn&rsquo;t right for you,
-            we&rsquo;re here to make things simpler. We&rsquo;ll treat you with
-            honesty and respect, give you a clear cash offer in writing and
-            never reduce it at the last minute. That&rsquo;s our promise: a
-            promise made is a promise Kept.
-          </p>
+          <div className="t-lead mt-8 grid gap-x-16 gap-y-4 lg:grid-cols-2">
+            <p>
+              We know there&rsquo;s more to a home than bricks and mortar. Every
+              property comes with lives lived, memories made and reasons for
+              moving on. That&rsquo;s why we built Kept: because we don&rsquo;t
+              just care about homes, we care about people.
+            </p>
+            <p>
+              When selling on the open market isn&rsquo;t right for you,
+              we&rsquo;re here to make things simpler. We&rsquo;ll treat you
+              with honesty and respect, give you a clear cash offer in writing
+              and never reduce it at the last minute. That&rsquo;s our promise:
+              a promise made is a promise Kept.
+            </p>
+          </div>
         </section>
 
-        {/* ————— A PERSON, NOT A PIPELINE ————— */}
-        <section className="grid grid-cols-1 items-center gap-10 pt-[72px] md:grid-cols-[260px_1fr] md:gap-14">
-          <figure className="mx-auto w-[220px] md:w-full">
-            <div className="overflow-hidden rounded-[2px] border border-hair shadow-[0_24px_48px_-28px_rgba(36,28,26,0.45)]">
+        <section className="sheet mt-16 bg-white md:mt-24">
+          <div className="rail grid items-center gap-x-16 gap-y-9 py-14 md:grid-cols-[18rem_1fr] md:py-20">
+            <figure>
               <Image
-                src="/team/anthony-taylor.jpg"
                 alt="Anthony Taylor of Kept"
-                width={900}
+                className="h-auto w-full max-w-72 rounded-[4px]"
                 height={1349}
-                className="h-auto w-full"
+                sizes="288px"
+                src="/team/anthony-taylor.jpg"
+                width={900}
               />
+              <figcaption className="t-small mt-3">
+                Anthony Taylor, Kept
+              </figcaption>
+            </figure>
+            <div>
+              <Eyebrow>A person, not a pipeline</Eyebrow>
+              <h2 className="t-title mt-3">
+                Software does the maths.{' '}
+                <span className="block font-normal text-leaf">
+                  A person makes the promise.
+                </span>
+              </h2>
+              <div className="t-lead mt-5 max-w-[58ch] space-y-4">
+                <p>
+                  Comparable sales, title records, market trend: the desk
+                  research is automated, which is why it&rsquo;s fast. The
+                  judgment isn&rsquo;t. No figure reaches you until one of us
+                  has read it, checked it and put our name to it. Write to us
+                  and it&rsquo;s Anthony who reads it. 24-hour response, Monday
+                  to Friday.
+                </p>
+                <p>
+                  We view every property before we price it, and the price we
+                  send is the price we complete at.
+                  {/* "Published in full" is only true while the page is live. */}
+                  {METHODOLOGY_PUBLIC && (
+                    <>
+                      {' '}
+                      How we get to that figure is{' '}
+                      <Link className="link" href="/instant-offer/methodology">
+                        published in full
+                      </Link>
+                      .
+                    </>
+                  )}{' '}
+                  If the open market is the better route for you, we&rsquo;ll
+                  say so.
+                </p>
+              </div>
             </div>
-            <figcaption className="mt-3 text-center font-serif text-[13px] text-stone-500 md:text-left">
-              Anthony Taylor &middot; Kept
-            </figcaption>
-          </figure>
-          <div>
-            <Eyebrow tone="muted">a person, not a pipeline</Eyebrow>
-            <h2
-              className="mt-4 font-bold font-serif leading-[1.1] tracking-[-0.02em]"
-              style={{ fontSize: 'clamp(28px, 3.4vw, 42px)' }}
-            >
-              Software does the maths.{' '}
-              <span className="font-normal text-leaf">
-                A person makes the promise.
-              </span>
-            </h2>
-            <p className="mt-6 max-w-xl text-[15px] text-stone-600 leading-[1.7]">
-              Comparable sales, title records, market trend: the desk research
-              is automated, which is why it&rsquo;s fast. The judgment
-              isn&rsquo;t. No figure reaches you until one of us has read it,
-              checked it and put our name to it. Write to us and it&rsquo;s
-              Anthony who reads it. 24-hour response, Monday to Friday.
-            </p>
-            <p className="mt-4 max-w-xl text-[15px] text-stone-600 leading-[1.7]">
-              We view every property before we price it, and the price we send
-              is the price we complete at.
-              {/* "Published in full" is only true while the page is live. */}
-              {METHODOLOGY_PUBLIC && (
-                <>
-                  {' '}
-                  How we get to that figure is{' '}
-                  <Link
-                    href="/instant-offer/methodology"
-                    className="underline decoration-leaf/50 underline-offset-4 hover:decoration-leaf"
-                  >
-                    published in full
-                  </Link>
-                  .
-                </>
-              )}{' '}
-              If the open market is the better route for you, we&rsquo;ll say
-              so.
-            </p>
           </div>
         </section>
 
-        {/* ————— CLOSING CTA ————— */}
-        <section className="mt-[72px] grid grid-cols-1 items-end gap-8 border-hair border-t pt-[72px] lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
-          <h2
-            className="m-0 font-bold font-serif leading-[1] tracking-[-0.025em]"
-            style={{ fontSize: 'clamp(34px, 5vw, 58px)' }}
-          >
-            A real offer{' '}
-            <span className="font-normal text-leaf">in writing.</span>
-          </h2>
-          <div>
-            <Button href="/sell#offer">Send us your details</Button>
-            <p className="mt-[18px] text-[14px] text-stone-600 leading-[1.6]">
-              24-hour response, Monday to Friday. No figure until we&rsquo;ve
-              stood in the house.
-            </p>
-          </div>
-        </section>
+        <Closing href="/sell#offer">
+          <p>
+            24-hour response, Monday to Friday. No figure until we&rsquo;ve
+            stood in the house.
+          </p>
+        </Closing>
       </main>
-
       <SiteFooter />
     </>
   );

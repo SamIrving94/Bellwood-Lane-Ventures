@@ -6,33 +6,50 @@ import {
 import { HolidayBanner } from '@/components/holiday-banner';
 import { LeadSourceCapture } from '@/components/lead-source-capture';
 import { consentTags, hasConsentTags } from '@/lib/consent-tags';
+import { isHolidayNoticeOn } from '@/lib/holiday';
 import { PostHogProvider } from '@repo/analytics/posthog/client';
 import { PostHogPageView } from '@repo/analytics/posthog/pageview';
-import { fonts } from '@repo/design-system/lib/fonts';
+import { brand } from '@repo/brand';
+import { publicFonts } from '@repo/design-system/lib/public-fonts';
 import { cn } from '@repo/design-system/lib/utils';
+import type { Metadata, Viewport } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
 import { Suspense } from 'react';
-import './[locale]/styles.css';
+import './styles.css';
 
-// Public-site type system. The design system maps `font-serif` → --font-fraunces
-// and `font-sans` → --font-inter; we repoint those vars (here, on the public
-// root only) to the editorial set so every existing font-serif/font-sans class
-// switches without touching the authenticated dashboard. The offer document
-// uses --font-courier directly via `[font-family:var(--font-courier)]`.
+// `font-mono` is Courier here: the only thing the site sets in it is the typed
+// part of a document (a reference, a date). The other two faces come ready
+// mapped from public-fonts.ts.
 const publicType = {
-  '--font-fraunces': 'var(--font-libre-caslon)',
-  '--font-inter': 'var(--font-hanken)',
+  '--font-geist-mono': 'var(--font-courier)',
 } as CSSProperties;
+
+export const metadata: Metadata = {
+  // Makes the picture in a shared link a full address (opengraph-image.tsx).
+  metadataBase: new URL(brand.url),
+  openGraph: { siteName: brand.name, locale: 'en_GB', type: 'website' },
+  twitter: { card: 'summary_large_image' },
+};
+
+export const viewport: Viewport = {
+  // One look, light, on purpose: it reads as paper. Saying so stops a phone
+  // in dark mode from drawing white boxes and buttons in its own dark colours.
+  colorScheme: 'only light',
+  themeColor: '#f7f3ea',
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={cn(fonts, 'scroll-smooth')}
+      className={cn(publicFonts, 'motion-safe:scroll-smooth')}
       style={publicType}
       suppressHydrationWarning
     >
       <body>
+        <a className="skip-link" href="#main">
+          Skip to the page
+        </a>
         {/* PostHog runs in the "always on" tier of the privacy notice because
             it stores nothing on the device: memory-only id, no cookie, IP not
             recorded, no autocapture. It is deliberately NOT behind the cookie
@@ -48,7 +65,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </Suspense>
           {/* Christmas-break notice; switches itself off when we are back
               (lib/holiday.ts). */}
-          <HolidayBanner />
+          {isHolidayNoticeOn() && <HolidayBanner />}
           {children}
         </PostHogProvider>
         {/* Notes which advert, search or site began this visit, in memory

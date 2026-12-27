@@ -1,6 +1,5 @@
 import { CookieSettingsButton } from '@/components/cookie-consent';
-import { SiteFooter } from '@/components/site-footer';
-import { SiteHeader } from '@/components/site-header';
+import { WrittenPage, type WrittenSection } from '@/components/written-page';
 import { brand } from '@repo/brand';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -93,9 +92,16 @@ export const metadata: Metadata = {
  * change first. Also: the trading company is now WE ARE KEPT LTD
  * (17577543), verified on Companies House 2026-12-20; it comes from
  * @repo/brand.
+ *
+ * v1.10 (27 Dec 2026): the form keeps half-typed answers in the browser tab
+ * (lib/form-draft.ts: sessionStorage, two hours, cleared on sending). Strictly
+ * needed for what the person is doing, so no consent is asked. The page now
+ * also says plainly that contact details are saved at the first step (true
+ * since 15 Dec), and no longer names Ordnance Survey, which we stopped using
+ * in October.
  */
-const LAST_UPDATED = '20 December 2026';
-const VERSION = '1.9';
+const LAST_UPDATED = '27 December 2026';
+const VERSION = '1.10';
 
 /** Verified against the Companies House register, 2026-12-20. */
 const REGISTERED_OFFICE = '20 Wenlock Road, London N1 7GU';
@@ -103,15 +109,9 @@ const REGISTERED_OFFICE = '20 Wenlock Road, London N1 7GU';
 /** The mailbox a person actually reads — same contact as the regulatory page. */
 const CONTACT_EMAIL = `anthony@${brand.domain}`;
 
-const SECTIONS: Array<{
-  id: string;
-  eyebrow: string;
-  title: string;
-  body: React.ReactNode;
-}> = [
+const SECTIONS: WrittenSection[] = [
   {
     id: 'who',
-    eyebrow: 'Who is responsible',
     title: 'We are the controller of the data on this site.',
     body: (
       <>
@@ -131,7 +131,6 @@ const SECTIONS: Array<{
   },
   {
     id: 'what',
-    eyebrow: 'What we collect',
     title: 'Only what an offer actually requires.',
     body: (
       <>
@@ -173,9 +172,11 @@ const SECTIONS: Array<{
           not by us.
         </p>
         <p>
-          Before you submit anything, the address-lookup box passes what you
-          type to Ordnance Survey to find matching addresses. We do not record
-          those searches.
+          While you fill in the form, your answers are kept in that browser tab,
+          so a refresh does not lose them. They are cleared when you send it,
+          when you close the tab, or after two hours. Your name, phone number
+          and email are sent to us when you press Continue on the first step, so
+          we can call you even if you stop there.
         </p>
         <p>
           We also enrich the property (not you) from public and licensed
@@ -207,7 +208,9 @@ const SECTIONS: Array<{
         <p>
           Private pages, such as your offer or timeline link, are counted under
           a stand-in address (for example{' '}
-          <span className="font-mono text-[14px]">/journey/offer-letter</span>
+          <span className="font-mono text-[0.9375rem]">
+            /journey/offer-letter
+          </span>
           ). Google and Meta never see the link itself. If you say no, none of
           this is collected or sent.
         </p>
@@ -219,30 +222,29 @@ const SECTIONS: Array<{
   },
   {
     id: 'why',
-    eyebrow: 'Why we may use it',
     title: 'Our lawful bases, plainly.',
     body: (
       <>
         <ul>
           <li>
-            <strong>To produce and honour an offer</strong> &mdash; steps taken
-            at your request before entering a contract, and performance of that
-            contract if you proceed.
+            <strong>To produce and honour an offer:</strong> steps taken at your
+            request before entering a contract, and performance of that contract
+            if you proceed.
           </li>
           <li>
-            <strong>To meet our legal obligations</strong> &mdash;
+            <strong>To meet our legal obligations:</strong>
             anti-money-laundering checks under the Money Laundering Regulations
             2017, supervised by HMRC, and record-keeping.
           </li>
           <li>
-            <strong>Our legitimate interests</strong> &mdash; running and
-            securing the service, preventing abuse of our forms, keeping records
-            of what we offered and why, and knowing which of our adverts lead to
-            enquiries. We do not think any of this overrides your rights; if you
-            disagree, you can object (see below).
+            <strong>Our legitimate interests:</strong> running and securing the
+            service, preventing abuse of our forms, keeping records of what we
+            offered and why, and knowing which of our adverts lead to enquiries.
+            We do not think any of this overrides your rights; if you disagree,
+            you can object (see below).
           </li>
           <li>
-            <strong>Your consent</strong> &mdash; for analytics and advertising
+            <strong>Your consent:</strong> for analytics and advertising
             cookies, each asked separately. You can withdraw either at any time,
             as easily as you gave it (see Cookies).
           </li>
@@ -265,7 +267,6 @@ const SECTIONS: Array<{
   },
   {
     id: 'texts',
-    eyebrow: 'Calls, texts and emails',
     title: 'We call, text and email you about your enquiry, and nothing else.',
     body: (
       <>
@@ -297,7 +298,6 @@ const SECTIONS: Array<{
   },
   {
     id: 'sharing',
-    eyebrow: 'Who else sees it',
     title: 'Our processors, and the people in your chain.',
     body: (
       <>
@@ -307,28 +307,28 @@ const SECTIONS: Array<{
           not use your data for their own purposes:
         </p>
         <ul>
-          <li>Vercel — website and application hosting.</li>
-          <li>Neon — the database your record is stored in.</li>
-          <li>Resend — sending the emails we send you.</li>
+          <li>Vercel: website and application hosting.</li>
+          <li>Neon: the database your record is stored in.</li>
+          <li>Resend: sending the emails we send you.</li>
           <li>
-            Twilio — sending and receiving our texts, and passing calls to our
+            Twilio: sending and receiving our texts, and passing calls to our
             text number on to our team.
           </li>
-          <li>Clerk — sign-in for our internal team.</li>
+          <li>Clerk: sign-in for our internal team.</li>
           <li>
-            Google — Google Analytics, only if you accept analytics cookies.
+            Google: Google Analytics, only if you accept analytics cookies.
           </li>
-          <li>WhatsApp (Meta) — only if you choose to contact us that way.</li>
+          <li>WhatsApp (Meta): only if you choose to contact us that way.</li>
           <li>
-            OpenRouter — we pass submission details through OpenRouter to an AI
+            OpenRouter: we pass submission details through OpenRouter to an AI
             model, to summarise them for our team and to write our text
             assistant&rsquo;s replies. OpenRouter sends each request to the
             provider of the model we choose for that task, for example
             Anthropic.
           </li>
           <li>
-            Ordnance Survey and property-data providers — address lookup and
-            valuation inputs.
+            Property-data providers: we send them the address or postcode, to
+            get sold prices and facts about the building.
           </li>
         </ul>
         <p>
@@ -379,32 +379,31 @@ const SECTIONS: Array<{
   },
   {
     id: 'keeping',
-    eyebrow: 'How long we keep it',
     title: 'As long as the law requires, then no longer.',
     body: (
       <>
         <ul>
           <li>
-            <strong>Offer requests that do not proceed</strong> — kept while the
+            <strong>Offer requests that do not proceed:</strong> kept while the
             offer is live, then retained for seven years to meet
             anti-money-laundering and tax record-keeping duties.
           </li>
           <li>
-            <strong>Completed purchases</strong> — seven years from completion,
+            <strong>Completed purchases:</strong> seven years from completion,
             for the same reasons.
           </li>
           <li>
-            <strong>Agent portal accounts</strong> — until you ask us to close
+            <strong>Agent portal accounts:</strong> until you ask us to close
             the account.
           </li>
           <li>
-            <strong>Analytics data</strong> — Google Analytics deletes
+            <strong>Analytics data:</strong> Google Analytics deletes
             visit-level data after two months. We keep only the totals (for
             example, how many people visited a page in a month), which do not
             identify anyone.
           </li>
           <li>
-            <strong>Advertising cookies</strong> — ours last up to 90 days. What
+            <strong>Advertising cookies:</strong> ours last up to 90 days. What
             Google and Meta keep on their side is governed by their own privacy
             policies.
           </li>
@@ -419,7 +418,6 @@ const SECTIONS: Array<{
   },
   {
     id: 'cookies',
-    eyebrow: 'Cookies',
     title: 'One functional cookie. The rest only if you say yes.',
     body: (
       <>
@@ -444,22 +442,22 @@ const SECTIONS: Array<{
         <p>
           <strong>Only if you accept analytics: Google Analytics.</strong> It
           helps us see which pages are useful and which aren&rsquo;t. It sets{' '}
-          <span className="font-mono text-[14px]">_ga</span> and{' '}
-          <span className="font-mono text-[14px]">_ga_&lt;id&gt;</span>, which
-          last up to two years and let it tell a returning visitor from a new
-          one. We have not switched on Google signals, so this is not linked to
-          your Google account.
+          <span className="font-mono text-[0.9375rem]">_ga</span> and{' '}
+          <span className="font-mono text-[0.9375rem]">_ga_&lt;id&gt;</span>,
+          which last up to two years and let it tell a returning visitor from a
+          new one. We have not switched on Google signals, so this is not linked
+          to your Google account.
         </p>
         <p>
           <strong>Only if you accept advertising: Google Ads and Meta.</strong>{' '}
           They tell us which adverts lead to enquiries, so we stop paying for
           the ones that don&rsquo;t, and let us show our adverts again to people
           who have visited. Google sets{' '}
-          <span className="font-mono text-[14px]">_gcl_au</span>; Meta sets{' '}
-          <span className="font-mono text-[14px]">_fbp</span>, and{' '}
-          <span className="font-mono text-[14px]">_fbc</span> if you arrived
-          from one of its adverts. Each lasts up to 90 days. Both companies may
-          also read their own cookies on their own sites.
+          <span className="font-mono text-[0.9375rem]">_gcl_au</span>; Meta sets{' '}
+          <span className="font-mono text-[0.9375rem]">_fbp</span>, and{' '}
+          <span className="font-mono text-[0.9375rem]">_fbc</span> if you
+          arrived from one of its adverts. Each lasts up to 90 days. Both
+          companies may also read their own cookies on their own sites.
         </p>
         <p>
           <strong>Google Tag Manager</strong> is how we switch these tools on.
@@ -482,7 +480,6 @@ const SECTIONS: Array<{
   },
   {
     id: 'rights',
-    eyebrow: 'Your rights',
     title: 'Access, correction, deletion, objection.',
     body: (
       <>
@@ -519,7 +516,6 @@ const SECTIONS: Array<{
   },
   {
     id: 'security',
-    eyebrow: 'Security',
     title: 'How your data is protected.',
     body: (
       <>
@@ -541,60 +537,20 @@ const SECTIONS: Array<{
 
 export default function PrivacyPage() {
   return (
-    <>
-      <SiteHeader />
-      <main className="min-h-screen bg-cream px-6 py-20 md:px-12 md:py-28">
-        <div className="mx-auto max-w-3xl">
-          <p className="font-serif text-[13px] text-leaf">Privacy notice</p>
-          <h1
-            className="mt-5 font-semibold font-serif text-forest leading-[1.02] tracking-[-0.025em]"
-            style={{ fontSize: 'clamp(44px, 6vw, 72px)' }}
-          >
-            What we hold,
-            <br />
-            and for how long.
-          </h1>
-          <p className="mt-8 max-w-2xl text-[17px] text-stone-600 leading-relaxed">
-            Selling a home means trusting a stranger with your details at a hard
-            moment. So we ask for as little as an offer needs and keep it no
-            longer than the law requires. This notice says exactly what that
-            means, and how to make us prove it. It covers {brand.domain} and the
-            emails we send you.
-          </p>
-          <p className="mt-4 font-mono text-[11px] text-stone-400">
-            Last updated {LAST_UPDATED} · version {VERSION}
-          </p>
-
-          <div className="mt-16 space-y-16">
-            {SECTIONS.map((s) => (
-              <section key={s.id} id={s.id}>
-                <p className="font-serif text-[13px] text-leaf">{s.eyebrow}</p>
-                <h2 className="mt-3 font-semibold font-serif text-3xl leading-[1.15] tracking-[-0.02em] md:text-4xl">
-                  {s.title}
-                </h2>
-                <div className="prose prose-slate mt-5 max-w-none text-[16px] text-stone-700 leading-relaxed [&_a]:text-leaf [&_a]:underline [&_li]:my-2 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5">
-                  {s.body}
-                </div>
-              </section>
-            ))}
-          </div>
-
-          <div className="mt-20 border-hair border-t pt-8">
-            <p className="text-[15px] text-stone-600 leading-relaxed">
-              See also our{' '}
-              <Link
-                href="/legal/fca-disclosure"
-                className="text-leaf underline"
-              >
-                regulatory status
-              </Link>
-              , which explains what we are and are not authorised to do. Nothing
-              on this page constitutes legal advice.
-            </p>
-          </div>
-        </div>
-      </main>
-      <SiteFooter />
-    </>
+    <WrittenPage
+      intro={`Selling a home means trusting a stranger with your details at a hard moment. So we ask for as little as an offer needs and keep it no longer than the law requires. This notice says exactly what that means, and how to make us prove it. It covers ${brand.domain} and the emails we send you.`}
+      sections={SECTIONS}
+      stamp={`Last updated ${LAST_UPDATED} · version ${VERSION}`}
+      title="What we hold, and for how long."
+    >
+      <p className="t-body border-hair border-t pt-6">
+        See also our{' '}
+        <Link className="link" href="/legal/fca-disclosure">
+          regulatory status
+        </Link>
+        , which explains what we are and are not authorised to do. Nothing on
+        this page constitutes legal advice.
+      </p>
+    </WrittenPage>
   );
 }
