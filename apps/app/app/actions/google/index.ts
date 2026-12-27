@@ -21,12 +21,9 @@ export async function disconnectGoogleAccount() {
  * Stop the email log reading one extra Kept mailbox. Emails already stored
  * from it stay where they are.
  */
-export async function removeGoogleMailbox(formData: FormData) {
+export async function removeGoogleMailbox(email: string) {
   await requireFounder();
-  const email = String(formData.get('email') ?? '');
-  if (email) {
-    await removeExtraMailbox(email);
-  }
+  await removeExtraMailbox(email);
   revalidatePath('/settings/google');
   revalidatePath('/deals/email-log');
 }
@@ -36,7 +33,7 @@ export async function removeGoogleMailbox(formData: FormData) {
 type Failed = { ok: false; error: string };
 const NOT_CONNECTED: Failed = {
   ok: false,
-  error: 'Google is not connected. Connect it in Settings → Google.',
+  error: 'Google is not connected. Connect it in Settings, under Google.',
 };
 const failed = (err: unknown): Failed => ({
   ok: false,
@@ -103,7 +100,7 @@ export async function draftHoldInGmail(
     },
   });
 
-  revalidatePath('/outreach/holds');
+  revalidatePath('/outreach');
   revalidatePath('/actions');
   return { ok: true, mailbox: result.mailbox };
 }

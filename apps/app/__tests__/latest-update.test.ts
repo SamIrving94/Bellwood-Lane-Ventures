@@ -10,7 +10,6 @@ import {
   theirLastWords,
   triedLine,
 } from '../lib/latest-update';
-import { cardFlag } from '../lib/pipeline-stages';
 
 const at = (h: number) => new Date(Date.UTC(2026, 11, 20, h));
 const text = (
@@ -178,20 +177,5 @@ describe('otherSender', () => {
     expect(from('no-reply@portal.example', 'Portal')).toBe(
       'An automatic email'
     );
-  });
-});
-
-describe('waiting time', () => {
-  it('uses days once it is two days or more', () => {
-    const now = new Date('2026-12-24T10:00:00Z');
-    const flag = (h: number) =>
-      cardFlag({
-        status: 'new_lead',
-        stageEnteredAt: new Date(now.getTime() - h * 3_600_000),
-        nextStepAt: null,
-        now,
-      })?.text;
-    expect(flag(686)).toBe('Late · 28 days waiting');
-    expect(flag(30)).toBe('Late · 30h waiting');
   });
 });

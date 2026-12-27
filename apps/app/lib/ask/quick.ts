@@ -16,6 +16,8 @@ const ALIASES: Record<string, string> = {
   today: '/',
   home: '/',
   'catch up': '/catch-up',
+  'coming up': '/coming-up',
+  diary: '/coming-up',
   inbox: '/inbox',
   scout: '/leads',
   leads: '/leads',

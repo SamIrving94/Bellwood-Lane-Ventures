@@ -165,6 +165,8 @@ function CommandShortcut({
 }
 
 export {
+  // The unstyled parts, for a box with its own layout (the dashboard's Find).
+  CommandPrimitive,
   Command,
   CommandDialog,
   CommandInput,

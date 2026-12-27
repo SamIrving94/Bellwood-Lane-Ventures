@@ -112,7 +112,8 @@ it on the hold-out first, as below.
 
 ## Where to look
 
-- Dashboard: **AVM accuracy** in the sidebar (`/appraisals/backtest`).
+- Dashboard: **Valuation accuracy**, in the menu under Settings and help
+  (`/appraisals/backtest`).
 - Founder card: one per month, `avm-backtest:<yyyy-mm>`.
 - Manual run: `POST https://bellwood-api.vercel.app/cron/avm-backtest`
   with `Authorization: Bearer $CRON_SECRET`.

@@ -1,5 +1,7 @@
 'use server';
 
+import { Say } from '@/lib/say';
+import { shortDay } from '@/lib/uk-time';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { mergeOfferConfig } from '@repo/valuation';
@@ -18,11 +20,14 @@ import { revalidatePath } from 'next/cache';
  */
 export async function saveAndActivateOfferConfig(
   partial: unknown,
-  description: string,
+  description: string
 ) {
   const { userId } = await requireFounder();
 
   const config = mergeOfferConfig(partial);
+  if (config.floorFraction >= config.ceilingFraction) {
+    throw new Say('The lowest offer has to be under the highest one.');
+  }
 
   const latest = await database.evalConfig.findFirst({
     where: { evalType: 'avm_confidence' },
@@ -36,8 +41,7 @@ export async function saveAndActivateOfferConfig(
       evalType: 'avm_confidence',
       version: nextVersion,
       config: config as object,
-      description:
-        description.trim().slice(0, 200) || `Tuned offer policy v${nextVersion}`,
+      description: description.trim().slice(0, 200) || 'No note',
       activatedAt: new Date(),
       activatedBy: userId,
     },
@@ -58,9 +62,9 @@ export async function restoreOfferVersion(sourceVersion: number) {
 
   const source = await database.evalConfig.findFirst({
     where: { evalType: 'avm_confidence', version: sourceVersion },
-    select: { config: true, version: true },
+    select: { config: true, createdAt: true },
   });
-  if (!source) throw new Error('Version not found');
+  if (!source) throw new Say('Those numbers have gone. Open the page again.');
 
   const latest = await database.evalConfig.findFirst({
     where: { evalType: 'avm_confidence' },
@@ -74,7 +78,7 @@ export async function restoreOfferVersion(sourceVersion: number) {
       evalType: 'avm_confidence',
       version: nextVersion,
       config: mergeOfferConfig(source.config) as object,
-      description: `Restored from v${source.version}`,
+      description: `Back to the numbers from ${shortDay(source.createdAt)}`,
       activatedAt: new Date(),
       activatedBy: userId,
     },

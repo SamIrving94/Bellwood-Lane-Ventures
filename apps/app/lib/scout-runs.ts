@@ -17,3 +17,12 @@ export const SCOUT_RUN_WHERE = {
   eventType: 'leads_created',
   payload: { path: ['source'], equals: 'cron_scouting' },
 } satisfies Prisma.AgentEventWhereInput;
+
+/** When the scout was last sent out by hand. Empty once it is back. */
+export const SCOUT_STARTED_KEY = 'scouting.started_at';
+
+/** The longest a run can take, and a little more. */
+const RUN_MS = 6 * 60 * 1000;
+
+export const stillLooking = (startedAt: unknown, now = Date.now()): boolean =>
+  typeof startedAt === 'string' && now - Date.parse(startedAt) < RUN_MS;

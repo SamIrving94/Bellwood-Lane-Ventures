@@ -204,28 +204,34 @@ export function parseWorstMisses(raw: unknown): WorstMissesView | null {
 
 const VALUE_WORDS: Record<string, Record<string, string>> = {
   direction: { over: 'Valued too high', under: 'Valued too low' },
+  confidence: {
+    high: 'It was sure',
+    medium: 'It was fairly sure',
+    low: 'It was not sure',
+  },
   compsPath: {
-    distance: 'Radius comps',
-    hmlr: 'Postcode comps',
-    synthetic: 'No comps (fallback)',
+    distance: 'Sales within half a mile',
+    hmlr: 'Sales in the postcode',
+    synthetic: 'No sold homes (the old way)',
   },
   compCount: {
-    none: 'No comps',
-    '1_to_3': '1 to 3 comps',
-    '4_to_7': '4 to 7 comps',
-    '8_plus': '8 or more comps',
+    none: 'No sold homes',
+    '1_to_3': '1 to 3 sold homes',
+    '4_to_7': '4 to 7 sold homes',
+    '8_plus': '8 or more sold homes',
   },
   floorAreaSource: {
-    epc_uprn: 'Size from own EPC',
-    propertydata: 'Size by address match',
+    epc_uprn: 'Size from its own energy certificate',
+    propertydata: 'Size matched by address',
     caller: 'Size typed in by hand',
-    none: 'No verified size',
+    none: 'No size we could trust',
+    unknown: 'Not written down',
   },
   priceBand: {
-    under_250k: 'Sold under £250k',
-    '250k_500k': 'Sold for £250k to £500k',
-    '500k_1m': 'Sold for £500k to £1m',
-    over_1m: 'Sold over £1m',
+    under_250k: 'Sold under £250,000',
+    '250k_500k': 'Sold for £250,000 to £500,000',
+    '500k_1m': 'Sold for £500,000 to £1 million',
+    over_1m: 'Sold over £1 million',
   },
   monthsToSale: {
     under_3: 'Sold within 3 months',
@@ -234,41 +240,48 @@ const VALUE_WORDS: Record<string, Record<string, string>> = {
     '12_plus': 'Sold a year or more later',
   },
   source: {
-    scout_lead: 'Scout leads',
-    deal: 'Deals',
-    quote: 'Public quotes',
-    batch: 'Batch uploads',
-    backfill: 'Backfill',
+    scout_lead: 'Scouted homes',
+    deal: 'Sellers',
+    quote: 'Enquiries',
+    batch: 'Batches',
+    backfill: 'Filled in afterwards',
   },
 };
 
 const FEATURE_WORDS: Record<string, string> = {
-  confidence: 'Confidence',
-  propertyType: 'Type',
-  engineVersion: 'Engine',
+  confidence: 'How sure',
+  engineVersion: 'Version',
   area: 'Postcode area',
 };
 
-/** One condition in plain words: "No verified size", "Type: flat". */
-export function conditionLabel(c: Condition): string {
-  const known = VALUE_WORDS[c.feature]?.[c.value];
+/** "semi_detached" as "Semi detached". */
+const plain = (value: string): string =>
+  `${value.charAt(0).toUpperCase()}${value.slice(1)}`.replaceAll('_', ' ');
+
+/** One condition in plain words: "No size we could trust", "Flat". */
+export function conditionLabel({ feature, value }: Condition): string {
+  const known = VALUE_WORDS[feature]?.[value];
   if (known) {
     return known;
   }
-  const feature = FEATURE_WORDS[c.feature] ?? c.feature;
-  return `${feature}: ${c.value.replaceAll('_', ' ')}`;
+  const name = FEATURE_WORDS[feature];
+  return name ? `${name}: ${value.replaceAll('_', ' ')}` : plain(value);
 }
 
+/** "Flat, and no size we could trust". */
 export const patternLabel = (where: Condition[]): string =>
-  where.map(conditionLabel).join(' + ');
+  where
+    .map(conditionLabel)
+    .map((label, i) =>
+      i === 0 ? label : `${label.charAt(0).toLowerCase()}${label.slice(1)}`
+    )
+    .join(', and ');
 
-/** "3 of the 12 worst. 15% of all sales. 1.7 times as common." */
-export function countLine(p: PatternCount, worstN: number): string {
-  const all = `${Math.round(p.shareAll * 100)}% of all matched sales`;
-  return `${p.inWorst} of the ${worstN} worst · ${all} · ${p.lift.toFixed(1)} times as common among the worst`;
-}
+/** "3 of the 12 worst, against 15% of all the sales: 1.7 times as common." */
+export const countLine = (p: PatternCount, worstN: number): string =>
+  `${p.inWorst} of the ${worstN} worst, against ${Math.round(p.shareAll * 100)}% of all the sales: ${p.lift.toFixed(1)} times as common.`;
 
-/** What to say under "The model's read" when there are no notes to show. */
+/** What to say in place of the AI's notes when there are none to show. */
 export function readMessage(view: WorstMissesView): string | null {
   if (!view.enough) {
     return null;
@@ -280,15 +293,15 @@ export function readMessage(view: WorstMissesView): string | null {
         return null;
       }
       return proposed > 0
-        ? `The model pointed at ${proposed} pattern${proposed === 1 ? '' : 's'}. None held up when counted, so none is shown.`
-        : 'The model read the worst misses and saw nothing that stands out.';
+        ? `The AI pointed at ${proposed} ${proposed === 1 ? 'pattern' : 'patterns'}. None held up when counted, so none is shown.`
+        : 'The AI read them and saw nothing that stands out.';
     case 'no_provider':
-      return 'No model is connected, so there is no read this month. The counts above do not need one.';
+      return 'No AI was connected this month. The counts above do not need one.';
     case 'out_of_time':
-      return 'The monthly check ran out of time before the model read. It will try again next month.';
+      return 'The check ran out of time before the AI could read them. It will try again next month.';
     case 'failed':
-      return 'The model read failed this month. The counts above are unaffected.';
+      return 'The AI could not read them this month. The counts above still stand.';
     default:
-      return 'The model has not read this month’s misses yet.';
+      return 'The AI has not read them yet.';
   }
 }

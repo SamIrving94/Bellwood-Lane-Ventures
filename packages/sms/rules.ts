@@ -1,3 +1,5 @@
+import { greetingName } from '@repo/database/person-name';
+
 /**
  * The rules every seller text follows, as pure functions so each one is
  * tested. The assistant (assistant.ts) writes words; these decide whether
@@ -414,7 +416,7 @@ export function firstTextFor(
     gentle?: string | null;
   } = {}
 ): string {
-  const first = sellerName?.trim().split(/\s+/)[0] ?? '';
+  const first = greetingName(sellerName) ?? '';
   let text = (
     first ? template.replace(NAME, first) : template.replace(NAME_GAP, '')
   )

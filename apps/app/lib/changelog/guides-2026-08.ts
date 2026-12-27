@@ -762,19 +762,19 @@ export const GUIDES: Record<string, ChangeGuide> = {
 
   '2026-08-03-field-network-legal-works': {
     area: 'Pipeline',
-    who: 'Sam and Ant run it; builders in the field network do the viewings',
+    who: 'Sam and Ant run it; the builders you trust do the viewings',
     value:
       'Viewings, conveyancing and refurbs used to eat the week. Now a builder views for you, the legal steps track themselves, and a late solicitor gets a **nudge you approve**.',
     prs: [73],
     steps: [
       {
-        title: 'Add a builder in **Field network**',
+        title: 'Add somebody in **Builders**',
         surface: 'dashboard',
-        nav: 'Field network',
+        nav: 'Builders',
         path: '/network',
         action: 'type',
         screen: [
-          { kind: 'heading', text: 'New field partner' },
+          { kind: 'heading', text: 'Add a builder' },
           {
             kind: 'input',
             label: 'Name',
@@ -784,11 +784,12 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'input', label: 'Email', value: 'builder@example.co.uk' },
           {
             kind: 'input',
-            label: 'Postcode areas (comma-separated outward codes)',
+            label: 'Where they work',
+            value: 'SE15, SE22',
           },
-          { kind: 'button', label: 'Add partner', variant: 'primary' },
+          { kind: 'button', label: 'Add them', variant: 'primary' },
         ],
-        result: 'They join the roster. No account needed for them.',
+        result: 'You can pick them for a viewing. They need no account.',
       },
       {
         title: 'On a deal, press **Assign viewing**',

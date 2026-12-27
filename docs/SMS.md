@@ -39,6 +39,10 @@ Five more rules from the same day (Sam's yes to all five):
   day we are back too (`nudgeFor`).
   It stops by itself at midnight UK time on the day we are back. The
   website banner has its own date in `apps/web/lib/holiday.ts`: change both.
+- `{name}` is what to call the seller, by one rule for the app, the texts, the
+  emails and the alerts (`packages/database/person-name.ts`, 26 Dec 2026).
+  "Mr John Smith" is John, "mr smith" is Mr Smith, and a name typed in
+  capitals is written normally. Nobody gets "Hi Mr".
 - `{caller}` in a text is the first name in Settings → Text number (who
   takes calls), else "Someone from Kept".
 A mobile typed without its first 0 ("7700 900123") still gets its texts

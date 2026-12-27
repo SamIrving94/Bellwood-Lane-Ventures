@@ -1,16 +1,18 @@
 import { sendToAddress } from '@/app/actions/inbox/send';
 import { readAppEmails, sellerWithEmail } from '@/lib/seller-thread';
-import { appEmail, threadDays } from '@/lib/seller-thread-items';
+import { appEmail, ourLatest, threadDays } from '@/lib/seller-thread-items';
 import { loadStaffNames } from '@/lib/staff-names';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
+import { firstName } from '@repo/database/person-name';
 import { bareAddress } from '@repo/email/addresses';
-import { firstName } from '@repo/push/message';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { Header } from '../../components/header';
+import { PersonBar } from '../../components/person/person-bar';
+import { buttonStyle } from '../../components/seller/button-style';
 import { Composer } from '../../components/thread/composer';
+import type { Sending } from '../../components/thread/outgoing';
 import { ThreadFrame } from '../../components/thread/thread-frame';
 
 export const metadata: Metadata = {
@@ -70,37 +72,40 @@ const AddressThreadPage = async ({
   };
   const items = emails.map((e) => appEmail(e, names));
 
+  const path = `/inbox/${encodeURIComponent(address)}`;
+  const sending: Sending = {
+    path,
+    landed: ourLatest(items),
+    send: sendToAddress.bind(null, address),
+  };
+
   return (
-    <>
-      <div className="hidden md:block">
-        <Header pages={[{ title: 'Inbox', url: '/inbox' }]} page={name} />
-      </div>
-      <ThreadFrame
-        name={name}
-        under={quote?.firmName ?? (name === address ? null : address)}
-        intro={
-          quote && (
-            <Link
-              href={`/quotes/${quote.id}`}
-              className="self-center text-[15px] text-primary underline underline-offset-4"
-            >
-              Open their enquiry
-            </Link>
-          )
-        }
-        days={threadDays(items, now)}
-      >
-        <Composer
-          key={address}
-          name={firstName(quote?.contactName) ?? 'them'}
-          ways={['email']}
-          start="email"
-          count={items.length}
-          send={sendToAddress.bind(null, address)}
-          emailTo={address}
+    <ThreadFrame
+      bar={
+        <PersonBar
+          name={name}
+          under={quote?.firmName ?? (name === address ? null : address)}
+          action={
+            quote && (
+              <Link href={`/quotes/${quote.id}`} className={buttonStyle(false)}>
+                Enquiry
+              </Link>
+            )
+          }
         />
-      </ThreadFrame>
-    </>
+      }
+      days={threadDays(items, now)}
+      sending={sending}
+    >
+      <Composer
+        key={address}
+        sending={sending}
+        name={firstName(quote?.contactName) ?? 'them'}
+        ways={['email']}
+        start="email"
+        emailTo={address}
+      />
+    </ThreadFrame>
   );
 };
 

@@ -14,6 +14,8 @@ import {
   whoNeedsYou,
 } from './needs-you';
 import { NOT_NOW, chaseTries } from './pipeline-stages';
+import { MOVE_DATE } from './seller-outcome';
+import { ukAt } from './uk-time';
 
 /**
  * The reads behind the "who needs you" list. Light on purpose: the red badge
@@ -27,18 +29,23 @@ const DAY = 24 * 60 * 60 * 1000;
 const ID_BRACKETS = /[<>\s]/g;
 const bareId = (id: string | null) => id?.replace(ID_BRACKETS, '') || null;
 
-/** What a person does about a seller. Money and legal admin are not on it. */
-const DEALT_WITH = [
+/**
+ * What answers somebody who wrote: a call, a message, "No reply needed", a
+ * day picked to come back to them, or an end to it. Moving their card is not
+ * on it, nor the date that goes with a move, nor a note: until 26 Dec 2026 a
+ * card dragged to Talking took their unread message off every list.
+ */
+const ANSWERS = [
   'contact',
-  'note',
+  'seen',
   'next_step',
-  'status_change',
+  'not_now',
   'lost_reason',
   'removed',
-  'not_now',
-  'brought_back',
-  'seen',
 ];
+
+/** What counts as having dealt with a seller today. Not money or legal. */
+const DEALT_WITH = [...ANSWERS, 'status_change', MOVE_DATE, 'brought_back'];
 
 /** The columns a card needs before the rule can be asked about it. */
 export const NEED_CARD = {
@@ -110,14 +117,14 @@ export type NeedsYou = NeedList & {
 
 const EMPTY: NeedsYou = {
   items: [],
-  later: 0,
-  nextUp: null,
+  booked: [],
   unknown: [],
   count: 0,
   complete: false,
 };
 
-const live: Prisma.DealWhereInput = {
+/** On the board, or parked with a day to ask again. */
+export const live: Prisma.DealWhereInput = {
   OR: [
     { status: { notIn: ['completed', 'rejected', 'withdrawn'] } },
     { status: 'withdrawn', plan: { is: { lostReason: NOT_NOW } } },
@@ -237,7 +244,7 @@ async function readNeedsYou(now: Date): Promise<NeedsYou> {
           where: {
             createdAt: { gte: since },
             OR: [
-              { userId: { not: null }, action: { in: DEALT_WITH } },
+              { userId: { not: null }, action: { in: ANSWERS } },
               // They picked a time, so they are not waiting for one.
               { action: 'call_booked' },
             ],
@@ -438,6 +445,21 @@ async function readNeedsYou(now: Date): Promise<NeedsYou> {
     count: list.items.length + unknown.length,
     complete,
   };
+}
+
+/** How many sellers somebody here has dealt with since midnight. */
+export async function countDoneToday(now: Date = new Date()): Promise<number> {
+  const sellers = await database.dealActivity
+    .groupBy({
+      by: ['dealId'],
+      where: {
+        createdAt: { gte: ukAt(now, 0, 0) },
+        userId: { not: null },
+        action: { in: DEALT_WITH },
+      },
+    })
+    .catch(() => []);
+  return sellers.length;
 }
 
 /**

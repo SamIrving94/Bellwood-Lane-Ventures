@@ -1,5 +1,6 @@
 'use server';
 
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { WorkOrderStatus } from '@repo/database/generated/client';
@@ -100,13 +101,13 @@ export async function addWorkOrder(
   await requireFounder();
 
   const title = input.title.trim();
-  if (!title) throw new Error('Work order needs a title');
+  if (!title) throw new Say('Give the job a name first.');
 
   const project = await database.worksProject.findUnique({
     where: { id: projectId },
     select: { dealId: true },
   });
-  if (!project) throw new Error('Works project not found');
+  if (!project) throw new Say('That project is gone.');
 
   await database.workOrder.create({
     data: {

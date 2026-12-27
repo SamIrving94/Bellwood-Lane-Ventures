@@ -76,7 +76,7 @@ stored.
 
 - **It never guesses the deal.** Two deals in one postcode, or one solicitor
   on two purchases, and the email waits under "Needs a deal" with a card on
-  the Action Centre. Pick the deal once and the whole conversation follows.
+  To do. Pick the deal once and the whole conversation follows.
 - **A note between colleagues is never picked up**, even inside a deal's
   thread, even with a postcode. Want it on the deal? Label it `Kept/Log`.
 - **A postcode in someone else's email does not count.** A property
@@ -88,7 +88,7 @@ stored.
   takes you to the file. Nothing is copied into our storage.
 - **The summary is display-only.** Feature `deal_email_digest`, written by
   the cron after the import, one attempt per email. Tick **PII-safe pinning**
-  for it in Settings → AI models once the row appears.
+  for it in Settings → AI once the row appears.
 
 **Getting history.** The sync only looks forward (three days on each
 mailbox's first run). On a deal, **Find older emails** searches every

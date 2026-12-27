@@ -181,7 +181,7 @@ _Last verified against the live site: 2026-11-29._ (Read from the site's source 
 
 **Where to look:**
 - **Vercel → kept-plugin → Logs**, search `kept_plugin_tool`. Each line has the tool, `source` (chatgpt or claude), the outcome and the time.
-- **Dashboard → "Where enquiries came from":** the AI assistant row.
+- **Dashboard → Marketing report:** the AI assistant row.
 - **PostHog:** visits with `utm_source=chatgpt` or `claude`, and the forms they send.
 
 **One check after your first test:** the assistant is read from its MCP client name, else the User-Agent header. We haven't seen real ChatGPT or Claude traffic yet. If the logs say `source: "agent"` after a test from ChatGPT or Claude, tell Claude: it's a one-line fix in `apps/plugin/lib/links.ts`.

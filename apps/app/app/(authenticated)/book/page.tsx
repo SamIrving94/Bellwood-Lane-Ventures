@@ -1,50 +1,29 @@
-import { auth } from '@repo/auth/server';
+import { bookTotals, homeBack, isSold, putIn } from '@/lib/book';
+import { pounds } from '@/lib/money';
+import { ukOn } from '@/lib/uk-time';
+import { calmAddress } from '@/lib/words';
 import { database } from '@repo/database';
+import { cn } from '@repo/design-system/lib/utils';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { Header } from '../components/header';
+import { Nothing } from '../components/nothing';
+import { Page, Panel, Section, Stat, Stats } from '../components/page-frame';
+import { buttonStyle } from '../components/seller/button-style';
 
 export const metadata: Metadata = {
-  title: 'Book — Kept',
-  description: 'Realised trade P&L on deals Kept bought for its own book.',
+  title: 'Homes we bought — Kept',
 };
 
 export const dynamic = 'force-dynamic';
 
-function formatGBP(pence: number | null): string {
-  if (pence === null) return '—';
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'GBP',
-    maximumFractionDigits: 0,
-  }).format(pence / 100);
-}
-
-function formatDate(d: Date | null): string {
-  return d
-    ? new Date(d).toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : '—';
-}
-
-const BookPage = async () => {
-  const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
-
-  // The book = deals we've actually put money into. A deal earns its place
-  // here as soon as an acquisition price is recorded.
-  const deals = await database.deal.findMany({
+const readHomes = () =>
+  database.deal.findMany({
     where: { acquisitionPricePence: { not: null } },
     orderBy: [{ exitedAt: 'desc' }, { acquiredAt: 'desc' }],
     select: {
       id: true,
       address: true,
       postcode: true,
-      estimatedMarketValuePence: true,
       acquisitionPricePence: true,
       acquiredAt: true,
       refurbCostPence: true,
@@ -56,194 +35,137 @@ const BookPage = async () => {
     },
   });
 
-  const rows = deals.map((d) => {
-    const costs =
-      (d.refurbCostPence ?? 0) +
-      (d.legalFeesPence ?? 0) +
-      (d.otherCostsPence ?? 0);
-    const totalIn = (d.acquisitionPricePence ?? 0) + costs;
-    const exited = d.exitedAt !== null && d.exitPricePence !== null;
-    const profit = d.realisedProfitPence;
-    const roi =
-      profit !== null && totalIn > 0 ? (profit / totalIn) * 100 : null;
-    return { ...d, costs, totalIn, exited, profit, roi };
-  });
+type Home = Awaited<ReturnType<typeof readHomes>>[number];
 
-  const exitedRows = rows.filter((r) => r.exited);
-  const liveRows = rows.filter((r) => !r.exited);
-
-  // Capital currently tied up in unsold holdings.
-  const capitalDeployed = liveRows.reduce((s, r) => s + r.totalIn, 0);
-  // Realised profit only counts closed trades.
-  const realisedProfit = exitedRows.reduce((s, r) => s + (r.profit ?? 0), 0);
-  const exitedCapital = exitedRows.reduce((s, r) => s + r.totalIn, 0);
-  const blendedRoi =
-    exitedCapital > 0 ? (realisedProfit / exitedCapital) * 100 : null;
-  const winners = exitedRows.filter((r) => (r.profit ?? 0) > 0).length;
-  const winRate =
-    exitedRows.length > 0 ? (winners / exitedRows.length) * 100 : null;
-
-  return (
-    <>
-      <Header
-        pages={[{ title: 'Pipeline', url: '/pipeline' }]}
-        page="Book"
-      />
-      <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
-        <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            Line 1 · Trade book
-          </p>
-          <h1 className="mt-1 font-semibold text-2xl tracking-tight">Book</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Realised P&amp;L on deals we&apos;ve bought for our own book. Add a
-            past deal from the{' '}
-            <Link href="/pipeline" className="font-medium text-foreground underline">
-              Pipeline
-            </Link>
-            , then record its economics on the deal page.
-          </p>
-        </div>
-
-        {/* Summary */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <SummaryCard
-            label="Realised profit"
-            value={formatGBP(realisedProfit)}
-            tone={realisedProfit >= 0 ? 'good' : 'bad'}
-          />
-          <SummaryCard
-            label="Blended ROI"
-            value={blendedRoi !== null ? `${blendedRoi.toFixed(1)}%` : '—'}
-          />
-          <SummaryCard
-            label="Win rate"
-            value={
-              winRate !== null
-                ? `${winRate.toFixed(0)}% (${winners}/${exitedRows.length})`
-                : '—'
-            }
-          />
-          <SummaryCard
-            label="Capital deployed"
-            value={formatGBP(capitalDeployed)}
-            sub={`${liveRows.length} live`}
-          />
-          <SummaryCard
-            label="Deals exited"
-            value={String(exitedRows.length)}
-            sub={`${rows.length} total`}
-          />
-        </div>
-
-        {rows.length === 0 ? (
-          <div className="rounded-xl border border-dashed bg-slate-50 p-8 text-center text-sm text-muted-foreground">
-            No deals on the book yet. Record an acquisition price on a deal to
-            add it here.
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2 font-medium">Property</th>
-                  <th className="px-4 py-2 font-medium">Acquired</th>
-                  <th className="px-4 py-2 text-right font-medium">Total in</th>
-                  <th className="px-4 py-2 text-right font-medium">Exit</th>
-                  <th className="px-4 py-2 text-right font-medium">Profit</th>
-                  <th className="px-4 py-2 text-right font-medium">ROI</th>
-                  <th className="px-4 py-2 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rows.map((r) => (
-                  <tr key={r.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-2">
-                      <Link
-                        href={`/deals/${r.id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {r.postcode}
-                      </Link>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {r.address}
-                      </p>
-                    </td>
-                    <td className="px-4 py-2 text-muted-foreground">
-                      {formatDate(r.acquiredAt)}
-                    </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">
-                      {formatGBP(r.totalIn)}
-                    </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">
-                      {formatGBP(r.exitPricePence)}
-                    </td>
-                    <td
-                      className={`px-4 py-2 text-right font-mono tabular-nums ${
-                        r.profit === null
-                          ? 'text-muted-foreground'
-                          : r.profit >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-red-600 dark:text-red-400'
-                      }`}
-                    >
-                      {formatGBP(r.profit)}
-                    </td>
-                    <td className="px-4 py-2 text-right font-mono tabular-nums">
-                      {r.roi !== null ? `${r.roi.toFixed(1)}%` : '—'}
-                    </td>
-                    <td className="px-4 py-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                          r.exited
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                        }`}
-                      >
-                        {r.exited ? 'Exited' : 'Live'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </main>
-    </>
-  );
+const stillHeld = (homes: number): string => {
+  if (homes === 0) {
+    return 'Every one is sold';
+  }
+  return `${homes} home${homes === 1 ? '' : 's'} not sold yet`;
 };
 
-function SummaryCard({
-  label,
-  value,
-  sub,
-  tone,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  tone?: 'good' | 'bad';
-}) {
+const percent = (n: number) =>
+  `${n < 0 ? '−' : ''}${Math.abs(Math.round(n * 10) / 10)}%`;
+
+function HomeRow({ h, now }: { h: Home; now: Date }) {
+  const back = homeBack(h);
+  const profit = isSold(h) ? h.realisedProfitPence : null;
   return (
-    <div className="rounded-xl border bg-card p-4">
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <p
-        className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
-          tone === 'good'
-            ? 'text-emerald-600 dark:text-emerald-400'
-            : tone === 'bad'
-              ? 'text-red-600 dark:text-red-400'
-              : ''
-        }`}
-      >
-        {value}
-      </p>
-      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
-    </div>
+    <Link
+      href={`/deals/${h.id}#money`}
+      className="flex items-center gap-4 border-t px-5 py-3.5 outline-offset-[-3px] first:border-t-0 hover:bg-accent/50 active:bg-accent"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-base leading-snug [overflow-wrap:anywhere]">
+          {calmAddress(h.address)}
+        </span>
+        <span className="block text-muted-foreground text-sm">
+          {[
+            h.postcode,
+            h.acquiredAt && `Bought ${ukOn(h.acquiredAt, now)}`,
+            isSold(h) && h.exitedAt && `Sold ${ukOn(h.exitedAt, now)}`,
+          ]
+            .filter(Boolean)
+            .join('. ')}
+        </span>
+        <span className="block text-muted-foreground text-sm tabular-nums">
+          {pounds(putIn(h))} put in
+          {isSold(h) && `, sold for ${pounds(h.exitPricePence ?? 0)}`}
+        </span>
+      </span>
+      {profit !== null && (
+        <span className="shrink-0 text-right tabular-nums">
+          <span
+            className={cn(
+              'block font-semibold text-base',
+              profit >= 0 ? 'text-good-ink' : 'text-bad-ink'
+            )}
+          >
+            {profit >= 0
+              ? `${pounds(profit)} profit`
+              : `${pounds(-profit)} loss`}
+          </span>
+          {back !== null && (
+            <span className="block text-muted-foreground text-sm">
+              {percent(back)} return
+            </span>
+          )}
+        </span>
+      )}
+    </Link>
   );
 }
+
+/** Every home we have put our own money into, and what came of it. */
+const BookPage = async () => {
+  const now = new Date();
+  const homes = await readHomes();
+  const totals = bookTotals(homes);
+  const lists = [
+    { title: 'Still ours', homes: homes.filter((h) => !isSold(h)) },
+    { title: 'Sold', homes: homes.filter(isSold) },
+  ].filter((l) => l.homes.length > 0);
+
+  return (
+    <Page
+      title="Homes we bought"
+      intro="What we put into each one, and what we made when it sold."
+      className="gap-8"
+    >
+      {homes.length === 0 ? (
+        <Nothing
+          title="No homes bought yet."
+          hint="When we buy one, open the seller’s Details page and put in what we paid, under Money. It shows here."
+        >
+          <Link href="/pipeline" className={`${buttonStyle(true)} px-5`}>
+            Open the Pipeline
+          </Link>
+        </Nothing>
+      ) : (
+        <>
+          <Stats>
+            <Stat
+              label="Profit so far"
+              value={
+                <span className={cn(totals.profit < 0 && 'text-bad-ink')}>
+                  {pounds(totals.profit)}
+                </span>
+              }
+              hint="After every cost"
+            />
+            <Stat
+              label="Return"
+              value={totals.back === null ? 'None yet' : percent(totals.back)}
+              hint="On the money put in"
+            />
+            <Stat
+              label="Sold at a profit"
+              value={totals.sold === 0 ? 'None yet' : totals.wins}
+              hint={
+                totals.sold === 0
+                  ? 'Nothing sold so far'
+                  : `Out of ${totals.sold} sold`
+              }
+            />
+            <Stat
+              label="In homes now"
+              value={pounds(totals.tiedUp)}
+              hint={stillHeld(totals.held)}
+            />
+          </Stats>
+          {lists.map((list) => (
+            <Section key={list.title} title={list.title}>
+              <Panel flush>
+                {list.homes.map((h) => (
+                  <HomeRow key={h.id} h={h} now={now} />
+                ))}
+              </Panel>
+            </Section>
+          ))}
+        </>
+      )}
+    </Page>
+  );
+};
 
 export default BookPage;

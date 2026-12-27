@@ -31,10 +31,16 @@ export const splitBody = (
 };
 
 /** One line for a list row. */
-export const previewLine = (body: string | null): string =>
+export const previewLine = (body: string | null, max = 160): string =>
   splitBody(body ?? '')
     .text.replace(/\s+/g, ' ')
-    .slice(0, 160);
+    .slice(0, max);
+
+const LAST_BIT = /[\s,;:]+\S*$/;
+
+/** Cut between two words, so nobody has to guess the end of one. */
+export const cutShort = (line: string, max: number): string =>
+  line.length > max ? `${line.slice(0, max + 1).replace(LAST_BIT, '')}…` : line;
 
 export const bareSubject = (subject: string): string =>
   subject

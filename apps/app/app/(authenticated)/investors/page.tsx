@@ -1,34 +1,36 @@
-import { auth } from '@repo/auth/server';
+import {
+  feeLine,
+  feeTotals,
+  homeKind,
+  interested,
+  packLine,
+  packState,
+  seenWords,
+} from '@/lib/investor-words';
+import { aboutPounds, pounds } from '@/lib/money';
+import { ukOn } from '@/lib/uk-time';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { Header } from '../components/header';
-import { InvestorAccessLinks } from './access-links';
+import type { ReactNode } from 'react';
+import { LinkRow } from '../components/link-row';
+import { Nothing } from '../components/nothing';
+import { Page, Panel, Section, Stat, Stats } from '../components/page-frame';
+import { buttonStyle } from '../components/seller/button-style';
+import { Pill } from '../components/tone';
+import { Links } from './links';
 
 export const metadata: Metadata = {
-  title: 'Investor feed — Kept',
-  description: 'Deals Kept has passed on, released to the investor feed.',
+  title: 'Investors — Kept',
 };
 
 export const dynamic = 'force-dynamic';
 
-function formatGBP(pence: number | null): string {
-  if (pence === null) return '—';
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'GBP',
-    maximumFractionDigits: 0,
-  }).format(pence / 100);
-}
+const count = { select: { investorInterests: true } } as const;
 
-const InvestorFeedPage = async () => {
-  const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
-
-  // Only released deals appear here. Seller PII (name/email/phone) is never
-  // selected — the feed is deliberately a numbers-and-location view.
-  const deals = await database.deal.findMany({
+/** The seller's name, number and address are never read here. */
+const readHomes = () =>
+  database.deal.findMany({
     where: { releasedForResale: true },
     orderBy: { releasedAt: 'desc' },
     select: {
@@ -36,52 +38,18 @@ const InvestorFeedPage = async () => {
       postcode: true,
       propertyType: true,
       bedrooms: true,
-      sellerType: true,
-      askingPricePence: true,
-      ourOfferPence: true,
       estimatedMarketValuePence: true,
-      marginPercent: true,
-      verdict: true,
       resaleReason: true,
       resalePricePence: true,
       releasedAt: true,
       sourcingFeePence: true,
       sourcingFeeStatus: true,
-      _count: { select: { investorInterests: true } },
+      _count: count,
     },
   });
 
-  // Line 2 money view — what the sourcing channel has earned / is owed.
-  const feePaid = deals
-    .filter((d) => d.sourcingFeeStatus === 'paid')
-    .reduce((s, d) => s + (d.sourcingFeePence ?? 0), 0);
-  const feeOwed = deals
-    .filter(
-      (d) =>
-        d.sourcingFeeStatus === 'agreed' || d.sourcingFeeStatus === 'invoiced',
-    )
-    .reduce((s, d) => s + (d.sourcingFeePence ?? 0), 0);
-  const feeProposed = deals
-    .filter((d) => d.sourcingFeeStatus === 'proposed')
-    .reduce((s, d) => s + (d.sourcingFeePence ?? 0), 0);
-
-  const accessTokens = await database.investorAccessToken.findMany({
-    orderBy: { createdAt: 'desc' },
-    select: {
-      id: true,
-      token: true,
-      label: true,
-      email: true,
-      revoked: true,
-      lastViewedAt: true,
-      viewCount: true,
-    },
-  });
-  const webUrl = process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:3001';
-
-  // Back-to-back investment packs (we stay in the deal). Separate from the
-  // released feed above, which is deals we passed on.
-  const packs = await database.investorPack.findMany({
+const readPacks = () =>
+  database.investorPack.findMany({
     where: { status: { in: ['draft', 'live', 'closed'] } },
     orderBy: { updatedAt: 'desc' },
     select: {
@@ -93,214 +61,138 @@ const InvestorFeedPage = async () => {
       closesAt: true,
       sentCount: true,
       viewCount: true,
-      deal: {
-        select: { postcode: true, _count: { select: { investorInterests: true } } },
-      },
+      deal: { select: { postcode: true, _count: count } },
     },
   });
 
+type Home = Awaited<ReturnType<typeof readHomes>>[number];
+type Pack = Awaited<ReturnType<typeof readPacks>>[number];
+
+/** What it is, and how many investors want it. */
+const Name = ({ n, children }: { n: number; children: ReactNode }) => (
+  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span>{children}</span>
+    {n > 0 && <Pill tone="good">{interested(n)}</Pill>}
+  </span>
+);
+
+const PackRow = ({ p, now }: { p: Pack; now: Date }) => (
+  <LinkRow
+    href={`/deals/${p.dealId}/pack`}
+    title={<Name n={p.deal._count.investorInterests}>{p.headline}</Name>}
+  >
+    <span className="block">
+      {packState(p, now)}. {p.deal.postcode}
+    </span>
+    <span className="block tabular-nums">{packLine(p)}</span>
+  </LinkRow>
+);
+
+const HomeRow = ({ h, now }: { h: Home; now: Date }) => (
+  <LinkRow
+    href={`/deals/${h.id}#investors`}
+    title={
+      <Name n={h._count.investorInterests}>
+        {homeKind(h.propertyType, h.bedrooms)}, {h.postcode}
+      </Name>
+    }
+  >
+    <span className="block tabular-nums">
+      {[
+        h.resalePricePence && `${pounds(h.resalePricePence)} to the investor`,
+        h.estimatedMarketValuePence &&
+          `Worth about ${aboutPounds(h.estimatedMarketValuePence)}`,
+        feeLine(h.sourcingFeeStatus, h.sourcingFeePence),
+      ]
+        .filter(Boolean)
+        .join('. ')}
+    </span>
+    <span className="block">
+      {h.releasedAt && `Let go ${ukOn(h.releasedAt, now)}. `}
+      {h.resaleReason}
+    </span>
+  </LinkRow>
+);
+
+/** What is out with investors, what it has earned, and who can see it. */
+const InvestorsPage = async () => {
+  const now = new Date();
+  const [homes, packs, tokens] = await Promise.all([
+    readHomes(),
+    readPacks(),
+    database.investorAccessToken.findMany({
+      orderBy: [{ revoked: 'asc' }, { createdAt: 'desc' }],
+    }),
+  ]);
+  const site = process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:3001';
+  const { paid, owed, asked } = feeTotals(homes);
+  const fees = (
+    [
+      ['Fees paid to us', paid],
+      ['Agreed, not paid yet', owed],
+      ['Asked for', asked],
+    ] as const
+  ).filter(([, pence]) => pence > 0);
+
   return (
-    <>
-      <Header
-        pages={[{ title: 'Pipeline', url: '/pipeline' }]}
-        page="Investor feed"
-      />
-      <main className="mx-auto w-full max-w-5xl space-y-6 p-6">
-        <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            Deals · Investor feed
-          </p>
-          <h1 className="mt-1 font-semibold text-2xl tracking-tight">
-            Investor feed
-          </h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Deals Kept has passed on for its own book and released to
-            investors. {deals.length} live{' '}
-            {deals.length === 1 ? 'deal' : 'deals'}. Seller contact details are
-            never shown here — release a deal from its page with{' '}
-            <span className="font-medium text-foreground">Pass &amp; release</span>.
-          </p>
-        </div>
-
-        {/* Back-to-back investment packs */}
-        {packs.length > 0 && (
-          <div className="rounded-xl border bg-card p-4">
-            <h2 className="mb-3 font-medium text-muted-foreground text-sm uppercase tracking-wide">
-              Investment packs
-            </h2>
-            <ul className="divide-y">
-              {packs.map((p) => (
-                <li key={p.dealId}>
-                  <Link
-                    href={`/deals/${p.dealId}`}
-                    className="flex items-center justify-between gap-3 py-2.5 text-sm hover:underline"
-                  >
-                    <span className="min-w-0">
-                      <span className="font-medium">{p.headline}</span>
-                      <span className="block text-muted-foreground text-xs">
-                        {p.deal.postcode} · {formatGBP(p.pricePence)} (fee{' '}
-                        {formatGBP(p.feePence)}) · {p.sentCount} sent ·{' '}
-                        {p.viewCount} views
-                        {p.closesAt
-                          ? ` · closes ${p.closesAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-                          : ''}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      {p.deal._count.investorInterests > 0 && (
-                        <span className="rounded-full bg-blue-100 px-2 py-0.5 font-medium text-[10px] text-blue-800 dark:bg-blue-950 dark:text-blue-300">
-                          {p.deal._count.investorInterests} interested
-                        </span>
-                      )}
-                      <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-[10px] capitalize">
-                        {p.status}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* Investor access links (public read-only feed) */}
-        <InvestorAccessLinks webUrl={webUrl} tokens={accessTokens} />
-
-        {/* Line 2 — sourcing fee pipeline */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border bg-card p-4">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Fees paid
-            </p>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-              {formatGBP(feePaid)}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-4">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Agreed / invoiced
-            </p>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
-              {formatGBP(feeOwed)}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-4">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Proposed
-            </p>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-muted-foreground">
-              {formatGBP(feeProposed)}
-            </p>
-          </div>
-        </div>
-
-        {deals.length === 0 ? (
-          <div className="rounded-xl border border-dashed bg-slate-50 p-8 text-center text-sm text-muted-foreground">
-            Nothing on the feed yet. Open a deal you&apos;ve decided to pass on
-            and use <span className="font-medium">Pass &amp; release</span> to
-            add it here.
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {deals.map((d) => (
-              <Link
-                key={d.id}
-                href={`/deals/${d.id}`}
-                className="rounded-xl border bg-card p-5 transition hover:border-foreground/30 hover:shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold">{d.postcode}</p>
-                    <p className="text-xs text-muted-foreground capitalize">
-                      {d.propertyType}
-                      {d.bedrooms ? ` · ${d.bedrooms} bed` : ''} ·{' '}
-                      {d.sellerType.replace('_', ' ')}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    {d.verdict && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium">
-                        {d.verdict}
-                      </span>
-                    )}
-                    {d._count.investorInterests > 0 && (
-                      <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-300">
-                        {d._count.investorInterests} interested
-                      </span>
-                    )}
-                    {d.sourcingFeeStatus !== 'none' && (
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                          d.sourcingFeeStatus === 'paid'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                        }`}
-                      >
-                        Fee {d.sourcingFeeStatus}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      EMV
-                    </p>
-                    <p className="font-mono text-sm font-semibold tabular-nums">
-                      {formatGBP(d.estimatedMarketValuePence)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      Our offer
-                    </p>
-                    <p className="font-mono text-sm font-semibold tabular-nums">
-                      {formatGBP(d.ourOfferPence)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      Margin
-                    </p>
-                    <p className="font-mono text-sm font-semibold tabular-nums">
-                      {d.marginPercent ? `${d.marginPercent.toFixed(1)}%` : '—'}
-                    </p>
-                  </div>
-                </div>
-
-                {d.resalePricePence ? (
-                  <p className="mt-3 text-xs">
-                    <span className="text-muted-foreground">Referral price: </span>
-                    <span className="font-mono font-semibold">
-                      {formatGBP(d.resalePricePence)}
-                    </span>
-                  </p>
-                ) : null}
-
-                {d.resaleReason && (
-                  <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">
-                    {d.resaleReason}
-                  </p>
-                )}
-
-                <p className="mt-3 text-[10px] text-muted-foreground">
-                  Released{' '}
-                  {d.releasedAt
-                    ? new Date(d.releasedAt).toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })
-                    : '—'}
-                </p>
-              </Link>
+    <Page
+      title="Investors"
+      intro="Homes we have offered to investors, and who can see them. They never see who is selling."
+      className="gap-8"
+    >
+      {packs.length + homes.length === 0 && (
+        <Nothing
+          title="Nothing is out with investors."
+          hint="Open a seller’s Details page and go to Investors. You can make a pack for a home we are buying, or pass on one we are not."
+        >
+          <Link href="/pipeline" className={`${buttonStyle(true)} px-5`}>
+            Open the Pipeline
+          </Link>
+        </Nothing>
+      )}
+      {fees.length > 0 && (
+        <Stats>
+          {fees.map(([label, pence]) => (
+            <Stat key={label} label={label} value={pounds(pence)} />
+          ))}
+        </Stats>
+      )}
+      {packs.length > 0 && (
+        <Section
+          title="Packs"
+          intro="We are buying these, and offering them on at a price."
+        >
+          <Panel flush>
+            {packs.map((p) => (
+              <PackRow key={p.dealId} p={p} now={now} />
             ))}
-          </div>
-        )}
-      </main>
-    </>
+          </Panel>
+        </Section>
+      )}
+      {homes.length > 0 && (
+        <Section
+          title="Passed on"
+          intro="We are not buying these. An investor can, for a fee."
+        >
+          <Panel flush>
+            {homes.map((h) => (
+              <HomeRow key={h.id} h={h} now={now} />
+            ))}
+          </Panel>
+        </Section>
+      )}
+      <Links
+        links={tokens.map((t) => ({
+          id: t.id,
+          name: t.label,
+          email: t.email,
+          url: `${site}/investors/${t.token}`,
+          off: t.revoked,
+          seen: seenWords(t.viewCount, t.lastViewedAt, now),
+        }))}
+      />
+    </Page>
   );
 };
 
-export default InvestorFeedPage;
+export default InvestorsPage;

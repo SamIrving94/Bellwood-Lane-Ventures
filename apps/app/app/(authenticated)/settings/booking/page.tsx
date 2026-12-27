@@ -1,14 +1,18 @@
+import { ukOn } from '@/lib/uk-time';
 import { auth } from '@repo/auth/server';
 import { getBookingSettings } from '@repo/calendly/settings';
 import { getGoogleStatus, getLink } from '@repo/google';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Header } from '../../components/header';
+import { FoldRow } from '../../components/fold-row';
+import { Page, Panel, Section } from '../../components/page-frame';
+import { EDGE_BUTTON } from '../../components/seller/button-style';
+import { Steps } from '../../components/steps';
 import { BookingForm } from './booking-form';
 
 export const metadata: Metadata = {
-  title: 'Booking — Kept',
+  title: 'Booking a call — Kept',
   description: 'Let sellers book a call in your calendar',
 };
 
@@ -21,134 +25,102 @@ type SyncState = {
   lastLogged: number;
 };
 
-const steps = (keptAccount: string | null) =>
-  [
-    [
-      'Make a booking page in Google Calendar',
-      'Ant opens Google Calendar on Ant’s own account and presses Create → Appointment schedule. Set the call length and the hours for calls, then save. Ant’s busy times are blocked automatically.',
-    ],
-    [
-      'Copy the link',
-      'Open the schedule, press Share, and copy the booking page link.',
-    ],
-    [
-      'Let Kept see the bookings',
-      keptAccount
-        ? `Skip this if Ant’s Google account is ${keptAccount}. Otherwise, in Google Calendar: Settings → Ant’s calendar → Share with specific people → add ${keptAccount} → “See all event details”.`
-        : 'Connect the Kept Google account first (Settings → Google). Then share Ant’s calendar with it: Settings → Ant’s calendar → Share with specific people → “See all event details”.',
-    ],
-    [
-      'Fill in the form above',
-      'Paste the link, name “Ant”, put Ant’s Google email in “Calendar the bookings land in”, tick “Show it to sellers”, save.',
-    ],
-    [
-      'Check it is working',
-      'Within 30 minutes the box below says “Working”. Book a test call with your own email after sending a test enquiry from the site: it shows on that quote.',
-    ],
-  ] as const;
+const steps = (kept: string | null) => [
+  {
+    title: 'Make a booking page in Google Calendar',
+    text: 'Ant opens Google Calendar and taps Create, then Appointment schedule. Choose how long a call is and which hours suit. Busy times are blocked by themselves.',
+  },
+  {
+    title: 'Copy the link',
+    text: 'Open the schedule, tap Share, and copy the booking page link.',
+  },
+  {
+    title: 'Let Kept see the bookings',
+    text: kept
+      ? `Skip this if Ant’s own Google account is ${kept}. If not, open Settings in Google Calendar, pick Ant’s calendar, then Share with specific people. Add ${kept} and choose “See all event details”.`
+      : 'Connect Google first, in Settings. Then share Ant’s calendar with that account, and choose “See all event details”.',
+  },
+  {
+    title: 'Fill in this page',
+    text: 'Paste the link, say who takes the call, and add the Google email the bookings land in. Then tap Save.',
+  },
+  {
+    title: 'Try it',
+    text: 'Send a test enquiry from the website, then book a call with the same email. It shows on that card within 30 minutes.',
+  },
+];
 
-const formatTime = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', {
-    timeZone: 'Europe/London',
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+/** Whether bookings reach the cards by themselves, in one line. */
+function Working({
+  asked,
+  connected,
+  sync,
+}: { asked: boolean; connected: boolean; sync: SyncState | null }) {
+  if (!asked) {
+    return (
+      <p>
+        Bookings do not reach the cards yet. Add the calendar’s email above.
+      </p>
+    );
+  }
+  if (!connected) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <p className="font-medium text-warn-ink">Google is not connected.</p>
+        <Link href="/settings/google" className={EDGE_BUTTON}>
+          Connect it
+        </Link>
+      </div>
+    );
+  }
+  if (!sync) {
+    return <p>Waiting for the first look. We look every 30 minutes.</p>;
+  }
+  const when = ukOn(new Date(sync.lastRunAt));
+  return sync.lastError ? (
+    <p className="font-medium text-bad-ink">
+      It is not working. {sync.lastError}
+    </p>
+  ) : (
+    <p>It is working. We last looked {when}, and we look every 30 minutes.</p>
+  );
+}
 
 const BookingSettingsPage = async () => {
   const { userId } = await auth();
   if (!userId) {
     redirect('/sign-in');
   }
-
   const [settings, google, sync] = await Promise.all([
     getBookingSettings(),
     getGoogleStatus(),
     getLink<SyncState>('call-bookings'),
   ]);
-  const keptAccount = google.connected ? (google.email ?? null) : null;
-
+  const kept = google.connected ? (google.email ?? null) : null;
   return (
-    <>
-      <Header
-        pages={[{ title: 'Settings', url: '/settings' }]}
-        page="Booking"
-      />
-      <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">Booking</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground text-sm">
-            Sellers pick a time for a call in Ant’s Google Calendar. We spot
-            each booking and log it on the quote, in Actions and on the seller’s
-            track page.
-          </p>
-        </div>
-
-        <section className="rounded-xl border p-5">
-          <BookingForm initial={settings} />
-        </section>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">Automatic logging</h2>
-          <div className="mt-2 text-sm">
-            {settings?.calendarEmail ? (
-              keptAccount ? (
-                sync ? (
-                  sync.lastError ? (
-                    <p className="text-red-700 dark:text-red-300">
-                      Not working. {sync.lastError}
-                    </p>
-                  ) : (
-                    <p className="text-emerald-700 dark:text-emerald-300">
-                      Working. Last checked {formatTime(sync.lastRunAt)}.{' '}
-                      {sync.lastLogged === 1
-                        ? '1 booking change logged on that check.'
-                        : `${sync.lastLogged} booking changes logged on that check.`}
-                    </p>
-                  )
-                ) : (
-                  <p className="text-muted-foreground">
-                    Waiting for the first check. It runs every 30 minutes.
-                  </p>
-                )
-              ) : (
-                <p className="text-muted-foreground">
-                  Google is not connected.{' '}
-                  <Link
-                    href="/settings/google"
-                    className="text-primary hover:underline"
-                  >
-                    Connect it in Settings → Google
-                  </Link>
-                  .
-                </p>
-              )
-            ) : (
-              <p className="text-muted-foreground">
-                Off. Add Ant’s Google email above to log bookings automatically.
-              </p>
-            )}
-          </div>
-        </section>
-
-        <section className="rounded-xl border p-5">
-          <h2 className="font-medium">How to set it up</h2>
-          <ol className="mt-3 space-y-3">
-            {steps(keptAccount).map(([title, text], i) => (
-              <li key={title} className="flex gap-3 text-sm">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-xs">
-                  {i + 1}
-                </span>
-                <span>
-                  <span className="block font-medium">{title}</span>
-                  <span className="block text-muted-foreground">{text}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </div>
-    </>
+    <Page
+      title="Booking a call"
+      intro="Sellers pick a time in Ant’s Google Calendar. The call then becomes the next step on their card."
+      back={{ title: 'Settings', url: '/settings' }}
+      width="text"
+      className="gap-8"
+    >
+      <BookingForm initial={settings} />
+      <Section title="Is it working?">
+        <Panel>
+          <Working
+            asked={Boolean(settings?.calendarEmail)}
+            connected={Boolean(kept)}
+            sync={sync}
+          />
+        </Panel>
+      </Section>
+      <Panel flush>
+        <FoldRow title="How to set it up" status="Five steps" open={!settings}>
+          <Steps steps={steps(kept)} />
+        </FoldRow>
+      </Panel>
+    </Page>
   );
 };
 

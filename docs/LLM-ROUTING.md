@@ -50,18 +50,20 @@ hyphen form on OpenRouter, which is not a model there.
 - **404 is recoverable.** A model OpenRouter cannot serve as asked hands
   the call to the next model in the chain.
 
-## Web search and the one remaining Anthropic-direct dependency
+## Web search and PDFs
 
 - **Web search** runs through OpenRouter's web plugin (`plugins: [{ id: 'web' }]`),
   requested with `webSearch` on `callClaude*`. The overnight analyst
   (`/cron/overnight-research`) moved to it on 3 Oct 2026 after failing daily
   since 9 Sep on Anthropic's server tool with an empty balance.
 - **Probate PDF extraction** (`packages/document-pipeline/src/probate-extract.ts`)
-  still calls Anthropic's Files + Citations beta directly. It returns an
-  empty extract with `no_api_key` when the key is absent and is otherwise
-  dark while the account is unfunded. Moving it to OpenRouter means sending
-  the PDF as a file part to a Sonnet-class model and dropping citation
-  spans; that is a product decision, so it is flagged here rather than done.
+  runs through OpenRouter too, since 26 Dec 2026: the PDF goes as a file part
+  (`files` on `callClaude*`) to a Sonnet-class model. It used Anthropic's
+  Files + Citations beta before, so it had read nothing since that account was
+  closed. The quotes under each value are now the model's own and not checked
+  by the provider, so the page tells people to check them against the paper. A
+  value with no quote is still dropped. Mistral OCR went with it
+  (`MISTRAL_API_KEY` is not used any more).
 
 ## Testing open-weight models
 
@@ -75,11 +77,11 @@ Two tools, use them in this order.
    checked against OpenRouter's live model list first, so a typo cannot be
    "tested". `--list qwen/,deepseek/` prints current ids and prices.
 
-2. **Shadow eval (live traffic, silent).** In **Settings → AI models** set
+2. **Shadow eval (live traffic, silent).** In **Settings → AI** set
    the shortlisted model as the **shadow model** for a feature. Every
    primary call is re-run on the challenger and logged to `LlmCallLog`
-   under `<feature>__shadow`; nothing reaches a user. Compare on
-   **/admin/llm-usage** for a week, then move it to **Model** to switch.
+   under `<feature>__shadow`; nothing reaches a user. Compare what each
+   costs on that same page for a week, then move it to **Model** to switch.
 
 Rules of thumb:
 
@@ -105,7 +107,7 @@ Rules of thumb:
 | `LLM_PRIMARY_PROVIDER` | `openrouter` (default when keyed) or `anthropic`. |
 | `LLM_FALLBACK_CHAIN` | Optional comma list of OpenRouter ids to try after the primary. |
 
-Prices in `/admin/llm-usage` are a hardcoded table (`PRICING`) — refresh
+The costs on Settings → AI come from a hardcoded table (`PRICING`) — refresh
 it when a new model enters the routing table; unknown ids are costed as
 Sonnet.
 
@@ -139,10 +141,10 @@ Cost is no longer the lever; the sources are.
    any id that is not on OpenRouter's live list, so run
    `--list anthropic/,tencent/` first to confirm the Sonnet 5 and Hunyuan
    slugs — neither could be verified from the build sandbox.
-2. Settings → AI models: set the shadow column per the table. Tick
+2. Settings → AI: set the shadow column per the table. Tick
    PII-safe pinning on `whatsapp_parse`, `vendor_reply_triage` and the
    outreach drafts.
-3. After two weeks on /admin/llm-usage: flip primaries where the shadow
+3. After two weeks (costs on Settings → AI): flip primaries where the shadow
    held (contract pass rate at or near the Claude baseline, no `__shadow`
    failure streaks).
 4. Once the Claude 5 slugs are verified, flip `ANTHROPIC_SONNET` /
@@ -151,4 +153,4 @@ Cost is no longer the lever; the sources are.
 
 Ids in this section: `minimax/minimax-m3` and `qwen/qwen3.8-27b` are
 taken from their openrouter.ai model pages (13 Sep 2026); the rest are
-the 12 Sep verified set. Prices in `/admin/llm-usage` updated the same day.
+the 12 Sep verified set. The price table was updated the same day.

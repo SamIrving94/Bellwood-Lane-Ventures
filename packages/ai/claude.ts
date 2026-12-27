@@ -58,15 +58,15 @@ import {
   isRecoverableProviderError,
 } from './fallback';
 import { keys } from './keys';
+import { type PromptFile, buildPromptShape } from './prompt-shape';
 import {
   type ModelRoute,
   type ProviderPlanStep,
   openRouterProviderPrefs,
   planProviders,
-  resolveRoute,
   prefsForModel,
+  resolveRoute,
 } from './routing';
-import { buildPromptShape } from './prompt-shape';
 
 export {
   DEFAULT_FALLBACK_CHAINS,
@@ -289,6 +289,12 @@ export interface CallClaudeInput {
    * the user text. Only pick vision-capable models for such features.
    */
   images?: { data: string; mediaType: string }[];
+  /**
+   * PDFs to read. OpenRouter hands them to a model that can open a PDF
+   * itself, and turns them into text for one that cannot, so the fallback
+   * chain still works.
+   */
+  files?: PromptFile[];
   /**
    * Ask OpenRouter to run its web plugin: live search results are injected
    * ahead of the model's turn and it answers with citations. Replaces
@@ -727,21 +733,6 @@ export async function callClaudeForObject<T>(
     errorReason: shortErrorReason(result.error),
   });
   return null;
-}
-
-// ───────────────────────────────────────────────────────────────────────────
-// Direct-call logging
-// ───────────────────────────────────────────────────────────────────────────
-
-/**
- * For the few call sites that MUST talk to Anthropic directly because they
- * use a feature the AI SDK path does not carry (the Files API + citations
- * in probate-extract, the web-search server tool in overnight-research).
- * They cannot be routed, but their spend should still land on the usage
- * page next to everything else. Never throws.
- */
-export function recordLlmCall(metric: LlmCallMetric): Promise<void> {
-  return logSafely(metric);
 }
 
 // ───────────────────────────────────────────────────────────────────────────

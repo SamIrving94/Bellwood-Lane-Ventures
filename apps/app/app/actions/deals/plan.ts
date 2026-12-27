@@ -1,6 +1,7 @@
 'use server';
 
 import { LOST_REASONS } from '@/lib/pipeline-stages';
+import { Say } from '@/lib/say';
 import { stepLog } from '@/lib/seller-outcome';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
@@ -25,7 +26,7 @@ export async function saveNextStep(
   const { userId } = await requireFounder();
   const at = input.at ? new Date(input.at) : null;
   if (at && Number.isNaN(at.getTime())) {
-    throw new Error('Pick a valid date');
+    throw new Say('Pick a date first.');
   }
   const note = input.note.trim().slice(0, 500) || null;
 
@@ -51,7 +52,7 @@ export async function setLostReason(
 ): Promise<void> {
   const { userId } = await requireFounder();
   if (!(LOST_REASONS as readonly string[]).includes(reason)) {
-    throw new Error('Unknown reason');
+    throw new Say('Pick one of the reasons.');
   }
   await database.dealPlan.upsert({
     where: { dealId },

@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server';
 import { conservativeMarketValue } from '../../../../lib/batch/condition';
 import { computeDiscount } from '../../../../lib/batch/discount';
 import { fetchBatchSignals } from '../../../../lib/batch/signals';
+import { whyNot } from '../../../../lib/batch/words';
 
 /**
  * Run the AVM over a batch of uploaded properties.
@@ -53,6 +54,22 @@ export async function POST(request: Request) {
   });
   if (!batch) {
     return NextResponse.json({ error: 'Batch not found' }, { status: 404 });
+  }
+
+  // "Try again": the ones that went wrong in a way that could come right.
+  if (url.searchParams.get('again') === '1') {
+    const failed = await database.propertyBatchItem.findMany({
+      where: { batchId, status: 'error' },
+      select: { id: true, error: true },
+    });
+    await database.propertyBatchItem.updateMany({
+      where: {
+        id: {
+          in: failed.filter((i) => whyNot(i.error).again).map((i) => i.id),
+        },
+      },
+      data: { status: 'pending', error: null },
+    });
   }
 
   // Founder-tuned offer policy (same lookup the deal-flow AVM uses).

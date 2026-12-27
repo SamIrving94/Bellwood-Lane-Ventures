@@ -1,6 +1,7 @@
 'use server';
 
 import { env } from '@/env';
+import { Say } from '@/lib/say';
 import { requireFounder } from '@repo/auth/server';
 import { revalidatePath } from 'next/cache';
 
@@ -8,7 +9,6 @@ type PasteInput = {
   rawText: string;
   groupName?: string;
   senderName?: string;
-  source?: 'paste' | 'share_sheet';
 };
 
 type PasteResult = {
@@ -24,15 +24,15 @@ export async function pasteWhatsAppMessage(
   await requireFounder();
 
   const rawText = input.rawText?.trim();
-  if (!rawText) throw new Error('rawText is required');
+  if (!rawText) throw new Say('Paste the message first.');
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   const key = env.PAPERCLIP_API_KEY;
   if (!apiUrl) {
-    throw new Error('NEXT_PUBLIC_API_URL is not configured');
+    throw new Say('Not set up yet: NEXT_PUBLIC_API_URL is missing on Vercel.');
   }
   if (!key) {
-    throw new Error('PAPERCLIP_API_KEY is not configured');
+    throw new Say('Not set up yet: PAPERCLIP_API_KEY is missing on Vercel.');
   }
 
   const res = await fetch(`${apiUrl}/agents/intake/whatsapp`, {
@@ -42,18 +42,18 @@ export async function pasteWhatsAppMessage(
       Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify({
-      source: input.source ?? 'paste',
+      source: 'paste',
       rawText,
       groupName: input.groupName,
       senderName: input.senderName,
       receivedAt: new Date().toISOString(),
     }),
     cache: 'no-store',
-  });
+  }).catch(() => null);
 
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`Intake API ${res.status}: ${txt || res.statusText}`);
+  if (!res?.ok) {
+    console.error(`[intake] not read: ${res?.status ?? 'no answer'}`);
+    throw new Say('That was not read. Try again in a minute.');
   }
 
   const data = (await res.json()) as PasteResult;

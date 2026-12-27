@@ -11,8 +11,8 @@ import {
 } from './types';
 
 /**
- * The dashboard sidebar's item titles. A test checks each one is really in
- * components/sidebar.tsx, so a renamed menu item fails here, not on screen.
+ * The menu's item titles. A test checks each one is really in
+ * components/shell/nav.ts, so a renamed menu item fails here, not on screen.
  */
 export const SIDEBAR_TITLES = [
   'Home',
@@ -20,11 +20,12 @@ export const SIDEBAR_TITLES = [
   'Inbox',
   'Scout',
   'Auctions',
-  'Deep appraisals',
-  'Batch',
+  'Appraisals',
+  'Value a list',
+  'Paste a message',
   'Email log',
-  'Field network',
-  'Book',
+  'Builders',
+  'Homes we bought',
   'Investors',
   'Research',
   'Marketing',
@@ -33,14 +34,12 @@ export const SIDEBAR_TITLES = [
   'Outreach',
   'Keyhole',
   'Documents',
-  'Valuation method',
-  'AVM accuracy',
+  'Valuation accuracy',
   'Launch',
   'Strategy',
   'Guide',
   'Changelog',
   'Settings',
-  'LLM usage',
 ] as const;
 
 const ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;

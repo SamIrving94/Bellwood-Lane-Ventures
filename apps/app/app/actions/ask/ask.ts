@@ -22,7 +22,9 @@ import {
   runView,
   specForQuestion,
 } from '@/lib/ask/views';
+import { loadBackOn } from '@/lib/away';
 import { cardStage } from '@/lib/needs-you';
+import { waitedTooLong } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
 import {
   CLAUDE_HAIKU,
@@ -66,9 +68,10 @@ const NOBODY: CallNeeds = { items: [], unknown: 0, complete: true };
 
 /** The sellers on Home's list, as the call list shows them. */
 async function callNeeds(): Promise<CallNeeds> {
-  const needs = await loadNeedsYou();
+  const [needs, backOn] = await Promise.all([loadNeedsYou(), loadBackOn()]);
+  const now = new Date();
   return {
-    items: needs.items.map(({ card, kind, at, by, tries }) => ({
+    items: needs.items.map(({ card, kind, at, by, tries, due, viewed }) => ({
       dealId: card.id,
       name: cardName(card),
       stageName: cardStage(card),
@@ -77,6 +80,9 @@ async function callNeeds(): Promise<CallNeeds> {
       by,
       tries,
       note: card.nextStepNote,
+      due,
+      viewed,
+      waited: kind === 'new' && waitedTooLong(at ?? now, now, backOn),
     })),
     unknown: needs.unknown.length,
     complete: needs.complete,
@@ -163,7 +169,7 @@ export async function askKept(input: {
     return {
       ...EMPTY,
       reply:
-        'The AI is not set up right now, so I can only open pages and charts. Try “leads by week” or “who should I call”.',
+        'The AI is not set up right now, so I can only open pages and charts. Try “new sellers by week” or “who should I call”.',
     };
   }
 
@@ -243,7 +249,7 @@ export async function runAskProposal(
     select: { id: true, sellerName: true, address: true, postcode: true },
   });
   if (!deal) {
-    return { ok: false, error: 'That card is gone.' };
+    return { ok: false, error: 'That seller is no longer in the app.' };
   }
   const name = cardName(deal);
   try {

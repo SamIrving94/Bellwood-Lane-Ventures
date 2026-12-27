@@ -1,4 +1,5 @@
 import { database } from '@repo/database';
+import { firstName } from '@repo/database/person-name';
 import { emailFounders } from '@repo/email/founders';
 import { type InboundOutcome, isStopRequest } from '@repo/sms';
 
@@ -19,7 +20,7 @@ export async function sendSmsAlert(outcome: InboundOutcome): Promise<void> {
         })
         .catch(() => null)
     : null;
-  const first = deal?.sellerName?.trim().split(/\s+/)[0] || 'A seller';
+  const first = firstName(deal?.sellerName) ?? 'A seller';
   const where = deal?.postcode?.trim() ? ` in ${deal.postcode.trim()}` : '';
   const origin = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
   const path = outcome.dealId

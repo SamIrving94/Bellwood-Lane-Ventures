@@ -22,7 +22,7 @@ const penceToPounds = (p?: number | null): number | string =>
 
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getFounderSession();
   if (!session) {

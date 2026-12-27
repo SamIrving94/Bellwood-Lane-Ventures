@@ -142,11 +142,24 @@ describe('what @repo/ai/claude puts on the wire to OpenRouter', () => {
     });
     expect(obj).toEqual({ label: 'probate', score: 7 });
 
-    expect(captured).toHaveLength(4);
+    nextContent = JSON.stringify({ deceasedName: null });
+    const read = await ai.callClaudeForJson({
+      system: 'read it',
+      user: 'what does it say?',
+      files: [
+        { data: 'JVBE', mediaType: 'application/pdf', filename: 'grant.pdf' },
+      ],
+      model: 'claude-sonnet-4-5',
+      feature: 'wire_pdf',
+      bypassRouting: true,
+    });
+    expect(read).toEqual({ deceasedName: null });
+
+    expect(captured).toHaveLength(5);
     for (const call of captured) {
       expect(call.url).toBe('https://openrouter.ai/api/v1/chat/completions');
     }
-    const [p, c, w, o] = captured.map((call) => call.body);
+    const [p, c, w, o, f] = captured.map((call) => call.body);
 
     // Plain call: settings and the provider block pass through untouched.
     expect(p.model).toBe('z-ai/glm-5.2');
@@ -192,8 +205,20 @@ describe('what @repo/ai/claude puts on the wire to OpenRouter', () => {
     expect(o.response_format).toBeUndefined();
     expect(o.provider).toEqual(PREFS);
 
+    // A PDF goes as a file, the way OpenRouter reads them.
+    expect((f.messages as Message[])[1].content).toEqual([
+      {
+        type: 'file',
+        file: {
+          filename: 'grant.pdf',
+          file_data: 'data:application/pdf;base64,JVBE',
+        },
+      },
+      { type: 'text', text: 'what does it say?' },
+    ]);
+
     // Token counts reach the call log.
-    expect(metrics).toHaveLength(4);
+    expect(metrics).toHaveLength(5);
     for (const m of metrics) {
       expect(m).toMatchObject({
         inputTokens: 120,

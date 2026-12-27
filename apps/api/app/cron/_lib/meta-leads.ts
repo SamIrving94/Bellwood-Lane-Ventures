@@ -21,10 +21,11 @@
  *     number the seller did not give.
  */
 
-import { notifyDeal } from '@repo/push';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { database } from '@repo/database';
+import { firstName } from '@repo/database/person-name';
 import { ADDRESS_NOT_GIVEN, ensureDealForQuote } from '@repo/database/pipeline';
+import { notifyDeal } from '@repo/push';
 import { sendNewLeadAlert } from './new-lead-alert';
 
 export const META_LEAD_SOURCE = 'meta_instant_form';
@@ -657,7 +658,7 @@ async function afterMetaLeadSaved(
   }
   try {
     await sendNewLeadAlert({
-      firstName: parsed.contactName.split(/\s+/)[0] || 'Someone',
+      firstName: firstName(parsed.contactName) ?? 'Someone',
       postcode: parsed.postcode,
       hasPhone: Boolean(parsed.contactPhone),
       url: dealId ? `/deals/${dealId}` : `/quotes/${quoteId}`,

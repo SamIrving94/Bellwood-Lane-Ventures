@@ -2,7 +2,7 @@
  * @repo/document-pipeline — public types.
  *
  * `ProbateExtract` is the structured output of running a probate Grant PDF
- * through the OCR + Claude Citations pipeline. Every value field carries a
+ * through the reader (probate-extract.ts). Every value field carries a
  * `Citation` so the founder can verify the claim against the source PDF.
  */
 

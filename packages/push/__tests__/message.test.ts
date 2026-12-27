@@ -2,24 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   alertFor,
   deviceLabel,
-  firstName,
   outwardCode,
   readOffKinds,
   unknownTextAlert,
 } from '../message';
-
-describe('firstName', () => {
-  it('keeps the first name only', () => {
-    expect(firstName('Margaret Smith')).toBe('Margaret');
-    expect(firstName('mrs jane doe')).toBe('Jane');
-    expect(firstName('Dr. A. Patel')).toBe('Patel');
-  });
-  it('shows nothing for an email or a number', () => {
-    expect(firstName('jane@example.com')).toBeNull();
-    expect(firstName('07700 900123')).toBeNull();
-    expect(firstName(null)).toBeNull();
-  });
-});
 
 describe('outwardCode', () => {
   it('keeps the first half of a postcode', () => {

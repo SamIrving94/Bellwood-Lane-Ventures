@@ -10,10 +10,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const geocodePostcode = vi.fn();
 const seedPostcodeForOutcode = vi.fn();
+const findTowns = vi.fn();
 
 vi.mock('@repo/property-data/src/postcodes-io', () => ({
   geocodePostcode: (...a: unknown[]) => geocodePostcode(...a),
   seedPostcodeForOutcode: (...a: unknown[]) => seedPostcodeForOutcode(...a),
+  findTowns: (...a: unknown[]) => findTowns(...a),
 }));
 
 import { outwardCode } from '@repo/scouting/src/track';
@@ -26,6 +28,7 @@ import {
 beforeEach(() => {
   geocodePostcode.mockReset();
   seedPostcodeForOutcode.mockReset();
+  findTowns.mockReset();
 });
 
 describe('resolveArea — the SW3 regression', () => {
@@ -95,6 +98,58 @@ describe('resolveArea — the SW3 regression', () => {
       district: 'SW3',
       radiusMiles: 1,
     });
+  });
+});
+
+describe('a town that is not in our own list', () => {
+  const town = (
+    name: string,
+    county: string,
+    outcode: string,
+    large = true
+  ) => ({
+    name,
+    county,
+    outcode,
+    large,
+  });
+
+  it('is found by name, with a real postcode in its district', async () => {
+    findTowns.mockResolvedValue([
+      town('Maidstone', 'Kent', 'ME14'),
+      town('Maidstone Road', 'Kent', 'TN12', false),
+    ]);
+    seedPostcodeForOutcode.mockResolvedValue({
+      outcome: 'found',
+      postcode: 'ME14 1HH',
+    });
+    expect(await resolveArea(' maidstone ')).toEqual({
+      ok: true,
+      label: 'Maidstone',
+      seedPostcode: 'ME14 1HH',
+      district: 'ME14',
+      radiusMiles: 2,
+    });
+  });
+
+  it('is never guessed when two have the same name', async () => {
+    findTowns.mockResolvedValue([
+      town('Newport', 'Newport', 'NP20'),
+      town('Newport', 'Isle of Wight', 'PO30'),
+    ]);
+    const said = await resolveArea('Newport');
+    expect(said.ok).toBe(false);
+    expect(!said.ok && said.error).toMatch(/more than one Newport/);
+    expect(seedPostcodeForOutcode).not.toHaveBeenCalled();
+  });
+
+  it('tells "no such town" from "nobody answered"', async () => {
+    findTowns.mockResolvedValue([]);
+    const none = await resolveArea('Maidstoen');
+    expect(!none.ok && none.error).toMatch(/Check the spelling/);
+    findTowns.mockResolvedValue(null);
+    const down = await resolveArea('Maidstone');
+    expect(!down.ok && down.error).toMatch(/not answering/);
   });
 });
 

@@ -1,6 +1,7 @@
 import { env } from '@/env';
 import { database } from '@repo/database';
 import { LEGAL_STEPS, LEGAL_STEP_BY_KEY } from '@repo/database/legal-steps';
+import { greetingName } from '@repo/database/person-name';
 import { NextResponse } from 'next/server';
 import { recordCronHeartbeat } from '../_lib/heartbeat';
 
@@ -107,9 +108,8 @@ export const POST = async (request: Request) => {
     const firmLine = deal.solicitorFirm
       ? `${deal.solicitorFirm}${deal.solicitorRef ? ` (ref ${deal.solicitorRef})` : ''}`
       : 'the panel firm';
-    const greeting = deal.solicitorName
-      ? `Hi ${deal.solicitorName.split(' ')[0]},`
-      : 'Hi,';
+    const solicitor = greetingName(deal.solicitorName);
+    const greeting = solicitor ? `Hi ${solicitor},` : 'Hi,';
 
     const draftSubject = `${deal.address}, ${deal.postcode}${deal.solicitorRef ? ` — ref ${deal.solicitorRef}` : ''}: progress check`;
     const draftBody = [

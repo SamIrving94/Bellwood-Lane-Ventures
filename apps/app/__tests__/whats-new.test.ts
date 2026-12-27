@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WHATS_NEW, latestWhatsNew } from '../lib/whats-new';
+import { WHATS_NEW, latestWhatsNew, showNews } from '../lib/whats-new';
 
 describe('whats-new release notes', () => {
   it('has at least one entry and latestWhatsNew returns the first', () => {
@@ -30,5 +30,25 @@ describe('whats-new release notes', () => {
         expect(e.cta.href.startsWith('/')).toBe(true);
       }
     }
+  });
+});
+
+describe('who is shown the newest note', () => {
+  const show = (here: string | null, known: string | null) =>
+    showNews({ id: 'new', here, known });
+
+  it('shows it once to somebody who has seen an older one', () => {
+    expect(show('old', null)).toBe(true);
+    expect(show(null, 'old')).toBe(true);
+    expect(show('new', 'old')).toBe(false);
+  });
+
+  it('is not shown again on a new phone', () => {
+    expect(show(null, 'new')).toBe(false);
+    expect(show('old', 'new')).toBe(false);
+  });
+
+  it('is never shown on a first day', () => {
+    expect(show(null, null)).toBe(false);
   });
 });

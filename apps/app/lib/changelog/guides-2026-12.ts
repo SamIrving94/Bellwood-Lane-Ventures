@@ -5,6 +5,128 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-26-a-fresh-look': {
+    area: 'Pipeline',
+    who: 'Ant and Sam, every day',
+    value:
+      'A booked call used to sit under sixty other people, and an offer we promised could be forgotten. Now the app keeps **our promises on time**: a reply within 24 hours, and an offer within two working days of the viewing.',
+    steps: [
+      {
+        title: 'Start with **Due now**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: '6 sellers need you' },
+          { kind: 'heading', text: 'Due now' },
+          { kind: 'row', cells: ['Jo Example', 'AB1'], badge: '10am' },
+          { kind: 'button', label: 'Call', target: true },
+          { kind: 'button', label: 'Message', variant: 'outline' },
+          { kind: 'button', label: 'Done', variant: 'outline' },
+          { kind: 'heading', text: 'They got in touch' },
+          { kind: 'row', cells: ['Rosa Sample', 'CD2'], badge: '9:12am' },
+        ],
+        result:
+          'A time you agreed comes first. After that it says **how late** it is.',
+      },
+      {
+        title: 'After a viewing, say **how it went**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'How did the viewing go?' },
+          {
+            kind: 'card',
+            title: 'We want to buy it',
+            text: 'Send the offer by Thursday',
+            target: true,
+          },
+          { kind: 'card', title: 'Talk to them again', text: 'Pick when' },
+          {
+            kind: 'card',
+            title: 'It did not happen',
+            text: 'Pick another day for it',
+          },
+          { kind: 'card', title: 'Not for us', text: 'Close this seller' },
+        ],
+        result:
+          '**Send the offer** is now their next step, on the day the website promises it.',
+      },
+      {
+        title: 'Lost somebody? Use **Find**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'type',
+        screen: [
+          {
+            kind: 'input',
+            label: 'Find',
+            value: 'Jo Exampel',
+            placeholder: 'Name, postcode or phone',
+            target: true,
+          },
+          { kind: 'heading', text: 'Did you mean' },
+          { kind: 'row', cells: ['Jo Example', 'AB1'], badge: 'Talking' },
+        ],
+        result:
+          'It finds pages and settings too, by their **old names** as well. On a computer, press **Ctrl K**.',
+      },
+      {
+        title: 'See the week in **Coming up**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/coming-up',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Coming up' },
+          { kind: 'text', text: 'Tomorrow' },
+          { kind: 'row', cells: ['10am', 'Jo Example', 'Call'] },
+          {
+            kind: 'row',
+            cells: ['Any time', 'Rosa Sample', 'Did they reply?'],
+          },
+          { kind: 'text', text: 'Thursday' },
+          { kind: 'row', cells: ['2pm', 'Sam Pretend', 'Viewing'] },
+        ],
+        result: 'Each of them joins your list on Home **on their day**.',
+      },
+      {
+        title: 'No signal? **Carry on**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'look',
+        screen: [
+          { kind: 'badge', label: 'No internet. 1 result kept on this phone.' },
+          { kind: 'heading', text: '5 sellers need you' },
+          { kind: 'row', cells: ['Rosa Sample', 'CD2'], badge: '9:12am' },
+        ],
+        result:
+          'It is saved **once**, by itself, when you are back online. Nothing to press.',
+      },
+      {
+        title: 'The other pages are in the **menu**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'look',
+        screen: [
+          { kind: 'row', cells: ['Finding homes'] },
+          { kind: 'row', cells: ['Money'] },
+          { kind: 'row', cells: ['Marketing'] },
+          { kind: 'row', cells: ['Paperwork'] },
+          { kind: 'row', cells: ['Settings and help'] },
+        ],
+        result:
+          'Nothing has gone. **Contacts** and emails to check are now in **Outreach**.',
+      },
+    ],
+    prs: [242],
+  },
   '2026-12-24-one-list-one-thread': {
     area: 'Pipeline',
     who: 'Ant, every day; Sam when Ant is out',
@@ -772,7 +894,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
           },
         ],
         result:
-          'The card moves to Lost & done as **No reply**. Open it and tap Bring back if they get in touch.',
+          'The card moves to Closed as **No reply**. Open it and tap Bring back if they get in touch.',
       },
       {
         title: 'Write your own WhatsApp message',
@@ -802,7 +924,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
         screen: [
           {
             kind: 'tabs',
-            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            items: ['Pipeline', 'Not now', 'Closed', 'Numbers'],
             active: 3,
           },
           {
@@ -967,7 +1089,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
         screen: [
           {
             kind: 'tabs',
-            items: ['Pipeline', 'Not now', 'Lost & done', 'Numbers'],
+            items: ['Pipeline', 'Not now', 'Closed', 'Numbers'],
             active: 3,
           },
           { kind: 'stat', label: 'New sellers', value: '6' },
@@ -1241,13 +1363,13 @@ export const GUIDES: Record<string, ChangeGuide> = {
     prs: [206],
     steps: [
       {
-        title: 'Open **AVM accuracy**',
+        title: 'Open **Valuation accuracy**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'click',
         screen: [
-          { kind: 'heading', text: 'AVM accuracy' },
+          { kind: 'heading', text: 'Valuation accuracy' },
           { kind: 'stat', label: 'Median error', value: '12%' },
           {
             kind: 'card',
@@ -1262,7 +1384,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **What they share**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1291,7 +1413,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Read **The model’s read**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1313,7 +1435,7 @@ export const GUIDES: Record<string, ChangeGuide> = {
       {
         title: 'Check the **worst misses table**',
         surface: 'dashboard',
-        nav: 'AVM accuracy',
+        nav: 'Valuation accuracy',
         path: '/appraisals/backtest',
         action: 'look',
         screen: [
@@ -1765,11 +1887,11 @@ export const GUIDES: Record<string, ChangeGuide> = {
           { kind: 'button', label: 'Duplicate', variant: 'outline' },
           {
             kind: 'text',
-            text: 'It moves to Lost & done. Nothing is deleted.',
+            text: 'It moves to Closed. Nothing is deleted.',
           },
         ],
         result:
-          'The card moves to **Lost & done**. Move it back from the card to undo.',
+          'The card moves to **Closed**. Move it back from the card to undo.',
       },
       {
         title: 'Chase a Scout lead: **Move to pipeline**',
@@ -2456,6 +2578,14 @@ export const EXTRA: ChangelogEntry[] = [
       'Small faults found in a sweep of the app, now fixed. Most you will never see. A few you will.',
     bullets: [
       {
+        emoji: '🚪',
+        text: '**The sign-in page looks like Kept now.** Same email, same password. To change either one, or to sign out, open **Settings, Your account**.',
+      },
+      {
+        emoji: '🌙',
+        text: '**Light or dark** can be picked in **Settings** too. And if you like your text large, words no longer break in the middle.',
+      },
+      {
         emoji: '🧭',
         text: 'The **Guide** page opens again. It crashed every time.',
       },
@@ -2485,7 +2615,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '🎯',
-        text: 'The monthly **AVM accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
+        text: 'The monthly **Valuation accuracy** check no longer counts a Land Registry outage as “no sales”. Those homes are checked again next month.',
       },
       {
         emoji: '🐕',
