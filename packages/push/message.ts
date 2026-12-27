@@ -19,11 +19,13 @@ export type AlertKind =
   | 'seller_text'
   | 'call_booked'
   | 'call_due'
+  /** A service we pay for needs fixing. Cannot be switched off. */
+  | 'service'
   | 'test';
 
 /** The kinds a founder can switch off, in the order Settings shows them. */
 export const ALERT_CHOICES: {
-  kind: Exclude<AlertKind, 'test'>;
+  kind: Exclude<AlertKind, 'test' | 'service'>;
   label: string;
 }[] = [
   { kind: 'new_lead', label: 'A new seller' },
@@ -93,7 +95,7 @@ function who(deal: AlertDeal): string {
  * words ("website form", "Meta form").
  */
 export function alertFor(
-  kind: Exclude<AlertKind, 'test' | 'call_due'>,
+  kind: Exclude<AlertKind, 'test' | 'call_due' | 'service'>,
   deal: AlertDeal,
   opts: { via?: string } = {}
 ): PushAlert {
