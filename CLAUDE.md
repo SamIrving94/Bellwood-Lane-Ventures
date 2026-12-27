@@ -107,7 +107,7 @@ This is the most important custom surface. Two families of route handlers:
 (Vercel cron). Examples: `pipeline-appraise`, `pipeline-outreach`,
 `pipeline-summary`, `sla-alerts`, `auction-scan`, `marketer-daily/weekly/monthly`,
 `event-poller`, `deep-appraisal`, `agent-prospecting`, `quote-ops`, `keep-alive`,
-`weekly-patterns`, `avm-backtest` (monthly, 28th), `guide-research` (Saturdays;
+`weekly-patterns`, `avm-backtest` (monthly, 28th), `provider-health` (06:45 daily; asks EPC and PropertyData if our keys work, and OpenRouter, Twilio and Resend if there is credit or allowance left; new trouble with those three is emailed to both founders once, by phone alert if the email will not go; its limits are at the top of `cron/_lib/account-checks.ts`), `guide-research` (Saturdays;
 drafts one evergreen guide a week into `GuidePost`, published by hand from
 /marketing/guides), `meta-leads-sync` (half-hourly; the safety net behind
 `/webhooks/meta-leads`, which saves Meta instant-form leads to Quotes as

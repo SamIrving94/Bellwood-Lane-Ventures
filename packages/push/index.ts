@@ -210,7 +210,7 @@ export async function pushToUser(
  * `await notifyDeal(...)` without its own try.
  */
 export async function notifyDeal(
-  kind: Exclude<AlertKind, 'test' | 'call_due'>,
+  kind: Exclude<AlertKind, 'test' | 'call_due' | 'service'>,
   dealId: string,
   opts: { via?: string } = {}
 ): Promise<SendResult> {
