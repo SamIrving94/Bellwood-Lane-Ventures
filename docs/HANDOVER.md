@@ -209,6 +209,23 @@ Negligible until we have volume.
 
 ---
 
+## Will we know before something runs out?
+
+_Added 2026-12-25._ Every morning at 06:45 UTC, `/cron/provider-health` asks
+OpenRouter, Twilio and Resend if they still work and what is left. New
+trouble makes a card on Home and one email to both founders.
+
+| Service | We say so when | What we cannot see |
+|---|---|---|
+| OpenRouter | No credit; or under $5 | **Under $5 needs one more key.** Set `OPENROUTER_MANAGEMENT_KEY` on `bellwood-api` (OpenRouter → Settings → Management keys). Without it we only see "empty" |
+| Twilio | Under 5 (in the account's currency) | |
+| Resend | 80% of the free allowance is used | A day that fills up after 06:45. On a paid plan Resend does not tell us the limit |
+
+Neon has its own hourly check (the watchdog). Vercel, Google Workspace and
+the domain have none: their warnings go to the email on each account.
+
+---
+
 ## Quick troubleshooting
 
 ### Agent submits but no email arrives
