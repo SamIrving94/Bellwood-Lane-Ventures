@@ -1,6 +1,6 @@
 # Tracking events: what the site sends, for the ad manager
 
-_Last verified against the live site: 2026-11-26 (the ad tags). "Our own
+_Last verified against the live site: 2026-12-27 (the form events); the ad tags 2026-11-26. "Our own
 record" was added 2026-11-27._
 
 There are two records. They answer different questions.
@@ -93,11 +93,11 @@ Each event goes three ways at once:
 
 | Event | When | Useful parameters |
 |:---|:---|:---|
-| `sell_form_started` | `/sell` form: address accepted | `step` |
+| `sell_form_started` | `/sell` form: name, phone and email accepted | `step` |
 | `sell_form_step` | `/sell` form: each later step | `step` |
 | `sell_form_submitted` | `/sell` form sent | `situation`, `property_type`, `outward_code` … |
 | `sell_form_failed` | `/sell` form send failed | `status` |
-| `situation_form_started` | Landing-page form: address accepted | `situation`, `step` |
+| `situation_form_started` | Landing-page form: name, phone and email accepted | `situation`, `step` |
 | `situation_form_step` | Landing-page form: each later step | `situation`, `step` |
 | `situation_form_submitted` | Landing-page form sent | `situation`, `source` … |
 | `situation_form_failed` | Landing-page form send failed | `status` |

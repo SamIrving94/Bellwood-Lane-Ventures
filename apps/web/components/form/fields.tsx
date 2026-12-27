@@ -118,6 +118,20 @@ export function TextArea({
 }
 
 /**
+ * On a phone the answers line up in even columns. Left to wrap, they made a
+ * ragged heap that is hard to scan down.
+ */
+const columns = (options: readonly { label: string }[]) => {
+  const longest = Math.max(...options.map((o) => o.label.length));
+  if (longest <= 2) {
+    return 'grid-cols-5';
+  }
+  return longest > 24
+    ? 'grid-cols-1'
+    : 'grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2';
+};
+
+/**
  * One question, one answer, all of the answers showing. Real radio buttons
  * underneath, so arrow keys move between them and a screen reader says
  * "2 of 5".
@@ -142,7 +156,10 @@ export function Choices({
   return (
     <fieldset
       aria-describedby={problem ? `${id}-problem` : undefined}
-      className="m-0 border-0 p-0"
+      aria-invalid={problem ? true : undefined}
+      aria-required="true"
+      className="m-0 min-w-0 border-0 p-0"
+      role="radiogroup"
     >
       <legend
         className={cn(
@@ -152,11 +169,17 @@ export function Choices({
       >
         {legend}
       </legend>
-      <div className={cn('flex flex-wrap gap-2', !hideLegend && 'mt-2.5')}>
+      <div
+        className={cn(
+          'grid @lg:flex @lg:flex-wrap gap-2',
+          columns(options),
+          !hideLegend && 'mt-2.5'
+        )}
+      >
         {options.map((o) => (
           <label
             className={cn(
-              'flex min-h-12 cursor-pointer select-none items-center rounded-full border px-4.5 py-2 text-[1.0625rem] leading-tight transition-colors duration-100',
+              'flex min-h-12 cursor-pointer select-none items-center justify-center rounded-full border px-3 @lg:px-4.5 py-2 text-center text-[1.0625rem] leading-tight transition-colors duration-100',
               'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-leaf has-[:focus-visible]:outline-offset-2',
               value === o.value
                 ? 'border-leaf bg-leaf text-white'

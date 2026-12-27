@@ -53,12 +53,13 @@ export function SiteHeader({
           <Button
             arrow={false}
             className={cn(
-              'min-h-11 whitespace-nowrap px-5 py-2 text-[1rem]',
+              'min-h-11 whitespace-nowrap px-5 max-[26rem]:px-4 py-2 text-[1rem]',
               formHere && 'max-md:hidden'
             )}
             href={formHere ? '#offer' : '/sell#offer'}
           >
-            Send us your details
+            <span className="max-[26rem]:hidden">Send us your details</span>
+            <span className="min-[26rem]:hidden">Get in touch</span>
           </Button>
           {!bare && <SiteMenu />}
         </div>

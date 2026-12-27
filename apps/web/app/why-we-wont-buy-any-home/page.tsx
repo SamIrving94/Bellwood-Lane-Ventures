@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const SITUATIONS_WE_BUY: Array<{ k: string; b: string }> = [
   {
     k: 'Chain break',
-    b: "Buyer pulled out at exchange. You've spent months getting there. We complete in weeks rather than months so the chain holds and your onward move survives.",
+    b: "Buyer pulled out at exchange. You've spent months getting there. We complete in weeks rather than months, which gives your onward move its best chance.",
   },
   {
     k: 'Mortgage refused',
@@ -31,7 +31,7 @@ const SITUATIONS_WE_BUY: Array<{ k: string; b: string }> = [
   },
   {
     k: 'Probate',
-    b: 'Executors in different places, and an empty home that still needs insuring and looking after. We agree the price now and complete when the grant arrives.',
+    b: 'Executors in different places, and an empty home that still needs insuring and looking after. We agree the price now and complete once the grant arrives.',
   },
   {
     k: 'Repossession risk',
@@ -108,9 +108,15 @@ const SITUATIONS_WE_BUY_FROM: Array<{
     href: '/problem-property',
   },
   {
-    situation: 'Distressed sale (financial, divorce, repossession risk)',
-    route: 'Read what we won’t buy, then send us your details',
-    href: '/sell',
+    situation: 'Divorce or separation',
+    route: 'Start with the separation page',
+    href: '/separation',
+  },
+  // Free advice first, never our own form (docs/brand/KEPT.md, debt).
+  {
+    situation: 'Money trouble, or a lender threatening repossession',
+    route: 'Speak to StepChange first. It is free',
+    href: 'https://www.stepchange.org',
   },
 ];
 
@@ -248,7 +254,7 @@ export default function WhyWeWontBuyAnyHomePage() {
         </Closing>
       </main>
 
-      <SiteFooter disclaimer="Kept is a UK cash property buyer, not an FCA-authorised firm. We do not provide financial or legal advice. Seek independent legal and debt advice before accepting any offer. All offers are subject to satisfactory survey and title searches." />
+      <SiteFooter disclaimer="Kept is a UK cash property buyer, not an FCA-authorised firm. We do not provide financial or legal advice. Seek independent legal and debt advice before accepting any offer. An offer can change for three reasons only: a serious defect the survey finds, a problem with the title, or information that turns out to be wrong." />
     </>
   );
 }

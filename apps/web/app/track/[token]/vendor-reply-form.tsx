@@ -1,7 +1,8 @@
 'use client';
 
 import { SendProblem, TextArea, TextField } from '@/components/form/fields';
-import { type FormEvent, useRef, useState } from 'react';
+import { isEmail } from '@/lib/seller-form';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 /**
  * A message from the tracking page. It lands in the seller's thread on their
@@ -22,9 +23,49 @@ export function VendorReplyForm({
   const [website, setWebsite] = useState(''); // honeypot
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [missing, setMissing] = useState(false);
+  const [badEmail, setBadEmail] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const busy = useRef(false);
   const form = useRef<HTMLFormElement>(null);
+  const thanks = useRef<HTMLParagraphElement>(null);
+  const cameBack = useRef(false);
+  const key = `kept-message:${token}`;
+
+  // A half-written message outlives a refresh, in this tab only.
+  useEffect(() => {
+    try {
+      const kept = window.sessionStorage.getItem(key);
+      if (kept) {
+        setMessage((now) => now || kept);
+      }
+    } catch {
+      // Storage blocked: it just is not kept.
+    }
+  }, [key]);
+  const write = (text: string) => {
+    setMessage(text);
+    setMissing(false);
+    try {
+      if (text) {
+        window.sessionStorage.setItem(key, text);
+      } else {
+        window.sessionStorage.removeItem(key);
+      }
+    } catch {
+      // As above.
+    }
+  };
+
+  // The box they were in has gone, so the keyboard goes to what replaced it.
+  useEffect(() => {
+    if (status === 'sent') {
+      thanks.current?.focus();
+      cameBack.current = true;
+    } else if (status === 'idle' && cameBack.current) {
+      cameBack.current = false;
+      form.current?.querySelector('textarea')?.focus();
+    }
+  }, [status]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -34,6 +75,11 @@ export function VendorReplyForm({
     if (!message.trim()) {
       setMissing(true);
       form.current?.querySelector('textarea')?.focus();
+      return;
+    }
+    if (email.trim() && !isEmail(email)) {
+      setBadEmail(true);
+      form.current?.querySelector<HTMLInputElement>('[type="email"]')?.focus();
       return;
     }
     busy.current = true;
@@ -52,6 +98,7 @@ export function VendorReplyForm({
         }),
       });
       if (res.ok) {
+        write('');
         setStatus('sent');
         return;
       }
@@ -59,16 +106,14 @@ export function VendorReplyForm({
       setFailed(
         res.status === 429
           ? 'That is a lot of messages in a short time. Wait a while, or email us.'
-          : res.status === 400
-            ? 'Check the email address, or leave it empty, then press Send again.'
-            : 'That did not go through. Your message is still here. Try again, or email us.'
+          : 'That did not go through. Your message is still here. Try again, or email us.'
       );
     } catch {
       setStatus('idle');
       setFailed(
         navigator.onLine
           ? 'That did not go through. Your message is still here. Try again, or email us.'
-          : 'You are not connected to the internet. Your message is still here. Press Send again when you have a signal.'
+          : 'You are not connected to the internet. Your message is still here. Press Send message again when you have a signal.'
       );
     } finally {
       busy.current = false;
@@ -77,18 +122,14 @@ export function VendorReplyForm({
 
   if (status === 'sent') {
     return (
-      <div
-        className="mt-6 rounded-[4px] border border-hair bg-white p-6"
-        role="status"
-      >
-        <p className="t-sub text-forest">Thank you. We have your message.</p>
+      <div className="mt-6 rounded-[4px] border border-hair bg-white p-6">
+        <p className="t-sub text-forest" ref={thanks} tabIndex={-1}>
+          Thank you. We have your message.
+        </p>
         <p className="t-body mt-2">Anthony will reply {promise}.</p>
         <button
           className="link mt-3 min-h-11 text-[1.0625rem]"
-          onClick={() => {
-            setMessage('');
-            setStatus('idle');
-          }}
+          onClick={() => setStatus('idle')}
           type="button"
         >
           Write another
@@ -102,10 +143,7 @@ export function VendorReplyForm({
       <TextArea
         label="Your message"
         maxLength={2000}
-        onChange={(e) => {
-          setMessage(e.target.value);
-          setMissing(false);
-        }}
+        onChange={(e) => write(e.target.value)}
         problem={missing ? 'Write your message first.' : undefined}
         rows={4}
         value={message}
@@ -123,7 +161,15 @@ export function VendorReplyForm({
           inputMode="email"
           label="Email (optional)"
           maxLength={200}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setBadEmail(false);
+          }}
+          problem={
+            badEmail
+              ? 'That email address does not look right. Check it, or leave it empty.'
+              : undefined
+          }
           type="email"
           value={email}
         />

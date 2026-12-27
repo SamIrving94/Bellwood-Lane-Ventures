@@ -682,7 +682,7 @@ export function CookieConsent(props: ConsentTags) {
   return (
     <section
       aria-label="Cookie choice"
-      className="fixed inset-x-0 bottom-0 z-[60] max-h-[85vh] overflow-y-auto border-hair border-t bg-white px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-forest shadow-[0_-12px_32px_-20px_rgba(31,51,43,0.5)] motion-safe:animate-[step-in_220ms_ease-out_backwards] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:max-w-md sm:rounded-[4px] sm:border sm:p-6"
+      className="fixed inset-x-0 bottom-0 z-[60] max-h-[85vh] overflow-y-auto border-hair border-t bg-white px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-forest shadow-[0_-12px_32px_-20px_rgba(31,51,43,0.5)] motion-safe:animate-[step-in_220ms_ease-out_backwards] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-md sm:rounded-[4px] sm:border sm:p-6"
       data-cookie-banner
     >
       <h2 className="sr-only">Cookies: your choice</h2>

@@ -137,6 +137,10 @@ export const splitPostcode = (
 const EMAIL_RE =
   /^(?!\.)(?!.*\.\.)([A-Z0-9_'+\-.]*)[A-Z0-9_+-]@([A-Z0-9][A-Z0-9-]*\.)+[A-Z]{2,}$/i;
 
+export const isEmail = (typed: string) => EMAIL_RE.test(typed.trim());
+
+const HAS_A_WORD_RE = /\p{L}{2,}/u;
+
 const digits = (p: string) => p.replace(/\D/g, '');
 
 export type Problems = Partial<Record<string, string>>;
@@ -165,13 +169,14 @@ export const problemsIn = (
     }
     if (!a.email.trim()) {
       p.email = 'We need an email address, to send your written offer to.';
-    } else if (!EMAIL_RE.test(a.email.trim())) {
+    } else if (!isEmail(a.email)) {
       p.email = 'That email address does not look right. Please check it.';
     }
   }
   if (step === 'address') {
     const at = splitPostcode(a.line1, a.postcode);
-    if (at.line1.length < 1) {
+    // "9" alone is a number with no street: nobody could find the home.
+    if (!HAS_A_WORD_RE.test(at.line1)) {
       p.line1 = 'Add the house number or name, and the street.';
     }
     if (!at.postcode) {

@@ -1,4 +1,5 @@
 import { Button } from '@/components/brand';
+import { Say } from '@/components/reply-time';
 import { cn } from '@repo/design-system/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -30,10 +31,12 @@ export function Steps({
             <h3 className="t-sub">{s.t}</h3>
             {s.when && (
               <p className="mt-1 font-semibold text-[1rem] text-forest leading-snug">
-                {s.when}
+                <Say>{s.when}</Say>
               </p>
             )}
-            <p className="t-body mt-2 max-w-[62ch]">{s.d}</p>
+            <p className="t-body mt-2 max-w-[62ch]">
+              <Say>{s.d}</Say>
+            </p>
           </div>
         </li>
       ))}

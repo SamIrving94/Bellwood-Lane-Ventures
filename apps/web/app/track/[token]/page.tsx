@@ -4,12 +4,14 @@
 import { BookCallLink } from '@/components/book-call-link';
 import { LogoLockup } from '@/components/brand';
 import { replyPromise } from '@/lib/holiday';
+import { stillToCome } from '@/lib/still-to-come';
 import { findBookedCall, formatUkTime } from '@repo/calendly/booking';
 import { getSellerBookingLink } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
 import { cn } from '@repo/design-system/lib/utils';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { VendorReplyForm } from './vendor-reply-form';
 
@@ -105,6 +107,11 @@ export default async function TrackPage({
   );
   const offer = offerSentByPerson ? trackToken.quoteRequest?.offer : null;
 
+  const accepted = updates.find((u) => u.kind === 'offer_accepted');
+  const done = updates.some((u) => u.kind === 'completed');
+  const heldStill = offer ? offer.lockedUntil.getTime() > Date.now() : false;
+  const ahead = stillToCome(updates);
+
   // "Book a call" while it is still early: an enquiry with no offer sent and
   // no call already booked. Null when no booking page is switched on for
   // sellers (Settings → Booking), so the page reads as before.
@@ -165,15 +172,24 @@ export default async function TrackPage({
               {formatGBP(offer.offerPence)}
             </p>
             <p className="t-body mt-4">
-              We hold it until {when(offer.lockedUntil)}.
+              {accepted
+                ? `You accepted it on ${when(accepted.createdAt, false)}.`
+                : heldStill
+                  ? `We hold it until ${when(offer.lockedUntil)}.`
+                  : `We held it until ${when(offer.lockedUntil)}. Still thinking? Write to us below.`}
             </p>
-            {/* An aim, never a promise: searches and the other solicitor are
+            {!done && (
+              <>
+                {/* An aim, never a promise: searches and the other solicitor are
                 not in our hands (founder, 27 Dec 2026: no false view of how
                 long things take). */}
-            <p className="t-body mt-1">
-              We aim to complete {offer.completionDays} days after you accept.
-              The legal work can take longer. If it does, we will tell you here.
-            </p>
+                <p className="t-body mt-1">
+                  We aim to complete {offer.completionDays} days after you
+                  accept. The legal work can take longer. If it does, we will
+                  tell you here.
+                </p>
+              </>
+            )}
           </section>
         )}
 
@@ -249,18 +265,44 @@ export default async function TrackPage({
           Newest first. Come back to this page any time to see where things are.
         </p>
 
+        {ahead.length > 0 && (
+          <>
+            <h2 className="t-sub mt-12 text-forest">Still to come</h2>
+            <ol className="mt-5 grid gap-3">
+              {ahead.map((step) => (
+                <li className="t-body flex gap-4" key={step}>
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 h-5 w-5 shrink-0 rounded-full border-2 border-edge"
+                  />
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+
         <section className="mt-14 border-hair border-t pt-10">
           <h2 className="t-sub text-forest">Ask us anything</h2>
           <p className="t-body mt-2">
             Anyone with this link sees the same page at the same time: you, your
-            solicitor, an agent if there is one. If something looks wrong, or
-            you want to know more, write to us here or at{' '}
+            solicitor, an agent if there is one. That includes the price, once
+            there is one, so share it only with people you trust.
+          </p>
+          <p className="t-body mt-3">
+            If something looks wrong, or you want to know more, write to us here
+            or at{' '}
             <a className="link" href="mailto:sam@wearekept.co.uk">
               sam@wearekept.co.uk
             </a>
             .
           </p>
           <VendorReplyForm promise={replyPromise()} token={token} />
+          <p className="t-small mt-3">
+            <Link className="link" href="/legal/privacy">
+              How we use what you tell us
+            </Link>
+          </p>
         </section>
 
         <p className="t-small mt-14 border-hair border-t pt-6">

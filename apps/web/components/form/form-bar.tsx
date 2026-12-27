@@ -42,6 +42,13 @@ export function FormBar({ label }: { label: string }) {
       <a
         className="flex min-h-12 items-center justify-center rounded-full bg-leaf px-6 py-2 text-center font-semibold text-[1.0625rem] text-white leading-tight"
         href="#offer"
+        onClick={(e) => {
+          // By hand: following the link adds a stop to the phone's Back.
+          e.preventDefault();
+          const form = document.getElementById('offer');
+          form?.scrollIntoView({ block: 'start' });
+          form?.querySelector('h2')?.focus({ preventScroll: true });
+        }}
       >
         {label}
       </a>

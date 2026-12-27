@@ -325,7 +325,7 @@ function getFounderEmail(): string {
  */
 const TRAILING_SLASH = /\/$/;
 
-function getWebOrigin(): string {
+export function getWebOrigin(): string {
   if (process.env.VERCEL_ENV === 'production') {
     return brand.url.replace(TRAILING_SLASH, '');
   }

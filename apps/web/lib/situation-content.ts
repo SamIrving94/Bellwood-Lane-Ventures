@@ -12,6 +12,11 @@ import type { SituationValue } from '@/lib/situations';
  * working days of viewing, held for a week) while this template predated
  * it, so every 72-hour / 24–48-hour string here is aligned to the homepage
  * promise. The backend lock in packages/instant-offer matches.
+ *
+ * Timing words were softened on 27 Dec 2026 (founder: never a false view of
+ * how long things take). We do not control the probate registry, searches or
+ * the other solicitor, so no page promises a date. `{reply}` is filled in by
+ * components/reply-time.tsx, which knows when we are on a break.
  */
 
 export type SituationKey =
@@ -66,7 +71,7 @@ const KEPT_STEPS: SituationContent['steps'] = [
   {
     n: '01',
     t: 'You get in touch',
-    d: 'Tell us the address and a little about your situation. We come back to you within 24 hours. Before we bother you for anything else, we pull what we can ourselves: Land Registry, EPC, planning.',
+    d: 'Tell us the address and a little about your situation. We come back to you {reply}. Before we bother you for anything else, we pull what we can ourselves: Land Registry, EPC, planning.',
   },
   {
     n: '02',
@@ -92,12 +97,12 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     eyebrow: 'a guide for executors',
     h1a: 'Probate,',
     h1b: 'in plain English.',
-    sub: 'You have lost someone, and now there is a house to deal with as well. This page sets out what happens next: the steps in the order they come, the two dates that genuinely matter, and where selling fits. Nothing here needs doing today. And if you would rather talk it through than read it, Anthony answers himself, within 24 hours.',
+    sub: 'You have lost someone, and now there is a house to deal with as well. This page sets out what happens next: the steps in the order they come, the two dates that genuinely matter, and where selling fits. Nothing here needs doing today. And if you would rather talk it through than read it, Anthony answers himself, {reply}.',
     disclaimer:
       'This is general information, not legal or tax advice. For the estate’s specific position, speak to a solicitor.',
-    fitTitle: 'Agree the price now. Complete on the grant date.',
+    fitTitle: 'Agree the price now. Complete once the grant arrives.',
     fitBody:
-      'Because completion has to wait for the grant anyway, the waiting costs you nothing with us. We come and view the property, confirm the price in writing, and set completion for the day the grant arrives. It becomes one less thing to think about while you deal with everything else.',
+      'Because completion has to wait for the grant anyway, the waiting costs you nothing with us. We come and view the property, confirm the price in writing, and complete as soon as the legal work allows once the grant is here. It becomes one less thing to think about while you deal with everything else.',
     cards: [
       {
         t: 'Price certainty',
@@ -159,7 +164,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     faqs: [
       {
         q: 'Can we agree a sale before the grant of probate?',
-        a: 'Yes. You can market the property, receive offers and agree a price at any point. Completion, meaning money and keys changing hands, has to wait for the grant. We routinely agree a price early and set completion for the grant date.',
+        a: 'Yes. You can market the property, receive offers and agree a price at any point. Completion, meaning money and keys changing hands, has to wait for the grant. We can agree a price early, and complete once the grant is here.',
       },
       {
         q: 'Do all the executors have to agree?',
@@ -193,8 +198,8 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
         d: 'Cash, no mortgage condition, no onward buyer behind us. The risk that just cost you this sale is the one thing we remove.',
       },
       {
-        t: 'Your onward purchase survives',
-        d: 'We can complete in as little as two weeks, so the house you are buying does not go back on the market while you start again.',
+        t: 'A better chance of keeping your next home',
+        d: 'We can complete in as little as two weeks when the legal work allows. That gives the seller of your next home a reason to wait.',
       },
       {
         t: 'No fees, and you can still walk',
@@ -232,7 +237,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
         d: 'We view the property once. No open days, no stream of strangers through a house one of you may still be living in.',
       },
       {
-        t: 'A date you can hold us to',
+        t: 'A price you can hold us to',
         d: 'The price is confirmed in writing and held for a week. We do not renegotiate between offer and exchange.',
       },
       {
@@ -265,10 +270,10 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     sub: 'Signatures across time zones, an empty house behind you, and a life starting somewhere else. We view the property, confirm the price in writing, and complete on the date that suits the move rather than the market.',
     fitTitle: 'The house stops being the thing holding you up.',
     fitBody:
-      'An empty property left on the market is viewings you cannot host, a chain you cannot manage from another country, and insurance that quietly lapses. We remove all three by buying it ourselves, on your date.',
+      'An empty property left on the market is viewings you cannot host, a chain you cannot manage from another country, and insurance that quietly lapses. We remove all three by buying it ourselves, around your date.',
     cards: [
       {
-        t: 'Completion on your date',
+        t: 'Completion around your date',
         d: 'Fast when you need fast, in as little as two weeks. Patient when you are still waiting on somewhere to move to.',
       },
       {
@@ -363,7 +368,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
       },
       {
         t: 'Your timeline, either way',
-        d: 'Fast when you need fast, in as little as two weeks. Patient when you are waiting on something else. You set the date; we work to it.',
+        d: 'Fast when you need fast, in as little as two weeks. Patient when you are waiting on something else. You tell us the date you need. We work towards it, and say so early if it cannot be met.',
       },
       {
         t: 'In writing, held for a week',

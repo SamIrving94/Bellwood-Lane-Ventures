@@ -8,6 +8,13 @@ import {
   clientIp,
   retryAfterSeconds,
 } from '@/lib/rate-limit';
+import {
+  type EarlierEnquiry,
+  earlierEnquiry,
+  idTaken,
+  isFormId,
+  sameEmail,
+} from '@/lib/started-enquiry';
 import { CLAUDE_HAIKU, callClaudeForJson } from '@repo/ai/claude';
 import {
   leadSourceColumns,
@@ -17,12 +24,15 @@ import { brand } from '@repo/brand';
 import { database } from '@repo/database';
 import { withFirstZero } from '@repo/database/phone';
 import {
-  ADDRESS_NOT_GIVEN,
   ensureDealForQuote,
   fillDealFromFinishedQuote,
 } from '@repo/database/pipeline';
 import { withinTime } from '@repo/database/within-time';
-import { recordDealUpdate } from '@repo/deal-updates';
+import {
+  ensureTrackToken,
+  getWebOrigin,
+  recordDealUpdate,
+} from '@repo/deal-updates';
 import {
   getSellerBookingLink,
   type SellerBookingLink,
@@ -93,9 +103,9 @@ const InputSchema = z.object({
    */
   leadSource: z.unknown().optional(),
   /**
-   * Every seller form saves name, phone and email first
-   * (/api/quote/start). Its id comes back here so the finished form fills
-   * in that same enquiry instead of making a second one.
+   * The id the form chose for this enquiry. It saves name, phone and email
+   * under it first (/api/quote/start), and the finished form fills in that
+   * same row instead of making a second one (lib/started-enquiry.ts).
    */
   startedQuoteId: z.string().max(64).optional(),
   /**
@@ -113,41 +123,42 @@ const InputSchema = z.object({
     .optional(),
 });
 
-/** How long a contact-details-only enquiry waits to be finished. */
-const STARTED_QUOTE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const digits = (phone: string | null | undefined) =>
+  (phone ?? '').replace(/\D/g, '');
 
 /**
- * The enquiry /api/quote/start saved, if this is the same seller finishing
- * it: still draft, still no address, the same email, under a day old.
- * Anything else makes a new enquiry, as before, so a stale or wrong id can
- * never overwrite someone else's details.
+ * This very enquiry, sent and saved before: our reply never reached them, or
+ * they pressed Send again. A different address or number is new information,
+ * so that is saved as an enquiry of its own.
  */
-async function findStartedQuote(
+const isRepeat = (
+  earlier: EarlierEnquiry | null,
+  input: z.infer<typeof InputSchema>
+) =>
+  earlier !== null &&
+  !earlier.unfinished &&
+  earlier.address === input.address &&
+  sameEmail(earlier.contactEmail, input.contactEmail) &&
+  digits(earlier.contactPhone) === digits(input.contactPhone);
+
+/** What the first send answered. Saves, prices and emails nothing. */
+async function answerAgain(
   id: string,
-  email: string
-): Promise<{ id: string } | null> {
-  const row = await database.quoteRequest
-    .findUnique({
-      where: { id },
-      select: {
-        id: true,
-        status: true,
-        address: true,
-        contactEmail: true,
-        createdAt: true,
-      },
-    })
-    .catch(() => null);
-  if (
-    !row ||
-    row.status !== 'draft' ||
-    row.address !== ADDRESS_NOT_GIVEN ||
-    row.contactEmail.toLowerCase() !== email.toLowerCase() ||
-    Date.now() - row.createdAt.getTime() > STARTED_QUOTE_MAX_AGE_MS
-  ) {
-    return null;
-  }
-  return { id: row.id };
+  input: z.infer<typeof InputSchema>
+): Promise<NextResponse> {
+  const [token, booking] = await Promise.all([
+    ensureTrackToken({ quoteRequestId: id }).catch(() => null),
+    getSellerBookingLink({
+      refId: id,
+      name: input.contactName,
+      email: input.contactEmail,
+    }),
+  ]);
+  return NextResponse.json({
+    quoteId: id,
+    trackUrl: token ? `${getWebOrigin()}/track/${token.token}` : null,
+    booking,
+  });
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -611,11 +622,24 @@ export async function POST(request: Request) {
 
   // Second cap on the submitted address: an attacker rotating IPs still cannot
   // mail-bomb one recipient, and one honest seller cannot loop the engine.
-  const emailLimit = await checkRateLimit(
-    LIMITS.quoteByEmail,
-    `email:${input.contactEmail.toLowerCase()}`
+  // An enquiry whose first step was counted for this address is not counted
+  // twice.
+  const earlier = await earlierEnquiry(
+    input.startedQuoteId,
+    input.contactEmail
   );
-  if (!emailLimit.ok) {
+  if (isRepeat(earlier, input) && earlier) {
+    return answerAgain(earlier.id, input);
+  }
+  let started = earlier?.unfinished ? earlier : null;
+  const emailLimit =
+    started && sameEmail(started.contactEmail, input.contactEmail)
+      ? null
+      : await checkRateLimit(
+          LIMITS.quoteByEmail,
+          `email:${input.contactEmail.toLowerCase()}`
+        );
+  if (emailLimit && !emailLimit.ok) {
     return NextResponse.json(
       {
         error:
@@ -630,7 +654,6 @@ export async function POST(request: Request) {
 
   // Create QuoteRequest with processing status
   let quoteRequest;
-  let resumedQuote = false;
   let autoCreatedAgent: {
     referralCode: string;
     contactName: string;
@@ -662,14 +685,6 @@ export async function POST(request: Request) {
           ? 'agent_portal'
           : 'public_web';
 
-    const started = input.startedQuoteId
-      ? await withinTime(
-          findStartedQuote(input.startedQuoteId, input.contactEmail),
-          SAVE_LIMIT_MS
-        )
-      : null;
-    resumedQuote = started !== null;
-
     const fields = {
       source,
       referralCode: input.referralCode
@@ -691,24 +706,48 @@ export async function POST(request: Request) {
       notes,
       status: 'processing' as const,
     };
-    quoteRequest = await withinTime(
-      started
-        ? database.quoteRequest.update({
-            where: { id: started.id },
-            data: fields,
-          })
-        : database.quoteRequest.create({ data: fields }),
-      SAVE_LIMIT_MS
-    );
+    const update = (id: string) =>
+      withinTime(
+        database.quoteRequest.update({ where: { id }, data: fields }),
+        SAVE_LIMIT_MS
+      );
+    const create = (id?: string) =>
+      withinTime(
+        database.quoteRequest.create({ data: { ...fields, id } }),
+        SAVE_LIMIT_MS
+      );
+    if (started) {
+      quoteRequest = await update(started.id);
+    } else if (earlier || !isFormId(input.startedQuoteId)) {
+      quoteRequest = await create();
+    } else {
+      try {
+        quoteRequest = await create(input.startedQuoteId);
+      } catch (err) {
+        if (!idTaken(err)) {
+          throw err;
+        }
+        // Another send of this enquiry got there a moment ago. Fill it in if
+        // that was only the first step; never answer "saved" over details
+        // nobody has.
+        const now = await earlierEnquiry(
+          input.startedQuoteId,
+          input.contactEmail
+        );
+        if (now && isRepeat(now, input)) {
+          return answerAgain(now.id, input);
+        }
+        started = now?.unfinished ? now : null;
+        quoteRequest = started ? await update(started.id) : await create();
+      }
+    }
 
     // Which advert, search or site brought them. Best-effort, and in its own
     // table on purpose (QuoteRequestSource in schema.prisma): the enquiry is
     // already saved above, so a missing table or a failed row costs us the
     // source and nothing else.
     // A resumed enquiry already has its source row (saved at the start).
-    const visitSource = resumedQuote
-      ? null
-      : sanitizeLeadSource(input.leadSource);
+    const visitSource = started ? null : sanitizeLeadSource(input.leadSource);
     if (visitSource) {
       try {
         await database.quoteRequestSource.create({
@@ -811,6 +850,7 @@ export async function POST(request: Request) {
   // waits on it; if it fails (or the link table is not migrated yet) the
   // pipeline-sync cron makes the card within 30 minutes.
   const savedQuoteId = quoteRequest.id;
+  const resumedQuote = started !== null;
   after(async () => {
     try {
       const card = await ensureDealForQuote(database, savedQuoteId);

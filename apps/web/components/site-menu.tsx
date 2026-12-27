@@ -4,7 +4,7 @@ import { SITE_MAP } from '@/lib/site-map';
 import { brand } from '@repo/brand';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 /**
  * The menu on a phone or tablet: every page, in the footer's own groups. A
@@ -15,12 +15,12 @@ export function SiteMenu() {
   const box = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
 
-  const close = () => box.current?.removeAttribute('open');
+  const close = useCallback(() => box.current?.removeAttribute('open'), []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: closes on arrival.
-  useEffect(close, [pathname]);
-
+  // Closes on arrival, and listens afresh on each page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the page is the point.
   useEffect(() => {
+    close();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && box.current?.open) {
         close();
@@ -38,7 +38,7 @@ export function SiteMenu() {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onPress);
     };
-  }, []);
+  }, [pathname, close]);
 
   return (
     <details className="group lg:hidden" ref={box}>

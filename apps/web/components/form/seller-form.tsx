@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  BookCallLink,
-  type BookingLink,
-  readBookingLink,
-} from '@/components/book-call-link';
+import { BookCallLink, readBookingLink } from '@/components/book-call-link';
 import { ContactConsent } from '@/components/contact-consent';
 import { sendLead } from '@/components/cookie-consent';
 import {
@@ -14,8 +10,13 @@ import {
   TextField,
 } from '@/components/form/fields';
 import { saveContactFirst } from '@/lib/contact-first';
-import { clearDraft, readDraft, saveDraft } from '@/lib/form-draft';
-import { replyPromise } from '@/lib/holiday';
+import {
+  type SentNote,
+  newDraft,
+  readDraft,
+  saveDraft,
+} from '@/lib/form-draft';
+import { replyPromise, usualPromise } from '@/lib/holiday';
 import { leadSource } from '@/lib/lead-source';
 import {
   type Answers,
@@ -66,7 +67,10 @@ import {
  * How it behaves, and why:
  *  - Continue never waits. The save runs behind the next question, and is
  *    tried again at each step until it has worked.
- *  - A refresh keeps everything (lib/form-draft.ts).
+ *  - A refresh keeps everything, before and after sending, and so does
+ *    going to another page with the form on it (lib/form-draft.ts).
+ *  - One seller is one enquiry: the form makes its id, so a lost reply, a
+ *    second try or a corrected number never makes another.
  *  - The phone's own Back goes back one question, not off the page.
  *  - What is wrong is said under the box it is about, and the keyboard goes
  *    there.
@@ -95,7 +99,7 @@ const TITLES: Record<StepId, string> = {
   contact: 'Where can we reach you?',
   address: 'What is the address?',
   property: 'What kind of property is it?',
-  condition: 'What state is it in, and how soon?',
+  condition: 'Its condition, and your timing',
   reason: 'Why are you selling?',
   extra: 'Last few questions',
 };
@@ -109,6 +113,29 @@ type Failure = 'offline' | 'slow' | 'busy' | 'other';
 // before it paints. (useLayoutEffect warns when it runs on the server.)
 const useBeforePaint =
   typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+/** This place in the browser's history, when it is one of ours. */
+const place = (): { step: StepId; depth: number } | null => {
+  const s = window.history.state as {
+    keptStep?: StepId;
+    keptDepth?: number;
+  } | null;
+  return s?.keptStep ? { step: s.keptStep, depth: s.keptDepth ?? 0 } : null;
+};
+
+/**
+ * Each question gets a place in the browser's history, so Back goes back one
+ * question. `depth` counts the questions of ours behind it. Straight to the
+ * prototype, past the copies of pushState that Google's and Meta's tags put
+ * in its place: they would count every question as another page viewed. The
+ * address does not change.
+ */
+const mark = (how: 'pushState' | 'replaceState', step: StepId, depth: number) =>
+  window.History.prototype[how].call(
+    window.history,
+    { ...window.history.state, keptStep: step, keptDepth: depth },
+    ''
+  );
 
 const contactKey = (a: Answers) =>
   [a.name.trim(), a.phone.trim(), a.email.trim().toLowerCase()].join('|');
@@ -128,22 +155,19 @@ export function SellerForm({
   const [problems, setProblems] = useState<Problems>({});
   const [failure, setFailure] = useState<Failure | null>(null);
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<{
-    booking: BookingLink | null;
-    trackUrl: string | null;
-  } | null>(null);
+  const [sent, setSent] = useState<SentNote | null>(null);
   // Until the page is alive, Continue is a plain button: a real submit then
   // would reload the page and lose what was typed.
   const [ready, setReady] = useState(false);
-  const [promise, setPromise] = useState('within 24 hours, Monday to Friday');
+  const [promise, setPromise] = useState(usualPromise);
 
   const card = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const started = useRef<{ id: string | null; for: string }>({
-    id: null,
-    for: '',
-  });
+  /** The enquiry this is: its id, and the contact details saved under it. */
+  const enquiry = useRef({ id: '', savedFor: '', tries: 0 });
+  /** How far they got on the other pages' forms. */
+  const reached = useRef<Record<string, StepId>>({});
   const starting = useRef<Promise<void> | null>(null);
   const isSending = useRef(false);
   const isSent = useRef(false);
@@ -160,11 +184,18 @@ export function SellerForm({
   // ——— Coming back to it ———
 
   useBeforePaint(() => {
-    const kept = readDraft(source);
+    const kept = readDraft();
+    const draft = kept ?? newDraft();
+    enquiry.current = { id: draft.id, savedFor: draft.savedFor, tries: 0 };
+    let first: StepId = 'contact';
     if (kept) {
-      started.current = { id: kept.startedId, for: kept.startedFor };
+      reached.current = kept.steps;
+      const was = kept.steps[source];
+      first = was && steps.includes(was) ? was : 'contact';
+      isSent.current = kept.sent !== null;
       setAnswers(kept.answers);
-      setStep(steps.includes(kept.step) ? kept.step : 'contact');
+      setStep(first);
+      setSent(kept.sent);
     } else if (form.current) {
       // On a slow line people type before the page is alive. React knows
       // nothing of it, and would wipe it at the first change.
@@ -178,6 +209,10 @@ export function SellerForm({
         email: typed('email'),
       }));
     }
+    // This place in the history is this question's, or Back from the next
+    // one would have nothing to show.
+    const here = place();
+    mark('replaceState', first, here?.step === first ? here.depth : 0);
     setPromise(replyPromise());
     setReady(true);
     // Only when the form first appears.
@@ -186,11 +221,13 @@ export function SellerForm({
 
   useEffect(() => {
     if (ready && !isSent.current) {
-      saveDraft(source, {
+      reached.current = { ...reached.current, [source]: step };
+      saveDraft({
         answers,
-        step,
-        startedId: started.current.id,
-        startedFor: started.current.for,
+        steps: reached.current,
+        id: enquiry.current.id,
+        savedFor: enquiry.current.savedFor,
+        sent: null,
       });
     }
   }, [answers, step, ready, source]);
@@ -213,58 +250,52 @@ export function SellerForm({
     });
   }, []);
 
-  /**
-   * Each question gets a place in the browser's history, so Back goes back
-   * one question. Straight to the prototype, past the copies of pushState
-   * that Google's and Meta's tags put in its place: they would count every
-   * question as another page viewed. The address does not change.
-   */
-  const remember = (next: StepId, depth: number) => {
-    window.History.prototype.pushState.call(
-      window.history,
-      { ...window.history.state, keptStep: next, keptDepth: depth },
-      ''
-    );
-  };
-
+  // The phone's own Back and Forward. An entry that is not ours (a link to
+  // a part of the page) says nothing about the form, so it stays where it is.
   useEffect(() => {
-    const onBack = (e: PopStateEvent) => {
-      if (isSent.current || isSending.current) {
-        return;
-      }
-      const kept = (e.state as { keptStep?: StepId } | null)?.keptStep;
-      const next = kept && steps.includes(kept) ? kept : 'contact';
-      if (next !== stepNow.current) {
+    const onMove = () => {
+      const next = place()?.step;
+      if (
+        next &&
+        next !== stepNow.current &&
+        steps.includes(next) &&
+        !(isSent.current || isSending.current)
+      ) {
         show(next);
       }
     };
-    window.addEventListener('popstate', onBack);
-    return () => window.removeEventListener('popstate', onBack);
+    window.addEventListener('popstate', onMove);
+    return () => window.removeEventListener('popstate', onMove);
   });
   const stepNow = useRef(step);
   stepNow.current = step;
 
   const back = () => {
-    const state = window.history.state as {
-      keptStep?: StepId;
-      keptDepth?: number;
-    } | null;
+    const here = place();
     // After a refresh or a jump there may be nothing of ours to go back to.
-    if (state?.keptStep === step && (state.keptDepth ?? 0) > 0) {
+    if (here?.step === step && here.depth > 0) {
       window.history.back();
     } else {
-      show(steps[Math.max(0, at - 2)]);
+      const before = steps[Math.max(0, at - 2)];
+      mark('replaceState', before, 0);
+      show(before);
     }
   };
 
   // ——— Saving who they are ———
 
-  /** Save name, phone and email, unless these exact ones are saved already. */
+  /**
+   * Save name, phone and email, unless these exact ones are saved already.
+   * Two tries, then it is left to the last screen: a line this bad would
+   * only use up the number of sends the server allows.
+   */
   const saveContact = (a: Answers) => {
     const who = contactKey(a);
-    if (started.current.for === who || starting.current) {
+    const now = enquiry.current;
+    if (now.savedFor === who || starting.current || now.tries >= 2) {
       return;
     }
+    now.tries += 1;
     const contact = {
       name: a.name.trim(),
       phone: a.phone.trim(),
@@ -272,19 +303,33 @@ export function SellerForm({
     };
     starting.current = saveContactFirst({
       ...contact,
+      id: now.id,
       situation: situation ?? 'other',
       triggerLabel,
       source,
-    }).then((id) => {
+    }).then((saved) => {
       starting.current = null;
-      if (id) {
-        started.current = { id, for: who };
+      if (saved) {
         // The lead exists now (we can call them), so this is the moment the
         // ad tags count it: Meta and Google learn to find people who leave a
-        // phone number, not just an email.
-        sendLead(source, { ...contact, postcode: '' });
+        // phone number, not just an email. Once: a corrected number is the
+        // same lead.
+        if (!now.savedFor) {
+          sendLead(source, { ...contact, postcode: '' });
+        }
+        now.savedFor = who;
+        now.tries = 0;
+        keep();
       }
     });
+  };
+
+  /** The save comes back after the draft was last written. */
+  const keep = () => {
+    const kept = readDraft();
+    if (kept && !isSent.current && kept.id === enquiry.current.id) {
+      saveDraft({ ...kept, savedFor: enquiry.current.savedFor });
+    }
   };
 
   // ——— Sending ———
@@ -302,19 +347,18 @@ export function SellerForm({
       starting.current,
       new Promise((done) => setTimeout(done, 10_000)),
     ]);
-    const { outward, ...enquiry } = toEnquiry(a);
+    const { outward, ...details } = toEnquiry(a);
     const reason = asksReason
       ? REASONS.find((r) => r.label === a.reason)
       : undefined;
-    const startedId = started.current.id;
     // Funnel properties only: the outward code places a lead on a map of
     // districts, never at a door. Name, email, phone and address stay out.
     const funnel = {
       situation: reason?.value ?? situation,
       ...(asksReason ? {} : { source }),
-      property_type: enquiry.propertyType,
-      bedrooms: enquiry.bedrooms,
-      condition: enquiry.condition,
+      property_type: details.propertyType,
+      bedrooms: details.bedrooms,
+      condition: details.condition,
       urgency_days: a.timeline ? Number(a.timeline) : undefined,
       outward_code: outward,
     };
@@ -324,13 +368,13 @@ export function SellerForm({
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(SEND_LIMIT_MS),
         body: JSON.stringify({
-          ...enquiry,
+          ...details,
           role: 'seller',
           situation: reason?.value ?? situation,
           answers: questions.length
             ? questions.map((x) => ({ q: x.q, a: a.extra[x.q] ?? '' }))
             : undefined,
-          startedQuoteId: startedId ?? undefined,
+          startedQuoteId: enquiry.current.id,
           triggerLabel: reason?.label ?? triggerLabel,
           submissionSource: source,
           leadSource: leadSource(),
@@ -345,23 +389,24 @@ export function SellerForm({
         return;
       }
       track(`${event}_submitted`, funnel);
-      if (!startedId) {
+      if (!enquiry.current.savedFor) {
         sendLead(source, {
-          name: enquiry.contactName,
-          email: enquiry.contactEmail,
-          phone: enquiry.contactPhone,
-          postcode: enquiry.postcode,
+          name: details.contactName,
+          email: details.contactEmail,
+          phone: details.contactPhone,
+          postcode: details.postcode,
         });
       }
       isSent.current = true;
-      clearDraft(source);
-      setSent({
+      const note: SentNote = {
+        name: firstName(a.name),
         booking: readBookingLink(json),
         trackUrl: typeof json?.trackUrl === 'string' ? json.trackUrl : null,
-      });
+      };
+      saveDraft({ ...newDraft(), sent: note });
+      setSent(note);
       // One Back now leaves the page, not five.
-      const depth =
-        (window.history.state as { keptDepth?: number } | null)?.keptDepth ?? 0;
+      const depth = place()?.depth ?? 0;
       if (depth > 0) {
         window.history.go(-depth);
       }
@@ -381,6 +426,18 @@ export function SellerForm({
       isSending.current = false;
       setSending(false);
     }
+  };
+
+  /** They have another home to tell us about. */
+  const again = () => {
+    const fresh = newDraft();
+    enquiry.current = { id: fresh.id, savedFor: '', tries: 0 };
+    reached.current = {};
+    isSent.current = false;
+    setAnswers(NO_ANSWERS);
+    setSent(null);
+    mark('replaceState', 'contact', 0);
+    show('contact');
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -416,7 +473,7 @@ export function SellerForm({
       step:
         next === 'reason' ? 'situation' : next === 'extra' ? 'questions' : next,
     });
-    remember(next, at);
+    mark('pushState', next, (place()?.depth ?? 0) + 1);
     show(next);
   };
 
@@ -426,12 +483,11 @@ export function SellerForm({
     return (
       <FormCard ref={card}>
         <Sent
-          booking={sent.booking}
           headingRef={heading}
-          name={firstName(answers.name)}
+          note={sent}
+          onAgain={again}
           place={source}
           promise={promise}
-          trackUrl={sent.trackUrl}
         />
       </FormCard>
     );
@@ -659,11 +715,9 @@ function FormCard({
   children: ReactNode;
   ref: React.Ref<HTMLDivElement>;
 }) {
-  // Over the falling snow of the holiday notice: nobody wants a flake on the
-  // number they are typing.
   return (
     <div
-      className="@container relative z-[31] scroll-mt-20 rounded-[4px] border border-hair bg-white p-5 text-forest shadow-[0_18px_40px_-28px_rgba(31,51,43,0.45)] sm:p-7"
+      className="@container rounded-[4px] border border-hair bg-white p-5 text-forest shadow-[0_18px_40px_-28px_rgba(31,51,43,0.45)] sm:p-7"
       id="offer"
       ref={ref}
     >
@@ -754,19 +808,17 @@ function Failed({ why }: { why: Failure }) {
  * a replacement).
  */
 function Sent({
-  booking,
   headingRef,
-  name,
+  note: { booking, name, trackUrl },
+  onAgain,
   place,
   promise,
-  trackUrl,
 }: {
-  booking: BookingLink | null;
   headingRef: React.Ref<HTMLHeadingElement>;
-  name: string | null;
+  note: SentNote;
+  onAgain: () => void;
   place: string;
   promise: string;
-  trackUrl: string | null;
 }) {
   const thanks = name ? `Thank you, ${name}.` : 'Thank you.';
   return (
@@ -831,6 +883,12 @@ function Sent({
           . We have emailed you the link too.
         </p>
       )}
+      <p className="t-small mt-5">
+        Another home to tell us about?{' '}
+        <button className="link min-h-11" onClick={onAgain} type="button">
+          Fill in the form again
+        </button>
+      </p>
     </div>
   );
 }

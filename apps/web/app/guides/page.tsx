@@ -1,4 +1,5 @@
 import { Button } from '@/components/brand';
+import { ReplyTime } from '@/components/reply-time';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { brand } from '@repo/brand';
@@ -104,8 +105,8 @@ export default async function GuidesIndexPage() {
 
         <section className="mt-14">
           <p className="t-lead max-w-[46ch]">
-            None of these fit? Tell us your situation and a person will reply
-            within 24 hours, Monday to Friday.
+            None of these fit? Tell us your situation and a person will reply{' '}
+            <ReplyTime />.
           </p>
           <Button className="mt-5 max-sm:w-full" href="/sell#offer">
             Send us your details

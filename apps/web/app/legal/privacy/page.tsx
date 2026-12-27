@@ -174,9 +174,11 @@ const SECTIONS: WrittenSection[] = [
         <p>
           While you fill in the form, your answers are kept in that browser tab,
           so a refresh does not lose them. They are cleared when you send it,
-          when you close the tab, or after two hours. Your name, phone number
-          and email are sent to us when you press Continue on the first step, so
-          we can call you even if you stop there.
+          when you close the tab, or after two hours. After you send it, the tab
+          keeps your first name and the link to your own page for up to two
+          hours, so a refresh does not ask you to start again. Your name, phone
+          number and email are sent to us when you press Continue on the first
+          step, so we can call you even if you stop there.
         </p>
         <p>
           We also enrich the property (not you) from public and licensed

@@ -158,7 +158,9 @@
 @utility t-display {
   font-family: var(--font-fraunces), ui-serif, Georgia, serif;
   font-weight: 700;
-  font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem);
+  /* The cap in vw only bites when somebody has asked for much bigger text:
+     without it a long word broke in half. */
+  font-size: min(clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem), 12.5vw);
   line-height: 1.1;
   letter-spacing: -0.025em;
   color: var(--color-forest);
@@ -166,7 +168,7 @@
 @utility t-title {
   font-family: var(--font-fraunces), ui-serif, Georgia, serif;
   font-weight: 700;
-  font-size: clamp(1.75rem, 1.35rem + 1.7vw, 2.625rem);
+  font-size: min(clamp(1.75rem, 1.35rem + 1.7vw, 2.625rem), 11vw);
   line-height: 1.14;
   letter-spacing: -0.02em;
 }
@@ -192,9 +194,13 @@
   line-height: 1.55;
   color: var(--color-body);
 }
-/* Words you can press, inside other words. */
+/* Words you can press, inside other words. Darker on the sand sheet, where
+   plain leaf is hard to read. */
 @utility link {
   color: var(--color-leaf);
+  .bg-soft & {
+    color: var(--color-leaf-dark);
+  }
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;

@@ -7,14 +7,16 @@ import type { SituationValue } from '@/lib/situations';
  * property, and keep them even if the seller stops part-way).
  *
  * `saveContactFirst` posts them to /api/quote/start the moment the seller
- * presses Continue. It returns the saved enquiry's id, which the form sends
- * back with the finished enquiry (`startedQuoteId`) so /api/quote fills in
- * that same row instead of making a second one. A failed save returns null
- * and never stops the seller: the form moves on at once, tries again at the
- * next step, and the last screen saves everything anyway.
+ * presses Continue, under the id the form chose for this enquiry. The
+ * finished form carries the same id (`startedQuoteId`), so /api/quote fills
+ * in that row instead of making a second one, even when our reply to this
+ * never arrived. True when saved. A failed save never stops the seller: the
+ * form moves on at once, tries once more at the next step, and the last
+ * screen saves everything anyway.
  */
 
 export const saveContactFirst = async (input: {
+  id: string;
   name: string;
   email: string;
   phone: string;
@@ -22,7 +24,7 @@ export const saveContactFirst = async (input: {
   situation: SituationValue;
   triggerLabel?: string;
   source: string;
-}): Promise<string | null> => {
+}): Promise<boolean> => {
   try {
     const res = await fetch('/api/quote/start', {
       method: 'POST',
@@ -31,6 +33,7 @@ export const saveContactFirst = async (input: {
       keepalive: true,
       signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({
+        startedQuoteId: input.id,
         contactName: input.name,
         contactEmail: input.email,
         contactPhone: input.phone,
@@ -40,14 +43,8 @@ export const saveContactFirst = async (input: {
         leadSource: leadSource(),
       }),
     });
-    if (!res.ok) {
-      return null;
-    }
-    const json = (await res.json().catch(() => null)) as {
-      quoteId?: unknown;
-    } | null;
-    return typeof json?.quoteId === 'string' ? json.quoteId : null;
+    return res.ok;
   } catch {
-    return null;
+    return false;
   }
 };

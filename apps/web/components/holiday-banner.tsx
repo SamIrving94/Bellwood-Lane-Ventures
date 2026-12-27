@@ -44,7 +44,7 @@ export function HolidayBanner() {
         className="on-dark kept-holiday relative overflow-hidden bg-forest text-cream"
       >
         <Snow count={26} tone="light" />
-        <div className="rail relative flex items-start gap-4 py-4 sm:items-center md:gap-7 md:py-6">
+        <div className="rail relative flex items-start gap-4 py-3.5 sm:items-center md:gap-7 md:py-6">
           <WreathHouse className="h-11 w-11 shrink-0 md:h-20 md:w-20" />
           <div className="flex-1">
             <p className="font-bold font-serif text-[1.25rem] leading-tight md:text-[1.75rem]">
@@ -63,7 +63,8 @@ export function HolidayBanner() {
           </Link>
         </div>
       </aside>
-      {/* The rest of the page: a few soft flakes drifting down. */}
+      {/* The rest of the page: a few soft flakes, behind the words. In front
+          of them they landed on what people were reading. */}
       <div aria-hidden="true" className="kept-snow-page kept-holiday">
         <Snow count={22} tone="soft" />
       </div>
@@ -172,8 +173,9 @@ function WreathHouse({ className }: { className?: string }) {
 
 const HOLIDAY_CSS = `
 .kept-we-are-back .kept-holiday { display: none; }
+html:not(.kept-we-are-back) .kept-usual { display: none; }
 .kept-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.kept-snow-page { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.kept-snow-page { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .kept-flake {
   position: absolute; top: -12px; border-radius: 9999px;
   animation-name: kept-fall; animation-timing-function: linear;

@@ -546,6 +546,15 @@ Run a task for one workspace with a filter, e.g.
   `utm_source` with the calling assistant's name (`clientSource`, else the
   User-Agent via `callSource` in `apps/plugin/lib/links.ts`), falling back
   to `agent`.
+- **The public site is built from the same parts, and its form makes one
+  enquiry** (27 Dec 2026). The parts, the form's rules and the words about
+  time are in `apps/web/DESIGN.md`: read it before changing a page in
+  `apps/web`. In short: one `SellerForm` for every page; the browser makes the
+  enquiry's id, so a second send never makes a second enquiry
+  (`apps/web/lib/started-enquiry.ts`); never type "within 24 hours" into a
+  page, use `ReplyTime`, which knows when we are away; and never promise a
+  completion date (founder: "we don't set false views on how long things can
+  take, honesty is key"). "As little as two weeks" is the quickest it can be.
 - **Tone of voice — the Beth Sims bar** (founder direction, 22 Aug 2026).
   The signed-off homepage copy is the standard all new copy must meet: people
   first, cut what adds nothing, neutral precision over drama, verify claims

@@ -72,7 +72,7 @@ export function SiteFooter({
           <p>Property Redress Scheme (PRS) &middot; HMRC AML supervised</p>
           <p>
             {disclaimer ??
-              'Kept is a UK cash property buyer, not an FCA-authorised firm. We do not provide financial or legal advice. Seek independent legal advice before accepting any offer. All offers are subject to satisfactory survey and title searches.'}
+              'Kept is a UK cash property buyer, not an FCA-authorised firm. We do not provide financial or legal advice. Seek independent legal advice before accepting any offer. An offer can change for three reasons only: a serious defect the survey finds, a problem with the title, or information that turns out to be wrong.'}
           </p>
           <p>© {new Date().getFullYear()} Kept.</p>
         </div>

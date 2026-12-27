@@ -5,6 +5,7 @@ import {
   SellerForm,
 } from '@/components/form/seller-form';
 import { Closing, Steps } from '@/components/page-parts';
+import { Say } from '@/components/reply-time';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { METHODOLOGY_PUBLIC } from '@/lib/public-sections';
@@ -67,24 +68,26 @@ export function SituationLanding({
       <SiteHeader bare={Boolean(adPage)} formHere />
 
       <main id="main">
-        <section className="rail grid items-start gap-x-16 pt-8 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)]">
+        <section className="rail grid items-start gap-x-16 pt-8 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:grid-rows-[auto_1fr]">
           <div className="lg:col-start-1 lg:row-start-1">
             <Eyebrow>{c.eyebrow}</Eyebrow>
             <h1 className="t-display mt-3">
               {c.h1a}{' '}
               <span className="block font-normal text-leaf">{c.h1b}</span>
             </h1>
-            <p className="t-lead mt-5 max-w-[52ch]">{c.sub}</p>
+            <p className="t-lead mt-5 max-w-[52ch]">
+              <Say>{c.sub}</Say>
+            </p>
             {c.disclaimer && (
               <p className="t-small mt-4 max-w-[60ch]">{c.disclaimer}</p>
             )}
           </div>
 
           {c.photo && (
-            <figure className="mt-7 lg:col-start-1 lg:row-start-2 lg:mt-10">
+            <figure className="mt-6 lg:col-start-1 lg:row-start-2 lg:mt-10">
               <Image
                 alt="An open front door on a wet afternoon, hall light on, a packing box just inside"
-                className="block h-[20vh] min-h-40 w-full rounded-[4px] object-cover object-[50%_36%] sm:h-72 lg:h-80"
+                className="block h-[15vh] min-h-28 w-full rounded-[4px] object-cover object-[50%_36%] sm:h-72 lg:h-80"
                 height={1375}
                 priority
                 sizes="(max-width: 1024px) 100vw, 640px"
@@ -94,7 +97,7 @@ export function SituationLanding({
             </figure>
           )}
 
-          <div className="mt-9 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+          <div className="mt-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
             <SellerForm
               questions={adPage?.questions}
               situation={c.situation}
@@ -209,7 +212,7 @@ function OfferNote({ className = '' }: { className?: string }) {
     >
       <Seal className="-top-6 absolute right-6 h-16 w-16 bg-cream" />
       <h2 className="t-sub pr-20">The offer you&rsquo;ll receive</h2>
-      <ul className="mt-3 flex flex-wrap gap-x-10 gap-y-1.5">
+      <ul className="mt-3 grid gap-y-1.5">
         {['Seen in person first.', 'Put in writing.', 'Held for a week.'].map(
           (line) => (
             <li

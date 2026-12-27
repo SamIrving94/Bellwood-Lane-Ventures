@@ -5,6 +5,7 @@ import { SellerForm } from '@/components/form/seller-form';
 import { Closing, Fold, Steps } from '@/components/page-parts';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { SourceNote } from '@/components/source-note';
 import { AGENT_SIDE_PUBLIC, METHODOLOGY_PUBLIC } from '@/lib/public-sections';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -100,8 +101,8 @@ const STEPS = [
   {
     n: '01',
     t: 'You get in touch',
-    when: 'Within 24 hours',
-    d: 'Tell us the address and a little about your situation. We come back to you within 24 hours. Before we bother you for anything else, we pull what we can ourselves: Land Registry, EPC, planning.',
+    when: 'We reply {reply}',
+    d: 'Tell us the address and a little about your situation. Before we bother you for anything else, we pull what we can ourselves: Land Registry, EPC, planning.',
   },
   {
     n: '02',
@@ -187,21 +188,6 @@ const SOURCES = [
   'Office of Fair Trading, quick house sales market study (OFT1499), August 2013. Last-minute price reductions were among the main concerns it raised, and firms later gave undertakings not to reduce an offer without a valid reason.',
 ];
 
-/** The small number that points at SOURCES. */
-function Note({ n }: { n: string }) {
-  return (
-    <sup className="ml-0.5 font-normal font-sans text-[0.875rem] text-body leading-none">
-      <a
-        aria-label={`Source ${n}`}
-        className="px-1 underline-offset-2 hover:underline"
-        href="#sources"
-      >
-        {n}
-      </a>
-    </sup>
-  );
-}
-
 /**
  * The home page. Order (27 Dec 2026): what we do and the form; the six
  * reasons, so a seller finds their own words early; why we exist; the
@@ -216,10 +202,10 @@ export default function SellPage() {
       <main id="main">
         {/* ————— Top —————
             A phone reads down: words, the front door, the form. The picture
-            is short there so the form's first box starts on the first
-            screen. A computer has the form beside the words, so nothing has
-            to be scrolled to. Children are placed by hand for that. */}
-        <section className="rail grid items-start gap-x-16 pt-8 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)]">
+            is short there, so the form's first box is on the first screen. A
+            computer has the form beside the words, so nothing has to be
+            scrolled to. Children are placed by hand for that. */}
+        <section className="rail grid items-start gap-x-16 pt-8 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:grid-rows-[auto_1fr]">
           <div className="lg:col-start-1 lg:row-start-1">
             <h1 className="t-display">
               Selling your property shouldn&rsquo;t be painful.{' '}
@@ -235,20 +221,20 @@ export default function SellPage() {
             <p className="t-sub mt-4 text-forest">Every promise, kept.</p>
           </div>
 
-          <figure className="relative mt-7 lg:col-start-1 lg:row-start-2 lg:mt-10">
+          <figure className="relative mt-6 lg:col-start-1 lg:row-start-2 lg:mt-10">
             <Image
               alt="An open front door on a wet afternoon, hall light on, a packing box just inside"
-              className="block h-[24vh] min-h-44 w-full rounded-[4px] object-cover object-[50%_36%] sm:h-80 lg:h-[22rem]"
+              className="block h-[15vh] min-h-28 w-full rounded-[4px] object-cover object-[50%_36%] sm:h-80 lg:h-[22rem]"
               height={1375}
               priority
               sizes="(max-width: 1024px) 100vw, 640px"
               src="/home/threshold.webp"
               width={1100}
             />
-            <Seal className="-bottom-5 absolute right-5 h-[4.5rem] w-[4.5rem] bg-cream shadow-[0_14px_30px_-14px_rgba(31,51,43,0.5)] lg:h-[5.5rem] lg:w-[5.5rem]" />
+            <Seal className="-bottom-5 absolute right-5 h-16 w-16 bg-cream shadow-[0_14px_30px_-14px_rgba(31,51,43,0.5)] lg:h-[5.5rem] lg:w-[5.5rem]" />
           </figure>
 
-          <div className="mt-9 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+          <div className="mt-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
             <SellerForm source="homepage_offer_form" />
           </div>
         </section>
@@ -304,7 +290,7 @@ export default function SellPage() {
                   <dt className="order-2 mt-2">
                     <span className="block font-semibold text-[1.125rem] text-forest">
                       {s.t}
-                      <Note n={s.note} />
+                      <SourceNote n={s.note} />
                     </span>
                     <span className="t-body mt-1.5 block max-w-[36ch]">
                       {s.d}
@@ -329,7 +315,7 @@ export default function SellPage() {
                 A cash buyer should be the simple way out. Yet when the Office
                 of Fair Trading looked at quick-sale buyers, the price dropping
                 at the last minute was one of the main concerns it found.
-                <Note n="4" />
+                <SourceNote n="4" />
               </p>
             </div>
 
@@ -361,12 +347,15 @@ export default function SellPage() {
 
             <div className="mt-12 border-hair border-t">
               <Fold question="Where these figures come from">
-                <ol
-                  className="t-small list-decimal space-y-1.5 pl-5"
-                  id="sources"
-                >
-                  {SOURCES.map((s) => (
-                    <li key={s}>{s}</li>
+                <ol className="t-small list-decimal space-y-1.5 pl-5">
+                  {SOURCES.map((s, i) => (
+                    <li
+                      className="rounded-[2px] target:bg-soft"
+                      id={`source-${i + 1}`}
+                      key={s}
+                    >
+                      {s}
+                    </li>
                   ))}
                 </ol>
               </Fold>

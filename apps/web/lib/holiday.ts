@@ -35,6 +35,9 @@ export const HOLIDAY_BANNER = {
   body: `We're keeping an eye on the inbox, but our feet are up until ${HOLIDAY_BACK_LABEL}. Leave a note and we'll be the first to knock in the new year.`,
 } as const;
 
+/** The public promise, the rest of the year. */
+export const usualPromise = 'within 24 hours, Monday to Friday';
+
 /**
  * How soon we answer, as the form and its thank-you say it. The banner said
  * we were away while the form under it still promised 24 hours (27 Dec 2026),
@@ -43,7 +46,7 @@ export const HOLIDAY_BANNER = {
 export const replyPromise = (now: number = Date.now()): string =>
   isHolidayNoticeOn(now)
     ? `within 24 hours of getting back on ${HOLIDAY_BACK_LABEL}`
-    : 'within 24 hours, Monday to Friday';
+    : usualPromise;
 
 /**
  * Replaces the 24-hour line in the seller's acknowledgement email while the

@@ -9,9 +9,9 @@ const ROWS = [
   { t: 'We have your details', state: 'done' },
   { t: 'Visit booked', state: 'done' },
   { t: 'Your offer, in writing', state: 'done' },
-  { t: 'Solicitors instructed', state: 'now' },
+  { t: 'The legal work', state: 'now' },
   { t: 'Contracts exchanged', state: 'next' },
-  { t: 'Completed', state: 'next' },
+  { t: 'You are paid', state: 'next' },
 ] as const;
 
 export function ExampleTimeline({ className }: { className?: string }) {
@@ -43,7 +43,11 @@ export function ExampleTimeline({ className }: { className?: string }) {
                 )}
               >
                 {r.state === 'done' && (
-                  <svg className="h-3 w-3" viewBox="0 0 12 12">
+                  <svg
+                    aria-hidden="true"
+                    className="h-3 w-3"
+                    viewBox="0 0 12 12"
+                  >
                     <path
                       d="m2.5 6.3 2.4 2.4 4.6-5"
                       fill="none"
