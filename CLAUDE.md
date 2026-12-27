@@ -18,8 +18,26 @@ enrichment, scoring, draft generation), protect _thoughts_ (vendor calls,
 negotiation, final judgment). Vendor-facing emails are **never auto-sent** —
 they are always held for founder review.
 
-> The founder (Samir) is dyslexic. In chat replies prefer **short sentences,
-> bullets, bold keywords, clear headings**. Avoid dense paragraphs.
+## Talking to Sam (every message, every time)
+
+Sam, the founder, is dyslexic and mostly reads on a phone. A reply that is too
+long to finish has failed, however right it is.
+
+- **120 words at most.** Draft it, count it (`wc -w`), cut it, then send.
+  Longer only when Sam asks for the detail.
+- **20 words a sentence at most.** One idea in each. Bullets and bold keywords.
+- **Order:** the answer first. Then at most three points that change what Sam
+  does. Then one ask, or none.
+- **Cut:** how you found it, what you checked, file and setting names, lists of
+  things already done, side ideas, and small findings. Say "5 small things can
+  wait. Want the list?" instead.
+- **Never cut these to save words:** anything not done, not live or not
+  checked; a guess (say it is one); a risk to a seller; a wrong date or
+  promise; a problem Sam has not seen; a slip of your own, even a fixed one.
+- **Plain words.** Say "the setting in Vercel", not "env var". If a technical
+  name is needed for a step, say what it is.
+- **No news, no message.** A robot update that changes nothing for Sam gets no
+  reply.
 
 ## Tech stack
 
@@ -621,12 +639,17 @@ Rules:
 - Tests: **Vitest**. Configs at `apps/app/vitest.config.ts`,
   `apps/api/vitest.config.ts`, `apps/web/vitest.config.ts`,
   `packages/valuation/vitest.config.ts`.
-  Run all via `pnpm test`, or a single app config with
-  `npx vitest run --config apps/api/vitest.config.ts`.
+  Run all via `pnpm test`, or one workspace with
+  `pnpm --filter api test`. Do not point `vitest --config` at an app from the
+  repo root: it sweeps up every package and reports false failures.
 - **Pre-push hook** (`lefthook.yml`): runs `pnpm preflight` (full Next build of
   api/app/web). A failing build **blocks the push**. Bypass only in emergencies:
   `LEFTHOOK=0 git push` or `git push --no-verify`.
-- **CI** (`.github/workflows/build.yml`): on PRs to `main`, installs deps,
+  It fails in a fresh clone because the env files are missing, not because of
+  your change. Run `pnpm env:placeholder` once, then push. Do not skip the hook.
+  Check the push landed (`git status -sb`): piping it through `tail` hides a
+  failure.
+- **CI** (`.github/workflows/build.yml`): on PRs to `master` (there is no `main`), installs deps,
   writes test `.env.local` files, runs `pnpm analyze` (build + bundle analysis)
   and the api Vitest suite.
 
@@ -666,10 +689,14 @@ Rules:
   own table, "Switch on comments" creates it). Sample data in a mock
   screen is always made up: never a real seller, address or number.
 
-- **Branch:** develop on the assigned feature branch; do not push to `master`/`main`
+- **Branch:** develop on the assigned feature branch; do not push to `master`
   without explicit permission. Push with `git push -u origin <branch>` and open a
   **draft PR**.
 - Before pushing, expect the pre-push build to run (2–3 min) — keep types clean.
+- **One PR per branch.** Once it is squash merged, that branch is finished:
+  start the next change from a fresh `origin/master` on a new branch.
+- **Change how Claude works here, and score it.** `evals/agent` replays past
+  mistakes against this file. Run it before and after editing these rules.
 - **Don't commit secrets.** Real keys live in `.env.local` (gitignored) and in
   Vercel env vars on both projects. CI uses dummy values.
 - Helpful docs: `CONTEXT-HANDOVER.md` (session state, env keys, prod URLs),
