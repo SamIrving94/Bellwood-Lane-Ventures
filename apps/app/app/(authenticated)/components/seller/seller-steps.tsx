@@ -26,6 +26,7 @@ import {
   CheckIcon,
   ClockIcon,
   HouseIcon,
+  MicIcon,
   PhoneIcon,
   PhoneMissedIcon,
   PlusIcon,
@@ -35,6 +36,7 @@ import {
 import { useState } from 'react';
 import { MoneyField, TextField } from '../form';
 import { Choice } from '../pop-up';
+import { useCanSpeak } from '../voice-note-recorder';
 import { buttonStyle } from './button-style';
 import { useNeeds } from './needs-context';
 import type { SheetSeller } from './seller-sheet';
@@ -42,6 +44,8 @@ import type { SheetSeller } from './seller-sheet';
 /** The steps of "How did it go with Fiona?" (seller-sheet.tsx). */
 export type Step =
   | 'how'
+  /** Thirty seconds of talking, written up (say-it.tsx). */
+  | 'say'
   /** A day, after a call or for what the opener wants booked. */
   | 'when'
   /** After a viewing: the next talk, or another day for it. */
@@ -91,19 +95,31 @@ const STILL_OPEN: Record<SellerJob['kind'], string> = {
 export function HowItWent({
   seller,
   called,
+  said,
   save,
   go,
 }: {
   seller: SheetSeller;
   called: boolean;
+  /** The notes are in. Only what happens next is left to say. */
+  said: boolean;
   save: (outcome: OutcomeInput) => void;
   go: (step: Step) => void;
 }) {
   const { diary } = useNeeds();
   const { job } = seller;
   const viewed = job?.kind === 'viewed';
+  const canSpeak = useCanSpeak();
   const ways: Way[] = [];
 
+  if (canSpeak && !said) {
+    ways.push({
+      icon: MicIcon,
+      title: 'Say how it went',
+      hint: 'Talk, and Kept writes it up',
+      onClick: () => go('say'),
+    });
+  }
   if (viewed && job.offer) {
     ways.push(
       wantIt(new Date(job.at), diary.backOn, (at, note) =>

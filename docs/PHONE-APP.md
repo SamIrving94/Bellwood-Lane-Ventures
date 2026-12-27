@@ -1,6 +1,6 @@
 # Phone app, push alerts and Ask Kept
 
-_Last verified against the code: 2026-12-26_
+_Last verified against the code: 2026-12-27_
 
 Founders, 20 Dec 2026: "live push notifications and a mobile friendly
 app/site without overhead that Ant and I can use", and "ask it anything
@@ -131,6 +131,17 @@ it's not overwhelming for Ant". Ask and Today are one page now.
 - **Alerts are never fatal.** `notifyDeal` never throws and returns
   `{ skipped: true }` when the keys are not set or the table is missing.
   A lead is saved whether or not a phone buzzes.
+- **A buzz when a call is due** (Sam, 27 Dec 2026). Ten minutes before any
+  call or viewing with an agreed time, and once more 15 minutes after a call
+  nobody has said anything about. A step with a day and no clock never
+  buzzes. `/cron/calls`, every minute (`_lib/calls-due.ts`).
+- **"Say how it went" suggests, a person saves** (Sam, 27 Dec 2026). Talk for
+  half a minute in "How did it go?": it becomes a note, the seller's details
+  and the next step, and nothing is saved until somebody has looked at it.
+  Each detail must come with the words it was heard in, or code drops it.
+  An empty box is ticked; one with something in it is not. A phone number or
+  an email is never filled in from speech. The sound is not kept.
+  `apps/app/lib/call-notes.ts`, tested.
 - **Ask Kept changes nothing by itself.** It can open a page from the list
   in `apps/app/lib/ask/pages.ts` (or a card it was shown), show cards, and
   suggest up to three changes: move a stage, book a next step, log a call,

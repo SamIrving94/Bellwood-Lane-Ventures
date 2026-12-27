@@ -1,3 +1,4 @@
+import { callTimeWords } from '@repo/calendly/slots';
 import type { PrismaClient } from '@repo/database/generated/client';
 import { firstName, greetingName } from '@repo/database/person-name';
 import {
@@ -38,6 +39,8 @@ import {
   nudgeFor,
   parseSmsSettings,
   pickVariant,
+  pickedTime,
+  timesList,
   variantStats,
 } from './rules';
 import {
@@ -61,6 +64,32 @@ import {
  */
 
 type Db = PrismaClient;
+
+/** Times a seller can pick for a call, when Settings has hours for them. */
+export type CallOffer = {
+  times: Date[];
+  /** Their own page with every time on it. */
+  link: string;
+  /** Who rings, if Settings → Text number does not say. */
+  caller: string;
+};
+
+type OfferCalls = (dealId: string) => Promise<CallOffer | null>;
+
+/** Never throws: with no times to offer, the texts ask as they always did. */
+async function timesFor(
+  dealId: string | null,
+  offerCalls: OfferCalls | undefined
+): Promise<CallOffer | null> {
+  if (!(dealId && offerCalls)) {
+    return null;
+  }
+  const offer = await offerCalls(dealId).catch(() => null);
+  return offer && offer.times.length > 0 ? offer : null;
+}
+
+const asOffered = (offer: CallOffer): string[] =>
+  offer.times.map((t) => t.toISOString());
 
 /**
  * `ignored`: a person said this number is not a seller (unknown-number.ts).
@@ -216,7 +245,8 @@ const FIRST_TEXT_WINDOW_MS = 24 * 3600_000;
 export async function sendFirstTexts(
   db: Db,
   now: Date = new Date(),
-  send?: (to: string, body: string) => Promise<SendResult>
+  send?: (to: string, body: string) => Promise<SendResult>,
+  offerCalls?: OfferCalls
 ): Promise<{
   checked: number;
   sent: number;
@@ -289,6 +319,13 @@ export async function sendFirstTexts(
     // Only ask for what is missing: with the address already in, the first
     // text goes straight to the call-time choice and the assistant is done.
     const haveAddress = hasAddress(facts);
+    const offer =
+      haveAddress && !away
+        ? await timesFor(q.dealLink?.dealId ?? null, offerCalls)
+        : null;
+    if (offer) {
+      facts.offered = asOffered(offer);
+    }
     try {
       thread = await db.smsThread.create({
         data: {
@@ -323,14 +360,18 @@ export async function sendFirstTexts(
           haveAddress
             ? away
               ? holidayFirstTemplate(settings)
-              : settings.firstTextHaveAddress
+              : offer
+                ? settings.firstTextOfferTimes
+                : settings.firstTextHaveAddress
             : thread.variant === 'B' && settings.firstTextB
               ? settings.firstTextB
               : settings.firstText,
           q.contactName,
           {
-            caller,
+            caller: caller ?? offer?.caller,
             choice: callChoice(now),
+            times: offer && timesList(offer.times),
+            link: offer?.link,
             gentle: isInheritedEnquiry(q.sellerSituation)
               ? settings.inheritedLine
               : null,
@@ -342,7 +383,9 @@ export async function sendFirstTexts(
         template: haveAddress
           ? away
             ? 'holiday'
-            : 'firstTextHaveAddress'
+            : offer
+              ? 'firstTextOfferTimes'
+              : 'firstTextHaveAddress'
           : thread.variant === 'B'
             ? 'firstTextB'
             : 'firstText',
@@ -382,6 +425,8 @@ export type InboundOutcome = {
   dealId: string | null;
   /** True when Twilio sent the same text twice: nothing new happened. */
   duplicate?: boolean;
+  /** They picked a time we offered. The booked-calls job tells us about it. */
+  held?: boolean;
   /** What the founders should hear about, if anything. */
   alert:
     | { kind: 'replied' }
@@ -467,6 +512,11 @@ export async function handleInbound(
       refId: string,
       name: string | null
     ) => Promise<{ url: string; hostName: string | null } | null>;
+    offerCalls?: OfferCalls;
+    bookCall?: (
+      dealId: string,
+      at: Date
+    ) => Promise<{ result: 'ok' | 'taken' | 'closed'; page: CallPage }>;
     now?: Date;
   } = {}
 ): Promise<InboundOutcome> {
@@ -588,6 +638,33 @@ export async function handleInbound(
   }
 
   if (thread.mode === 'done') {
+    const offered = held.offered ?? [];
+    const pick = pickedTime(body, offered.length);
+    if (pick !== null && thread.dealId && deps.bookCall) {
+      const at = new Date(offered[pick]);
+      const { result, page } = await deps.bookCall(thread.dealId, at);
+      // Picked once: a later "2" is about something else.
+      await db.smsThread.update({
+        where: { id: thread.id },
+        data: { facts: { ...held, offered: [] } },
+      });
+      if (result !== 'closed') {
+        const key = result === 'ok' ? 'held' : 'timeGone';
+        await sendAndStore(
+          db,
+          thread,
+          {
+            body: aboutCall(settings, key, { at, page, caller }),
+            author: 'system',
+            template: key,
+          },
+          deps.send
+        );
+      }
+      return result === 'ok'
+        ? { ...out(null), held: true }
+        : out({ kind: 'replied' });
+    }
     // Their answer to the one call-time question. Kept as they wrote it,
     // for the card; nothing more is sent by itself.
     // The holiday text asks no question, so a "thanks" is not a call time.
@@ -700,10 +777,11 @@ export async function handleInbound(
     // While we are away: no call time and no booking link, just the day we
     // are back.
     const away = isHolidayOn(settings, deps.now);
+    const offer = away ? null : await timesFor(thread.dealId, deps.offerCalls);
     let link: { url: string; hostName: string | null } | null = null;
     try {
       link =
-        deps.bookingLink && !away
+        deps.bookingLink && !away && !offer
           ? await deps.bookingLink(
               thread.quoteRequestId ?? thread.id,
               facts.fullName ?? null
@@ -718,27 +796,39 @@ export async function handleInbound(
       {
         body: away
           ? holidayTextFor(settings, first)
-          : closingText({
-              firstName: first,
-              bookingUrl: link?.url ?? null,
-              hostName: link?.hostName ?? null,
-              callTime: facts.callTime ?? null,
-              caller,
-              now: deps.now,
-              settings,
-            }),
+          : offer
+            ? fillTemplate(settings.offerTimes, {
+                name: first,
+                caller: caller ?? offer.caller,
+                times: timesList(offer.times),
+                link: offer.link,
+              })
+            : closingText({
+                firstName: first,
+                bookingUrl: link?.url ?? null,
+                hostName: link?.hostName ?? null,
+                callTime: facts.callTime ?? null,
+                caller,
+                now: deps.now,
+                settings,
+              }),
         author: 'system',
         template: away
           ? 'holiday'
-          : link?.url
-            ? 'closingWithLink'
-            : 'closingNoLink',
+          : offer
+            ? 'offerTimes'
+            : link?.url
+              ? 'closingWithLink'
+              : 'closingNoLink',
       },
       deps.send
     );
     await db.smsThread.update({
       where: { id: thread.id },
-      data: { mode: 'done' },
+      data: {
+        mode: 'done',
+        ...(offer && { facts: { ...facts, offered: asOffered(offer) } }),
+      },
     });
     return out({ kind: 'ready_to_call' });
   }
@@ -954,6 +1044,8 @@ export async function sendFromPerson(
             existing.mode === 'assistant'
               ? 'You took over.'
               : existing.handoverReason,
+          // Their next "2" answers this text, not the times we offered.
+          facts: { ...((existing.facts ?? {}) as SmsFacts), offered: [] },
         },
       })
     : await db.smsThread.create({
@@ -979,6 +1071,74 @@ export async function sendFromPerson(
 /** A person's FIRST text to a seller also says how to stop. */
 function withStop(text: string, hadConversation: boolean): string {
   return hadConversation ? text : `${text} Reply STOP to stop texts.`;
+}
+
+export type CallPage = { link: string; caller: string };
+
+/** One of the texts about a call they picked. */
+function aboutCall(
+  settings: SmsSettings,
+  key: 'held' | 'confirmed' | 'cantMake' | 'timeGone',
+  call: { at: Date; page: CallPage; caller: string | null }
+): string {
+  return fillTemplate(settings[key], {
+    caller: call.caller ?? call.page.caller,
+    when: callTimeWords(call.at),
+    link: call.page.link,
+  });
+}
+
+/**
+ * Tell a seller what one of us said to the time they picked. In the
+ * conversation they have, or a new one with the mobile on their card. Null:
+ * they have no mobile, so their page has to tell them.
+ */
+export async function textCallAnswer(
+  db: Db,
+  input: {
+    dealId: string;
+    key: 'confirmed' | 'cantMake';
+    at: Date;
+    page: CallPage;
+  },
+  send?: (to: string, body: string) => Promise<SendResult>
+): Promise<SendResult | null> {
+  const { dealId, key, at, page } = input;
+  const existing = await db.smsThread.findFirst({
+    where: { dealId },
+    orderBy: { updatedAt: 'desc' },
+  });
+  const phone = existing ? null : await mobileOnCard(db, dealId);
+  if (!(existing || phone)) {
+    return null;
+  }
+  if (existing?.optedOutAt) {
+    return SAID_STOP;
+  }
+  const thread =
+    existing ??
+    (await db.smsThread.upsert({
+      where: { phone: phone as string },
+      create: { phone: phone as string, dealId, mode: 'done', facts: {} },
+      update: {},
+    }));
+  const [settings, caller] = await Promise.all([
+    getSmsSettings(db),
+    getCallerName(db),
+  ]);
+  return await sendAndStore(
+    db,
+    thread,
+    {
+      body: withStop(
+        aboutCall(settings, key, { at, page, caller }),
+        existing !== null
+      ),
+      author: 'system',
+      template: key,
+    },
+    send
+  );
 }
 
 /** Let the assistant carry on, or pause it. Never reopens a STOP. */

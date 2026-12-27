@@ -72,10 +72,8 @@
 - `LLM_PRIMARY_PROVIDER` / `LLM_FALLBACK_CHAIN` — optional overrides, documented in the routing doc
 
 ### Per-project gotcha (Vercel)
-- `OPENAI_API_KEY` must be set on **both** Vercel projects. The dashboard
-  (`bellwood-app`) needs it for voice-note transcription (`/api/transcribe`,
-  Whisper). Missing on the app project = "Transcription not configured" in
-  the feedback panel (seen in prod 8 Sep 2026).
+- Voice notes go through OpenRouter since 27 Dec 2026, so the dashboard
+  (`bellwood-app`) needs `OPENROUTER_API_KEY`, not `OPENAI_API_KEY`.
 
 ### Not yet set
 - `RESEND_TOKEN` + `RESEND_FROM` — for real email sending

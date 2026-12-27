@@ -75,6 +75,7 @@ const SellerPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                 lostReason={seller.lostReason}
                 tries={seller.tries}
                 letterFor={seller.letterFor}
+                picked={seller.picked}
               />
               <div className={KNOWN_LAST}>
                 <Suspense fallback={<LateRows rows={7} />}>

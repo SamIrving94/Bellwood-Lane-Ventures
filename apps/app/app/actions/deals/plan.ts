@@ -2,7 +2,7 @@
 
 import { LOST_REASONS } from '@/lib/pipeline-stages';
 import { Say } from '@/lib/say';
-import { stepLog } from '@/lib/seller-outcome';
+import { callReplaced, stepLog } from '@/lib/seller-outcome';
 import { requireFounder } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { revalidatePath } from 'next/cache';
@@ -30,6 +30,27 @@ export async function saveNextStep(
   }
   const note = input.note.trim().slice(0, 500) || null;
 
+  const before = await database.deal.findUnique({
+    where: { id: dealId },
+    select: {
+      calendlyEventAt: true,
+      plan: { select: { nextStepAt: true, nextStepNote: true } },
+    },
+  });
+  if (
+    before?.plan &&
+    callReplaced(
+      before.calendlyEventAt,
+      before.plan,
+      { nextStepAt: at },
+      new Date()
+    )
+  ) {
+    await database.deal.update({
+      where: { id: dealId },
+      data: { calendlyEventAt: null },
+    });
+  }
   await database.dealPlan.upsert({
     where: { dealId },
     create: { dealId, nextStepAt: at, nextStepNote: note, updatedBy: userId },

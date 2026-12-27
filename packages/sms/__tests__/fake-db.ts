@@ -26,7 +26,7 @@ function matches(row: Row, where: Row = {}): boolean {
 }
 
 function table(rows: Row[], unique: string[] = []) {
-  return {
+  const all = {
     rows,
     findUnique: async ({ where }: { where: Row }) =>
       rows.find((r) => matches(r, where)) ?? null,
@@ -67,6 +67,13 @@ function table(rows: Row[], unique: string[] = []) {
       for (const r of hit) Object.assign(r, data);
       return { count: hit.length };
     },
+  };
+  return {
+    ...all,
+    upsert: async (q: { where: Row; create: Row; update: Row }) =>
+      (await all.findUnique(q))
+        ? all.update({ where: q.where, data: q.update })
+        : all.create({ data: q.create }),
   };
 }
 

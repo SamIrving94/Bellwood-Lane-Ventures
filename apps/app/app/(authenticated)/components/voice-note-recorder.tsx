@@ -15,7 +15,7 @@ import { QUIET_BUTTON, buttonStyle } from './seller/button-style';
 
 /**
  * One-tap voice note → transcript. Records from the mic (MediaRecorder),
- * sends the audio to /api/transcribe (Whisper), and hands the text back via
+ * sends the audio to /api/transcribe, and hands the text back via
  * onTranscript — the parent decides where it goes (usually the notes field).
  *
  * Why voice: speaking "the garden backs onto a railway line and the kitchen
@@ -40,6 +40,9 @@ export const SpeechProvider = ({
   <SpeechContext.Provider value={ready}>{children}</SpeechContext.Provider>
 );
 
+/** The same, for something that only makes sense with a microphone. */
+export const useCanSpeak = () => useContext(SpeechContext);
+
 type RecorderState = 'idle' | 'recording' | 'transcribing';
 
 /** Why it could not be written down, and whether another go could help. */
@@ -48,12 +51,16 @@ type Failure = { why: string; said: Blob | null };
 /** Something to tell them, in words. */
 class NoWords extends Error {}
 
-type VoiceNoteProps = { onTranscript: (text: string) => void };
+type VoiceNoteProps = {
+  onTranscript: (text: string) => void;
+  /** The one thing to do here, so it is the big button. */
+  main?: boolean;
+};
 
 export const VoiceNoteRecorder = (props: VoiceNoteProps) =>
   useContext(SpeechContext) ? <Recorder {...props} /> : null;
 
-function Recorder({ onTranscript }: VoiceNoteProps) {
+function Recorder({ onTranscript, main = false }: VoiceNoteProps) {
   const [state, setState] = useState<RecorderState>('idle');
   const [failure, setFailure] = useState<Failure | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -190,7 +197,7 @@ function Recorder({ onTranscript }: VoiceNoteProps) {
         type="button"
         disabled={state === 'transcribing'}
         onClick={startRecording}
-        className={`${buttonStyle(false)} flex-none px-4`}
+        className={`${buttonStyle(main)} ${main ? '' : 'flex-none'} px-4`}
       >
         {state === 'transcribing' ? (
           <Loader2Icon aria-hidden className="size-[1.125rem] animate-spin" />

@@ -1,6 +1,6 @@
 # LLM routing — OpenRouter first, open-weight challengers, one bill
 
-_Last verified against the code: 2026-10-03_
+_Last verified against the code: 2026-10-03 (speech: 2026-12-27)_
 
 ## How a call is routed
 
@@ -64,6 +64,13 @@ hyphen form on OpenRouter, which is not a model there.
   by the provider, so the page tells people to check them against the paper. A
   value with no quote is still dropped. Mistral OCR went with it
   (`MISTRAL_API_KEY` is not used any more).
+
+## Speech to text
+
+"Say it" goes through OpenRouter too, since 27 Dec 2026
+(`packages/ai/transcribe.ts`: `openai/gpt-4o-transcribe`, then
+`openai/whisper-1`), logged as `voice_note`. The dashboard no longer needs
+`OPENAI_API_KEY`. The write-up is `call_notes`, routable like any other.
 
 ## Testing open-weight models
 

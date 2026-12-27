@@ -3,8 +3,10 @@
 
 import { BookCallLink } from '@/components/book-call-link';
 import { findBookedCall, formatUkTime } from '@repo/calendly/booking';
+import { callOf } from '@repo/calendly/calls';
 import { getSellerBookingLink } from '@repo/calendly/settings';
 import { database } from '@repo/database';
+import { cardOfQuote } from '@repo/database/pipeline';
 import { SIGNED_OFFER_NOTIFIER } from '@repo/deal-updates';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -136,10 +138,23 @@ export default async function TrackPage({
   const callStillAhead =
     !bookedStart || bookedStart.getTime() > Date.now() - 60 * 60 * 1000;
 
+  // A time they picked on our own page: held until one of us says yes.
+  const dealId =
+    trackToken.dealId ??
+    (quoteRequest
+      ? await cardOfQuote(database, quoteRequest.id).catch(() => null)
+      : null);
+  const picked = dealId
+    ? await callOf(database, dealId).catch(() => null)
+    : null;
+  const pickedAhead =
+    picked && new Date(picked.record.at).getTime() > Date.now() ? picked : null;
+
   const booking =
-    quoteRequest && !offerSentByPerson && !bookedCall
+    quoteRequest && !offerSentByPerson && !bookedCall && !pickedAhead
       ? await getSellerBookingLink({
           refId: quoteRequest.id,
+          quoteRequestId: quoteRequest.id,
           name: quoteRequest.contactName,
           email: quoteRequest.contactEmail,
         })
@@ -193,6 +208,27 @@ export default async function TrackPage({
           </div>
         )}
 
+        {pickedAhead && !offerSentByPerson && (
+          <div className="mt-10 rounded-2xl border-2 border-leaf/40 bg-soft p-7">
+            <p className="font-serif text-[13px] text-leaf">
+              {pickedAhead.record.status === 'confirmed'
+                ? 'Your call is confirmed'
+                : 'We are holding this time for you'}
+            </p>
+            <p className="mt-2 font-semibold font-serif text-[28px] text-forest leading-tight">
+              {formatUkTime(new Date(pickedAhead.record.at))}
+            </p>
+            <p className="mt-3 text-[14px] text-stone-600 leading-relaxed">
+              {pickedAhead.record.status === 'confirmed'
+                ? 'We will ring you then.'
+                : 'It is not fixed yet. We still have to check it and confirm.'}{' '}
+              <Link href={`/call/${token}`} className="text-leaf underline">
+                Change or cancel it
+              </Link>
+            </p>
+          </div>
+        )}
+
         {bookedCall && callStillAhead && !offerSentByPerson && (
           <div className="mt-10 rounded-2xl border-2 border-leaf/40 bg-soft p-7">
             <p className="font-serif text-[13px] text-leaf">
@@ -207,8 +243,8 @@ export default async function TrackPage({
               </p>
             )}
             <p className="mt-3 text-[14px] text-stone-600 leading-relaxed">
-              The invite is in your email. Need to change it? Use that
-              invite. This page catches up within half an hour.
+              The invite is in your email. Need to change it? Use that invite.
+              This page catches up within half an hour.
             </p>
           </div>
         )}

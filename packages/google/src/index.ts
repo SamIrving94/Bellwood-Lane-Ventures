@@ -31,9 +31,11 @@ export {
   getDealFolderUrl,
   getPartnerSheetUrl,
   labelInbox,
+  putCallInCalendar,
   refreshPartnerSheet,
   sendMorningBrief,
   syncViewingToCalendar,
+  takeCallOutOfCalendar,
 } from './features';
 export {
   buildGoogleAuthUrl,

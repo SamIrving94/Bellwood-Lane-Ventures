@@ -12,6 +12,7 @@ const PRIVATE_PATHS = [
   '/portal',
   '/track',
   '/viewing',
+  '/call',
   '/investors/',
   '/partners/',
   '/instant-offer/offer/',

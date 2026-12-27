@@ -194,7 +194,7 @@ export const PAGES: Record<string, Partial<Looks>> = {
   '/settings/text-number': { intro: [2, 1], parts: ['form', 'section'] },
   '/settings/booking': {
     intro:
-      'Sellers pick a time in Ant’s Google Calendar. The call then becomes the next step on their card.',
+      'Say when you take calls. Sellers pick from those times, and nothing is fixed until you say yes.',
   },
   '/settings/google': {
     intro:

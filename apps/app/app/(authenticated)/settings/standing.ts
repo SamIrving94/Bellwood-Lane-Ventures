@@ -1,4 +1,5 @@
 import { loadMarketingViewers } from '@/lib/dashboard-role';
+import { getBookingHours } from '@repo/calendly/calls';
 import { getBookingSettings } from '@repo/calendly/settings';
 import { database } from '@repo/database';
 import { getGoogleStatus } from '@repo/google';
@@ -37,9 +38,13 @@ export const STANDINGS = {
       : { words: 'Alerts are off. Turn them on', look: true };
   },
   booking: async () => {
+    const hours = await getBookingHours(database);
+    if (hours.on) {
+      return { words: `Sellers can pick a time with ${hours.hostName}` };
+    }
     const booking = await getBookingSettings();
     if (!booking) {
-      return { words: 'No booking page yet' };
+      return { words: 'Off. Sellers cannot pick a time' };
     }
     return {
       words: booking.showToSellers

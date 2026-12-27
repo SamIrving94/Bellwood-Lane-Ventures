@@ -5,6 +5,12 @@ import { log } from '@repo/observability/log';
 import { notifyDeal, pushToFounders, unknownTextAlert } from '@repo/push';
 import { handleInbound } from '@repo/sms';
 import { after } from 'next/server';
+import {
+  answeredByUs,
+  holdCall,
+  offerCalls,
+  tellAboutCalls,
+} from '../../../cron/_lib/booked-calls';
 import { sendSmsAlert, sendSmsRescue } from '../../../cron/_lib/sms-alert';
 import { emptyTwiml, readTwilioPost } from '../_lib';
 
@@ -37,16 +43,27 @@ export const POST = async (request: Request): Promise<Response> => {
 
   after(async () => {
     try {
+      // Our own YES or NO to a call a seller picked.
+      if (await withinTime(answeredByUs(from, body), HANDLE_WITHIN_MS)) {
+        return;
+      }
       const outcome = await withinTime(
         handleInbound(
           database,
           { from, body, providerId },
           {
             bookingLink: (refId, name) => getSellerBookingLink({ refId, name }),
+            offerCalls,
+            bookCall: holdCall,
           }
         ),
         HANDLE_WITHIN_MS
       );
+      if (outcome.held) {
+        // The job says it better: who, when, and "reply YES".
+        await tellAboutCalls();
+        return;
+      }
       // A phone alert for every new text (never throws). One from a number on
       // no card may well be a seller's other phone, so it buzzes too.
       if (outcome.dealId && !outcome.duplicate) {

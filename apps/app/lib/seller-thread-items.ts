@@ -431,6 +431,13 @@ export function logItem(row: LogRow, names: Names): ThreadItem | null {
     }
     case 'call_cancelled':
       return event('missed', 'They cancelled their call.');
+    case 'call_confirmed':
+    case 'call_declined':
+      return event(
+        row.action === 'call_confirmed' ? 'booked' : 'missed',
+        `${detail}.`,
+        who
+      );
     case 'seen':
       return event('done', `${who}: no reply needed.`);
     case 'not_now':
@@ -452,6 +459,8 @@ export const THREAD_LOGS = [
   'note',
   'call_booked',
   'call_cancelled',
+  'call_confirmed',
+  'call_declined',
   'seen',
   'not_now',
   'removed',

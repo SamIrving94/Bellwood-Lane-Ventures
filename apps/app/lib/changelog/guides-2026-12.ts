@@ -5,6 +5,108 @@ import type { ChangeGuide, ChangelogEntry } from './types';
  * (lib/whats-new.ts). Newest first.
  */
 export const GUIDES: Record<string, ChangeGuide> = {
+  '2026-12-27-calls-made-easy': {
+    area: 'Pipeline',
+    who: 'Ant, on every call',
+    value:
+      'Finding a time to talk was the slowest part, and what was said on a call lived in your head. Now the seller **picks the time**, your phone **reminds you**, and the notes take **30 seconds** of talking.',
+    steps: [
+      {
+        title: 'Set **your hours**',
+        surface: 'dashboard',
+        nav: 'Settings',
+        path: '/settings/booking',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'Booking a call' },
+          { kind: 'checkbox', label: 'Let sellers pick a time', checked: true },
+          { kind: 'input', label: 'Who rings them', value: 'Ant' },
+          { kind: 'row', cells: ['Monday', '10am', 'to', '5pm'] },
+          { kind: 'row', cells: ['Saturday', 'No calls'] },
+          { kind: 'button', label: 'Save', target: true },
+        ],
+        result: 'It is **off** until you turn it on here.',
+      },
+      {
+        title: 'A seller picks. You reply **YES**',
+        surface: 'phone',
+        path: 'Text message',
+        action: 'type',
+        screen: [
+          {
+            kind: 'text',
+            text: 'Kept: New call. Jo in AB1 picked Tue 5 Jan, 2pm. Reply YES or NO.',
+          },
+          { kind: 'input', label: 'Reply', value: 'YES', target: true },
+        ],
+        result:
+          'It goes in **your calendar** and Jo is told. Say **NO** and they are asked to pick again.',
+      },
+      {
+        title: 'Your phone **buzzes** before the call',
+        surface: 'phone',
+        path: 'Lock screen',
+        action: 'look',
+        screen: [
+          { kind: 'card', title: 'Call at 2pm', text: 'Jo, AB1', target: true },
+        ],
+        result:
+          'Turn alerts on once for each phone, in **Settings**, **Kept on your phone**.',
+      },
+      {
+        title: 'After the call, tap **Say how it went**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          { kind: 'heading', text: 'How did it go with Jo?' },
+          {
+            kind: 'card',
+            title: 'Say how it went',
+            text: 'Talk, and Kept writes it up',
+            target: true,
+          },
+          {
+            kind: 'card',
+            title: 'No answer',
+            text: 'The next try books itself',
+          },
+          {
+            kind: 'card',
+            title: 'Spoke to them',
+            text: 'Pick when you talk next',
+          },
+        ],
+        result:
+          'Tap **Say it**, talk, then tap **Stop**. You can type instead.',
+      },
+      {
+        title: 'Look at it, then **save**',
+        surface: 'dashboard',
+        nav: 'Home',
+        path: '/',
+        action: 'click',
+        screen: [
+          {
+            kind: 'input',
+            label: 'The note',
+            value: 'It was their mum’s home.',
+          },
+          { kind: 'checkbox', label: 'Bedrooms: 3', checked: true },
+          {
+            kind: 'checkbox',
+            label: 'Why they are selling: Inherited home',
+            checked: true,
+          },
+          { kind: 'text', text: 'Call, Thu 7 Jan, 2pm' },
+          { kind: 'button', label: 'Save and book it', target: true },
+        ],
+        result:
+          'Nothing is saved until you tap. It never changes what is **already there** unless you tick it.',
+      },
+    ],
+  },
   '2026-12-26-a-fresh-look': {
     area: 'Pipeline',
     who: 'Ant and Sam, every day',
