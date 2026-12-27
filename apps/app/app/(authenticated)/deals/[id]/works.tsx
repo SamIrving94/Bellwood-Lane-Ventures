@@ -206,7 +206,7 @@ function JobRow({ job }: { job: Job }) {
   return (
     <li>
       <PopUpButton
-        className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-accent/60 active:bg-accent"
+        className="-mx-2 flex min-h-14 w-[calc(100%+--spacing(4))] items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-accent/60 active:bg-accent"
         label={
           <>
             <span className="min-w-0 flex-1">

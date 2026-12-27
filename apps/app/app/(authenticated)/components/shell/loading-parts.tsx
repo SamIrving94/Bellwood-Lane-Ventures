@@ -53,7 +53,7 @@ function HomeBones() {
         <Late className={HOME_GRID}>
           <div className="flex flex-col gap-6">
             <div>
-              <p className="text-lg leading-7">
+              <p className="text-lg leading-[max(1.4em,--spacing(7))]">
                 <WordBone className="w-40" />
               </p>
               <p className={HEADING}>
@@ -66,7 +66,7 @@ function HomeBones() {
               <LineBones />
             </div>
           </div>
-          <div className="@4xl:block hidden @4xl:pt-[2.375rem]">
+          <div className="@4xl:block hidden @4xl:pt-9.5">
             <Bone className="mb-3 h-5 w-28" />
             <LineBones rows={3} pictures={false} />
           </div>

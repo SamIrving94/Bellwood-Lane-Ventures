@@ -127,9 +127,9 @@ function ChangeRow({ change }: { change: Change }) {
     <Link
       href={`/changelog/${change.id}`}
       prefetch={false}
-      className="flex gap-3.5 px-5 py-3.5 leading-snug outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
+      className="@container flex gap-3.5 px-5 py-3.5 leading-snug outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
     >
-      <span aria-hidden className="w-7 shrink-0 text-center text-xl">
+      <span aria-hidden className="w-[1.75rem] shrink-0 text-center text-xl">
         {change.emoji}
       </span>
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -137,9 +137,13 @@ function ChangeRow({ change }: { change: Change }) {
         <span className="mt-0.5 line-clamp-2 text-muted-foreground text-sm">
           {change.intro}
         </span>
+        {/* Beside the words where there is room for both. */}
+        <span className="mt-0.5 block @min-[17rem]:hidden text-muted-foreground text-sm">
+          {change.day}
+        </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1 text-muted-foreground text-sm">
-        {change.day}
+        <span className="@max-[17rem]:hidden">{change.day}</span>
         {change.comments > 0 && (
           <span className="flex items-center gap-1 tabular-nums">
             <MessageSquareIcon aria-hidden className="size-4" />

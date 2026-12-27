@@ -17,7 +17,9 @@ export function Steps({
           </span>
           <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             {step.title && (
-              <p className="font-semibold text-base leading-7">{step.title}</p>
+              <p className="font-semibold text-base leading-[max(1.4em,--spacing(7))]">
+                {step.title}
+              </p>
             )}
             <div
               className={

@@ -1,6 +1,6 @@
 # How the dashboard is built
 
-_Last verified against the code: 2026-12-26_
+_Last verified against the code: 2026-12-27_
 
 For whoever changes `apps/app` next. The dashboard was rebuilt on 26 Dec 2026
 so that every page looks and works the same way. Use these parts and a new
@@ -16,8 +16,11 @@ Ant, on a phone, between calls. Sam, who wants it short and plain. So:
   database words, no long dashes. "Weak", not "PASS".
 - **Text is 17px**, never under 13px. No capitals, no slanted letters. Bold
   for the word that matters. `__tests__/look.test.ts` fails otherwise.
-- **Sizes are in rem**, so the phone's own text size works. Everything must
-  still fit at twice the size.
+- **Words grow with the size a person has picked, the gaps hardly do.** Text
+  is in rem. Every gap, height and picture comes from `--spacing`, which stops
+  at a quarter more than normal (`styles.css`). So a box with words in it takes
+  a `min-h-`, never an `h-`. Everything must still fit at twice the size, on a
+  phone 320 wide.
 - **Undo, not "Are you sure?"** A question only for what cannot be undone.
 - **"Seller" and "home"**, not "deal" or "lead". The one exception is
   "enquiry": the form itself.
@@ -36,7 +39,8 @@ Ant, on a phone, between calls. Sam, who wants it short and plain. So:
 | An empty list | `Nothing`: why, and what to do about it |
 | A box to fill in | `form.tsx` (`TextField`, `AreaField`, `SelectField`, `MoneyField`), or the `field` class |
 | A form over the page | `FormPopUp`, opened by `PopUpButton` |
-| A menu or a short list over the page | `PopUp`. An answer in it that arrow keys should reach: `data-answer` |
+| A short list or a question over the page | `PopUp`. An answer in it that arrow keys should reach: `data-answer` |
+| A small menu beside its button | `MENU` and `MENU_ITEM` (`menu-style.ts`), with `onCloseAutoFocus={backToButton}`. Without that last one the page moves by itself each time the menu closes |
 | A long page of settings | `SaveBar` |
 | A label | `Pill`. A warning or an answer on the page: `Note` |
 | Words that come and go | `tell(words, { hint, action })` (`notice.ts`). Never a toast library |
@@ -59,6 +63,9 @@ red of the dot (`wax`) is only for the promise.
 - **When a page gets a new name, its old one goes in `was`.** Whoever types the
   old name in Find gets the page, and is told the new name. Words people use
   for it that are nowhere on the screen go in `also`.
+- **The menu down the side is `fixed`, not `sticky`.** A browser scrolls the
+  page to bring a sticky thing "into view" when the keyboard comes to it, so
+  opening the menu under your name moved the page.
 - **Open a page from code with `openPage`** (`layers.ts`), never
   `router.push`. Back closes what is open on top first, and only then leaves
   the page.
@@ -77,6 +84,23 @@ red of the dot (`wax`) is only for the promise.
 - **Containers, not screen sizes.** `board:`, `split:` and `both:` (in
   `styles.css`) ask how wide the page is, because the menu can be open or
   shut.
+
+## Signing in, and "Your account"
+
+Clerk draws these, so our parts cannot be used. `packages/auth/look.ts` is
+where they get our colours, our sizes and our words, once, for every one of
+them: sign-in, sign-up, a forgotten password, and the account page.
+
+- **Style objects, never class names.** Clerk's own styles sit outside
+  Tailwind's layers, so a class does nothing there. Edges and shadows need
+  `!important`.
+- **On a Clerk button, `--border` and `--accent` are Clerk's own**, and green.
+  Use `--input` for an edge and `--muted` for a hover. A test holds this.
+- **Its words are ours too** (`localization`). Clerk adds new ones now and
+  then: look at a page after bumping it.
+- **"Development mode" is left showing** because it is true. What it takes to
+  move off it is in `docs/MARKETING-ACCESS.md`.
+- A box that does not come says so after 12 seconds, with "Try again".
 
 ## A seller
 

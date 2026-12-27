@@ -287,7 +287,7 @@ function NumberBox({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={wrong ? true : undefined}
           aria-describedby={under ? `${id}-hint` : undefined}
-          className="field w-24! min-w-0 text-right tabular-nums"
+          className="field w-[6rem]! min-w-0 text-right tabular-nums"
         />
         {after && (
           // Boxes line up, until large text needs the room.

@@ -10,6 +10,7 @@ import {
   SlidersHorizontalIcon,
   SmartphoneIcon,
   UserPlusIcon,
+  UserRoundIcon,
 } from 'lucide-react';
 import type { NavItem } from '../components/shell/nav';
 import type { StandingKey } from './standing';
@@ -24,12 +25,25 @@ export type SettingsPage = NavItem & {
   standing?: StandingKey;
 };
 
-export type SettingsGroup = { title: string; pages: SettingsPage[] };
+export type SettingsGroup = {
+  title: string;
+  pages: SettingsPage[];
+  /** Ends in light or dark, which is picked on the list itself. */
+  look?: true;
+};
 
 export const SETTINGS: SettingsGroup[] = [
   {
     title: 'You',
+    look: true,
     pages: [
+      {
+        title: 'Your account',
+        url: '/settings/account',
+        icon: UserRoundIcon,
+        hint: 'Your name, email address and password',
+        also: 'my sign in out log profile security',
+      },
       {
         title: 'Phone app and alerts',
         url: '/settings/phone',

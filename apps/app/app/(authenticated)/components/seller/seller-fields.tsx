@@ -84,7 +84,7 @@ export function SellerFields({ state }: { state: SellerFormState }) {
         label="Postcode"
         autoComplete="off"
         autoCapitalize="characters"
-        className="max-w-48"
+        className="max-w-[12rem]"
         {...box('postcode')}
       />
       <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">

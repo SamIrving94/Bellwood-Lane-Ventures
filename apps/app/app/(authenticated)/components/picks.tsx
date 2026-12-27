@@ -25,7 +25,7 @@ export function FilterButton({
       aria-haspopup="dialog"
       onClick={onClick}
       className={cn(
-        'relative flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 font-medium text-sm hover:bg-accent',
+        'relative flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 font-medium text-sm hover:bg-accent',
         count > 0 ? 'text-link' : 'text-muted-foreground'
       )}
     >

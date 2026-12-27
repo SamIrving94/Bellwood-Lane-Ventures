@@ -113,7 +113,7 @@ export function AskBox({
         data-tour="home-ask"
         className={cn(
           lifted &&
-            'sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 mt-auto md:bottom-4'
+            'sticky bottom-[calc(var(--tabs)+--spacing(3)+env(safe-area-inset-bottom))] z-10 mt-auto md:bottom-4'
         )}
       >
         <div

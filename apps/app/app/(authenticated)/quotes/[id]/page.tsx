@@ -206,7 +206,10 @@ function WhoFacts({ quote, hasCard }: { quote: Enquiry; hasCard: boolean }) {
               Call
             </a>
           )}
-          <a href={`mailto:${quote.contactEmail}`} className={QUIET_BUTTON}>
+          <a
+            href={`mailto:${quote.contactEmail}`}
+            className={`${QUIET_BUTTON} [overflow-wrap:anywhere]`}
+          >
             Email
           </a>
         </div>

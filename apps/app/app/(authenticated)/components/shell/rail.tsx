@@ -1,6 +1,6 @@
 'use client';
 
-import { UserButton } from '@repo/auth/client';
+import type { Who } from '@/lib/who';
 import { cn } from '@repo/design-system/lib/utils';
 import {
   ChevronRightIcon,
@@ -18,6 +18,7 @@ import { useFind } from '../find/find';
 import { useNeeds } from '../seller/needs-context';
 import { useTour } from '../tour/tour-provider';
 import { Wordmark } from '../wordmark';
+import { ACCOUNT_PAGE, AccountMenu, Face } from './account-menu';
 import { useFrame } from './frame';
 import {
   MAIN_NAV,
@@ -77,7 +78,7 @@ function Badge({ count, small }: { count: number; small: boolean }) {
         'flex items-center justify-center rounded-full bg-sidebar-foreground font-semibold text-sidebar tabular-nums',
         small
           ? '-top-3 -right-4 absolute h-5 min-w-5 px-1 text-xs ring-2 ring-sidebar'
-          : 'h-6 min-w-6 px-1.5 text-sm'
+          : 'min-h-6 min-w-6 px-1.5 text-sm leading-none'
       )}
     >
       <span className="sr-only">, </span>
@@ -290,7 +291,23 @@ function showGroup(list: HTMLElement | null, label: string) {
   }
 }
 
-export function Rail() {
+/** Made small or wide, the menu and the room it takes move as one. */
+const WIDE =
+  'w-(--rail) transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]';
+
+/**
+ * The menu is fixed, and this is its room beside the page. While it was
+ * `sticky`, the browser moved the page whenever the keyboard came to it.
+ */
+export function Rail({ who }: { who: Who }) {
+  return (
+    <div className={cn(WIDE, 'hidden shrink-0 md:block')}>
+      <Inside who={who} />
+    </div>
+  );
+}
+
+function Inside({ who }: { who: Who }) {
   const list = useRef<HTMLDivElement>(null);
   useFadeEnds(list);
   const { wide, setWide } = useFrame();
@@ -325,7 +342,10 @@ export function Rail() {
   return (
     <nav
       aria-label="Menu"
-      className="sticky top-0 z-20 hidden h-dvh w-(--rail) shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex"
+      className={cn(
+        WIDE,
+        'fixed inset-y-0 left-0 z-20 hidden flex-col overflow-hidden bg-sidebar text-sidebar-foreground md:flex'
+      )}
     >
       <div className="flex flex-col gap-3 px-3 pt-4 pb-1">
         <div
@@ -398,26 +418,31 @@ export function Rail() {
           <Words>Show me round</Words>
         </button>
         <div
-          className={cn(
-            'flex items-center gap-1',
-            wide ? 'pl-2' : 'flex-col-reverse'
-          )}
+          className={cn('flex items-center gap-1', !wide && 'flex-col-reverse')}
         >
-          <div className={cn('min-w-0', wide && 'flex-1')}>
-            <UserButton
-              showName={wide}
-              appearance={{
-                elements: {
-                  rootBox: 'flex overflow-hidden w-full',
-                  userButtonBox: 'flex-row-reverse',
-                  // Clerk draws the name in its own dark ink, which cannot be
-                  // read on the forest rail.
-                  userButtonOuterIdentifier:
-                    'truncate pl-0 text-sidebar-foreground!',
-                },
-              }}
-            />
-          </div>
+          <AccountMenu
+            start={who}
+            page={ACCOUNT_PAGE}
+            side="top"
+            className={cn(
+              ROW,
+              'min-h-11 min-w-0 text-sidebar-foreground/85 text-sm',
+              wide && 'flex-1'
+            )}
+          >
+            {(now) => (
+              <>
+                {/* A little bigger than the pictures over it, on their line. */}
+                <Face
+                  who={now}
+                  className="-mx-1 size-7 bg-sidebar-primary text-sidebar-primary-foreground text-sm"
+                />
+                <Words>
+                  <span className="block truncate">{now.name}</span>
+                </Words>
+              </>
+            )}
+          </AccountMenu>
           <ThemeButton />
         </div>
       </div>

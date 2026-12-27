@@ -25,4 +25,4 @@ export const EDGE_BUTTON = `${QUIET_BUTTON} -mx-2`;
 
 /** The one thing to do on a page, at the end of its bar. */
 export const BAR_BUTTON =
-  'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 @max-[17rem]/bar:px-1 font-semibold text-base text-link hover:bg-accent disabled:opacity-60 md:min-h-10 md:border md:border-primary md:bg-primary md:text-primary-foreground md:text-sm md:hover:bg-primary/90';
+  'inline-flex min-h-11 min-w-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 @max-[12rem]/bar:whitespace-normal @max-[17rem]/bar:px-1 font-semibold text-base @max-[12rem]/bar:text-sm @max-[12rem]/bar:leading-tight text-link hover:bg-accent disabled:opacity-60 md:min-h-10 md:border md:border-primary md:bg-primary md:text-primary-foreground md:text-sm md:hover:bg-primary/90';

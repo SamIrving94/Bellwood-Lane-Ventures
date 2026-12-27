@@ -205,7 +205,7 @@ export function Composer({
                   onMouseDown={stayInBox}
                   onClick={() => pick(w)}
                   className={cn(
-                    'h-11 shrink-0 rounded-full px-3 text-sm outline-offset-[-2px] transition-colors max-[359px]:px-2',
+                    'min-h-11 shrink-0 rounded-full px-3 text-sm outline-offset-[-2px] transition-colors max-[359px]:px-2',
                     w === way
                       ? 'bg-secondary font-semibold text-foreground'
                       : 'font-medium text-muted-foreground hover:text-foreground',
@@ -315,7 +315,7 @@ function WhatsAppSend({
         tap({ kind: 'whatsapp' });
         clearDraft(path);
       }}
-      className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 font-semibold text-primary-foreground text-sm"
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 font-semibold text-primary-foreground text-sm"
     >
       <MessageCircleIcon aria-hidden className="size-[1.125rem]" />
       Open

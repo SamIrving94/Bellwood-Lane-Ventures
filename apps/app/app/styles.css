@@ -23,6 +23,19 @@
    text under 13px.
    ─────────────────────────────────────────────────────────────────────── */
 
+/* Words grow with the size somebody has picked on their phone or computer.
+   The gaps, the pictures and the heights round them stop growing sooner.
+   Without this, text at twice the size had so little room left on a phone
+   that 529 words were broken in the middle, some to one letter a line.
+   Tailwind makes every one of those sizes out of `--spacing`, so a box with
+   words in it takes a `min-h-`, and anything measured against words (a box to
+   type a number in) is in rem. */
+:root {
+  --spacing: min(0.25rem, 5px);
+  /* How tall the tabs at the bottom of a phone are. */
+  --tabs: min(4rem, 20vw);
+}
+
 /* A real mouse or trackpad: for hints a thumb has no use for. */
 @custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
@@ -437,7 +450,8 @@ html[data-strip] {
    the bar at the top, the tabs at the bottom of a phone, or a bar with Save
    in it (`data-save-bar`). */
 html {
-  scroll-padding-block: calc(4.75rem + var(--strip)) 6rem;
+  scroll-padding-block: calc(var(--spacing) * 19 + var(--strip))
+    calc(var(--tabs) + 2rem);
 }
 html:has([data-save-bar]) {
   scroll-padding-bottom: 11rem;
@@ -476,10 +490,10 @@ html:has([data-save-bar]) {
   );
 }
 [data-fade~="start"] {
-  --fade-start: 2rem;
+  --fade-start: calc(var(--spacing) * 8);
 }
 [data-fade~="end"] {
-  --fade-end: 2rem;
+  --fade-end: calc(var(--spacing) * 8);
 }
 [data-fade-down] {
   --fade-way: to bottom;
@@ -497,8 +511,8 @@ html:has([data-save-bar]) {
 @utility switch {
   position: relative;
   flex-shrink: 0;
-  width: 3.25rem;
-  height: 2rem;
+  width: calc(var(--spacing) * 13);
+  height: calc(var(--spacing) * 8);
   appearance: none;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -508,9 +522,9 @@ html:has([data-save-bar]) {
   &::before {
     position: absolute;
     top: 50%;
-    left: 0.1875rem;
-    width: 1.5rem;
-    height: 1.5rem;
+    left: calc(var(--spacing) * 0.75);
+    width: calc(var(--spacing) * 6);
+    height: calc(var(--spacing) * 6);
     border-radius: 999px;
     background-color: #fff;
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
@@ -522,7 +536,7 @@ html:has([data-save-bar]) {
     background-color: var(--primary);
   }
   &:checked::before {
-    translate: 1.25rem -50%;
+    translate: calc(var(--spacing) * 5) -50%;
   }
   &:disabled {
     cursor: default;
@@ -545,7 +559,7 @@ html:has([data-save-bar]) {
   border: 1px solid var(--input);
   border-radius: 0.75rem;
   background-color: var(--card);
-  padding: 0.5625rem 0.875rem;
+  padding: calc(var(--spacing) * 2.25) calc(var(--spacing) * 3.5);
   color: var(--foreground);
   font-size: var(--text-base);
   line-height: 1.5;
@@ -567,11 +581,11 @@ html:has([data-save-bar]) {
   }
   &:is(select) {
     appearance: none;
-    padding-right: 2.5rem;
+    padding-right: calc(var(--spacing) * 10);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23788a7f' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 0.75rem center;
+    background-position: right calc(var(--spacing) * 3) center;
     background-repeat: no-repeat;
-    background-size: 1.125rem;
+    background-size: calc(var(--spacing) * 4.5);
   }
 }
 

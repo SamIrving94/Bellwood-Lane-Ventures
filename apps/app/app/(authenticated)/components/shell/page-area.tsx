@@ -31,7 +31,8 @@ export function PageArea({ children }: { readonly children: ReactNode }) {
           className={cn(
             'flex flex-1 flex-col',
             // Room at the bottom for the tabs, where there are any.
-            tabBar && 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0'
+            tabBar &&
+              'pb-[calc(var(--tabs)+--spacing(2)+env(safe-area-inset-bottom))] md:pb-0'
           )}
         >
           <Inside>{children}</Inside>
@@ -42,7 +43,7 @@ export function PageArea({ children }: { readonly children: ReactNode }) {
         className={cn(
           'fixed inset-x-3 z-[45] md:right-auto md:bottom-6 md:left-[calc(var(--rail)+2.5rem)] md:w-[26rem]',
           tabBar
-            ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'
+            ? 'bottom-[calc(var(--tabs)+--spacing(3)+env(safe-area-inset-bottom))]'
             : 'bottom-[max(0.75rem,env(safe-area-inset-bottom))]'
         )}
       />

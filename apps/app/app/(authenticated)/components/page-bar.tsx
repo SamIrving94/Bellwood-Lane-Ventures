@@ -94,7 +94,7 @@ export function PageBar({
         // Its middle is the middle of the heading's first line, and it takes
         // up no room of its own.
         !pinned &&
-          'split:data-past:bg-well/95 md:pointer-events-none md:mt-11 md:mb-[-6.3125rem] md:bg-transparent md:backdrop-blur-none md:data-past:bg-background/95 md:data-past:backdrop-blur-lg dark:split:data-past:bg-background/95'
+          'split:data-past:bg-well/95 md:pointer-events-none md:mt-11 md:mb-[calc(-1px-1*--spacing(25))] md:bg-transparent md:backdrop-blur-none md:data-past:bg-background/95 md:data-past:backdrop-blur-lg dark:split:data-past:bg-background/95'
       )}
     >
       <div
@@ -140,7 +140,7 @@ export function PageBar({
         >
           {title}
         </Name>
-        <div className="ml-auto flex shrink-0 items-center gap-1 md:pointer-events-auto">
+        <div className="ml-auto flex min-w-0 @min-[12rem]/bar:shrink-0 items-center gap-1 md:pointer-events-auto">
           {children}
           <FindButton className="md:hidden" />
         </div>

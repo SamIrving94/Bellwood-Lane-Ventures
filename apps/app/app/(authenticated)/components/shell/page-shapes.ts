@@ -178,6 +178,10 @@ export const PAGES: Record<string, Partial<Looks>> = {
     parts: ['form', 'section'],
     back: { title: 'Scout', url: '/leads' },
   },
+  '/settings/account': {
+    intro: 'What you sign in to Kept with. Only you can see this page.',
+    parts: ['tabs', 'list'],
+  },
   '/settings/phone': {
     title: 'Kept on your phone',
     intro:

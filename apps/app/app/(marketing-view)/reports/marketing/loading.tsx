@@ -22,7 +22,7 @@ const ReportLoading = () => (
     <Loading />
     <div
       aria-hidden
-      className="in-data-plain:hidden h-[calc(3.5rem+1px+var(--safe-top))] shrink-0 md:hidden"
+      className="in-data-plain:hidden h-[calc(--spacing(14)+1px+var(--safe-top))] shrink-0 md:hidden"
     />
     <div className={pageColumn('wide')}>
       <div className={UNDER_THE_HEADING}>

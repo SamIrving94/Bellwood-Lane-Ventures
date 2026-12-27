@@ -3,6 +3,8 @@ import { changeStamp } from '@/lib/changes';
 import { isPhone } from '@/lib/is-phone';
 import { timesTaken } from '@/lib/needs-you';
 import { loadNeedsYou } from '@/lib/needs-you-queries';
+import { whoIs } from '@/lib/who';
+import { currentUser } from '@repo/auth/server';
 import { cookies, headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { ConfirmProvider } from '../confirm';
@@ -33,10 +35,12 @@ export async function FounderShell({ children }: { children: ReactNode }) {
   // The red badge: sellers who need a person now, the same number and the
   // same list as Home (founder, 24 Dec 2026). A failed read shows no badge.
   // The mark goes first: what changes while the rest is read is seen next time.
-  const [stamp, needs, backOn] = await Promise.all([
+  const [stamp, needs, backOn, user] = await Promise.all([
     changeStamp(),
     loadNeedsYou(),
     loadBackOn(),
+    // Only for the name in the menu: not worth losing the page over.
+    currentUser().catch(() => null),
   ]);
 
   // Made small on purpose stays small: the menu remembers across a refresh.
@@ -64,7 +68,7 @@ export async function FounderShell({ children }: { children: ReactNode }) {
               <SellerSheetProvider>
                 <SpeechProvider ready={Boolean(process.env.OPENAI_API_KEY)}>
                   <TourProvider>
-                    <Rail />
+                    <Rail who={whoIs(user)} />
                     <PageArea>{children}</PageArea>
                   </TourProvider>
                 </SpeechProvider>

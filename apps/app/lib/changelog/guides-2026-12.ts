@@ -2578,6 +2578,14 @@ export const EXTRA: ChangelogEntry[] = [
       'Small faults found in a sweep of the app, now fixed. Most you will never see. A few you will.',
     bullets: [
       {
+        emoji: '🚪',
+        text: '**The sign-in page looks like Kept now.** Same email, same password. To change either one, or to sign out, open **Settings, Your account**.',
+      },
+      {
+        emoji: '🌙',
+        text: '**Light or dark** can be picked in **Settings** too. And if you like your text large, words no longer break in the middle.',
+      },
+      {
         emoji: '🧭',
         text: 'The **Guide** page opens again. It crashed every time.',
       },

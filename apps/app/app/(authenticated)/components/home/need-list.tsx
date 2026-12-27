@@ -473,7 +473,7 @@ function Row({
           inert={going === 'busy'}
           className={cn(
             // The line between two names, which neither side of a card needs.
-            'before:-top-px before:absolute before:right-2.5 before:left-[3.875rem] before:h-px before:bg-border before:transition-opacity md:before:right-4 md:before:left-17',
+            'before:-top-px before:absolute before:right-2.5 before:left-15.5 before:h-px before:bg-border before:transition-opacity md:before:right-4 md:before:left-17',
             'in-[[data-open]+li]:before:opacity-0 group-first/row:before:hidden',
             'relative rounded-2xl border border-transparent transition-[margin,background-color,border-color,box-shadow,opacity] duration-[220ms]',
             open && 'my-1.5 border-border bg-card shadow-md before:opacity-0',

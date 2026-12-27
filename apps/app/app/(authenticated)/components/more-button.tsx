@@ -16,6 +16,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { MENU, MENU_ITEM, backToButton } from './menu-style';
 import { Choice, PopUp, isFile } from './pop-up';
 
 /**
@@ -84,9 +85,8 @@ function Menu({ label, className, items }: Props) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        // The pop-up that an answer opens takes the keyboard, not the dots.
-        onCloseAutoFocus={(e) => e.preventDefault()}
-        className="min-w-[min(13rem,80vw)] rounded-xl p-1.5 shadow-lg"
+        onCloseAutoFocus={backToButton}
+        className={MENU}
       >
         {items.map((item, i) => (
           <Fragment key={item.title}>
@@ -94,7 +94,7 @@ function Menu({ label, className, items }: Props) {
             <DropdownMenuItem
               asChild={item.href !== undefined}
               onSelect={item.onPick}
-              className="min-h-10 gap-3 rounded-lg px-3 text-base"
+              className={MENU_ITEM}
             >
               {item.href ? (
                 <a href={item.href} download={isFile(item.href)}>

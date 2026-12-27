@@ -119,7 +119,7 @@ export function HomeShell({
             />
             {children}
           </div>
-          <aside className="flex min-w-0 flex-col gap-7 @4xl:pt-[2.375rem]">
+          <aside className="flex min-w-0 flex-col gap-7 @4xl:pt-9.5">
             {side}
             <AlertsHint />
           </aside>

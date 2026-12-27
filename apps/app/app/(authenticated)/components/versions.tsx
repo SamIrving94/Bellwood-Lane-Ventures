@@ -38,9 +38,9 @@ export function Versions({
           {versions.map((v) => (
             <li
               key={v.version}
-              className="flex min-h-16 items-center gap-4 border-t py-2.5 first:border-t-0"
+              className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 border-t py-2.5 first:border-t-0"
             >
-              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <div className="min-w-[min(100%,9rem)] flex-1 [overflow-wrap:anywhere]">
                 <p className="font-medium">
                   {shortDay(v.createdAt)}, {ukClock(v.createdAt)}
                 </p>

@@ -50,7 +50,7 @@ function Tab({
         />
         {count > 0 && (
           // On the icon's corner, half its width from the middle.
-          <span className="-top-1.5 absolute left-[calc(50%+min(0.6875rem,3.5vw)-0.375rem)] flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 font-semibold text-destructive-foreground text-xs tabular-nums leading-none ring-2 ring-background">
+          <span className="-top-1.5 absolute left-[calc(50%+min(0.6875rem,3.5vw)-0.375rem)] flex h-5 min-w-5 items-center justify-center rounded-full bg-bad px-1 font-semibold text-[min(0.8125rem,4.2vw)] text-destructive-foreground tabular-nums leading-none ring-2 ring-background">
             {badgeText(count)}
             <span className="sr-only"> need you</span>
           </span>
@@ -70,7 +70,7 @@ function LinkTab(props: Parameters<typeof Tab>[0]) {
 // The bar stops growing where five words would run into each other, so with
 // very large text it does not fill the screen either.
 const CELL =
-  'flex h-[min(4rem,20vw)] w-full flex-col items-center justify-center gap-0.5 text-[min(0.75rem,4.2vw)] outline-offset-[-4px]';
+  'flex h-(--tabs) w-full flex-col items-center justify-center gap-0.5 text-[min(0.75rem,4.2vw)] outline-offset-[-4px]';
 
 export function MobileTabBar() {
   const { count: needsCount } = useNeeds();

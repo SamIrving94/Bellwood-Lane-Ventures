@@ -77,6 +77,15 @@ describe('pages in the Find box', () => {
     expect(first('appraisals').hint).not.toContain('was called');
   });
 
+  it('knows what is on a page by the words people use for it', () => {
+    for (const typed of ['password', 'my account', 'sign out', 'log out']) {
+      expect(first(typed)?.url).toBe('/settings/account');
+    }
+    for (const typed of ['dark', 'dark mode', 'light', 'theme']) {
+      expect(first(typed)?.url).toBe('/settings');
+    }
+  });
+
   it('takes a name as people type it', () => {
     expect(first('lost and done').url).toBe('/pipeline?tab=archive');
     expect(first('to-do').url).toBe('/actions');

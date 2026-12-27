@@ -214,7 +214,7 @@ export function CatchUp({
         className={cn(
           MARGINS,
           WIDTHS.text,
-          'sticky top-[calc(var(--strip)+var(--safe-top)+3.5rem)] z-20'
+          'sticky top-[calc(var(--strip)+var(--safe-top)+--spacing(14))] z-20'
         )}
       >
         <NoticeSpot className="absolute inset-x-4 top-0 md:inset-x-10 md:max-w-[26rem]" />

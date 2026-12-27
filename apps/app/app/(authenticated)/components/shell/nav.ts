@@ -251,7 +251,8 @@ export const NAV_GROUPS: NavGroup[] = [
         title: 'Settings',
         url: '/settings',
         icon: Settings2Icon,
-        hint: 'Alerts, messages, booking, Google and more',
+        hint: 'Your account, light or dark, alerts, messages and more',
+        also: 'mode theme booking google',
       },
       {
         title: 'Guide',

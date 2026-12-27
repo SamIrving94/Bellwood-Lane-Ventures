@@ -25,7 +25,7 @@ export const pageColumn = (width: PageWidth, fill = false) =>
 
 /** A page's name. */
 export const HEADING =
-  'font-serif text-3xl leading-tight tracking-[-0.01em] outline-none [overflow-wrap:anywhere] md:text-4xl md:leading-12';
+  'font-serif text-3xl leading-tight tracking-[-0.01em] outline-none [overflow-wrap:anywhere] md:text-4xl md:leading-[max(1.16em,--spacing(12))]';
 
 /** The way back, in the space over the name. A phone has it in the bar. */
 export const OVER_THE_HEADING =
@@ -36,7 +36,7 @@ export const UNDER_THE_HEADING = 'pb-5 md:pb-6';
 
 /** The line under the name. */
 export const INTRO =
-  'mt-1.5 max-w-2xl text-pretty text-base text-muted-foreground md:mt-1';
+  'mt-1.5 max-w-2xl text-pretty text-base text-muted-foreground [overflow-wrap:anywhere] md:mt-1';
 
 /** The page's own row of tabs, close under those words. */
 export const PAGE_TABS = '-mt-2 shrink-0 border-b md:gap-6';

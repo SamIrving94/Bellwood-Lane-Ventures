@@ -1,6 +1,7 @@
 'use client';
 
-import { useClerk, useUser } from '@repo/auth/client';
+import { whoIs } from '@/lib/who';
+import { useUser } from '@repo/auth/client';
 import { cn } from '@repo/design-system/lib/utils';
 import {
   ChevronDownIcon,
@@ -11,10 +12,9 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId, useState } from 'react';
-import { useConfirm } from '../confirm';
 import { PopUp } from '../pop-up';
-import { QUIET_BUTTON } from '../seller/button-style';
 import { useTour } from '../tour/tour-provider';
+import { ACCOUNT_PAGE, Face, SignOutButton } from './account-menu';
 import { useFrame } from './frame';
 import { NAV_GROUPS, type NavGroup, type NavItem, activeUrl } from './nav';
 import { ThemePick } from './theme-button';
@@ -102,7 +102,7 @@ function Fold({
         />
       </button>
       {open && (
-        <ul id={id} className="mb-2 animate-appear pl-[3.25rem]">
+        <ul id={id} className="mb-2 animate-appear pl-13">
           {group.items.map((item) => (
             <li key={item.title}>
               <PageRow item={item} here={item.url === current} close={close} />
@@ -114,35 +114,25 @@ function Fold({
   );
 }
 
-/** Who is signed in. Clerk's own little menu cannot be pressed over a sheet. */
+/** Who is signed in. A tap on the name opens their own page. */
 function Account({ close }: { close: () => void }) {
   const { user } = useUser();
-  const { signOut } = useClerk();
-  const confirm = useConfirm();
-  const name = user?.fullName ?? user?.primaryEmailAddress?.emailAddress;
+  const who = whoIs(user);
   return (
     <div className="flex items-center gap-3">
-      <p className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
-        {name ? `Signed in as ${name}` : 'Signed in'}
-      </p>
-      <button
-        type="button"
-        onClick={async () => {
-          close();
-          const sure = await confirm({
-            title: 'Sign out?',
-            hint: 'You will need to sign in again to use Kept on this phone.',
-            yes: 'Sign out',
-            no: 'Stay signed in',
-          });
-          if (sure) {
-            signOut({ redirectUrl: '/sign-in' });
-          }
-        }}
-        className={`${QUIET_BUTTON} -mr-2`}
+      <Link
+        href={ACCOUNT_PAGE}
+        onClick={close}
+        className="-ml-2 flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 text-base active:bg-accent"
       >
-        Sign out
-      </button>
+        <Face
+          who={who}
+          className="size-9 bg-primary text-base text-primary-foreground"
+        />
+        <span className="min-w-0 truncate">{who.name}</span>
+        <span className="sr-only">, your account</span>
+      </Link>
+      <SignOutButton before={close} />
     </div>
   );
 }
@@ -183,7 +173,9 @@ function Inside({ close }: { close: () => void }) {
         </li>
       </ul>
       <div className="flex flex-col gap-3 border-t pt-4">
-        <ThemePick />
+        <div className="@container">
+          <ThemePick />
+        </div>
         <Account close={close} />
       </div>
     </>

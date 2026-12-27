@@ -101,7 +101,7 @@ export function PopUp({
               className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-foreground/15 sm:hidden"
             />
             {/* Clear of Close, which comes last (below). */}
-            <DialogPrimitive.Title className="min-h-10 pt-1 pr-[3.25rem] font-serif text-2xl leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]">
+            <DialogPrimitive.Title className="min-h-10 pt-1 pr-13 font-serif text-2xl leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]">
               {title}
             </DialogPrimitive.Title>
             {hint && (

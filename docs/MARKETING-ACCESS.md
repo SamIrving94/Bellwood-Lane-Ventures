@@ -1,6 +1,6 @@
 # Marketing access
 
-_Written: 2026-12-13. Updated 2026-12-26: new page names; a founder keeps the menu on this page._
+_Written: 2026-12-13. Updated 2026-12-27: new page names; a founder keeps the menu on this page; our own words on the sign-in pages; what sign-in still needs._
 
 A login for the person running the Google and Meta ads. They see **one
 page**, the Marketing report. They cannot open the rest of the dashboard
@@ -18,8 +18,9 @@ and cannot change or send anything.
 3. Type their email. Press **Give access**.
 4. **Invite them in Clerk.** Clerk dashboard → Users → Invitations →
    Invite, with **the same email**. Sign-ups are invite-only, so our
-   sign-up page shows "Sign ups are currently disabled" to anyone without
-   an invitation (13 Dec 2026: that is what the first marketer saw).
+   sign-up page says "You need an invitation" to anyone without one. (The
+   first marketer was sent the plain link on 13 Dec 2026, and got stuck
+   there.)
 5. They make their account from the **invitation email**. They land on the
    report. After that they sign in at the dashboard's sign-in page; a lost
    password is reset with **Forgot password?** there.
@@ -108,7 +109,7 @@ Now `apps/app/middleware.ts` checks every page request. Every path is
 founder-only unless `apps/app/lib/founder-gate.ts` lists it as open
 (sign-in, sign-up, `/api`, the Marketing report). A signed-out visitor goes
 to sign-in; a signed-in account that is not a founder goes to the Marketing
-report, which shows "Not authorised" unless they are on the list. The
+report, which says "You are not on the list" unless they are. The
 founder rule is shared with `requireFounder()` (`packages/auth/founder-rule.ts`),
 so the two cannot disagree. Server actions and API routes still check
 `requireFounder` themselves, and the layout keeps its own check.
@@ -116,3 +117,34 @@ so the two cannot disagree. Server actions and API routes still check
 If the founder list is by email (`FOUNDER_EMAIL_ALLOWLIST`), the middleware
 looks the email up in Clerk and remembers it for a minute per server
 instance. Setting `FOUNDER_USER_IDS` avoids that lookup.
+
+### A founder sees "You are not on the list"
+
+The page names the account they are on. Most often it is the wrong one, and
+**Use another account** on that page fixes it. If it is the right one, the
+founder list on Vercel does not have it: `FOUNDER_USER_IDS` on `bellwood-app`
+holds each founder's Clerk user id (Clerk dashboard → Users → copy the
+`user_...` id). The logs say which rule turned them away. The setting's name
+is not on the screen on purpose: an ads person can land there too.
+
+### Sign-in still runs on Clerk's development setting
+
+Seen on the live app, 26 Dec 2026: its key starts `pk_test_`, and the sign-in
+box says "Development mode". It works, and it is not where a finished app
+should stay. Clerk's own words for a development setting are "a more relaxed
+security posture" and "not suitable for production workloads", and it stops at
+100 people.
+
+What moving takes ([Clerk's guide](https://clerk.com/docs/guides/development/deployment/production),
+read 27 Dec 2026):
+
+1. **A web address of our own for the app**, such as `app.wearekept.co.uk`.
+   Clerk does not take a `vercel.app` address for the real thing.
+2. A few DNS records at the domain's company. They can take up to two days.
+3. New keys (`pk_live_`, `sk_live_`) on `bellwood-app`.
+4. Our own Google sign-in details, if "Continue with Google" stays.
+5. **Everybody is new there.** People do not move over by themselves, so each
+   founder signs up again, and `FOUNDER_USER_IDS` gets the new ids in the same
+   go, or nobody gets in. Marketers are invited again.
+6. Check that sign-up is still "invite only" there before anybody is given
+   the address.

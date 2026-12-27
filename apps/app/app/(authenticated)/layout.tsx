@@ -5,6 +5,7 @@ import { secure } from '@repo/security';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { FounderShell } from './components/shell/founder-shell';
+import { NotOnTheList } from './components/shell/not-on-the-list';
 
 type AppLayoutProperties = {
   readonly children: ReactNode;
@@ -26,8 +27,8 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
   // packages/auth/require-founder.ts. The middleware checks every request
   // first (lib/founder-gate.ts); this is the second check, kept because a
   // layout check alone can be stepped round.
-  // Rendered rather than thrown so an unauthorised account gets a dead end,
-  // not a stack trace.
+  // Rendered rather than thrown, so an unauthorised account gets a page that
+  // says so, not a stack trace.
   if (!(await isFounder())) {
     // A marketer has one page (lib/dashboard-role.ts). Everything in this
     // route group is founder-only, so send them there rather than show a
@@ -36,20 +37,7 @@ const AppLayout = async ({ children }: AppLayoutProperties) => {
       redirect('/reports/marketing');
     }
 
-    return (
-      <div className="flex min-h-screen items-center justify-center p-8">
-        <div className="max-w-md space-y-2 text-center">
-          <h1 className="font-serif text-3xl">You are not on the list</h1>
-          <p className="text-base text-muted-foreground">
-            This account cannot open Kept.
-          </p>
-          <p className="text-muted-foreground text-sm">
-            Are you a founder? The list is the FOUNDER_USER_IDS setting on
-            Vercel. The deployment logs give the exact reason.
-          </p>
-        </div>
-      </div>
-    );
+    return <NotOnTheList />;
   }
 
   return <FounderShell>{children}</FounderShell>;

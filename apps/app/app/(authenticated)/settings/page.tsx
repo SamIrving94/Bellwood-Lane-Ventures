@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { LinkRow } from '../components/link-row';
 import { Page, Panel, Section } from '../components/page-frame';
+import { ThemeRow } from '../components/shell/theme-button';
 import { type SettingsPage as Row, SETTINGS } from './pages';
 import { STANDINGS, type Standing, type StandingKey } from './standing';
 
@@ -69,6 +70,7 @@ const SettingsPage = async () => {
                 </Line>
               )
             )}
+            {group.look && <ThemeRow />}
           </Panel>
         </Section>
       ))}

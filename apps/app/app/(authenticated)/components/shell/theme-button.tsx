@@ -7,10 +7,16 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@repo/design-system/components/ui/dropdown-menu';
+import { cn } from '@repo/design-system/lib/utils';
 import { MoonIcon, SunIcon } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { useSyncExternalStore } from 'react';
+import { MENU, MENU_ITEM, backToButton } from '../menu-style';
 
-/** Light or dark: a small button on the rail, and a row in the phone's Menu. */
+/**
+ * Light or dark: a small button on the rail, a row in the phone's Menu, and a
+ * line in Settings, which is where people look for it first.
+ */
 
 const CHOICES = [
   { value: 'light', label: 'Light' },
@@ -33,7 +39,8 @@ export function ThemeButton() {
       <DropdownMenuContent
         align="end"
         side="top"
-        className="min-w-[min(13rem,80vw)]"
+        onCloseAutoFocus={backToButton}
+        className={MENU}
       >
         <DropdownMenuRadioGroup
           value={theme ?? 'system'}
@@ -43,7 +50,7 @@ export function ThemeButton() {
             <DropdownMenuRadioItem
               key={c.value}
               value={c.value}
-              className="min-h-10"
+              className={cn(MENU_ITEM, 'pl-9')}
             >
               {c.label}
             </DropdownMenuRadioItem>
@@ -54,11 +61,22 @@ export function ThemeButton() {
   );
 }
 
+/** The server cannot know, so for a moment none of the three is picked. */
+const never = () => () => undefined;
+const useKnown = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false
+  );
+
 /** All three side by side. */
 export function ThemePick() {
   const { theme = 'system', setTheme } = useTheme();
+  const known = useKnown();
   return (
-    <fieldset className="grid grid-cols-3 rounded-xl bg-secondary p-1">
+    // Large text has no room for three beside each other.
+    <fieldset className="grid @max-[11rem]:grid-cols-1 grid-cols-3 rounded-xl bg-secondary p-1">
       <legend className="sr-only">Light or dark</legend>
       {CHOICES.map((c) => (
         <label
@@ -69,13 +87,38 @@ export function ThemePick() {
             type="radio"
             name="theme"
             value={c.value}
-            checked={theme === c.value}
+            checked={known && theme === c.value}
             onChange={() => setTheme(c.value)}
             className="sr-only"
           />
-          {c.short ?? c.label}
+          {c.short ? (
+            <>
+              <span className="md:hidden">{c.short}</span>
+              <span className="max-md:hidden">{c.label}</span>
+            </>
+          ) : (
+            c.label
+          )}
         </label>
       ))}
     </fieldset>
+  );
+}
+
+export function ThemeRow() {
+  return (
+    <div className="flex flex-col gap-3 border-t px-5 pt-4 pb-5 md:flex-row md:items-center md:justify-between md:gap-6 md:py-3">
+      <p
+        aria-hidden
+        className="flex items-center gap-4 font-semibold text-base leading-snug"
+      >
+        <SunIcon className="size-5 shrink-0 text-muted-foreground dark:hidden" />
+        <MoonIcon className="hidden size-5 shrink-0 text-muted-foreground dark:block" />
+        Light or dark
+      </p>
+      <div className="@container md:w-96">
+        <ThemePick />
+      </div>
+    </div>
   );
 }

@@ -1,26 +1,12 @@
+import { SignUp } from '@repo/auth/components/sign-up';
 import type { Metadata } from 'next';
-import dynamic from 'next/dynamic';
+import { Waiting } from '../../waiting';
 
-const title = 'Create an account';
-const description = 'Use the email address you were invited with.';
-const SignUp = dynamic(() =>
-  import('@repo/auth/components/sign-up').then((mod) => mod.SignUp)
-);
+export const metadata: Metadata = { title: 'Create your account — Kept' };
 
-// Plain metadata: the template's helper titled this tab "... | next-forge".
-export const metadata: Metadata = {
-  title: 'Create an account — Kept',
-  description,
-};
-
+/** For the people we invite. Nobody else can sign up: Clerk checks. */
 const SignUpPage = () => (
-  <>
-    <div className="flex flex-col space-y-2 text-center">
-      <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
-      <p className="text-muted-foreground text-sm">{description}</p>
-    </div>
-    <SignUp />
-  </>
+  <SignUp fallback={<Waiting title="Create your account" />} />
 );
 
 export default SignUpPage;
