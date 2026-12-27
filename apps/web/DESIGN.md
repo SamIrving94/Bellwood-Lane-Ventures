@@ -128,6 +128,8 @@ does not merge.
 ## The human moves we always make
 
 - A real artifact in the hero (document, photo, named person, live figures).
+- On the home page the front door is shown tall and whole, never cropped to a
+  strip to win room for the form (27 Dec 2026: we tried it, and it was worse).
 - The artifact stays on the first screen on a phone. When a two-column hero
   collapses, place the grid children explicitly so the photograph or document
   lands between the headline and the form, never after it. (Sep 2026 mobile

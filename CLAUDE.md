@@ -530,7 +530,10 @@ Run a task for one workspace with a filter, e.g.
 - **Public promises — live site copy is the source of truth.** The promise is:
   24-hour response (founder, 18 Oct 2026; was same-day) → we view every property → confirmed written offer sent
   within two working days of viewing, binding upon Kept for a week →
-  completion in weeks not months, as little as two weeks. (Updated with the
+  completion in weeks not months, as little as two weeks. (Founder, 27 Dec 2026: once a
+  seller has enquired, the thank-you screen, their email and their own page
+  say the visit happens "if it looks right for you and for us" and the offer
+  follows "quickly", with no number of days.) (Updated with the
   signed-off Aug 2026 homepage copy; the backend `lockedUntil` in
   `packages/instant-offer` matches the week.) Never state faster SLAs
   (60-second figures, 4-hour signed offers) in vendor-facing, agent-facing,

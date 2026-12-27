@@ -505,7 +505,7 @@ export function SellerForm({
         />
         <div className={cn('mt-5', at > 1 && 'animate-step')} key={step}>
           {step === 'contact' && (
-            <div className="grid @lg:grid-cols-2 gap-4.5">
+            <div className="grid @md:grid-cols-2 gap-4.5">
               <TextField
                 autoCapitalize="words"
                 autoComplete="name"
@@ -535,7 +535,7 @@ export function SellerForm({
                 autoCapitalize="none"
                 autoComplete="email"
                 autoCorrect="off"
-                className="@lg:col-span-2"
+                className="@md:col-span-2"
                 data-field="email"
                 enterKeyHint="go"
                 hint="Your written offer goes here."
@@ -860,8 +860,8 @@ function Sent({
           booking
             ? `Rather we called you? One of us will be in touch ${promise}.`
             : `One of us will be in touch ${promise}, to talk it through.`,
-          'We arrange a time to come and see the property. There is nothing to prepare.',
-          'Your written offer follows within two working days of that visit.',
+          'If it looks right for you and for us, we arrange a time to come and see the property. There is nothing to prepare.',
+          'Your written offer follows quickly after that visit.',
         ].map((line, i) => (
           <li className="flex gap-3.5" key={line}>
             <span

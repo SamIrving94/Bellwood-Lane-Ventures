@@ -576,7 +576,7 @@ async function recordQuoteReceived(
       // holiday line replaces it until we are back (lib/holiday.ts).
       detail: isHolidayNoticeOn()
         ? HOLIDAY_ACK_DETAIL
-        : 'A person reads every request and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, your written offer follows within two working days.',
+        : 'A person reads every request and will be in touch within 24 hours, Monday to Friday, to talk it through. If it looks right for you and for us, we arrange a time to come and see the property. No figure until we have seen it; once we have, your written offer follows quickly.',
       metadata: requiresReview === null ? {} : { requiresReview },
       // The "Book a call" button in this email: most sellers read the
       // email, fewer open the track page.

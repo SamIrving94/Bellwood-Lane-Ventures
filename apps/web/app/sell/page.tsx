@@ -97,6 +97,16 @@ const SITUATIONS: Array<{
   },
 ];
 
+/** The same six pages, in a seller's own words, straight under the form. */
+const REASONS = [
+  { t: 'I’m an executor', href: '/probate' },
+  { t: 'My buyer pulled out', href: '/chain-break' },
+  { t: 'We’re separating', href: '/separation' },
+  { t: 'I’m relocating', href: '/relocation' },
+  { t: 'My property has a problem or needs work', href: '/problem-property' },
+  { t: 'Something else?', href: '/your-situation' },
+];
+
 const STEPS = [
   {
     n: '01',
@@ -189,10 +199,10 @@ const SOURCES = [
 ];
 
 /**
- * The home page. Order (27 Dec 2026): what we do and the form; the six
- * reasons, so a seller finds their own words early; why we exist; the
- * promise; how it works; who we are wrong for; questions. The reasons used
- * to be listed twice, under the form and again half way down.
+ * The home page. Order: what we do, the front door and the form; the six
+ * reasons as short links, so a seller finds their own words early; why we
+ * exist; the promise; the reasons in full; how it works; who we are wrong
+ * for; questions.
  */
 export default function SellPage() {
   return (
@@ -201,11 +211,12 @@ export default function SellPage() {
 
       <main id="main">
         {/* ————— Top —————
-            A phone reads down: words, the front door, the form. The picture
-            is short there, so the form's first box is on the first screen. A
-            computer has the form beside the words, so nothing has to be
-            scrolled to. Children are placed by hand for that. */}
-        <section className="rail grid items-start gap-x-16 pt-8 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:grid-rows-[auto_1fr]">
+            A phone reads down: words, the front door, the form. A computer
+            has the words and the form on the left and the door, tall, on the
+            right: it is the warmest thing we have, so it is never cropped to
+            a strip (Sam asked "is it nicer?", 27 Dec 2026, and that was where
+            it was not). Children are placed by hand for that. */}
+        <section className="rail grid items-start gap-x-14 pt-8 md:pt-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
           <div className="lg:col-start-1 lg:row-start-1">
             <h1 className="t-display">
               Selling your property shouldn&rsquo;t be painful.{' '}
@@ -221,55 +232,43 @@ export default function SellPage() {
             <p className="t-sub mt-4 text-forest">Every promise, kept.</p>
           </div>
 
-          <figure className="relative mt-6 lg:col-start-1 lg:row-start-2 lg:mt-10">
+          <figure className="relative mt-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
             <Image
               alt="An open front door on a wet afternoon, hall light on, a packing box just inside"
-              className="block h-[15vh] min-h-28 w-full rounded-[4px] object-cover object-[50%_36%] sm:h-80 lg:h-[22rem]"
+              className="block h-[36svh] min-h-64 w-full rounded-[4px] object-cover object-[50%_34%] sm:h-[26rem] lg:aspect-[3/4] lg:h-auto"
               height={1375}
               priority
-              sizes="(max-width: 1024px) 100vw, 640px"
+              sizes="(max-width: 1024px) 100vw, 440px"
               src="/home/threshold.webp"
               width={1100}
             />
-            <Seal className="-bottom-5 absolute right-5 h-16 w-16 bg-cream shadow-[0_14px_30px_-14px_rgba(31,51,43,0.5)] lg:h-[5.5rem] lg:w-[5.5rem]" />
+            <Seal className="-bottom-5 lg:-bottom-6 lg:-left-6 absolute right-5 h-16 w-16 bg-cream shadow-[0_14px_30px_-14px_rgba(31,51,43,0.5)] lg:right-auto lg:h-[5.5rem] lg:w-[5.5rem]" />
           </figure>
 
-          <div className="mt-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+          <div className="mt-9 lg:col-start-1 lg:row-start-2 lg:mt-7">
             <SellerForm source="homepage_offer_form" />
           </div>
         </section>
 
-        {/* ————— Who we buy from ————— */}
-        <section className="rail pt-20 md:pt-28" id="for-me">
-          <Eyebrow>Who we buy from</Eyebrow>
-          <h2 className="t-title mt-3 max-w-[24ch] text-forest">
-            People who want certainty so they can focus on what matters most.
+        {/* ————— Find your own words ————— */}
+        <section className="rail pt-14 md:pt-16" id="reasons">
+          <h2 className="t-sub text-forest">
+            Why are you selling?
           </h2>
-          <ul className="mt-9 grid border-hair border-t md:grid-cols-2 md:gap-x-16">
-            {SITUATIONS.map((c) => (
-              <li className="border-hair border-b" key={c.k}>
+          <ul className="mt-3 grid border-hair border-t md:grid-cols-2 md:gap-x-16">
+            {REASONS.map((r) => (
+              <li className="border-hair border-b" key={r.href}>
                 <Link
-                  className="group -mx-3 grid h-full grid-cols-[1fr_auto] items-center gap-x-4 rounded-[4px] px-3 py-4 transition-colors duration-150 hover:bg-white active:bg-white md:block md:py-7"
-                  href={c.href}
+                  className="group flex min-h-14 items-center justify-between gap-4 py-3 font-serif text-[1.1875rem] text-forest transition-colors duration-150 hover:text-leaf active:text-leaf"
+                  href={r.href}
                 >
-                  <div>
-                    <p className="t-small">{c.k}</p>
-                    <h3 className="t-sub text-forest md:mt-1">{c.t}</h3>
-                  </div>
-                  {/* On a phone six paragraphs in a row is a wall. The
-                      titles are enough to choose from there. */}
-                  <p className="t-body mt-2 max-w-[54ch] max-md:hidden">
-                    {c.b}
-                  </p>
-                  <p className="font-semibold text-[1rem] text-leaf underline-offset-4 group-hover:underline md:mt-3">
-                    <span className="max-md:sr-only">Read more </span>
-                    <span
-                      aria-hidden="true"
-                      className="inline-block transition-transform duration-200 group-hover:translate-x-1"
-                    >
-                      →
-                    </span>
-                  </p>
+                  {r.t}
+                  <span
+                    aria-hidden="true"
+                    className="text-leaf transition-transform duration-200 group-hover:translate-x-1"
+                  >
+                    →
+                  </span>
                 </Link>
               </li>
             ))}
@@ -399,6 +398,39 @@ export default function SellPage() {
               ))}
             </dl>
           </div>
+        </section>
+
+        {/* ————— Who we buy from ————— */}
+        <section className="rail pt-20 md:pt-28" id="for-me">
+          <Eyebrow>Who we buy from</Eyebrow>
+          <h2 className="t-title mt-3 max-w-[24ch] text-forest">
+            People who want certainty so they can focus on what matters most.
+          </h2>
+          <ul className="mt-9 grid border-hair border-t md:grid-cols-2 md:gap-x-16">
+            {SITUATIONS.map((c) => (
+              <li className="border-hair border-b" key={c.k}>
+                <Link
+                  className="group -mx-3 block h-full rounded-[4px] px-3 py-6 transition-colors duration-150 hover:bg-white active:bg-white md:py-7"
+                  href={c.href}
+                >
+                  <div>
+                    <p className="t-small">{c.k}</p>
+                    <h3 className="t-sub mt-1 text-forest">{c.t}</h3>
+                  </div>
+                  <p className="t-body mt-2 max-w-[54ch]">{c.b}</p>
+                  <p className="mt-3 font-semibold text-[1rem] text-leaf underline-offset-4 group-hover:underline">
+                    Read more{' '}
+                    <span
+                      aria-hidden="true"
+                      className="inline-block transition-transform duration-200 group-hover:translate-x-1"
+                    >
+                      →
+                    </span>
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* ————— How it works ————— */}

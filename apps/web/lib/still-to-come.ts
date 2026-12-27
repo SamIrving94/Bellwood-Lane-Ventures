@@ -6,8 +6,8 @@
  */
 const STEPS = [
   'We talk it through on the phone',
-  'We come and see the property',
-  'Your offer, in writing, within two working days of the visit',
+  'If it looks right for you and for us, we come and see the property',
+  'Your offer, in writing, quickly after the visit',
   'You decide. We hold the offer for a week',
   'The solicitors do the legal work',
   'Contracts are exchanged, and the date is fixed',

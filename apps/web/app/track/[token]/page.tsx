@@ -292,8 +292,8 @@ export default async function TrackPage({
           <p className="t-body mt-3">
             If something looks wrong, or you want to know more, write to us here
             or at{' '}
-            <a className="link" href="mailto:sam@wearekept.co.uk">
-              sam@wearekept.co.uk
+            <a className="link" href="mailto:anthony@wearekept.co.uk">
+              anthony@wearekept.co.uk
             </a>
             .
           </p>
