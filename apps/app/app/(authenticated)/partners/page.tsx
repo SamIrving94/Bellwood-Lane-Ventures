@@ -1,4 +1,5 @@
 import { readablePhone } from '@/lib/seller-people';
+import { signedInOnly } from '@/lib/signed-in';
 import { shortDay } from '@/lib/uk-time';
 import { together } from '@/lib/words';
 import { brand } from '@repo/brand';
@@ -27,6 +28,7 @@ const sent = (count: number) =>
  * own link (apps/web: api/quote and partners/[code]).
  */
 export default async function PartnersPage() {
+  await signedInOnly();
   const agents = await database.agentAccount.findMany({
     orderBy: [{ totalReferrals: 'desc' }, { createdAt: 'desc' }],
     take: MOST,

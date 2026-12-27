@@ -1,6 +1,6 @@
 import { NOT_FOUNDER_REDIRECT, pathAccess } from '@/lib/founder-gate';
-import { authMiddleware, clerkClient } from '@repo/auth/middleware';
 import { founderVerdict, readFounderRule } from '@repo/auth/founder-rule';
+import { authMiddleware, clerkClient } from '@repo/auth/middleware';
 import { noseconeMiddleware, noseconeOptions } from '@repo/security/middleware';
 import { type NextMiddleware, NextResponse } from 'next/server';
 
@@ -67,8 +67,11 @@ export default authMiddleware(async (auth, request) => {
 
 export const config = {
   matcher: [
-    // Skip Next.js internals and all static files, unless found in search params
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    // Skip Next.js internals and files. A file is an address that ENDS like
+    // one. Without the `$`, /inbox/j.docherty@... counted as a Word file, so
+    // nobody was asked to sign in and the Inbox list went out (27 Dec 2026).
+    // lib/no-such-file.ts has the same list of endings.
+    '/((?!_next|.*\\.(?:html?|css|js|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)$).*)',
     // Always run for API routes
     '/(api|trpc)(.*)',
   ],

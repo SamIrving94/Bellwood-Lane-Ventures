@@ -1,3 +1,4 @@
+import { signedInOnly } from '@/lib/signed-in';
 import { ukOn } from '@/lib/uk-time';
 import { parseWorstMisses } from '@/lib/worst-misses-view';
 import { database } from '@repo/database';
@@ -151,6 +152,7 @@ const lastLooked = (at: Date | null, run: Payload['thisRun']): string => {
 };
 
 const AccuracyPage = async () => {
+  await signedInOnly();
   const { at, payload, worst, worstHomes, recent, count } = await loadReading();
   const summary = payload?.summary;
   const overall = summary?.overall;
