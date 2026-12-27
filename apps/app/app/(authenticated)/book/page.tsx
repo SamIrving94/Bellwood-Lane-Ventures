@@ -1,5 +1,6 @@
 import { bookTotals, homeBack, isSold, putIn } from '@/lib/book';
 import { pounds } from '@/lib/money';
+import { signedInOnly } from '@/lib/signed-in';
 import { ukOn } from '@/lib/uk-time';
 import { calmAddress } from '@/lib/words';
 import { database } from '@repo/database';
@@ -98,6 +99,7 @@ function HomeRow({ h, now }: { h: Home; now: Date }) {
 
 /** Every home we have put our own money into, and what came of it. */
 const BookPage = async () => {
+  await signedInOnly();
   const now = new Date();
   const homes = await readHomes();
   const totals = bookTotals(homes);

@@ -6,6 +6,7 @@ import { isOfferSent } from '@/lib/offer-label';
 import { waitingLetter } from '@/lib/offer-letter';
 import type { Fact } from '@/lib/scout-facts';
 import { dialable, readablePhone } from '@/lib/seller-people';
+import { signedInOnly } from '@/lib/signed-in';
 import { ukDateTime, ukOn, ukPast } from '@/lib/uk-time';
 import { together } from '@/lib/words';
 import { leadChannelLabel } from '@repo/analytics/lead-source';
@@ -74,6 +75,7 @@ const known = (label: string, value: string | null | undefined): Fact[] =>
   value ? [{ label, value }] : [];
 
 const EnquiryPage = async ({ params }: { params: Promise<{ id: string }> }) => {
+  await signedInOnly();
   const { id } = await params;
   const now = new Date();
   const [quote, letter] = await Promise.all([

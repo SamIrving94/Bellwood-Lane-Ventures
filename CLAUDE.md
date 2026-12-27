@@ -493,7 +493,11 @@ Run a task for one workspace with a filter, e.g.
   in the layout; everything under `(authenticated)` stays founder-only, and is checked on
   every request by `apps/app/middleware.ts`: a path is founder-only unless
   `apps/app/lib/founder-gate.ts` lists it as open (a layout check alone can
-  be stepped round). Sign-ups are invite-only in Clerk: a marketer is
+  be stepped round). That gate has a second lock behind it: the first line of
+  every page AND every layout there is `await signedInOnly()`
+  (`apps/app/lib/signed-in.ts`). On 27 Dec 2026 one address slipped past the
+  gate and a layout without that line sent out the Inbox list
+  (`docs/LEARNINGS.md`). Sign-ups are invite-only in Clerk: a marketer is
   invited from the Clerk dashboard, never sent the sign-up link. The
   founder cleared **contact details** for that page (name, phone, email,
   address) and nothing else: the `select` in

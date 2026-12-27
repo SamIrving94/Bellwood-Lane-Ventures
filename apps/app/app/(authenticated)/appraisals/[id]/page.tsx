@@ -1,6 +1,7 @@
 import type { Appraisal } from '@/lib/appraisal';
 import { loadAppraisal } from '@/lib/appraisal-queries';
 import { aboutPounds } from '@/lib/money';
+import { signedInOnly } from '@/lib/signed-in';
 import { ukOn } from '@/lib/uk-time';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
 const AppraisalPage = async ({
   params,
 }: { params: Promise<{ id: string }> }) => {
+  await signedInOnly();
   const now = new Date();
   const row = await loadAppraisal((await params).id, now);
   if (!row) {

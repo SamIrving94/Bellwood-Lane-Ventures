@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { env } from '@/env';
+import { NO_SUCH_FILE } from '@/lib/no-such-file';
 import { config, withAnalyzer } from '@repo/next-config';
 import { withLogging } from '@repo/observability/next-config';
 import type { NextConfig } from 'next';
@@ -43,6 +44,15 @@ nextConfig.redirects = async () =>
     destination,
     permanent: false,
   }));
+
+// Last, so the addresses in the shared config keep working: /ingest/ has files.
+const { rewrites } = nextConfig;
+nextConfig.rewrites = async () => {
+  const shared = (await rewrites?.()) ?? [];
+  return Array.isArray(shared)
+    ? [...shared, NO_SUCH_FILE]
+    : { ...shared, afterFiles: [...(shared.afterFiles ?? []), NO_SUCH_FILE] };
+};
 
 // Four faults in Next 15.5, mended when the app is built. Until Next is 16.3 or
 // later: taps that look dead (react-missed-update.cjs), and a save that is lost

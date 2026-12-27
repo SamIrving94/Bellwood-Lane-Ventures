@@ -1,4 +1,5 @@
 import { type Builder, builderSum } from '@/lib/builders';
+import { signedInOnly } from '@/lib/signed-in';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import { Nothing } from '../components/nothing';
@@ -17,6 +18,7 @@ export const dynamic = 'force-dynamic';
  * work. A viewing or a job is given to one from the seller's Details page.
  */
 export default async function BuildersPage() {
+  await signedInOnly();
   const partners = await database.fieldPartner.findMany({
     orderBy: [
       { active: 'desc' },
