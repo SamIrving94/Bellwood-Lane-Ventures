@@ -563,6 +563,9 @@ importers:
       '@repo/seo':
         specifier: workspace:*
         version: link:../../packages/seo
+      '@repo/sms':
+        specifier: workspace:*
+        version: link:../../packages/sms
       '@repo/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -787,6 +790,9 @@ importers:
 
   packages/calendly:
     dependencies:
+      '@repo/brand':
+        specifier: workspace:*
+        version: link:../brand
       '@repo/database':
         specifier: workspace:*
         version: link:../database

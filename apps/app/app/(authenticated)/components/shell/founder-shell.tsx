@@ -64,16 +64,17 @@ export async function FounderShell({ children }: { children: ReactNode }) {
         <TapsProvider>
           <ConfirmProvider>
             <FindProvider>
-              {/* Round every page: "How did it go?" must outlive a list
-                  refresh. */}
-              <SellerSheetProvider>
-                <SpeechProvider ready={canTranscribe()}>
+              {/* Round the sheet: "Say how it went" is in it. */}
+              <SpeechProvider ready={canTranscribe()}>
+                {/* Round every page: "How did it go?" must outlive a list
+                    refresh. */}
+                <SellerSheetProvider>
                   <TourProvider>
                     <Rail who={whoIs(user)} />
                     <PageArea>{children}</PageArea>
                   </TourProvider>
-                </SpeechProvider>
-              </SellerSheetProvider>
+                </SellerSheetProvider>
+              </SpeechProvider>
             </FindProvider>
           </ConfirmProvider>
         </TapsProvider>

@@ -16,6 +16,7 @@ Code lives in `packages/google`. Connect them at **Settings → Google**.
 | **Drive folders** | Deal reaches `valuation` (or the button on the deal page) | `Kept deals / <address>` with Photos, Legal, Offer, Comps. Never shared automatically. |
 | **Gmail labels** | `google-sync` cron, every 30 min | Inbox mail from a deal's seller, solicitor or a known agent gets `Kept/Seller`, `Kept/Solicitor`, `Kept/Agent`. Exact address match only. Solicitor mail is starred. |
 | **Deal email log** | `google-sync` cron, every 30 min | Deal mail from every connected Kept mailbox is copied onto its deal's page, with a two-line summary. Stored emails get the `Kept/Logged` label. See below. |
+| **Confirmed calls** | One of us says yes to a call a seller picked | A half-hour event with the seller's name, postcode and number and a link to their card. Moved or cancelled: it is taken out. See `docs/BOOKING.md`. |
 | **Call bookings** | `google-sync` cron, every 30 min | Reads Ant's calendar (Settings → Booking) for bookings by an enquiry's seller, exact email only, logs them on the quote, the track page and in Actions, and makes the call the next step on their card. Other events are ignored. See `docs/BOOKING.md`. |
 | **Morning brief** | `google-daily` cron, 06:40 UTC | One email from the Kept mailbox to itself. |
 | **Partner sheet** | `google-daily` cron, or the button in Settings | Anonymised pipeline Sheet. Private until the founder shares it. |

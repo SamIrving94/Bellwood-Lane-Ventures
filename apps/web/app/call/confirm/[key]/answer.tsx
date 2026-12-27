@@ -21,8 +21,8 @@ export function Answer({
     <div className="mt-4">
       <p>
         {confirmed
-          ? `You said yes. ${who} gets a text to say so, and the call goes in your calendar.`
-          : `${who} is waiting for your answer. Say yes and we text them, and put it in your calendar.`}
+          ? `You said yes. We tell ${who}, and the call goes in your calendar.`
+          : `${who} is waiting for your answer. Say yes and we tell them, and put it in your calendar.`}
       </p>
       {problem && (
         <p role="alert" className="mt-4 font-semibold text-red-800">

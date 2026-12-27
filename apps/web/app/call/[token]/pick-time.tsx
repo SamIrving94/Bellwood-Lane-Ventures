@@ -36,6 +36,7 @@ export function PickTime({ token, host, byText, picked, times }: Props) {
   const { busy, problem, send } = useSend(`/api/call/${token}`);
   const [changing, setChanging] = useState(false);
   const [askCancel, setAskCancel] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const days = byDay(times);
   const [day, setDay] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
@@ -45,6 +46,7 @@ export function PickTime({ token, host, byText, picked, times }: Props) {
   const hold = async () => {
     if (chosen && (await send({ action: 'book', at: chosen }))) {
       setChanging(false);
+      setCancelled(false);
       setTime(null);
     }
   };
@@ -82,7 +84,9 @@ export function PickTime({ token, host, byText, picked, times }: Props) {
                 type="button"
                 disabled={busy}
                 onClick={async () => {
-                  await send({ action: 'cancel' });
+                  if (await send({ action: 'cancel' })) {
+                    setCancelled(true);
+                  }
                   setAskCancel(false);
                 }}
                 className={MAIN_BUTTON}
@@ -124,6 +128,11 @@ export function PickTime({ token, host, byText, picked, times }: Props) {
 
   return (
     <div className="mt-4">
+      {cancelled && (
+        <p role="status" className="mb-4 font-semibold text-forest">
+          Your call is cancelled. You can pick another time if you want to.
+        </p>
+      )}
       <p>
         We hold the time you pick. Then {host} checks it and{' '}
         {byText ? 'we text you to confirm' : 'the answer shows on this page'}.

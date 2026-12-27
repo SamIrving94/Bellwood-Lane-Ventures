@@ -26,6 +26,32 @@ export type WhatsNewEntry = {
 /** Newest first. The popup shows index 0. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-27-calls-made-easy',
+    date: '2026-12-27',
+    emoji: '📞',
+    title: 'Calls that look after themselves',
+    intro: 'Sellers pick the time. You say yes. Then just talk.',
+    bullets: [
+      {
+        emoji: '📅',
+        text: 'Set **your hours** once. Sellers **pick a time** from our text. No calendar to open up.',
+      },
+      {
+        emoji: '👍',
+        text: 'You get a text. Reply **YES** and it goes **in your calendar**. Until then we only tell them it is **held**.',
+      },
+      {
+        emoji: '⏰',
+        text: 'Your phone **buzzes ten minutes before** a call.',
+      },
+      {
+        emoji: '🎙️',
+        text: 'After a call, tap **Say how it went** and talk. Kept **writes the note** and fills in their page. You check it, then save.',
+      },
+    ],
+    cta: { label: 'Set your hours', href: '/settings/booking' },
+  },
+  {
     id: '2026-12-26-a-fresh-look',
     date: '2026-12-26',
     emoji: '✨',
