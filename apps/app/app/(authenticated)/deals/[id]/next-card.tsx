@@ -303,7 +303,7 @@ export function NextCard(props: Props) {
             <SellerButtons seller={seller} kind="letgo" by={null} />
           </div>
         ) : (
-          <div className="mt-4 flex flex-wrap gap-2 empty:hidden sm:max-w-md">
+          <div className="mt-4 flex flex-wrap gap-2 empty:hidden sm:not-empty:grid sm:grid-cols-2">
             <Buttons {...props} />
           </div>
         )}
