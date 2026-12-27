@@ -1,4 +1,5 @@
 import { WrittenPage, type WrittenSection } from '@/components/written-page';
+import { brand } from '@repo/brand';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -166,8 +167,8 @@ const SECTIONS: WrittenSection[] = [
         </p>
         <p>
           We will not pressure you to sign. If anyone from Kept ever does, email{' '}
-          <a href="mailto:sam@wearekept.co.uk" className="underline">
-            sam@wearekept.co.uk
+          <a href={`mailto:${brand.email}`} className="underline">
+            {brand.email}
           </a>{' '}
           and we will respond within two working days.
         </p>
@@ -183,8 +184,8 @@ const COMPANY: Array<[string, React.ReactNode]> = [
   ['Registered office', '20 Wenlock Road, London N1 7GU'],
   [
     'Compliance contact',
-    <a className="link" href="mailto:sam@wearekept.co.uk" key="email">
-      sam@wearekept.co.uk
+    <a className="link" href={`mailto:${brand.email}`} key="email">
+      {brand.email}
     </a>,
   ],
 ];

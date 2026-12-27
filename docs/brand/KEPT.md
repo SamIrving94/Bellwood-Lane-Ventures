@@ -167,9 +167,10 @@ Also binding, from the Aug 2026 founder review:
 ## Digital home
 
 - Primary domain: **wearekept.co.uk**
-- Email: `sam@wearekept.co.uk` (founder decision, 11 Oct 2026: the one
-  live mailbox; hello@ and deals@ do not exist, so the site and every
-  alert use sam@)
+- Email the public sees: `anthony@wearekept.co.uk`, everywhere (founder,
+  27 Dec 2026). Our own alerts and replies to emails the app sends still go
+  to `sam@wearekept.co.uk`. hello@ and deals@ do not exist.
+- No phone number on the site (founder, 27 Dec 2026)
 - Design exploration mocks: session artefacts July 2026 (offer-letter
   board, four style tiles, blended homepage, /sell re-skin) — synced to
   the "Kept" Claude Design project for iteration.

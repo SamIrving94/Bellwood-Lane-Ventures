@@ -136,7 +136,7 @@ _Last verified against the live site: 2026-11-29._ (Read from the site's source 
 - MCP server: `https://<plugin domain>/mcp` (no sign-in)
 - Documentation: `https://<plugin domain>/`
 - Privacy policy: https://wearekept.co.uk/legal/privacy
-- Support: sam@wearekept.co.uk
+- Support: anthony@wearekept.co.uk
 - Website: https://wearekept.co.uk
 - Icon: https://wearekept.co.uk/apple-icon.png (180 × 180). If a form wants bigger, export the monogram at 512 × 512.
 

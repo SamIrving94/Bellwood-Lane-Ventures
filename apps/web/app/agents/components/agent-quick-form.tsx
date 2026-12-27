@@ -2,6 +2,7 @@
 
 import { leadSource } from '@/lib/lead-source';
 import type { SituationValue } from '@/lib/situations';
+import { brand } from '@repo/brand';
 import { useState } from 'react';
 
 /**
@@ -131,7 +132,7 @@ export function AgentQuickForm({
           kind: 'error',
           message:
             data?.error ||
-            'Something went wrong. Please email sam@wearekept.co.uk and we will pick it up.',
+            `Something went wrong. Please email ${brand.email} and we will pick it up.`,
         });
         return;
       }
@@ -143,8 +144,7 @@ export function AgentQuickForm({
     } catch (error) {
       setState({
         kind: 'error',
-        message:
-          'Could not reach our offer engine. Please email sam@wearekept.co.uk and we will pick it up.',
+        message: `Could not reach our offer engine. Please email ${brand.email} and we will pick it up.`,
       });
     }
   };

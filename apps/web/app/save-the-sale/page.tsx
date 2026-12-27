@@ -1,6 +1,7 @@
 import { LogoLockup } from '@/components/brand';
 import { SiteFooter } from '@/components/site-footer';
 import { AGENT_SIDE_PUBLIC } from '@/lib/public-sections';
+import { brand } from '@repo/brand';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -103,10 +104,10 @@ export default async function SaveTheSalePage({
             <p className="mt-8 text-[12px] text-stone-500">
               Prefer email?{' '}
               <a
-                href="mailto:sam@wearekept.co.uk?subject=Sale%20fallen%20through%20%E2%80%94%20urgent"
+                href={`mailto:${brand.email}?subject=Sale%20fallen%20through`}
                 className="text-leaf underline underline-offset-4"
               >
-                sam@wearekept.co.uk
+                {brand.email}
               </a>{' '}
               &ndash; it reaches the same team.
             </p>

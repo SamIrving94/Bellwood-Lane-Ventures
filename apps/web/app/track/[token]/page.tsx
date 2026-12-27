@@ -5,6 +5,7 @@ import { BookCallLink } from '@/components/book-call-link';
 import { LogoLockup } from '@/components/brand';
 import { replyPromise } from '@/lib/holiday';
 import { stillToCome } from '@/lib/still-to-come';
+import { brand } from '@repo/brand';
 import { findBookedCall, formatUkTime } from '@repo/calendly/booking';
 import { callOf } from '@repo/calendly/calls';
 import { getSellerBookingLink } from '@repo/calendly/settings';
@@ -328,8 +329,8 @@ export default async function TrackPage({
           <p className="t-body mt-3">
             If something looks wrong, or you want to know more, write to us here
             or at{' '}
-            <a className="link" href="mailto:anthony@wearekept.co.uk">
-              anthony@wearekept.co.uk
+            <a className="link" href={`mailto:${brand.email}`}>
+              {brand.email}
             </a>
             .
           </p>

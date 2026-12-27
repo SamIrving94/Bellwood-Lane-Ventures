@@ -1,4 +1,5 @@
 import { LogoLockup } from '@/components/brand';
+import { brand } from '@repo/brand';
 import type { ReactNode } from 'react';
 
 /** The plain page round everything about a call. Big words, one column. */
@@ -24,7 +25,7 @@ export function CallFrame({
   );
 }
 
-const EMAIL = 'anthony@wearekept.co.uk';
+const EMAIL = brand.email;
 
 export function AskUs({ children }: { children?: ReactNode }) {
   return (

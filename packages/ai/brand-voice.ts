@@ -41,10 +41,10 @@ export const KEPT_AGENT_PROPOSITION =
   'The agent keeps their commission, agreed per deal in writing. The price we confirm is the price we complete at. When we resell, the instruction goes back to their firm. All disclosed to the seller in writing per NTSELAT guidance.';
 
 /**
- * Sign-off for outreach drafts. Reads the address from @repo/brand so the
- * domain cutover is one lever, not a find-and-replace across prompts.
+ * Sign-off for outreach drafts. Sam signs these, so it is Sam's own address
+ * (`dealsEmail`), not the public one, which is Anthony's.
  */
-export const KEPT_SIGN_OFF = `Sam at ${brand.name}, ${brand.email}`;
+export const KEPT_SIGN_OFF = `Sam at ${brand.name}, ${brand.dealsEmail}`;
 
 /**
  * Phrases that must never appear in copy. Exported so tests and the
