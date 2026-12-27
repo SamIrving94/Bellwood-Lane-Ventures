@@ -1,4 +1,5 @@
 import { guideStands } from '@/lib/guide-words';
+import { signedInOnly } from '@/lib/signed-in';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
@@ -31,6 +32,7 @@ const loadGuide = cache((id: string) =>
 export async function generateMetadata({
   params,
 }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  await signedInOnly();
   const guide = await loadGuide((await params).id);
   return { title: `${guide?.title ?? 'A guide'} — Kept` };
 }

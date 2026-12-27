@@ -1,3 +1,4 @@
+import { signedInOnly } from '@/lib/signed-in';
 import { ukPast } from '@/lib/uk-time';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
@@ -27,6 +28,7 @@ const howFar = ({ totalItems: all, processedItems: done }: List) => {
 
 /** A partner's spreadsheet of homes, valued one by one and put in order. */
 const ListsPage = async () => {
+  await signedInOnly();
   const now = new Date();
   const lists = await database.propertyBatch.findMany({
     orderBy: { createdAt: 'desc' },

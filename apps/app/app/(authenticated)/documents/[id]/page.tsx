@@ -1,5 +1,6 @@
 import { type Line, isUnread, paperTitle, readGrant } from '@/lib/grant-words';
 import { cardName, detailsPath } from '@/lib/seller-people';
+import { signedInOnly } from '@/lib/signed-in';
 import { ukOn } from '@/lib/uk-time';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
@@ -45,6 +46,7 @@ const Part = ({ title, lines }: { title: string; lines: Line[] }) =>
 const DocumentPage = async ({
   params,
 }: { params: Promise<{ id: string }> }) => {
+  await signedInOnly();
   const now = new Date();
   const { id } = await params;
   const paper = await database.documentExtract.findUnique({ where: { id } });

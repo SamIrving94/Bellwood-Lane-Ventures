@@ -150,6 +150,13 @@ them: sign-in, sign-up, a forgotten password, and the account page.
 
 ## Traps, each one met
 
+- **The first line of every page and every layout is `await signedInOnly()`**
+  (`lib/signed-in.ts`), before it reads anything. The gate in `middleware.ts`
+  is the first lock and this is the second. A layout does not cover the page
+  inside it, or the other way round: Next draws them at the same time. A list
+  in a layout without it went out to a visitor who had not signed in
+  (`docs/LEARNINGS.md`, 2026-12-27). `__tests__/second-lock.test.ts` fails when
+  one is missing.
 - **Test taps on a finished build** (`next build`, `next start`), with the
   network slow and then off. `pnpm dev` hides the worst faults: see
   `docs/LEARNINGS.md`, 2026-12-26.

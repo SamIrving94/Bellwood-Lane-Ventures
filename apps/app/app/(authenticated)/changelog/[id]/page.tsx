@@ -1,5 +1,6 @@
 import { CHANGELOG, type ChangelogEntry, getChange } from '@/lib/changelog';
 import { loadEntryComments } from '@/lib/changelog/comments-db';
+import { signedInOnly } from '@/lib/signed-in';
 import { shortDay, ukPast } from '@/lib/uk-time';
 import { getFounderSession } from '@repo/auth/server';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
@@ -24,6 +25,7 @@ const NEW_LOOK = '2026-12-26';
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  await signedInOnly();
   const entry = getChange((await params).id);
   return { title: entry ? `${plain(entry.title)} — Kept` : 'Changelog — Kept' };
 }

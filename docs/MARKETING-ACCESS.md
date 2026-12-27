@@ -114,6 +114,11 @@ founder rule is shared with `requireFounder()` (`packages/auth/founder-rule.ts`)
 so the two cannot disagree. Server actions and API routes still check
 `requireFounder` themselves, and the layout keeps its own check.
 
+Since 27 Dec 2026 there is a second lock as well: every page and layout asks
+"is anybody signed in?" itself, first (`apps/app/lib/signed-in.ts`). If a
+request ever gets round the middleware, the answer has nothing in it. What
+happened that day is in `docs/LEARNINGS.md`.
+
 If the founder list is by email (`FOUNDER_EMAIL_ALLOWLIST`), the middleware
 looks the email up in Clerk and remembers it for a minute per server
 instance. Setting `FOUNDER_USER_IDS` avoids that lookup.
