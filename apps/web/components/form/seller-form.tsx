@@ -535,7 +535,7 @@ export function SellerForm({
                 autoCapitalize="none"
                 autoComplete="email"
                 autoCorrect="off"
-                className="@md:col-span-2"
+                className={cn('@md:col-span-2', !problems.email && '@md:mr-46')}
                 data-field="email"
                 enterKeyHint="go"
                 hint="Your written offer goes here."
@@ -654,11 +654,19 @@ export function SellerForm({
 
         {failure && <Failed why={failure} />}
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div
+          className={cn(
+            'mt-6 flex flex-wrap items-center gap-x-6 gap-y-3',
+            // Where the card is wide enough, Continue sits beside the email.
+            step === 'contact' &&
+              !(problems.email || failure) &&
+              '@md:mt-[-3.25rem] @md:justify-end'
+          )}
+        >
           <button
             aria-disabled={sending || undefined}
             className={cn(
-              'inline-flex min-h-13 @lg:w-auto w-full items-center justify-center gap-2.5 rounded-full bg-leaf px-8 py-3 font-semibold text-[1.0625rem] text-white leading-tight transition-[background-color,transform] duration-150 hover:bg-leaf-dark motion-safe:active:scale-[0.98]',
+              'inline-flex min-h-13 @md:w-auto w-full items-center justify-center gap-2.5 rounded-full bg-leaf px-8 py-3 font-semibold text-[1.0625rem] text-white leading-tight transition-[background-color,transform] duration-150 hover:bg-leaf-dark motion-safe:active:scale-[0.98]',
               sending && 'cursor-progress bg-leaf-dark'
             )}
             type={ready ? 'submit' : 'button'}

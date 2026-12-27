@@ -215,8 +215,10 @@ export default function SellPage() {
             has the words and the form on the left and the door, tall, on the
             right: it is the warmest thing we have, so it is never cropped to
             a strip (Sam asked "is it nicer?", 27 Dec 2026, and that was where
-            it was not). Children are placed by hand for that. */}
-        <section className="rail grid items-start gap-x-14 pt-8 md:pt-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
+            it was not). The door sets the height and the form's card fills
+            down to it, so both columns end on one line and the picture does
+            not move between questions. Children are placed by hand. */}
+        <section className="rail grid items-start gap-x-14 pt-8 md:pt-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]">
           <div className="lg:col-start-1 lg:row-start-1">
             <h1 className="t-display">
               Selling your property shouldn&rsquo;t be painful.{' '}
@@ -235,26 +237,24 @@ export default function SellPage() {
           <figure className="relative mt-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
             <Image
               alt="An open front door on a wet afternoon, hall light on, a packing box just inside"
-              className="block h-[36svh] min-h-64 w-full rounded-[4px] object-cover object-[50%_34%] sm:h-[26rem] lg:aspect-[3/4] lg:h-auto"
+              className="block h-[36svh] min-h-64 w-full rounded-[4px] object-cover object-[50%_34%] sm:h-[26rem] lg:h-[54.5rem]"
               height={1375}
               priority
-              sizes="(max-width: 1024px) 100vw, 440px"
+              sizes="(max-width: 1024px) 100vw, 500px"
               src="/home/threshold.webp"
               width={1100}
             />
             <Seal className="-bottom-5 lg:-bottom-6 lg:-left-6 absolute right-5 h-16 w-16 bg-cream shadow-[0_14px_30px_-14px_rgba(31,51,43,0.5)] lg:right-auto lg:h-[5.5rem] lg:w-[5.5rem]" />
           </figure>
 
-          <div className="mt-9 lg:col-start-1 lg:row-start-2 lg:mt-7">
+          <div className="mt-9 lg:col-start-1 lg:row-start-2 lg:mt-7 lg:grid lg:self-stretch">
             <SellerForm source="homepage_offer_form" />
           </div>
         </section>
 
         {/* ————— Find your own words ————— */}
         <section className="rail pt-14 md:pt-16" id="reasons">
-          <h2 className="t-sub text-forest">
-            Why are you selling?
-          </h2>
+          <h2 className="t-sub text-forest">Why are you selling?</h2>
           <ul className="mt-3 grid border-hair border-t md:grid-cols-2 md:gap-x-16">
             {REASONS.map((r) => (
               <li className="border-hair border-b" key={r.href}>
