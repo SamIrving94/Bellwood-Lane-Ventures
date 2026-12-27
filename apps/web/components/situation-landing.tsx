@@ -154,7 +154,7 @@ export function SituationLanding({
                 key={f.q}
               >
                 <dt className="t-sub text-forest">{f.q}</dt>
-                <dd className="t-body max-w-[68ch]">{f.a}</dd>
+                <dd className="t-body max-w-[60ch]">{f.a}</dd>
               </div>
             ))}
           </dl>

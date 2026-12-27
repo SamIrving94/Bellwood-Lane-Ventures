@@ -68,9 +68,9 @@ export function SiteFooter({
           ))}
         </div>
 
-        <div className="t-small mt-12 max-w-[80ch] space-y-3 border-hair border-t pt-6">
+        <div className="t-small mt-12 space-y-3 border-hair border-t pt-6">
           <p>Property Redress Scheme (PRS) &middot; HMRC AML supervised</p>
-          <p>
+          <p className="max-w-[60ch]">
             {disclaimer ??
               'Kept is a UK cash property buyer, not an FCA-authorised firm. We do not provide financial or legal advice. Seek independent legal advice before accepting any offer. An offer can change for three reasons only: a serious defect the survey finds, a problem with the title, or information that turns out to be wrong.'}
           </p>

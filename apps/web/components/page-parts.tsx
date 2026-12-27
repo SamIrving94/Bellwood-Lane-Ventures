@@ -68,7 +68,7 @@ export function Fold({
           <path d="M10 3v14M3 10h14" />
         </svg>
       </summary>
-      <div className="t-body max-w-[68ch] pb-6">{children}</div>
+      <div className="t-body max-w-[60ch] pb-6">{children}</div>
     </details>
   );
 }

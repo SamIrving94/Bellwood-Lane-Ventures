@@ -81,7 +81,7 @@ export function ExampleTimeline({ className }: { className?: string }) {
           ))}
         </ol>
       </div>
-      <figcaption className="t-small mt-3">
+      <figcaption className="t-small mt-3 text-balance">
         An example of the page you get. Yours shows your own sale.
       </figcaption>
     </figure>
