@@ -26,10 +26,10 @@ function byDay(times: string[]): Map<string, string[]> {
 }
 
 const choice = (on: boolean) =>
-  `min-h-12 rounded-xl border px-4 py-2 font-semibold text-[17px] transition ${
+  `min-h-12 rounded-full border px-5 py-2 font-semibold text-[17px] transition ${
     on
       ? 'border-leaf bg-leaf text-white'
-      : 'border-stone-300 bg-white text-forest hover:border-leaf'
+      : 'border-stone-500 bg-white text-forest hover:border-leaf'
   }`;
 
 export function PickTime({ token, host, byText, picked, times }: Props) {
@@ -59,13 +59,11 @@ export function PickTime({ token, host, byText, picked, times }: Props) {
   if (picked && !changing) {
     return (
       <div className="mt-6">
-        <div className="rounded-2xl border-2 border-leaf/40 bg-soft p-6">
+        <div className="rounded-[4px] border border-hair bg-white p-6 sm:p-8">
           <p className="font-semibold text-leaf">
             {picked.confirmed ? 'Confirmed' : 'Held for you. Not fixed yet'}
           </p>
-          <p className="mt-1 font-semibold font-serif text-[28px] text-forest leading-tight">
-            {picked.when}
-          </p>
+          <p className="t-title mt-1 text-forest">{picked.when}</p>
           <p className="mt-3">
             {picked.confirmed
               ? `${host} will ring you then.`

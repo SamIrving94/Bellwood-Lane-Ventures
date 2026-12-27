@@ -23,7 +23,8 @@ export const addDays = (date: string, days: number): string => {
  *
  * Bank holidays are NOT skipped. That errs early, never late: on a
  * bank-holiday week the reminder lands a day before the true deadline.
- * The public promise is a written offer within two working days of
+ * Our own target (the seller is told "quickly", founder 27 Dec 2026) is a
+ * written offer within two working days of
  * viewing, so an early nudge is the safe side to be wrong on.
  */
 export const addWorkingDays = (date: string, days: number): string => {
@@ -39,7 +40,7 @@ export const addWorkingDays = (date: string, days: number): string => {
   return current;
 };
 
-/** Working days we promise between viewing and written offer (live site). */
+/** Working days we allow ourselves between viewing and written offer. */
 export const OFFER_WORKING_DAYS = 2;
 
 /** The date the written offer is due for a viewing at `viewedAt`. */

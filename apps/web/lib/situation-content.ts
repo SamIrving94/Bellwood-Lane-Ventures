@@ -8,10 +8,14 @@ import type { SituationValue } from '@/lib/situations';
  * the same template from the founder's own card copy for the /sell doors.
  *
  * One deliberate normalisation, flagged at implementation: the handoff's
- * homepage carries the NEWER promise chain (offer confirmed within two
- * working days of viewing, held for a week) while this template predated
+ * homepage carries the NEWER promise chain (offer confirmed quickly after viewing, held for a week) while this template predated
  * it, so every 72-hour / 24–48-hour string here is aligned to the homepage
  * promise. The backend lock in packages/instant-offer matches.
+ *
+ * Timing words were softened on 27 Dec 2026 (founder: never a false view of
+ * how long things take). We do not control the probate registry, searches or
+ * the other solicitor, so no page promises a date. `{reply}` is filled in by
+ * components/reply-time.tsx, which knows when we are on a break.
  */
 
 export type SituationKey =
@@ -39,21 +43,23 @@ export type SituationContent = {
   cards: Array<{ t: string; d: string }>;
   stepsEyebrow: string;
   stepsTitle: string;
-  steps: Array<{ n: string; t: string; d: string }>;
+  /** `when` is the date that matters for a step, set in bold. */
+  steps: Array<{ n: string; t: string; d: string; when?: string }>;
   qaTitle: string;
   faqs: Array<{ q: string; a: string }>;
   honestTitle: string;
   honestBody: string;
   ctaLabel: string;
-  mobileNote: string;
 };
 
 const FEE_A =
   'There is no agent fee and no fee to us, at any point. You instruct your own solicitor and pay their costs; we pay ours. The figure in our offer is the figure we complete at, minus your own legal costs.';
 const BELOW_A =
   'Because we buy for cash, complete in weeks rather than months, charge no fee, and carry the risk of the sale falling through. The price reflects the speed and the certainty of the transaction.';
+// The last sentence: founder, 27 Dec 2026, never a false view of how long
+// things take. The homepage FAQ says the same; change the two together.
 const SPEED_A =
-  'At the pace you need. We can complete in as little as two weeks, or take as long as your circumstances require if you are waiting on a grant of probate, a court date, or an onward purchase. We instruct solicitors as soon as you accept and share proof of funds straight away.';
+  'At the pace you need. We can complete in as little as two weeks, or take as long as your circumstances require if you are waiting on a grant of probate, a court date, or an onward purchase. We instruct solicitors as soon as you accept and share proof of funds straight away. Two weeks is the quickest it can be, not a promise for every home: searches and solicitors take the time they take, and we tell you as soon as something slows down.';
 const CHANGE_A =
   'The price we confirm in writing is the price we complete at. There are only three exceptions, all documented in writing: (1) a structural survey reveals a material defect that was not visible or disclosed at viewing, (2) a title issue emerges during conveyancing that materially affects value, or (3) information provided about the property turns out to be materially incorrect. None of those apply? The price does not change.';
 const MIND_A =
@@ -65,7 +71,7 @@ const KEPT_STEPS: SituationContent['steps'] = [
   {
     n: '01',
     t: 'You get in touch',
-    d: 'Tell us the address and a little about your situation. We come back to you within 24 hours. Before we bother you for anything else, we pull what we can ourselves: Land Registry, EPC, planning.',
+    d: 'Tell us the address and a little about your situation. We come back to you {reply}. Before we bother you for anything else, we pull what we can ourselves: Land Registry, EPC, planning.',
   },
   {
     n: '02',
@@ -91,12 +97,12 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     eyebrow: 'a guide for executors',
     h1a: 'Probate,',
     h1b: 'in plain English.',
-    sub: 'You have lost someone, and now there is a house to deal with as well. This page sets out what happens next: the steps in the order they come, the two dates that genuinely matter, and where selling fits. Nothing here needs doing today. And if you would rather talk it through than read it, Anthony answers himself, within 24 hours.',
+    sub: 'You have lost someone, and now there is a house to deal with as well. This page sets out the steps in order, with the two dates that genuinely matter in bold. If you would rather talk it through, Anthony answers himself, {reply}.',
     disclaimer:
       'This is general information, not legal or tax advice. For the estate’s specific position, speak to a solicitor.',
-    fitTitle: 'Agree the price now. Complete on the grant date.',
+    fitTitle: 'Agree the price now. Complete once the grant arrives.',
     fitBody:
-      'Because completion has to wait for the grant anyway, the waiting costs you nothing with us. We come and view the property, confirm the price in writing, and set completion for the day the grant arrives. It becomes one less thing to think about while you deal with everything else.',
+      'Because completion has to wait for the grant anyway, the waiting costs you nothing with us. We come and view the property, confirm the price in writing, and complete as soon as the legal work allows once the grant is here. It becomes one less thing to think about while you deal with everything else.',
     cards: [
       {
         t: 'Price certainty',
@@ -126,7 +132,8 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
         // register office for the exact date. The plugin's inherited-home
         // plan has this step too (packages/kept-tools/src/inherited-home.ts):
         // change the two together.
-        d: 'Within 5 days of the medical examiner’s office confirming you can register, unless a coroner is involved. Your register office can tell you exactly when the 5 days start. The register office gives you certified copies of the death certificate. Order several, because banks, insurers and the probate registry all want their own.',
+        when: 'Within 5 days of the medical examiner’s office confirming you can register',
+        d: 'The 5 days do not apply if a coroner is involved. Your register office can tell you exactly when the 5 days start. The register office gives you certified copies of the death certificate. Order several, because banks, insurers and the probate registry all want their own.',
       },
       {
         n: '02',
@@ -136,7 +143,8 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
       {
         n: '03',
         t: 'Value the estate for inheritance tax',
-        d: 'Everything the person owned, including the property, valued at the date of death. Inheritance tax is due by the end of the sixth month after the death. A solicitor or probate specialist will walk you through this part. It is the bit most executors would rather not do alone.',
+        when: 'Any tax is due by the end of the sixth month after the death',
+        d: 'Everything the person owned, including the property, valued at the date of death. A solicitor or probate specialist will walk you through this part. It is the bit most executors would rather not do alone.',
       },
       {
         n: '04',
@@ -158,7 +166,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     faqs: [
       {
         q: 'Can we agree a sale before the grant of probate?',
-        a: 'Yes. You can market the property, receive offers and agree a price at any point. Completion, meaning money and keys changing hands, has to wait for the grant. We routinely agree a price early and set completion for the grant date.',
+        a: 'Yes. You can market the property, receive offers and agree a price at any point. Completion, meaning money and keys changing hands, has to wait for the grant. We can agree a price early, and complete once the grant is here.',
       },
       {
         q: 'Do all the executors have to agree?',
@@ -174,7 +182,6 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'If the estate is under no time pressure, the property is in good condition, and the beneficiaries want every pound of value, a good local agent on the open market will very likely net more. We would rather say so than waste your time.',
     ctaLabel: 'Talk to us about the property',
-    mobileNote: 'No fees to the estate',
   },
   'chain-break': {
     situation: 'chain_break',
@@ -183,7 +190,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     eyebrow: 'for sellers whose buyer pulled out',
     h1a: 'Your buyer pulled out.',
     h1b: 'The chain doesn’t have to break.',
-    sub: 'Months of work, undone weeks from the finish. Tell us the address today. We view the property, then we confirm an offer in writing within two working days of that viewing, and the price we write down is the price we complete at.',
+    sub: 'Months of work, undone weeks from the finish. Tell us the address today. We view the property, then we confirm an offer in writing quickly after that viewing, and the price we write down is the price we complete at.',
     fitTitle: 'We step in where your buyer stepped out.',
     fitBody:
       'Roughly a quarter of agreed sales in England and Wales never reach completion. When yours is one of them, the question is no longer what the house is worth in six months, it is whether your onward move survives the next three weeks.',
@@ -193,8 +200,8 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
         d: 'Cash, no mortgage condition, no onward buyer behind us. The risk that just cost you this sale is the one thing we remove.',
       },
       {
-        t: 'Your onward purchase survives',
-        d: 'We can complete in as little as two weeks, so the house you are buying does not go back on the market while you start again.',
+        t: 'A better chance of keeping your next home',
+        d: 'We can complete in as little as two weeks when the legal work allows. That gives the seller of your next home a reason to wait.',
       },
       {
         t: 'No fees, and you can still walk',
@@ -215,7 +222,6 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'If your onward purchase is safe and you can put the house back on the market for a few more months, the open market will almost certainly get you a better price. Speed is the trade you are paying for with us.',
     ctaLabel: 'Send us your details',
-    mobileNote: '24-hour response',
   },
   separation: {
     situation: 'other',
@@ -233,7 +239,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
         d: 'We view the property once. No open days, no stream of strangers through a house one of you may still be living in.',
       },
       {
-        t: 'A date you can hold us to',
+        t: 'A price you can hold us to',
         d: 'The price is confirmed in writing and held for a week. We do not renegotiate between offer and exchange.',
       },
       {
@@ -247,15 +253,15 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     qaTitle: 'Questions sellers ask us.',
     faqs: [
       { q: 'What does it cost me?', a: FEE_A },
+      { q: 'Can the offer change later?', a: CHANGE_A },
       { q: 'Can I change my mind after I accept?', a: MIND_A },
       { q: 'How quickly can you complete?', a: SPEED_A },
       { q: 'Are you regulated?', a: REG_A },
     ],
     honestTitle: 'If the goal is the highest possible price, say so.',
     honestBody:
-      'Our offer is below open-market value by design. If both of you want to maximise every pound and you can live with the wait and the viewings, a good local agent is the better route, and we will tell you that on the phone.',
+      'If both of you want to maximise every pound and you can live with the wait and the viewings, a good local agent is the better route, and we will tell you that on the phone.',
     ctaLabel: 'Send us your details',
-    mobileNote: 'Solicitor to solicitor',
   },
   relocation: {
     situation: 'relocation',
@@ -267,10 +273,10 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     sub: 'Signatures across time zones, an empty house behind you, and a life starting somewhere else. We view the property, confirm the price in writing, and complete on the date that suits the move rather than the market.',
     fitTitle: 'The house stops being the thing holding you up.',
     fitBody:
-      'An empty property left on the market is viewings you cannot host, a chain you cannot manage from another country, and insurance that quietly lapses. We remove all three by buying it ourselves, on your date.',
+      'An empty property left on the market is viewings you cannot host, a chain you cannot manage from another country, and insurance that quietly lapses. We remove all three by buying it ourselves, around your date.',
     cards: [
       {
-        t: 'Completion on your date',
+        t: 'Completion around your date',
         d: 'Fast when you need fast, in as little as two weeks. Patient when you are still waiting on somewhere to move to.',
       },
       {
@@ -294,9 +300,8 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     ],
     honestTitle: 'A good house in a good street sells itself.',
     honestBody:
-      'If the property is in excellent condition and high demand, and your move can absorb a few months of chain risk, a good high-street agent will very likely net you more. That is their wedge, not ours.',
+      'If the property is in excellent condition and high demand, and your move can absorb a few months of chain risk, a good high-street agent will very likely net you more. In that case, use an agent.',
     ctaLabel: 'Send us your details',
-    mobileNote: '24-hour response',
   },
   'problem-property': {
     situation: 'problem_property',
@@ -347,7 +352,6 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     honestBody:
       'If the issue is cosmetic and you have the money and the time, a modest refurbishment and a good local agent will very likely net you more than we will. Our offer prices in the work and the risk, and that is a real cost to you. If that is your position, we will say so.',
     ctaLabel: 'Send us your details',
-    mobileNote: 'Nothing to fix first',
   },
   'your-situation': {
     situation: 'other',
@@ -367,7 +371,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
       },
       {
         t: 'Your timeline, either way',
-        d: 'Fast when you need fast, in as little as two weeks. Patient when you are waiting on something else. You set the date; we work to it.',
+        d: 'Fast when you need fast, in as little as two weeks. Patient when you are waiting on something else. You tell us the date you need. We work towards it, and say so early if it cannot be met.',
       },
       {
         t: 'In writing, held for a week',
@@ -389,8 +393,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     ],
     honestTitle: 'We are not the answer to every situation.',
     honestBody:
-      'Our offer is below open-market value by design. If you can wait, and the house is in good shape, a good local agent will very likely net you more. And if a faster sale would leave you with debt you cannot service, talk to StepChange (stepchange.org) or Citizens Advice first. They are free, they will not judge, and a sale is only one of the levers. If that is you, we will say so.',
+      'If you can wait, and the house is in good shape, a good local agent will very likely net you more. And if a faster sale would leave you with debt you cannot service, talk to StepChange (stepchange.org) or Citizens Advice first. They are free, they will not judge, and a sale is only one of the levers. If that is you, we will say so.',
     ctaLabel: 'Send us your details',
-    mobileNote: 'Quietly and discreetly',
   },
 };

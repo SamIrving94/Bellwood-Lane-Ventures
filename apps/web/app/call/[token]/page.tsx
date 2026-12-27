@@ -24,10 +24,8 @@ export const metadata: Metadata = {
 
 function WhatToExpect({ host }: { host: string }) {
   return (
-    <section className="mt-10 border-stone-200 border-t pt-8">
-      <h2 className="font-semibold font-serif text-[22px] text-forest">
-        What to expect
-      </h2>
+    <section className="mt-10 border-hair border-t pt-8">
+      <h2 className="t-sub text-forest">What to expect</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5">
         <li>{host} rings you. You do not need to ring us.</li>
         <li>
@@ -35,8 +33,8 @@ function WhatToExpect({ host }: { host: string }) {
           price on this call. We look round a home before we make an offer.
         </li>
         <li>
-          If we go on to view it, our written offer comes within two working
-          days of the viewing.
+          If it looks right for you and for us, we come and see it. Our written
+          offer follows quickly after that visit.
         </li>
         <li>
           We are not right for every home. If you would do better another way,

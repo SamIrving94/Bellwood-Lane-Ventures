@@ -52,7 +52,7 @@ export function SignedOffer({
         Read it before it goes.{' '}
         {unseen
           ? 'Nobody has been to see this home yet, and we say we go first.'
-          : 'We say it comes within two working days of our visit.'}
+          : 'We tell them it comes quickly after our visit. Aim for two working days.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <OutsideLink

@@ -211,7 +211,7 @@ export function renderUpdateEmail(ctx: UpdateEmailContext): {
         email and a person will pick it up.
       </p>
       <p style="margin:32px 0 0;font-family:'Courier New',monospace;font-size:11px;color:#4C5A50;border-top:1px solid #E2DCCB;padding-top:16px">
-        ${escapeHtml(brand.mark)} · <a href="${brand.url}" style="color:#4C5A50">${escapeHtml(brand.domain)}</a> · ${escapeHtml(brand.dealsEmail)}
+        ${escapeHtml(brand.mark)} · <a href="${brand.url}" style="color:#4C5A50">${escapeHtml(brand.domain)}</a> · ${escapeHtml(brand.email)}
       </p>
       <p style="margin:8px 0 0;font-family:'Courier New',monospace;font-size:11px;color:#4C5A50;line-height:1.6">
         ${escapeHtml(brand.name)} is the trading name of ${escapeHtml(regulatedEntity.legalName)}, registered in England &amp; Wales (Company No. ${escapeHtml(regulatedEntity.companyNumber)}). Property Redress Scheme (PRS) · HMRC AML supervised

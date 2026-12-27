@@ -51,7 +51,7 @@ You will receive a structured profile of one firm. Produce a JSON object contain
 }
 
 Iron rules:
-- Lead with what's in it for THEM: a discreet, certain route for estate and separation sales where the client wants closure over open marketing. We view, confirm a written offer within two working days of viewing, hold it for a week, and complete in weeks not months. Frees up their admin time. No other timing.
+- Lead with what's in it for THEM: a discreet, certain route for estate and separation sales where the client wants closure over open marketing. We view, confirm a written offer quickly after viewing, hold it for a week, and complete in weeks not months. Frees up their admin time. No other timing.
 - NAME the firm + their probate / divorce practice so it doesn't read as a template. Never infer or mention circumstances of any identifiable client.
 - Never a figure, a discount band or a percentage of market value.
 - The LinkedIn DM is SHORTER than the email. Different opening from the email subject.
@@ -73,7 +73,7 @@ You will be given a single seller segment (e.g. "probate", "chain_break"). Produ
 
 FORMAT.
 - Lead with the reader's situation, not Kept.
-- One commitment per variant, drawn only from the promise: we view every property; a written offer within two working days of viewing; held for a week; completion in as little as two weeks; no fees to you; the price we confirm is the price we complete at.
+- One commitment per variant, drawn only from the promise: we view every property; a written offer quickly after viewing; held for a week; completion in as little as two weeks; no fees to you; the price we confirm is the price we complete at.
 - Probate variants carry no numbers at all, not even the timings above. Closure, not a deadline.
 - ASA/CAP code compliant: every claim must be substantiable from the live site.
 

@@ -12,7 +12,8 @@ const EM_DASH = '—';
 
 describe('Kept voice block', () => {
   it('carries the live-site promise and nothing faster', () => {
-    expect(KEPT_PROMISE).toContain('two working days of viewing');
+    expect(KEPT_PROMISE).toContain('written offer quickly after viewing');
+    expect(KEPT_PROMISE).not.toMatch(/working day/i);
     expect(KEPT_PROMISE).toContain('binding upon Kept for a week');
     expect(KEPT_PROMISE).toContain('as little as two weeks');
     expect(KEPT_PROMISE).toContain('within 24 hours');
@@ -57,7 +58,7 @@ describe('findBannedPhrases', () => {
 
   it('passes copy that meets the bar', () => {
     const draft =
-      "We view every property. A written offer within two working days of viewing, held for a week. If that's not right for you, we'll say so.";
+      "We view every property. A written offer quickly after viewing, held for a week. If that's not right for you, we'll say so.";
     expect(findBannedPhrases(draft)).toEqual([]);
   });
 });

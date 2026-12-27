@@ -1,7 +1,7 @@
+import { Closing } from '@/components/page-parts';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { AGENT_SIDE_PUBLIC } from '@/lib/public-sections';
-import { sansDocFont, serifDocFont } from '@repo/design-system/lib/fonts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -11,8 +11,7 @@ export const metadata: Metadata = {
     "Some companies will buy any home. We won't. Here's what we buy, what we don't, and what we recommend instead. UK direct-to-vendor cash buyer.",
   openGraph: {
     title: "Why we won't buy any home · Kept",
-    description:
-      'A deliberate refusal of "We Buy Any House" territory. Selectivity is in the vendor\'s interest.',
+    description: 'What we buy, what we don’t, and who to talk to instead.',
     type: 'website',
   },
 };
@@ -20,27 +19,27 @@ export const metadata: Metadata = {
 const SITUATIONS_WE_BUY: Array<{ k: string; b: string }> = [
   {
     k: 'Chain break',
-    b: "Buyer pulled out at exchange. You've spent months getting there. We complete in weeks rather than months so the chain holds and the vendor's onward purchase survives.",
+    b: "Buyer pulled out at exchange. You've spent months getting there. We complete in weeks rather than months, which gives your onward move its best chance.",
   },
   {
     k: 'Mortgage refused',
-    b: "The buyer's mortgage was declined late in the process. We replace them at a defensible cash figure and complete in days, not months.",
+    b: "The buyer's mortgage was declined late in the process. We buy with cash, so there is no lender to say no, and we complete in weeks rather than months.",
   },
   {
     k: 'Survey down-valuation',
-    b: 'Buyer wants £15–30k off after a low survey. We quote independently against the same comps and offer a fixed completion date with no further wobbles.',
+    b: 'Your buyer wants money off after a low survey. We come and see the property ourselves, check it against what has sold nearby, and put our own offer in writing.',
   },
   {
     k: 'Probate',
-    b: 'IHT clock at 8.75% interest after 6 months. Executors scattered. Empty property bleeding council tax. We flex completion to the grant date and absorb the AML weight.',
+    b: 'Executors in different places, and an empty home that still needs insuring and looking after. We agree the price now and complete once the grant arrives.',
   },
   {
     k: 'Repossession risk',
-    b: 'Mortgage arrears mounting. A controlled voluntary sale beats a forced one. We pay on completion before any repossession order can be filed.',
+    b: 'Mortgage arrears building up. Speak to your lender and a free debt adviser first. If selling is the right answer, doing it yourself keeps the timing in your hands, and we can move quickly.',
   },
   {
     k: 'Problem property',
-    b: "Knotweed, short lease, cladding, structural, non-standard construction. Stock high-street lenders won't mortgage. We buy at fair value and carry the risk.",
+    b: "Knotweed, a short lease, cladding, structural trouble, unusual construction. Homes many lenders won't lend on. We buy as it is, and our offer reflects the risk we take on.",
   },
 ];
 
@@ -65,7 +64,7 @@ const SITUATIONS_WE_WONT_BUY: Array<{
     k: 'In family mediation, social services involvement, or live legal dispute',
     b: 'Selling a home that is the subject of an active legal process. Court orders. Disputed beneficiaries on a probate estate. Spouse in dispute over the marital home.',
     recommend:
-      "Speak to a solicitor before you speak to any cash buyer — including us. Selling under contested circumstances can void a transaction and cost more than the speed gains. We'll happily review a deal once the legal position is settled.",
+      "Speak to a solicitor before you speak to any cash buyer, including us. A sale agreed while the ownership is in dispute can fall apart, and cost more than the speed saves. We'll happily review a deal once the legal position is settled.",
   },
   {
     k: 'A faster sale leaves you with debt you cannot service',
@@ -109,213 +108,153 @@ const SITUATIONS_WE_BUY_FROM: Array<{
     href: '/problem-property',
   },
   {
-    situation: 'Distressed sale (financial, divorce, repossession risk)',
-    route: 'Read who we’re wrong for below, then get an offer',
-    href: '/sell',
+    situation: 'Divorce or separation',
+    route: 'Start with the separation page',
+    href: '/separation',
+  },
+  // Free advice first, never our own form (docs/brand/KEPT.md, debt).
+  {
+    situation: 'Money trouble, or a lender threatening repossession',
+    route: 'Speak to StepChange first. It is free',
+    href: 'https://www.stepchange.org',
   },
 ];
 
 export default function WhyWeWontBuyAnyHomePage() {
   return (
-    <div
-      className={`${serifDocFont.variable} ${sansDocFont.variable} min-h-screen bg-cream font-sans text-forest antialiased`}
-    >
-      {/* ————— HEADER ————— */}
-      {/* Shared site header — LogoLockup plus the one canonical nav, which
-          already carries the three links this page used to hand-roll. */}
+    <>
       <SiteHeader />
-
-      {/* ————— HERO ————— */}
-      <section className="px-6 pt-16 pb-12 md:px-12 md:pt-24 md:pb-16">
-        <div className="mx-auto max-w-4xl">
-          <p className="font-serif text-[13px] text-leaf">Our line</p>
-          <h1
-            className="mt-4 font-semibold font-serif text-forest leading-[0.98] tracking-[-0.025em]"
-            style={{ fontSize: 'clamp(40px, 6.5vw, 76px)' }}
-          >
-            Some companies will buy any home.
-            <br />
-            <span className="text-leaf">We won&rsquo;t.</span>
+      <main id="main">
+        <section className="rail pt-8 md:pt-14">
+          <h1 className="t-display max-w-[20ch]">
+            Some companies will buy any home.{' '}
+            <span className="block font-normal text-leaf">We won&rsquo;t.</span>
           </h1>
-          <p className="mt-8 max-w-2xl text-lg text-stone-600 leading-relaxed">
-            We&rsquo;re a UK direct-to-vendor cash buyer. We buy where speed and
-            certainty matter more than maximum price. If that isn&rsquo;t your
-            situation, the open market will probably get you more, and
-            we&rsquo;ll tell you that for free.
+          <p className="t-lead mt-6 max-w-[58ch]">
+            We buy where speed and certainty matter more than the highest price.
+            If that isn&rsquo;t your situation, the open market will probably
+            get you more, and we&rsquo;ll tell you that for free.
           </p>
-        </div>
-      </section>
+        </section>
 
-      {/* ————— WHAT WE BUY ————— */}
-      <section className="border-stone-200/60 border-y bg-white px-6 py-20 md:px-12 md:py-24">
-        <div className="mx-auto max-w-6xl">
-          <p className="font-serif text-[13px] text-leaf">What we buy</p>
-          <h2 className="mt-3 font-semibold font-serif text-3xl leading-[1.05] tracking-[-0.02em] md:text-5xl">
-            Where we&rsquo;re most useful.
+        {/* The part the page is named after comes first. */}
+        <section className="rail pt-16 md:pt-24" id="wont-buy">
+          <h2 className="t-title max-w-[24ch] text-forest">
+            When we&rsquo;ll tell you to talk to someone else.
           </h2>
-          <p className="mt-5 max-w-2xl text-[15px] text-stone-600 leading-relaxed">
-            We&rsquo;ve built a business around being good at problems like
-            these. We invest in the data, the legal workflow, the insurance, and
-            the operational speed each one needs.
-          </p>
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {SITUATIONS_WE_BUY.map((s) => (
-              <div
-                key={s.k}
-                className="rounded-2xl border border-stone-200 bg-white p-7"
-              >
-                <p className="font-semibold font-serif text-xl">{s.k}</p>
-                <p className="mt-3 text-[14px] text-stone-600 leading-relaxed">
-                  {s.b}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ————— WHAT WE WON'T BUY ————— */}
-      <section className="border-stone-200/60 border-b bg-soft px-6 py-20 md:px-12 md:py-28">
-        <div className="mx-auto max-w-4xl">
-          <p className="font-serif text-[13px] text-leaf">
-            What we won&rsquo;t buy
-          </p>
-          <h2 className="mt-3 font-semibold font-serif text-3xl leading-[1.05] tracking-[-0.02em] md:text-5xl">
-            And here&rsquo;s when we&rsquo;ll tell you to talk to someone else.
-          </h2>
-          <p className="mt-5 max-w-2xl text-[15px] text-stone-600 leading-relaxed">
+          <p className="t-body mt-4 max-w-[62ch]">
             We make money when we buy properties we can resell or hold
             confidently. If your situation doesn&rsquo;t fit, our offer will be
             too low to be useful, or we won&rsquo;t make one at all.
-            That&rsquo;s not a sales technique &mdash; it&rsquo;s the maths.
           </p>
-          <dl className="mt-12 divide-y divide-stone-200 border-stone-200 border-y">
+          <ul className="mt-8 border-hair border-t">
             {SITUATIONS_WE_WONT_BUY.map((s) => (
-              <div key={s.k} className="py-7">
-                <dt className="font-semibold font-serif text-forest text-xl">
-                  {s.k}
-                </dt>
-                <dd className="mt-3 text-[15px] text-stone-700 leading-relaxed">
-                  {s.b}
-                </dd>
-                <dd className="mt-4 rounded-xl border-wax border-l-2 bg-white px-5 py-4 text-[14px] text-stone-700 leading-relaxed">
-                  <span className="font-serif text-[13px] text-wax">
+              <li
+                className="grid gap-x-16 gap-y-4 border-hair border-b py-7 md:py-9 lg:grid-cols-2"
+                key={s.k}
+              >
+                <div>
+                  <h3 className="t-sub text-forest">{s.k}</h3>
+                  <p className="t-body mt-2">{s.b}</p>
+                </div>
+                <div>
+                  <p className="font-semibold text-[1rem] text-forest leading-[1.7]">
                     What we recommend instead
-                  </span>
-                  <p className="mt-2">{s.recommend}</p>
-                </dd>
-              </div>
+                  </p>
+                  <p className="t-body mt-1.5">{s.recommend}</p>
+                </div>
+              </li>
             ))}
-          </dl>
-        </div>
-      </section>
+          </ul>
+        </section>
 
-      {/* ————— WHY SELECTIVITY HELPS YOU ————— */}
-      <section className="border-stone-200/60 border-b px-6 py-20 md:px-12 md:py-24">
-        <div className="mx-auto max-w-3xl">
-          <p className="font-serif text-[13px] text-leaf">
-            Why this matters to you
-          </p>
-          <h2 className="mt-3 font-semibold font-serif text-3xl leading-[1.1] tracking-[-0.02em] md:text-4xl">
-            Selectivity is in your interest, not ours.
+        <section className="sheet mt-16 bg-white md:mt-24">
+          <div className="rail py-14 md:py-20">
+            <h2 className="t-title">Where we&rsquo;re most useful.</h2>
+            <ul className="mt-8 grid border-hair border-t md:grid-cols-2 md:gap-x-16">
+              {SITUATIONS_WE_BUY.map((s) => (
+                <li className="border-hair border-b py-6 md:py-7" key={s.k}>
+                  <h3 className="t-sub">{s.k}</h3>
+                  <p className="t-body mt-2">{s.b}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="rail grid gap-x-16 gap-y-5 pt-16 md:pt-24 lg:grid-cols-[1fr_1.5fr]">
+          <h2 className="t-title max-w-[16ch] text-forest">
+            Why being choosy helps you.
           </h2>
-          <div className="mt-8 space-y-5 text-[15px] text-stone-700 leading-relaxed">
+          <div className="t-lead max-w-[62ch] space-y-4">
             <p>
-              The UK quick-sale market is full of firms that promise to buy
-              anything and then drop the offer £20&ndash;40k right before
-              exchange. They can do that because they&rsquo;ve over-promised
-              upfront. Their incentive is to lock you in, then renegotiate once
-              you&rsquo;ve told the chain you&rsquo;re sold.
+              A firm that says it will buy anything can end up dropping its
+              price just before exchange, once you have told everyone the house
+              is sold. When the Office of Fair Trading looked at quick-sale
+              buyers in 2013, that was one of the main concerns it found.
             </p>
             <p>
               We work the other way around. We say no to the deals we
-              can&rsquo;t do well, and we put the rest in writing. When we say a
-              number, that number is what completes, and you can walk away at no
-              cost any time before exchange.
+              can&rsquo;t do well, and we put the rest in writing. You can walk
+              away at no cost any time before exchange.
             </p>
             <p>
               The trade-off is honest:{' '}
-              <strong>our offer is below open-market.</strong> The price
-              reflects the speed and certainty of the transaction: a fixed date,
-              a fixed number, and zero fall-through risk. If your situation
-              doesn&rsquo;t need those things, you don&rsquo;t need us.
+              <strong className="font-semibold text-forest">
+                our offer is below open-market value.
+              </strong>{' '}
+              The price reflects the speed and certainty of the transaction. If
+              your situation doesn&rsquo;t need those things, you don&rsquo;t
+              need us.
             </p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ————— ROUTING ————— */}
-      <section className="border-stone-200/60 border-b bg-forest px-6 py-20 text-white md:px-12 md:py-24">
-        <div className="mx-auto max-w-4xl">
-          <p className="font-serif text-[13px] text-leaf">
-            Where to go from here
-          </p>
-          <h2 className="mt-3 font-semibold font-serif text-3xl leading-[1.05] tracking-[-0.02em] md:text-4xl">
-            Find your situation. Take the right route.
-          </h2>
-          <ul className="mt-10 divide-y divide-white/10 border-white/10 border-y">
-            {SITUATIONS_WE_BUY_FROM.map((s) => (
-              <li
-                key={s.situation}
-                className="grid grid-cols-1 gap-2 py-5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8"
-              >
-                <p className="text-[15px] text-white/90">{s.situation}</p>
-                <Link
-                  href={s.href}
-                  className="rounded-full border border-white/30 px-5 py-2 text-[13px] text-white/90 transition hover:border-leaf hover:text-white"
+        <section className="on-dark sheet mt-16 bg-forest text-white md:mt-24">
+          <div className="rail py-14 md:py-20">
+            <h2 className="t-title">Where to go from here.</h2>
+            <ul className="mt-8 border-white/20 border-t">
+              {[
+                ...SITUATIONS_WE_BUY_FROM,
+                {
+                  situation: 'You owe more than the property would sell for',
+                  route: 'Talk to StepChange first, it is free',
+                  href: 'https://www.stepchange.org',
+                },
+              ].map((s) => (
+                <li
+                  className="grid gap-x-16 gap-y-0.5 border-white/20 border-b py-4 md:grid-cols-2 md:items-center md:py-5"
+                  key={s.situation}
                 >
-                  {s.route} →
-                </Link>
-              </li>
-            ))}
-            <li className="grid grid-cols-1 gap-2 py-5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
-              <p className="text-[15px] text-white/90">
-                Working chain, no urgency, testing the market
-              </p>
-              <span className="font-serif text-[13px] text-white/50">
-                Use a high-street agent
-              </span>
-            </li>
-            <li className="grid grid-cols-1 gap-2 py-5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
-              <p className="text-[15px] text-white/90">
-                In financial distress with debt larger than the property value
-              </p>
-              <a
-                href="https://www.stepchange.org"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-serif text-[13px] text-white/70 underline-offset-4 hover:underline"
-              >
-                Talk to StepChange first →
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {/* ————— ESTATE AGENTS ————— */}
-      {AGENT_SIDE_PUBLIC && (
-        <section className="border-stone-200/60 border-b bg-stone-50 px-6 py-12 md:px-12">
-          <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 text-center md:flex-row md:text-left">
-            <div>
-              <p className="font-serif text-[13px] text-stone-500">
-                Estate agent reading this?
-              </p>
-              <p className="mt-1 font-serif text-xl">
-                The same selectivity applies on your side.
-              </p>
-            </div>
-            <Link
-              href="/agents"
-              className="inline-flex items-center gap-2 rounded-md border border-stone-300 bg-white px-6 py-3 text-sm text-stone-700 transition hover:border-stone-400"
-            >
-              See the agent partner programme →
-            </Link>
+                  <p className="font-semibold text-[1.0625rem]">
+                    {s.situation}
+                  </p>
+                  <Link
+                    className="inline-flex min-h-10 items-center text-[1.0625rem] text-leaf-light underline decoration-1 underline-offset-4 hover:decoration-2"
+                    href={s.href}
+                  >
+                    {s.route}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
-      )}
 
-      <SiteFooter disclaimer="Kept is a UK cash property buyer, not an FCA-authorised firm. We do not provide financial or legal advice. Seek independent legal and debt advice before accepting any offer. All offers are subject to satisfactory survey and title searches." />
-    </div>
+        <Closing href="/sell#offer">
+          {AGENT_SIDE_PUBLIC && (
+            <p>
+              Estate agent reading this? The same applies on your side:{' '}
+              <Link className="link" href="/agents">
+                see the partner programme
+              </Link>
+              .
+            </p>
+          )}
+        </Closing>
+      </main>
+
+      <SiteFooter disclaimer="Kept is a UK cash property buyer, not an FCA-authorised firm. We do not provide financial or legal advice. Seek independent legal and debt advice before accepting any offer. An offer can change for three reasons only: a serious defect the survey finds, a problem with the title, or information that turns out to be wrong." />
+    </>
   );
 }

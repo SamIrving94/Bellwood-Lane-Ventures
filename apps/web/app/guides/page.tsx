@@ -1,8 +1,9 @@
-import { Button, Eyebrow } from '@/components/brand';
+import { Button } from '@/components/brand';
+import { ReplyTime } from '@/components/reply-time';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { database } from '@repo/database';
 import { brand } from '@repo/brand';
+import { database } from '@repo/database';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -55,56 +56,59 @@ export default async function GuidesIndexPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[1100px] px-5 pb-24 md:px-10">
-        <section className="max-w-3xl pt-9 md:pt-[52px]">
-          <Eyebrow>guides</Eyebrow>
-          <h1
-            className="mt-5 text-balance font-bold font-serif text-forest leading-[1.04] tracking-[-0.03em]"
-            style={{ fontSize: 'clamp(34px, 4.6vw, 56px)' }}
-          >
-            The questions people ask before they sell.
-          </h1>
-          <p className="mt-5 max-w-2xl text-[17px] text-stone-600 leading-relaxed">
-            Plain answers, written to be read on a phone at eleven at night.
-            Where a cash sale is not the right call, we say so.
-          </p>
-        </section>
+      <main className="rail pt-8 pb-20 md:pt-14 md:pb-28" id="main">
+        <h1 className="t-display max-w-[18ch]">
+          The questions people ask before they sell.
+        </h1>
+        <p className="t-lead mt-5 max-w-[54ch]">
+          Plain answers, written to be read on a phone at eleven at night. Where
+          a cash sale is not the right call, we say so.
+        </p>
 
         {guides.length === 0 ? (
-          <p className="mt-12 text-stone-500">
+          <p className="t-lead mt-12 border-hair border-t pt-8">
             The first guide is on its way. In the meantime, the{' '}
-            <Link href="/probate" className="underline">
+            <Link className="link" href="/probate">
               probate guide
             </Link>{' '}
             answers the most common one.
           </p>
         ) : (
-          <ul className="mt-12 divide-y divide-hair border-hair border-y">
+          <ul className="mt-10 border-hair border-t md:mt-14">
             {guides.map((g) => (
-              <li key={g.slug} className="py-6">
-                <Link href={`/guides/${g.slug}`} className="group block">
-                  <p className="font-mono text-[11px] text-stone-500 uppercase tracking-[0.14em]">
-                    {SEGMENT_LABEL[g.segment] ?? g.segment}
-                    {g.publishedAt ? ` · ${dateFmt.format(g.publishedAt)}` : ''}
+              <li className="border-hair border-b" key={g.slug}>
+                <Link
+                  className="group -mx-3 grid gap-x-16 gap-y-1 rounded-[4px] px-3 py-6 transition-colors duration-150 hover:bg-white md:grid-cols-[13rem_1fr] md:py-8"
+                  href={`/guides/${g.slug}`}
+                >
+                  <p className="t-small md:pt-1">
+                    {SEGMENT_LABEL[g.segment] ?? 'Guide'}
+                    {g.publishedAt && (
+                      <span className="max-md:before:content-['_·_'] md:block">
+                        {dateFmt.format(g.publishedAt)}
+                      </span>
+                    )}
                   </p>
-                  <h2 className="mt-2 font-serif text-[24px] text-forest leading-snug group-hover:text-leaf">
-                    {g.title}
-                  </h2>
-                  <p className="mt-2 max-w-2xl text-[15.5px] text-stone-600">
-                    {g.metaDescription}
-                  </p>
+                  <div className="min-w-0">
+                    <h2 className="t-sub text-forest group-hover:text-leaf md:text-[1.5rem]">
+                      {g.title}
+                    </h2>
+                    <p className="t-body mt-2 max-w-[62ch]">
+                      {g.metaDescription}
+                    </p>
+                  </div>
                 </Link>
               </li>
             ))}
           </ul>
         )}
 
-        <section className="mt-16 max-w-2xl">
-          <p className="text-[15.5px] text-stone-600">
-            None of these fit? Tell us your situation and a person will reply
-            the same working day.
+        <section className="mt-14">
+          <p className="t-lead max-w-[46ch]">
+            None of these fit? Tell us your situation and a person will reply{' '}
+            <ReplyTime />.
           </p>
-          <Button href="/sell#offer" className="mt-4 px-5 py-2 text-sm">
+          <Button className="mt-5 max-sm:w-full" href="/sell#offer">
             Send us your details
           </Button>
         </section>

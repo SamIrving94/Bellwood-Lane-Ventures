@@ -2235,6 +2235,67 @@ export const GUIDES: Record<string, ChangeGuide> = {
  */
 export const EXTRA: ChangelogEntry[] = [
   {
+    id: '2026-12-27-sellers-website-rebuilt',
+    date: '2026-12-27',
+    emoji: '🏡',
+    title: 'The sellers’ website, rebuilt',
+    intro:
+      'One form, one look and plainer words on every page a seller can open.',
+    bullets: [
+      {
+        emoji: '✍️',
+        text: '**The form keeps its place.** A refresh, Back or a lost signal loses nothing.',
+      },
+      {
+        emoji: '1️⃣',
+        text: '**One seller, one card.** Pressing Send twice never makes two.',
+      },
+      {
+        emoji: '⏳',
+        text: '**Honest about time.** No page promises a completion date we do not control. The offer follows “quickly”, not in a set number of days.',
+      },
+    ],
+    area: 'Website',
+    prs: [245],
+    who: 'Sellers. There is nothing for you to do.',
+    value:
+      'Fewer people give up part way, and nobody is told something we **cannot promise**.',
+    steps: [
+      {
+        title: 'A seller fills in the form',
+        surface: 'website',
+        path: '/sell',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Where can we reach you?' },
+          {
+            kind: 'card',
+            title: 'Step 1 of 5',
+            text: 'Your name, phone number and email. Saved as soon as they press Continue.',
+            target: true,
+          },
+        ],
+        result: 'You get their number, even if they stop there.',
+      },
+      {
+        title: 'They get their own page',
+        surface: 'website',
+        path: '/track',
+        action: 'look',
+        screen: [
+          { kind: 'heading', text: 'Still to come' },
+          {
+            kind: 'card',
+            title: 'We come and see the property',
+            text: 'Every step ahead of them, with no made-up dates.',
+            target: true,
+          },
+        ],
+        result: 'They can see what happens next without asking.',
+      },
+    ],
+  },
+  {
     id: '2026-12-25-no-reminder-on-christmas-day',
     date: '2026-12-25',
     emoji: '🎁',

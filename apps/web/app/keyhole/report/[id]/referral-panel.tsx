@@ -11,7 +11,7 @@ import { useState } from 'react';
  * weigh against the open-market route is something the file wants
  * whichever way the estate decides. Copy holds the public promise exactly
  * (24-hour response, we view every property, confirmed written offer
- * within two working days of viewing, binding upon Kept for a week,
+ * quickly after viewing, binding upon Kept for a week,
  * completion in as little as two weeks), names the trade-off, and says who
  * we are wrong for. Print-hidden: the printed report stays a neutral
  * document for the client file.
@@ -83,11 +83,11 @@ export function ReferralPanel({
         A written offer, for the decision file
       </h2>
       <p className="mt-2 max-w-[62ch] text-[14px] text-body leading-[1.65]">
-        Kept buys property directly, with cash. We respond within 24 hours, we view
-        every property, and a confirmed written offer follows within two working
-        days of the viewing. The offer is binding upon Kept for a week, and
-        completion can take as little as two weeks. We buy below market value:
-        that is the trade for speed and certainty, and we say so up front.
+        Kept buys property directly, with cash. We respond within 24 hours, we
+        view every property, and a confirmed written offer follows quickly after
+        the viewing. The offer is binding upon Kept for a week, and completion
+        can take as little as two weeks. We buy below market value: that is the
+        trade for speed and certainty, and we say so up front.
       </p>
       <p className="mt-2 max-w-[62ch] text-[14px] text-body leading-[1.65]">
         You can request that offer purely as evidence: a dated cash position for

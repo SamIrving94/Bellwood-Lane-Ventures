@@ -24,15 +24,14 @@ type CommonProps = {
 };
 
 const SHELL =
-  'group inline-flex items-center gap-2.5 text-[15px] font-semibold transition-colors';
+  'group inline-flex max-w-full items-center justify-center gap-2.5 text-center text-[1.0625rem] font-semibold leading-tight transition-[background-color,border-color,color,transform] duration-150 motion-safe:active:scale-[0.98]';
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'rounded-full bg-leaf px-8 py-3.5 text-white shadow-sm hover:bg-leaf-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-cream',
+    'min-h-13 rounded-full bg-leaf px-7 py-3 text-white hover:bg-leaf-dark',
   secondary:
-    'rounded-full border-[1.5px] border-leaf bg-transparent px-8 py-3.5 text-leaf hover:bg-leaf/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-cream',
-  accent:
-    'rounded-full bg-wax px-8 py-3.5 text-white shadow-sm hover:bg-wax/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-forest',
+    'min-h-13 rounded-full border-[1.5px] border-leaf bg-transparent px-7 py-3 text-leaf hover:bg-leaf/5',
+  accent: 'min-h-13 rounded-full bg-wax px-7 py-3 text-white hover:bg-wax/90',
   ghost: 'text-leaf underline-offset-[6px] decoration-leaf/50 hover:underline',
 };
 

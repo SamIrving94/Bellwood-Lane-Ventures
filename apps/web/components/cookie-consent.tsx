@@ -674,103 +674,99 @@ export function CookieConsent(props: ConsentTags) {
     return standInFrame;
   }
 
-  const primary =
-    'rounded-full bg-leaf px-5 py-2.5 font-semibold text-[14px] text-white transition hover:bg-leaf-dark';
-  const secondary =
-    'rounded-full border border-stone-300 px-5 py-2.5 font-semibold text-[14px] text-forest transition hover:border-stone-500';
+  // Both answers the same size and weight: a "no" must be as easy as a "yes".
+  const answer =
+    'min-h-11 flex-1 rounded-full px-5 py-2 font-semibold text-[1rem] leading-tight transition-colors duration-150 sm:flex-none sm:px-7';
+  const yes = `${answer} bg-leaf text-white hover:bg-leaf-dark`;
+  const no = `${answer} border-[1.5px] border-leaf bg-white text-leaf hover:bg-leaf/5`;
 
   return (
     <section
       aria-label="Cookie choice"
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-h-[85vh] max-w-xl overflow-y-auto rounded-2xl border border-hair bg-cream p-5 shadow-lg md:inset-x-auto md:right-6 md:bottom-6"
+      className="fixed inset-x-0 bottom-0 z-[60] max-h-[85vh] overflow-y-auto border-hair border-t bg-white px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-forest shadow-[0_-12px_32px_-20px_rgba(31,51,43,0.5)] motion-safe:animate-[step-in_220ms_ease-out_backwards] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-md sm:rounded-[4px] sm:border sm:p-6"
+      data-cookie-banner
     >
-      <p className="font-serif text-[17px] text-forest leading-snug">
-        Cookies: your choice
-      </p>
-      <p className="mt-2 text-[14px] text-stone-600 leading-relaxed">
+      <h2 className="sr-only">Cookies: your choice</h2>
+      <p className="text-[1rem] leading-normal">
         {purposeLine(hasAnalytics, hasAdvertising)} They stay off unless you say
-        yes, and you can change your mind any time.{' '}
-        <Link href="/legal/privacy#cookies" className="text-leaf underline">
+        yes.{' '}
+        <Link className="link" href="/legal/privacy#cookies">
           Privacy notice
         </Link>
       </p>
 
       {choosing && (
-        <fieldset className="mt-4 space-y-3">
+        <fieldset className="mt-4 space-y-3.5">
           <legend className="sr-only">Choose which cookies to allow</legend>
           {hasAnalytics && (
-            <label className="flex gap-3 text-[14px] text-stone-700 leading-snug">
+            <label className="flex gap-3 text-[1rem] leading-snug">
               <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 shrink-0 accent-leaf"
                 checked={draft.analytics}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-leaf"
                 onChange={(e) =>
                   setDraft({ ...draft, analytics: e.target.checked })
                 }
+                type="checkbox"
               />
               <span>
-                <strong className="text-forest">Analytics.</strong> Google
-                Analytics counts visits so we can see which pages are useful.
+                <strong>Analytics.</strong> Google Analytics counts visits so we
+                can see which pages are useful.
               </span>
             </label>
           )}
           {hasAdvertising && (
-            <label className="flex gap-3 text-[14px] text-stone-700 leading-snug">
+            <label className="flex gap-3 text-[1rem] leading-snug">
               <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 shrink-0 accent-leaf"
                 checked={draft.advertising}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-leaf"
                 onChange={(e) =>
                   setDraft({ ...draft, advertising: e.target.checked })
                 }
+                type="checkbox"
               />
               <span>
-                <strong className="text-forest">Advertising.</strong> Google and
-                Meta learn which of our adverts brought you here, and may show
-                you our adverts again on their sites. If you send us a form,
-                they also get a scrambled copy of your email, phone and name, to
-                match your visit to an account they hold.
+                <strong>Advertising.</strong> Google and Meta learn which of our
+                adverts brought you here, and may show you our adverts again on
+                their sites. If you send us a form, they also get a scrambled
+                copy of your email, phone and name, to match your visit to an
+                account they hold.
               </span>
             </label>
           )}
         </fieldset>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
         {choosing ? (
-          <button
-            type="button"
-            onClick={() => decide(draft)}
-            className={primary}
-          >
+          <button className={yes} onClick={() => decide(draft)} type="button">
             Save my choice
           </button>
         ) : (
           <button
-            type="button"
+            className={yes}
             onClick={() =>
               decide({ analytics: hasAnalytics, advertising: hasAdvertising })
             }
-            className={primary}
+            type="button"
           >
             Accept all
           </button>
         )}
         <button
-          type="button"
+          className={no}
           onClick={() => decide({ analytics: false, advertising: false })}
-          className={secondary}
+          type="button"
         >
           Reject all
         </button>
         {!choosing && (
           <button
-            type="button"
+            className="link min-h-11 px-2 text-[1rem]"
             onClick={() => {
               setDraft({ analytics: false, advertising: false });
               setChoosing(true);
             }}
-            className="px-2 py-2.5 font-semibold text-[14px] text-leaf underline"
+            type="button"
           >
             Choose
           </button>
@@ -783,7 +779,7 @@ export function CookieConsent(props: ConsentTags) {
 /** Re-opens the banner so a visitor can change their answer at any time. */
 export function CookieSettingsButton({
   label = 'Change your cookie choice',
-  className = 'text-leaf underline',
+  className = 'link',
 }: {
   readonly label?: string;
   readonly className?: string;

@@ -1,7 +1,7 @@
 # Bellwood Lane — Marketing Plan
 
-_Last verified against the live site: 2026-12-15 (the §3.1 landing line
-only; the tracking paragraph in §4.2 on 2026-11-27; the rest was last
+_Last verified against the live site: 2026-12-27 (§3.1's timing and landing
+lines only; the tracking paragraph in §4.2 on 2026-11-27; the rest was last
 checked 2026-10-24)._
 
 > **Hidden for now (founder decision, 11 Oct 2026):** the agent side
@@ -78,8 +78,9 @@ In priority order for Bellwood's economics:
 
 ### 3.1 Probate executors (highest priority)
 
-- **Why:** underserved, and speed genuinely helps. Completion can be set to
-  the grant date.
+- **Why:** underserved, and speed genuinely helps. The price can be
+  agreed early, and the sale completes once the grant arrives. Never promise
+  the grant date itself (founder, 27 Dec 2026).
 - **Framing (binding, Aug 2026):** do NOT sell on the IHT clock or carrying
   costs. No numbers. The message is closure and getting back to what matters.
   See `docs/brand/KEPT.md` copy-truth rules.

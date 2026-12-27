@@ -1,6 +1,6 @@
 # Kept. — brand & design system
 
-_Last verified against the live site: 2026-11-29 (copy truth rules; the other sections were last checked 2026-10-18)._
+_Last verified against the live site: 2026-12-27 (colour, type, signature artefacts, motion, copy truth rules; the rest 2026-10-18)._
 
 **Status:** exploration approved by both founders, July 2026. Domain secured:
 **wearekept.co.uk**. Legal/trading structure TBC (trademark class 36 search
@@ -31,7 +31,9 @@ hype, never "We Buy Any House" energy.
 | `forest` | `#1F332B` | Ink — headlines, dark bands, footer |
 | `body` | `#4C5A50` | Body text |
 | `leaf` | `#2E7D5B` | Interactive ONLY — buttons, links, focus |
-| `leaf-dark` | `#256A4C` | Hover state |
+| `leaf-dark` | `#256A4C` | Hover state, and links on `soft` |
+| `leaf-light`, `wax-light` | `#9AD3B6`, `#F08A7F` | The two accents on forest, where the plain ones cannot be read |
+| `wax-dark` | `#A9332A` | Small wax words on `soft` |
 | `wax` | `#C33F35` | The dot, seals, promise moments ONLY |
 | `hair` | `#E2DCCB` | Hairlines / borders |
 | `soft` | `#EDE7D8` | Tinted section grounds |
@@ -56,8 +58,7 @@ The set, unchanged by the hosting move:
   English document face (legal, publishing, letterpress): exactly Kept's
   world. Weight 500–700, tight leading (1.06–1.1), `text-wrap: balance`.
   (System fallback in mocks: Iowan Old Style / Palatino / Georgia.)
-- **Body & UI:** **Roboto** (working sans; candidate for a later swap —
-  zero-cost decision, revisit after launch).
+- **Body & UI:** **Hanken Grotesk** (swapped from Roboto, Aug 2026).
 - **Documents:** **Courier Prime** for offer-letter labels (PROPERTY,
   OUR CASH OFFER) — the typed-document texture.
 - **The wordmark — one test outstanding:** never Roboto Bold (invisible).
@@ -65,10 +66,10 @@ The set, unchanged by the hosting move:
   the logo to the document world). Trial B: a characterful free grotesk
   (e.g. Hanken Grotesk) at 700, −0.03em. Decide in Claude Design; the
   drawn dot/circle is constant either way. Since Dec 2026 the **dashboard**
-  draws Trial A, to match its icon on the phone. The public site is still to
-  be decided.
-- Eyebrows: 10.5–11px, letterspacing .24–.28em, uppercase, leaf (or wax
-  for "honest version" sections).
+  and the **public site** both draw Trial A, to match the icon on the phone.
+- Eyebrows: 15px, sentence case, body colour (wax for "honest version"
+  sections). Capitals and wide spacing went on 27 Dec 2026: they are hard to
+  read with dyslexia.
 
 ## Signature artefacts (these ARE the brand)
 
@@ -93,7 +94,8 @@ The set, unchanged by the hosting move:
 
 - The dot lands (drop + settle, ~0.8s, `cubic-bezier(.3,1.5,.4,1)`) once
   per page load, in the nav mark.
-- Sections rise in on scroll (18px, 0.7s).
+- Nothing rises in on scroll (removed 27 Dec 2026: words that are not there
+  yet cannot be read). The form's next question fades in, 0.22s.
 - Artefacts lift on hover.
 - Everything gated behind `prefers-reduced-motion`.
 
@@ -119,8 +121,8 @@ principles her edits demonstrate:
 - **Verify before asserting.** Any claim of fact gets checked; if it is an
   assumption, rewrite it as an honest one ("For sellers, few things are more
   frustrating than a cash offer that drops at the last minute").
-- **Commit or don't.** Where we CAN commit, say it firmly: "Provided within
-  two working days or fewer" beats "we aim for 24–48 hours". Where we can't,
+- **Commit or don't.** Where we CAN commit, say it firmly: "Held for a
+  week" beats "we aim to hold it". Where we can't,
   don't dress a hope as a promise.
 - **The rhetorical turn, used sparingly.** "The only exceptions?" "None of
   those apply? The price does not change." One per section at most.
@@ -139,8 +141,11 @@ principles her edits demonstrate:
 
 The live site copy is the source of truth for every claim. The promise is:
 **24-hour response → we view every property → confirmed written offer sent
-within two working days of viewing, binding upon Kept for a week →
-completion in weeks not months, as little as two weeks.** Three documented
+quickly after viewing, binding upon Kept for a week →
+completion in weeks not months, as little as two weeks.** "As little as" is
+the quickest it can be, never a promise for every home, and no page promises a
+completion date (founder, 27 Dec 2026: never a false view of how long things
+take). Three documented
 renegotiation exceptions, always stated. Never advertise internal ops
 targets. See CLAUDE.md "Public promises".
 
@@ -162,9 +167,10 @@ Also binding, from the Aug 2026 founder review:
 ## Digital home
 
 - Primary domain: **wearekept.co.uk**
-- Email: `sam@wearekept.co.uk` (founder decision, 11 Oct 2026: the one
-  live mailbox; hello@ and deals@ do not exist, so the site and every
-  alert use sam@)
+- Email the public sees: `anthony@wearekept.co.uk`, everywhere (founder,
+  27 Dec 2026). Our own alerts and replies to emails the app sends still go
+  to `sam@wearekept.co.uk`. hello@ and deals@ do not exist.
+- No phone number on the site (founder, 27 Dec 2026)
 - Design exploration mocks: session artefacts July 2026 (offer-letter
   board, four style tiles, blended homepage, /sell re-skin) — synced to
   the "Kept" Claude Design project for iteration.

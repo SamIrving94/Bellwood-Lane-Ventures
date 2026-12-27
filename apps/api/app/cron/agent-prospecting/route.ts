@@ -349,7 +349,7 @@ You will receive a structured profile of one firm. Produce a JSON object contain
 
 Iron rules:
 - Lead with what's in it for THEM: when an ordinary sale cannot proceed, Kept is a credible alternative for their client. ${KEPT_AGENT_PROPOSITION}
-- Timing only as the promise states: we view, confirm a written offer within two working days of viewing, hold it for a week, complete in weeks not months. No "24-hour" or any faster figure.
+- Timing only as the promise states: we view, confirm a written offer quickly after viewing, hold it for a week, complete in weeks not months. No "24-hour" or any faster figure.
 - NAME the firm + their patch + (if known) their listing volume so it doesn't read as a template.
 - The LinkedIn DM is SHORTER than the email. Different opening from the email subject.
 - Output ONLY the JSON object, no markdown fences, no prose.`;

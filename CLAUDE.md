@@ -470,7 +470,7 @@ Run a task for one workspace with a filter, e.g.
   reword them. A call the seller books becomes the card's next step
   (`@repo/database/booked-call`), and so does a viewing. After a viewing the
   app asks how it went; "We want to buy it" books "Send the offer" two
-  working days after the viewing, which is the public promise, and only
+  working days after the viewing, which is our own target, and only
   sending it or closing the seller ends that step (`lib/viewing-step.ts`).
   `/catch-up` shows the quiet sellers one at a time; a person decides each
   one. Nothing closes by itself. Two people share the list: `/api/fresh` says
@@ -561,8 +561,12 @@ Run a task for one workspace with a filter, e.g.
   classifier and the seed script but never opened the area resolver.
 - **Public promises — live site copy is the source of truth.** The promise is:
   24-hour response (founder, 18 Oct 2026; was same-day) → we view every property → confirmed written offer sent
-  within two working days of viewing, binding upon Kept for a week →
-  completion in weeks not months, as little as two weeks. (Updated with the
+  quickly after viewing, binding upon Kept for a week →
+  completion in weeks not months, as little as two weeks. (Founder, 27 Dec 2026: "quickly", never a
+  number of days, everywhere a seller reads it, and once they have enquired
+  the visit happens "if it looks right for you and for us". Two working days
+  stays as our OWN target: it sets the "Send the offer" step and the calendar
+  marker, and is never told to a seller.) (Updated with the
   signed-off Aug 2026 homepage copy; the backend `lockedUntil` in
   `packages/instant-offer` matches the week.) Never state faster SLAs
   (60-second figures, 4-hour signed offers) in vendor-facing, agent-facing,
@@ -578,6 +582,15 @@ Run a task for one workspace with a filter, e.g.
   `utm_source` with the calling assistant's name (`clientSource`, else the
   User-Agent via `callSource` in `apps/plugin/lib/links.ts`), falling back
   to `agent`.
+- **The public site is built from the same parts, and its form makes one
+  enquiry** (27 Dec 2026). The parts, the form's rules and the words about
+  time are in `apps/web/DESIGN.md`: read it before changing a page in
+  `apps/web`. In short: one `SellerForm` for every page; the browser makes the
+  enquiry's id, so a second send never makes a second enquiry
+  (`apps/web/lib/started-enquiry.ts`); never type "within 24 hours" into a
+  page, use `ReplyTime`, which knows when we are away; and never promise a
+  completion date (founder: "we don't set false views on how long things can
+  take, honesty is key"). "As little as two weeks" is the quickest it can be.
 - **Tone of voice — the Beth Sims bar** (founder direction, 22 Aug 2026).
   The signed-off homepage copy is the standard all new copy must meet: people
   first, cut what adds nothing, neutral precision over drama, verify claims

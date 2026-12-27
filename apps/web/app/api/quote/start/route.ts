@@ -1,6 +1,12 @@
 import { notifyDeal } from '@repo/push';
 import { SAVE_LIMIT_MS, rescueEnquiry } from '@/lib/enquiry-rescue';
 import {
+  earlierEnquiry,
+  idTaken,
+  isFormId,
+  sameEmail,
+} from '@/lib/started-enquiry';
+import {
   LIMITS,
   checkRateLimit,
   clientIp,
@@ -12,7 +18,11 @@ import {
 } from '@repo/analytics/lead-source';
 import { database } from '@repo/database';
 import { withFirstZero } from '@repo/database/phone';
-import { ADDRESS_NOT_GIVEN, ensureDealForQuote } from '@repo/database/pipeline';
+import {
+  ADDRESS_NOT_GIVEN,
+  correctContactOnDeal,
+  ensureDealForQuote,
+} from '@repo/database/pipeline';
 import { withinTime } from '@repo/database/within-time';
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
@@ -32,6 +42,9 @@ import { z } from 'zod';
  * pipeline card. No email goes to the seller here: they get the usual
  * "We have your details" email when they finish (/api/quote, which fills
  * in this same row via `startedQuoteId`).
+ *
+ * The form chooses the row's id (lib/started-enquiry.ts), so sending this
+ * again, or with a corrected number, changes the row it made the first time.
  */
 
 const InputSchema = z.object({
@@ -56,6 +69,7 @@ const InputSchema = z.object({
   triggerLabel: z.string().max(200).optional(),
   submissionSource: z.string().max(100).optional(),
   leadSource: z.unknown().optional(),
+  startedQuoteId: z.string().max(64).optional(),
 });
 
 export async function POST(request: Request) {
@@ -86,11 +100,25 @@ export async function POST(request: Request) {
   }
   const input = parsed.data;
 
-  const emailLimit = await checkRateLimit(
-    LIMITS.quoteByEmail,
-    `email:${input.contactEmail.toLowerCase()}`
+  const earlier = await earlierEnquiry(
+    input.startedQuoteId,
+    input.contactEmail
   );
-  if (!emailLimit.ok) {
+  // Finished already: this is an old send turning up late.
+  if (earlier && !earlier.unfinished) {
+    return NextResponse.json({ quoteId: earlier.id });
+  }
+
+  // Not for the same enquiry again: a shaky signal must not use up the tries
+  // the finished form needs. A new email address on it does count.
+  const emailLimit =
+    earlier && sameEmail(earlier.contactEmail, input.contactEmail)
+      ? null
+      : await checkRateLimit(
+          LIMITS.quoteByEmail,
+          `email:${input.contactEmail.toLowerCase()}`
+        );
+  if (emailLimit && !emailLimit.ok) {
     return NextResponse.json(
       { error: 'Too many requests for this email address.' },
       {
@@ -108,11 +136,45 @@ export async function POST(request: Request) {
     .filter(Boolean)
     .join('\n');
 
+  if (earlier) {
+    try {
+      await withinTime(
+        database.quoteRequest.update({
+          where: { id: earlier.id },
+          data: {
+            contactName: input.contactName,
+            contactEmail: input.contactEmail,
+            contactPhone: input.contactPhone,
+          },
+          select: { id: true },
+        }),
+        SAVE_LIMIT_MS
+      );
+    } catch (err) {
+      // The new number may be the only right one, so it goes by email.
+      console.error('[quote/start] DB update failed', err);
+      await rescueEnquiry(input, 'started');
+      return NextResponse.json(
+        { error: 'Could not save your details. Please try again.' },
+        { status: 500 }
+      );
+    }
+    after(async () => {
+      try {
+        await correctContactOnDeal(database, earlier.id);
+      } catch (err) {
+        console.warn('[quote/start] card contact not corrected', err);
+      }
+    });
+    return NextResponse.json({ quoteId: earlier.id });
+  }
+
   let quoteId: string;
   try {
     const quote = await withinTime(
       database.quoteRequest.create({
         data: {
+          id: isFormId(input.startedQuoteId) ? input.startedQuoteId : undefined,
           source: 'public_web',
           role: 'seller',
           contactName: input.contactName,
@@ -130,6 +192,9 @@ export async function POST(request: Request) {
     );
     quoteId = quote.id;
   } catch (err) {
+    if (idTaken(err) && input.startedQuoteId) {
+      return NextResponse.json({ quoteId: input.startedQuoteId });
+    }
     console.error('[quote/start] DB create failed', err);
     // Email their details to the founders instead. Still a failure to the
     // form, which carries on without an id: the last screen sends everything.

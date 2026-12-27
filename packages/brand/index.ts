@@ -38,8 +38,9 @@ export type BrandIdentity = {
   companyNumber: string;
   domain: string;
   url: string;
+  /** The address people see and write to. */
   email: string;
-  /** Deal/offer correspondence address. */
+  /** Where our own alerts go, and Sam's own sign-off. Not for public pages. */
   dealsEmail: string;
 };
 
@@ -65,7 +66,9 @@ export const KEPT: BrandIdentity = {
   companyNumber: '17577543',
   domain: 'wearekept.co.uk',
   url: 'https://wearekept.co.uk',
-  email: 'sam@wearekept.co.uk',
+  // Founder, 27 Dec 2026: every address the public sees is Anthony's, because
+  // he answers them. Our own alerts still go to `dealsEmail`.
+  email: 'anthony@wearekept.co.uk',
   dealsEmail: 'sam@wearekept.co.uk',
 };
 

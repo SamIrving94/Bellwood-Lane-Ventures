@@ -1,7 +1,7 @@
 import { LogoLockup } from '@/components/brand';
 import { SiteFooter } from '@/components/site-footer';
-import { sansDocFont, serifDocFont } from '@repo/design-system/lib/fonts';
 import { AGENT_SIDE_PUBLIC } from '@/lib/public-sections';
+import { brand } from '@repo/brand';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -10,11 +10,11 @@ import { AgentQuickForm } from '../agents/components/agent-quick-form';
 export const metadata: Metadata = {
   title: 'Sale fallen through? · Kept',
   description:
-    'Buyer pulled out, mortgage refused, survey down-valued or chain broken? An indicative cash figure on screen, fast. We make a signed offer within two working days of viewing. For UK estate agents.',
+    'Buyer pulled out, mortgage refused, survey down-valued or chain broken? An indicative cash figure on screen, fast. We make a signed offer quickly after viewing. For UK estate agents.',
   openGraph: {
     title: 'Sale fallen through? · Kept',
     description:
-      'A cash figure on screen fast, and we make a signed offer within two working days of viewing. For UK estate agents whose sale just collapsed.',
+      'A cash figure on screen fast, and we make a signed offer quickly after viewing. For UK estate agents whose sale just collapsed.',
     type: 'website',
   },
 };
@@ -36,9 +36,7 @@ export default async function SaveTheSalePage({
   // never re-types what they just entered.
   const { address, postcode, situation } = await searchParams;
   return (
-    <div
-      className={`${serifDocFont.variable} ${sansDocFont.variable} min-h-screen bg-cream font-sans text-forest antialiased`}
-    >
+    <div className="min-h-screen bg-cream font-sans text-forest antialiased">
       {/* ————— MINIMAL HEADER ————— */}
       <header className="border-stone-200/60 border-b bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4 md:px-10">
@@ -71,8 +69,7 @@ export default async function SaveTheSalePage({
               Buyer pulled out, mortgage refused, survey down-valued, chain
               broken. Whatever&rsquo;s collapsed, we step in with an indicative
               figure on screen, fast (drawn from HM Land Registry comps), and we
-              make a signed offer within two working days of viewing the
-              property.
+              make a signed offer quickly after viewing the property.
             </p>
             <ul className="mt-8 space-y-3 text-[14px] text-stone-700">
               <li className="flex items-start gap-3">
@@ -107,10 +104,10 @@ export default async function SaveTheSalePage({
             <p className="mt-8 text-[12px] text-stone-500">
               Prefer email?{' '}
               <a
-                href="mailto:sam@wearekept.co.uk?subject=Sale%20fallen%20through%20%E2%80%94%20urgent"
+                href={`mailto:${brand.email}?subject=Sale%20fallen%20through`}
                 className="text-leaf underline underline-offset-4"
               >
-                sam@wearekept.co.uk
+                {brand.email}
               </a>{' '}
               &ndash; it reaches the same team.
             </p>

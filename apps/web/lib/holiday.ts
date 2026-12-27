@@ -35,10 +35,24 @@ export const HOLIDAY_BANNER = {
   body: `We're keeping an eye on the inbox, but our feet are up until ${HOLIDAY_BACK_LABEL}. Leave a note and we'll be the first to knock in the new year.`,
 } as const;
 
+/** The public promise, the rest of the year. */
+export const usualPromise = 'within 24 hours, Monday to Friday';
+
+/**
+ * How soon we answer, as the form and its thank-you say it. The banner said
+ * we were away while the form under it still promised 24 hours (27 Dec 2026),
+ * so both now ask here. Call it in the browser, where the clock is today's.
+ */
+export const replyPromise = (now: number = Date.now()): string =>
+  isHolidayNoticeOn(now)
+    ? `within 24 hours of getting back on ${HOLIDAY_BACK_LABEL}`
+    : usualPromise;
+
 /**
  * Replaces the 24-hour line in the seller's acknowledgement email while the
  * notice is on. Keeps the parts of the promise that still hold (a person
- * reads it, no figure before a viewing, written offer within two working
- * days of the viewing) and moves only the reply time.
+ * reads it, no figure before a viewing, a written offer after it) and moves
+ * only the reply time. No "two working days" once a seller has enquired:
+ * founder, 27 Dec 2026.
  */
-export const HOLIDAY_ACK_DETAIL = `Thank you, and merry Christmas. A person reads every request. We're taking a short break over the holidays, so we'll be in touch within 24 hours of getting back on ${HOLIDAY_BACK_LABEL} to arrange a viewing. No figure until we have seen the property; once we have, your written offer follows within two working days.`;
+export const HOLIDAY_ACK_DETAIL = `Thank you, and merry Christmas. A person reads every request. We're taking a short break over the holidays, so we'll be in touch within 24 hours of getting back on ${HOLIDAY_BACK_LABEL} to talk it through. If it looks right for you and for us, we arrange a time to come and see the property. No figure until we have seen it; once we have, your written offer follows quickly.`;

@@ -1,4 +1,4 @@
-import type { QualifyingQuestion } from '@/components/home/situation-offer-form';
+import type { QualifyingQuestion } from '@/components/form/seller-form';
 import { SituationLanding } from '@/components/situation-landing';
 import type { Metadata } from 'next';
 

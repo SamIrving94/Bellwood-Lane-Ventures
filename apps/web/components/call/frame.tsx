@@ -1,3 +1,5 @@
+import { LogoLockup } from '@/components/brand';
+import { brand } from '@repo/brand';
 import type { ReactNode } from 'react';
 
 /** The plain page round everything about a call. Big words, one column. */
@@ -6,25 +8,30 @@ export function CallFrame({
   children,
 }: { title: string; children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-cream px-5 py-10 text-[17px] text-stone-700 leading-relaxed sm:py-16">
-      <div className="mx-auto max-w-xl">
-        <p className="font-serif text-[22px] text-leaf">Kept</p>
-        <h1 className="mt-6 font-semibold font-serif text-[34px] text-forest leading-tight">
-          {title}
-        </h1>
+    <>
+      <header className="border-hair border-b bg-cream">
+        <div className="mx-auto flex min-h-16 max-w-[46rem] items-center px-5">
+          <LogoLockup href="/sell" />
+        </div>
+      </header>
+      <main
+        className="t-body mx-auto max-w-[46rem] px-5 pt-8 pb-16 md:pt-12"
+        id="main"
+      >
+        <h1 className="t-title text-forest">{title}</h1>
         {children}
-      </div>
-    </main>
+      </main>
+    </>
   );
 }
 
-const EMAIL = 'sam@wearekept.co.uk';
+const EMAIL = brand.email;
 
 export function AskUs({ children }: { children?: ReactNode }) {
   return (
     <p className="mt-4">
       {children}{' '}
-      <a href={`mailto:${EMAIL}`} className="text-leaf underline">
+      <a href={`mailto:${EMAIL}`} className="link">
         {EMAIL}
       </a>
     </p>

@@ -2,6 +2,7 @@
 
 import { leadSource } from '@/lib/lead-source';
 import type { SituationValue } from '@/lib/situations';
+import { brand } from '@repo/brand';
 import { useState } from 'react';
 
 /**
@@ -131,7 +132,7 @@ export function AgentQuickForm({
           kind: 'error',
           message:
             data?.error ||
-            'Something went wrong. Please email sam@wearekept.co.uk and we will pick it up.',
+            `Something went wrong. Please email ${brand.email} and we will pick it up.`,
         });
         return;
       }
@@ -143,8 +144,7 @@ export function AgentQuickForm({
     } catch (error) {
       setState({
         kind: 'error',
-        message:
-          'Could not reach our offer engine. Please email sam@wearekept.co.uk and we will pick it up.',
+        message: `Could not reach our offer engine. Please email ${brand.email} and we will pick it up.`,
       });
     }
   };
@@ -267,7 +267,7 @@ export function AgentQuickForm({
         <p className="text-stone-500 text-xs">
           Indicative offer on screen, fast.
           <br />
-          We confirm a price in writing within two working days of viewing.
+          We confirm a price in writing quickly after viewing.
         </p>
         <button
           type="submit"
@@ -317,8 +317,7 @@ function SuccessView({
         <p className="mt-5 max-w-lg text-[15px] text-stone-700 leading-relaxed">
           A person reads every referral and will be in touch to arrange a
           viewing. No figure until we have seen the property. Once we have, the
-          written offer goes to <strong>{vendorEmail}</strong> within two
-          working days.
+          written offer goes to <strong>{vendorEmail}</strong> quickly.
         </p>
       </div>
 
@@ -345,7 +344,7 @@ function VendorShareCard({ trackUrl }: { trackUrl: string }) {
       '',
       'Following our conversation, I have passed your property to Kept, a cash buyer.',
       '',
-      'They will be in touch to arrange a viewing. After the viewing they send a written offer within two working days.',
+      'They will be in touch to arrange a viewing. After the viewing they send a written offer quickly.',
       '',
       'You can follow each step here:',
       trackUrl,
@@ -354,7 +353,7 @@ function VendorShareCard({ trackUrl }: { trackUrl: string }) {
     ].join('\n')
   );
   const whatsAppBody = encodeURIComponent(
-    `Hi, I have passed your property to Kept, a cash buyer. They will be in touch to arrange a viewing, and send a written offer within two working days of it. You can follow each step here: ${trackUrl}`
+    `Hi, I have passed your property to Kept, a cash buyer. They will be in touch to arrange a viewing, and send a written offer quickly after it. You can follow each step here: ${trackUrl}`
   );
 
   return (

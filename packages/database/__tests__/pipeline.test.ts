@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   ADDRESS_NOT_GIVEN,
+  correctContactOnDeal,
   ensureDealForQuote,
   fillDealFromFinishedQuote,
   matchingCards,
@@ -266,5 +267,44 @@ describe('fillDealFromFinishedQuote', () => {
     // biome-ignore lint/suspicious/noExplicitAny: fake client
     const r = await fillDealFromFinishedQuote(fake as any, 'q1');
     expect(r).toEqual({ dealId: null, filled: false });
+  });
+});
+
+describe('correctContactOnDeal', () => {
+  const run = async (role: string) => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const fake = {
+      quoteDealLink: {
+        findUnique: vi.fn().mockResolvedValue({ dealId: 'd1' }),
+      },
+      quoteRequest: {
+        findUnique: vi.fn().mockResolvedValue({
+          role,
+          contactName: 'Jo Bloggs',
+          contactEmail: 'jo@example.com',
+          contactPhone: '07700900999',
+        }),
+      },
+      deal: { updateMany },
+    };
+    // biome-ignore lint/suspicious/noExplicitAny: fake client
+    await correctContactOnDeal(fake as any, 'q1');
+    return updateMany;
+  };
+
+  it('puts the right number on a card with no address yet', async () => {
+    const updateMany = await run('seller');
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'd1', address: ADDRESS_NOT_GIVEN },
+      data: {
+        sellerName: 'Jo Bloggs',
+        sellerEmail: 'jo@example.com',
+        sellerPhone: '07700900999',
+      },
+    });
+  });
+
+  it("never puts an agent's details in the seller's place", async () => {
+    expect(await run('agent')).not.toHaveBeenCalled();
   });
 });

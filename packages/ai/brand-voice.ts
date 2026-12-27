@@ -24,7 +24,7 @@ import { brand } from '@repo/brand';
  * backup" line, since a blanket ban would flag the promise itself.
  */
 export const KEPT_PROMISE =
-  'A reply within 24 hours, Monday to Friday. We view every property. A confirmed written offer within two working days of viewing, binding upon Kept for a week. Completion in weeks not months, as little as two weeks. No fees to the seller: they instruct their own solicitor and pay those costs, we pay ours.';
+  'A reply within 24 hours, Monday to Friday. We view every property. A confirmed written offer quickly after viewing, binding upon Kept for a week. Completion in weeks not months, as little as two weeks. No fees to the seller: they instruct their own solicitor and pay those costs, we pay ours.';
 
 /**
  * The three documented exceptions under which a confirmed price can change.
@@ -41,10 +41,10 @@ export const KEPT_AGENT_PROPOSITION =
   'The agent keeps their commission, agreed per deal in writing. The price we confirm is the price we complete at. When we resell, the instruction goes back to their firm. All disclosed to the seller in writing per NTSELAT guidance.';
 
 /**
- * Sign-off for outreach drafts. Reads the address from @repo/brand so the
- * domain cutover is one lever, not a find-and-replace across prompts.
+ * Sign-off for outreach drafts. Sam signs these, so it is Sam's own address
+ * (`dealsEmail`), not the public one, which is Anthony's.
  */
-export const KEPT_SIGN_OFF = `Sam at ${brand.name}, ${brand.email}`;
+export const KEPT_SIGN_OFF = `Sam at ${brand.name}, ${brand.dealsEmail}`;
 
 /**
  * Phrases that must never appear in copy. Exported so tests and the

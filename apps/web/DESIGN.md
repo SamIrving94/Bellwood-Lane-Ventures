@@ -1,4 +1,6 @@
-# Bellwoods Lane public site: design standard
+# Kept public site: design standard
+
+_Last verified against the live site: 2026-12-27 (rewritten with the site)._
 
 This is the standard we hold the public website (`apps/web`) to. It exists
 because the site has to do one hard thing: earn the trust of grieving, rushed,
@@ -34,30 +36,52 @@ everything" is a named, repeated signature of AI generated design
 
 How it is wired (do not undo this):
 
-- All three are loaded once in `packages/design-system/lib/fonts.ts`.
-- The public root (`apps/web/app/layout.tsx`) repoints `--font-fraunces` to
-  Libre Caslon and `--font-inter` to Hanken Grotesk, so every existing
-  `font-serif` and `font-sans` class switches without touching the
-  authenticated dashboard.
-- The typewriter is used directly: `[font-family:var(--font-courier)]`.
+- The three faces load once in `packages/design-system/lib/public-fonts.ts`,
+  for the public site only, already mapped onto `--font-fraunces` and
+  `--font-inter`. The dashboard has its own file.
 - **Never** re-import `next/font` inside a page or sub-layout. It double loads
   fonts and fights the root. Inherit the root.
 
 ## Palette
 
-Warm, custom, never the stock Tailwind defaults. AI sites converge on
-indigo/blue/emerald defaults ([Medium](https://medium.com/@chiragthummar16/your-ai-built-websites-look-identical-to-everyone-elses-these-10-skills-fix-that-046ddf58e4d5)).
+The colours and what each is for: `docs/brand/KEPT.md`. As code:
+`app/styles.css`. On forest use `leaf-light` and `wax-light`; on the sand sheet
+use `leaf-dark` and `wax-dark`: the plain ones cannot be read there.
 
-- Brick: `#7E3F3F` / `#874646` (primary)
-- Terracotta: `#DB5C5C` / `#C0492F` (accent)
-- Porcelain: `#FBF7F3` / `#FCFAF8` (ground)
-- Warm ink: `#241C1A` / `#2B2220` (text)
-- Sand / taupe rules: `#EAE0D9` / `#EBE1DB`
+## The parts
 
-Status colours come from the brick/terracotta/sand family (for example
-`bg-[#F6ECE7] text-[#874646]`). **Never** `emerald`, `blue`, `amber`, or `rose`
-pills. The one allowed off-warm colour is the earth green `#1F6B3A` for a live
-state on `/track`.
+Every page is built from these, so one page's edges, sizes and gaps are the
+next one's too. `__tests__/look.test.ts` fails when a page goes its own way.
+
+| Part | Where | For |
+|---|---|---|
+| `rail` | `app/styles.css` | The one left and right edge |
+| `sheet` | `app/styles.css` | A big soft panel; its words stay on the rail |
+| `t-display`, `t-title`, `t-sub`, `t-lead`, `t-body`, `t-small` | `app/styles.css` | The only text sizes. In rem, so they grow with a phone's own text setting. Body is 17px, nothing under 14px |
+| `link`, `prose-kept` | `app/styles.css` | A link inside words; a long written page |
+| `SiteHeader`, `SiteMenu`, `SiteFooter` | `components/` | One of each, on every page |
+| `Steps`, `Fold`, `Closing` | `components/page-parts.tsx` | Numbered steps, a question that opens, the end of a page |
+| `WrittenPage`, `SorryPage` | `components/` | Legal pages; not found and errors |
+| `SellerForm`, `FormBar` | `components/form/` | The enquiry form and the phone's way back to it |
+| `TextField`, `TextArea`, `Choices` | `components/form/fields.tsx` | Label above the box, the problem under it. A wrong box stays red with the cursor in it |
+| `ReplyTime`, `Say` | `components/reply-time.tsx` | How soon we answer. Knows about a holiday, so never type "within 24 hours" into a page |
+
+### The form's rules
+
+- Name, phone and email first, saved on Continue. Continue never waits.
+- **One seller is one enquiry.** The browser makes the enquiry's id
+  (`lib/form-draft.ts`) and every send carries it, so a refresh, a lost reply
+  or a corrected number lands on the same row (`lib/started-enquiry.ts`).
+- What was typed survives a refresh, Back and another page, in that tab only.
+- Back goes back one question. The address bar never changes.
+- What is wrong is said under its box, in words that say what to do.
+
+### Words about time
+
+Founder, 27 Dec 2026: never a false view of how long things take. We control
+our reply, the visit and the offer, so those are promises. We do not control
+the probate registry, searches or the other solicitor, so completion is "as
+little as two weeks", never a date we guarantee.
 
 ## The ten tells we never ship
 
@@ -82,7 +106,7 @@ does not merge.
 4. **Four card / even grids** as the default layout
    ([Medium](https://medium.com/@chiragthummar16/your-ai-built-websites-look-identical-to-everyone-elses-these-10-skills-fix-that-046ddf58e4d5)).
    Prefer asymmetry and editorial rhythm.
-5. **Emerald/blue/amber status pills.** Use the warm status scale.
+5. **Emerald/blue/amber status pills.** Say the status in words.
 6. **Emoji as icons.** Use inline SVG or a Courier text mark.
 7. **Gradient placeholders instead of photography.** "Specificity signals
    authenticity, and authenticity is what AI cannot generate"
@@ -93,7 +117,8 @@ does not merge.
    ([aiagentskills](https://www.aiagentskills.ai/blog/ai-websites-all-look-the-same)).
    Lead with a real artifact instead.
 9. **The faint giant monogram watermark.** Retired.
-10. **Uppercase `tracking-widest` mono eyebrows.** Use the brand `<Eyebrow>`.
+10. **Capitals and wide letter-spacing.** Use the brand `<Eyebrow>`, which is
+    plain sentence case (27 Dec 2026: capitals are hard to read with dyslexia).
 11. **Sprinkled italics** (founder review, Aug 2026): the "roman headline +
     italic accent half in green" pattern repeated on every heading is a
     template tell. Headings get contrast from weight and colour, never
@@ -103,6 +128,8 @@ does not merge.
 ## The human moves we always make
 
 - A real artifact in the hero (document, photo, named person, live figures).
+- On the home page the front door is shown tall and whole, never cropped to a
+  strip to win room for the form (27 Dec 2026: we tried it, and it was worse).
 - The artifact stays on the first screen on a phone. When a two-column hero
   collapses, place the grid children explicitly so the photograph or document
   lands between the headline and the form, never after it. (Sep 2026 mobile
@@ -127,84 +154,14 @@ does not merge.
 - [ ] The page leads with something real and specific.
 - [ ] At 390px wide, the first screen still shows that real thing, not only type.
 
-## Page status
+## Not on these parts yet
 
-Reviewed every public route against the standard.
-
-### Reference standard (keep, this is the bar)
-
-- `/sell` (now leads with the signed `OfferLetter` hero)
-- `/agents` (the `SampleOfferDocument` letter, honest FAQ)
-- `/track/[token]` (the transparency timeline)
-- `/instant-offer/offer/[id]` (print styled offer certificate)
-- `/legal/fca-disclosure`
-- `components/brand/*` and `live-pill.tsx` (the counter system itself)
-
-### Needs fixing (adopt the brand system)
-
-`agent-quick-form`, `agents/score` (+ form), `instant-offer/methodology`,
-`instant-offer/partner-brief`, `instant-offer/seller-disclosure`,
-`save-the-sale`, `why-we-wont-buy-any-home`, `partners/login` (+ form),
-`partners/signup` (+ form), `portal/layout`, `ledger-ticker`.
-
-### Replace (worst offenders) — DONE, Aug 2026
-
-- **`instant-offer/components/chat-flow.tsx`**: rebuilt as the
-  document/ledger form this section asked for. No bubbles, no avatars, no
-  emoji condition scale, no fake thinking floor — answered questions
-  accumulate as courier ledger rows on paper, and the research checklist
-  runs only as long as the real API call. Same step machine and
-  `/api/quote` contract throughout.
-- **`portal/page.tsx`**: status pills now on the Kept palette (leaf for
-  live/positive, wax for declined, forest for converted), metrics are a
-  single hairline ledger strip, greeting and empty states de-dashed,
-  radii brought to `rounded-[2px]`.
-
-## Shared offenders (fix once, applies everywhere)
-
-1. **Local `next/font` re-imports** (still present): `instant-offer/layout.tsx:2`,
-   `partners/layout.tsx:2`, `portal/layout.tsx:3`, `save-the-sale/page.tsx:3`,
-   `why-we-wont-buy-any-home/page.tsx:3`. Delete them; inherit the root.
-   (`sell/layout.tsx` and `agents/layout.tsx` are already done.)
-2. **Old `uppercase tracking-widest` eyebrow** on ~14 files: `methodology:21,35`,
-   `team:19,33`, `partner-brief:37,41,68,174`,
-   `seller-disclosure:36,40,66,85,94,103,112,135,144,209,231`,
-   `chat-flow:649,680,820`, `login/page:31`, `login-form:58`,
-   `signup/page:14,18`, `signup-form:61,127`, `portal/layout:47`,
-   `portal/page:47,57,72,93,115,174`, `ledger-ticker:32`,
-   `investors/[token]:116,124`. Replace with `<Eyebrow>`.
-3. **Emoji icons**: `chat-flow:88-97,592,718,806,834`,
-   `agent-quick-form:420,427,430,467,445`,
-   `bellwood-score-form:420,427,467`, `login-form:33`, `signup-form:51`.
-4. **Status pills**: `portal/page:16,17`, `investors/[token]:108`.
-5. **Gradient fake photo**: `team/page.tsx:58` (plus placeholder bio at `:50`).
-   Needs a real headshot.
-6. **Four card grids**: `portal/page:82`, `bellwood-score-form:172`,
-   `agent-quick-form:316,413`.
-7. **Soft/oversized radius and doubled borders**: `agent-quick-form:144,283,301,405`,
-   `score/page:52,56,158`, `why-we-wont-buy:176`.
-8. **Em dashes in UI strings**: `portal/page:9,51`, `investors/[token]:18`,
-   `bellwood-score-form:188,194`, `agent-quick-form:61`.
-9. **Off palette one offs**: `signup-form:100` (`hover:bg-[#b08f52]`),
-   `investors/[token]:116,124` (`neutral-` not brand `stone-`).
+`/viewing`, `/investors`, `/keyhole`, `/portal`, `/partners`, the
+seller-disclosure form, and the agent pages that are hidden
+(`lib/public-sections.ts`). They still have the older look.
 
 ## Photography
 
-The site is currently 100 percent CSS drawn. There is no real photography
-anywhere. This is the single biggest gap. Commission: property exteriors and
-doorways, the founder, and a real signed document. Until then, lean on the
-document and seal artifacts, never on gradients.
-
-## Status / changelog
-
-- Type system swapped to Libre Caslon + Hanken Grotesk + Courier Prime; wired at
-  the public root.
-- `/sell` hero rebuilt around the signed `OfferLetter` artifact. The faint
-  monogram and the type on a flat field hero are gone.
-- `sell/layout.tsx` and `agents/layout.tsx` local font imports removed.
-- Sep 2026: `/sell` re-stacked for phones. The photograph and seal sit
-  between the kicker and the form below `lg`, the step labels have a short
-  form below `sm`, the trust marks caption the photograph on phones, and the
-  header and eyebrow lose some height. Desktop unchanged, copy unchanged.
-- Everything under "needs fixing", "replace", and "shared offenders" is the
-  governed backlog. Work through it page by page against this checklist.
+One real house photograph (`public/home/threshold.webp`) and one real
+portrait. The biggest gap is still real photographs: homes we have bought, and
+both founders. Never a stock picture, never a gradient in place of one.

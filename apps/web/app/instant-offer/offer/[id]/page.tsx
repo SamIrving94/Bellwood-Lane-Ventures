@@ -74,20 +74,13 @@ export default async function OfferCertificatePage({
   const issuedAt = o.createdAt.toLocaleString('en-GB', {
     dateStyle: 'long',
     timeStyle: 'short',
+    timeZone: 'Europe/London',
   });
   const lockedUntil = o.lockedUntil.toLocaleString('en-GB', {
     dateStyle: 'long',
     timeStyle: 'short',
+    timeZone: 'Europe/London',
   });
-  const avmMid = Math.round(
-    (o.estimatedMarketValueMinPence + o.estimatedMarketValueMaxPence) / 2
-  );
-  const reasoningLines = Array.isArray(o.reasoning)
-    ? (o.reasoning as unknown[]).filter(
-        (x): x is string => typeof x === 'string'
-      )
-    : [];
-
   return (
     <div className="mx-auto max-w-3xl px-8 py-14 print:max-w-none print:px-0 print:py-0">
       <style>{`
@@ -106,7 +99,7 @@ export default async function OfferCertificatePage({
           save this offer as a PDF.
         </span>
         <a
-          href="/instant-offer"
+          href="/sell"
           className="text-sm text-stone-600 underline underline-offset-4"
         >
           ← Back
@@ -135,9 +128,7 @@ export default async function OfferCertificatePage({
 
       <section className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6">
         <div>
-          <p className="font-serif text-[13px] text-stone-500">
-            Property
-          </p>
+          <p className="font-serif text-[13px] text-stone-500">Property</p>
           <p className="mt-2 font-serif text-lg leading-snug">
             {quote.address}
           </p>
@@ -145,7 +136,7 @@ export default async function OfferCertificatePage({
             {quote.postcode}
             {quote.bedrooms ? ` · ${quote.bedrooms} bed` : ''}
             {quote.propertyType
-              ? ` · ${quote.propertyType.replace('_', ' ')}`
+              ? ` · ${quote.propertyType.replace(/_/g, ' ')}`
               : ''}
           </p>
         </div>
@@ -160,36 +151,23 @@ export default async function OfferCertificatePage({
       </section>
 
       <section className="mt-10 rounded-2xl border-2 border-wax bg-soft p-8">
-        <p className="font-serif text-[13px] text-stone-500">
-          Our cash offer
-        </p>
+        <p className="font-serif text-[13px] text-stone-500">Our cash offer</p>
         <p
           className="mt-2 font-semibold font-serif text-forest tracking-[-0.025em]"
           style={{ fontSize: 'clamp(56px, 8vw, 88px)', lineHeight: 1 }}
         >
           {formatGBP(o.offerPence)}
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 font-mono text-[12px]">
-          <span className="text-stone-500">AVM mid {formatGBP(avmMid)}</span>
-          <span className="text-stone-300">·</span>
-          <span className="text-leaf-dark">
-            confidence {Math.round(o.confidenceScore * 100)}%
-          </span>
-        </div>
       </section>
 
       <section className="mt-10">
         <p className="font-serif text-[13px] text-stone-500">Terms</p>
         <dl className="mt-3 divide-y divide-stone-200 border-stone-200 border-y">
           {[
+            ['Validity', `Binding upon Kept until ${lockedUntil}`],
             [
-              'Validity',
-              `Legally binding upon Kept until ${lockedUntil}`,
-            ],
-            ['Completion target', `${o.completionDays} days from acceptance`],
-            [
-              'AVM range',
-              `${formatGBP(o.estimatedMarketValueMinPence)} – ${formatGBP(o.estimatedMarketValueMaxPence)}`,
+              'Completion target',
+              `${o.completionDays} days from acceptance. An aim, not a guarantee: the legal work can take longer`,
             ],
             [
               'Price adjustment',
@@ -197,35 +175,20 @@ export default async function OfferCertificatePage({
             ],
             ['Withdrawal cost (you)', '£0 at any point before exchange'],
             [
-              'Vendor fees',
-              'Zero. We pay solicitors, searches, and any agent commission',
+              'Fees to us',
+              'None. You instruct your own solicitor and pay their costs; we pay ours.',
             ],
           ].map(([k, v]) => (
             <div
               key={k}
               className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[180px_1fr] sm:gap-6"
             >
-              <dt className="font-serif text-[13px] text-stone-500">
-                {k}
-              </dt>
+              <dt className="font-serif text-[13px] text-stone-500">{k}</dt>
               <dd className="text-[14px] text-forest">{v}</dd>
             </div>
           ))}
         </dl>
       </section>
-
-      {reasoningLines.length > 0 && (
-        <section className="mt-10">
-          <p className="font-serif text-[13px] text-stone-500">
-            How we got to this number
-          </p>
-          <ul className="mt-3 space-y-2 text-[13px] text-stone-700">
-            {reasoningLines.map((line, i) => (
-              <li key={i}>· {line}</li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section className="mt-12 grid grid-cols-2 gap-6">
         <div>
@@ -238,9 +201,7 @@ export default async function OfferCertificatePage({
           </p>
         </div>
         <div>
-          <p className="font-serif text-[13px] text-stone-500">
-            For Kept
-          </p>
+          <p className="font-serif text-[13px] text-stone-500">For Kept</p>
           <div className="mt-2 h-16 border-stone-400 border-b-2" />
           <p className="mt-2 text-stone-500 text-xs">Authorised signatory</p>
         </div>
@@ -248,12 +209,11 @@ export default async function OfferCertificatePage({
 
       <footer className="mt-12 border-stone-200 border-t pt-6 font-mono text-[10px] text-stone-500 leading-relaxed">
         <p>
-          Kept · Registered in England &amp; Wales · Property
-          Redress Scheme (PRS) · HMRC AML supervised. Kept is
-          a cash property buyer, not an FCA-authorised firm. This offer
-          does not constitute financial or legal advice. The seller is
-          encouraged to seek independent legal advice. Full regulatory
-          disclosure: bellwoodslane.co.uk/legal/fca-disclosure
+          Kept · Registered in England &amp; Wales · Property Redress Scheme
+          (PRS) · HMRC AML supervised. Kept is a cash property buyer, not an
+          FCA-authorised firm. This offer does not constitute financial or legal
+          advice. The seller is encouraged to seek independent legal advice.
+          Full regulatory disclosure: wearekept.co.uk/legal/fca-disclosure
         </p>
         <p className="mt-3">
           Reference {ref} · Generated {issuedAt}
@@ -274,7 +234,7 @@ function NoOfferYet({ postcode }: { postcode: string }) {
       <p className="mt-5 text-[15px] text-stone-700 leading-relaxed">
         We have the request for {postcode}. We do not put a figure on a home
         before we have seen it. A person will be in touch to arrange a viewing,
-        and the written offer follows within two working days of it.
+        and the written offer follows quickly after it.
       </p>
     </div>
   );

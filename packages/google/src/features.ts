@@ -56,7 +56,7 @@ const VIEWING_MINUTES = 45;
 
 /**
  * Mirror one viewing into the Kept calendar: the viewing itself, plus an
- * all-day "offer due" marker two working days later (the public promise).
+ * all-day "offer due" marker two working days later (our own target).
  * Safe to call any number of times; a cancelled or unscheduled viewing
  * has its events removed.
  */
@@ -140,7 +140,7 @@ export const syncViewingToCalendar = async (
       summary: `Offer due: ${place}`,
       description: [
         'Confirmed written offer is due today.',
-        'We promise it within two working days of viewing.',
+        'Aim to send it within two working days of viewing. The seller was told "quickly".',
         `Deal: ${dealUrl}`,
       ].join('\n'),
       start: { date: due },

@@ -307,7 +307,7 @@ function BindingOfferDocument(
       React.createElement(
         Text,
         { style: styles.paragraph },
-        `To accept, please countersign below and return to ${brand.dealsEmail}. On acceptance ${brand.shortName} will instruct conveyancers within 1 working day.`
+        `To accept, please countersign below and return to ${brand.email}. On acceptance ${brand.shortName} will instruct conveyancers within 1 working day.`
       ),
 
       React.createElement(View, { style: styles.signLine }),

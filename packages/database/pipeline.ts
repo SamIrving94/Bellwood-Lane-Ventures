@@ -411,6 +411,45 @@ export async function cardOfQuote(
  */
 export const ADDRESS_NOT_GIVEN = 'Address not given yet';
 
+const contactFromQuote = (quote: {
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string | null;
+}) => ({
+  sellerName: quote.contactName,
+  sellerEmail: quote.contactEmail,
+  sellerPhone: quote.contactPhone,
+});
+
+/**
+ * A seller goes back to the first step of the form and puts their number
+ * right: the card made a moment ago gets it too, or we ring the wrong
+ * person. Only while the card has no address, as below: after that a person
+ * may have edited it.
+ */
+export async function correctContactOnDeal(
+  db: Db,
+  quoteRequestId: string
+): Promise<void> {
+  const link = await db.quoteDealLink.findUnique({
+    where: { quoteRequestId },
+    select: { dealId: true },
+  });
+  // No card yet: it will be made from the corrected enquiry.
+  if (!link) {
+    return;
+  }
+  const quote = await db.quoteRequest.findUnique({
+    where: { id: quoteRequestId },
+  });
+  if (quote?.role === 'seller') {
+    await db.deal.updateMany({
+      where: { id: link.dealId, address: ADDRESS_NOT_GIVEN },
+      data: contactFromQuote(quote),
+    });
+  }
+}
+
 /**
  * Every seller form saves an enquiry as soon as the seller gives
  * their name, phone and email, so a visitor who stops part-way still
@@ -443,6 +482,7 @@ export async function fillDealFromFinishedQuote(
   await db.deal.update({
     where: { id: link.dealId },
     data: {
+      ...(quote.role === 'seller' ? contactFromQuote(quote) : {}),
       address: quote.address,
       postcode: quote.postcode,
       propertyType: quote.propertyType ?? 'unknown',
