@@ -22,6 +22,7 @@
     "migrate": "node packages/database/scripts/migrate.mjs",
     "migrate:check": "node packages/database/scripts/migrate.mjs --check",
     "migrate:add-only": "node packages/database/scripts/migrate.mjs --add-only",
+    "env:placeholder": "node scripts/placeholder-env.mjs",
     "clean": "git clean -xdf node_modules"
   },
   "devDependencies": {
@@ -33,6 +34,7 @@
     "cross-env": "^10.1.0",
     "lefthook": "^2.1.9",
     "tsup": "^8.4.0",
+    "tsx": "^4.19.0",
     "turbo": "^2.4.4",
     "typescript": "^5.8.2",
     "ultracite": "^4.1.20",
