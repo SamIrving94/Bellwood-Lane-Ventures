@@ -1,3 +1,4 @@
+import { glued } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { ChevronRightIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -29,7 +30,7 @@ export function LinkRow({
       )}
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <span className="block font-semibold text-base leading-snug">
-          {title}
+          {glued(title)}
         </span>
         {children && (
           <span
@@ -38,7 +39,7 @@ export function LinkRow({
               look ? 'font-medium text-warn-ink' : 'text-muted-foreground'
             )}
           >
-            {children}
+            {glued(children)}
           </span>
         )}
       </span>

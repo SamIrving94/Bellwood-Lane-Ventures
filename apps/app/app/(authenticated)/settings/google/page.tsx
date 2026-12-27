@@ -167,7 +167,7 @@ const GoogleSettingsPage = async ({
                 ? `Google has stopped letting us in to ${status.email}.`
                 : 'Google is not connected yet.'}
             </p>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground [overflow-wrap:anywhere]">
               {status.configured
                 ? 'Sign in with the Kept account, not a personal one.'
                 : 'First add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel, on both projects, and deploy again.'}

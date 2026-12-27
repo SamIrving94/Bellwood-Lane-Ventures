@@ -50,10 +50,12 @@ async function HowMany() {
         </>
       )}
       .
-      <span className="mouse:board:inline hidden">
-        {' '}
-        Drag a card to move it.
-      </span>
+      {count + booked.length > 0 && (
+        <span className="mouse:board:inline hidden">
+          {' '}
+          Drag a card to move it.
+        </span>
+      )}
     </p>
   );
 }

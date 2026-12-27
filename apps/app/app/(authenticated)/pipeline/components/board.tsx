@@ -16,6 +16,7 @@ import {
 import { useSearchParams } from 'next/navigation';
 import { type PointerEvent, useMemo, useRef, useState } from 'react';
 import { glide } from '../../components/glide';
+import { useKeptPlaces } from '../../components/kept-here';
 import { MoreButton, type MoreItem } from '../../components/more-button';
 import { SellerLink } from '../../components/person/seller-link';
 import { MoveSheet } from '../../components/seller/move-sheet';
@@ -223,6 +224,7 @@ const cardsAt = (
 
 export function Board({ cards }: { cards: BoardCard[] }) {
   const root = useRef<HTMLDivElement>(null);
+  useKeptPlaces(root);
   const moveCard = useMoveCard();
   // The page's own address wins over what the server was asked for: Back
   // brings an old copy of this page, with the address it was left at.
@@ -322,7 +324,10 @@ export function Board({ cards }: { cards: BoardCard[] }) {
                 </span>
               </h2>
               {here.length > 0 ? (
-                <ul className="board:-m-1.5 board:flex min-h-0 board:flex-1 flex-col board:gap-1.5 overflow-hidden board:overflow-y-auto board:rounded-none rounded-2xl border board:border-0 bg-card board:bg-transparent board:p-1.5 board:shadow-none shadow-xs">
+                <ul
+                  data-place={s.key}
+                  className="board:-m-1.5 board:flex min-h-0 board:flex-1 flex-col board:gap-1.5 overflow-hidden board:overflow-y-auto board:rounded-none rounded-2xl border board:border-0 bg-card board:bg-transparent board:p-1.5 board:shadow-none shadow-xs"
+                >
                   {here.map((card) => (
                     <Card
                       key={card.id}

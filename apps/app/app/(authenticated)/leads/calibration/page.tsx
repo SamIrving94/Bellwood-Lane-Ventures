@@ -6,6 +6,7 @@ import {
   checkScores,
 } from '@/lib/score-check';
 import { signalWords } from '@/lib/score-words';
+import { together } from '@/lib/words';
 import { auth } from '@repo/auth/server';
 import { database } from '@repo/database';
 import { cn } from '@repo/design-system/lib/utils';
@@ -29,12 +30,12 @@ export const dynamic = 'force-dynamic';
 const DAYS = 90;
 const DAY_MS = 86_400_000;
 
-const homes = (n: number) => `${n} ${n === 1 ? 'home' : 'homes'}`;
+const homes = (n: number) => together(`${n} ${n === 1 ? 'home' : 'homes'}`);
 const times = (n: number) => {
   if (n < 3) {
     return ['never', 'once', 'twice'][n];
   }
-  return `${n} times`;
+  return together(`${n} times`);
 };
 
 /** What the sums behind the suggestions call each view. */

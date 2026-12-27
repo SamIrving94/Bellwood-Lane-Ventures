@@ -113,10 +113,10 @@ export function Section({
     <section id={id} className={cn('flex flex-col gap-3', className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
-          <h2 className="font-semibold text-lg">{title}</h2>
+          <h2 className="font-semibold text-lg">{glued(title)}</h2>
           {intro && (
             <p className="mt-0.5 max-w-2xl text-muted-foreground text-sm">
-              {intro}
+              {glued(intro)}
             </p>
           )}
         </div>
@@ -199,7 +199,7 @@ export function Stat({
       <p className="font-semibold text-2xl tabular-nums leading-tight">
         {value}
       </p>
-      {hint && <p className="text-muted-foreground text-sm">{hint}</p>}
+      {hint && <p className="text-muted-foreground text-sm">{glued(hint)}</p>}
     </Panel>
   );
 }

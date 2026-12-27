@@ -141,7 +141,7 @@ export function Standing() {
   const { at } = useDeciding();
   const words = TAGS[at];
   return words ? (
-    <span className="ml-2 inline-block rounded-lg bg-accent px-2 py-0.5 font-medium text-accent-foreground text-sm">
+    <span className="inline-block rounded-lg bg-accent px-2 py-0.5 font-medium text-accent-foreground text-sm">
       {words}
     </span>
   ) : null;

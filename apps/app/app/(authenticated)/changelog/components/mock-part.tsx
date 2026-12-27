@@ -23,15 +23,22 @@ const BUTTONS = {
 
 export function MockPart({
   el,
+  under = false,
   typed,
 }: {
   el: MockElement;
+  /** A heading that is not the page's own: the name of a part of it. */
+  under?: boolean;
   /** What is in the box so far, while it is being typed. */
   typed?: string;
 }) {
   switch (el.kind) {
     case 'heading':
-      return <p className="font-serif text-2xl">{el.text}</p>;
+      return (
+        <p className={under ? 'font-semibold text-lg' : 'font-serif text-2xl'}>
+          {el.text}
+        </p>
+      );
     case 'text':
       return (
         <p className="text-muted-foreground text-sm">

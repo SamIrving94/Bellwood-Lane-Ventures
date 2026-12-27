@@ -25,6 +25,7 @@ import {
   soldInPostcode,
   soldNearby,
 } from '@/lib/scout-worth';
+import { together } from '@/lib/words';
 import type { ScoutLead } from '@repo/database/generated/client';
 import { cn } from '@repo/design-system/lib/utils';
 import {
@@ -261,7 +262,7 @@ function SoldHome({ sold }: { sold: Sold }) {
         </span>
       </div>
       <div className="flex justify-between gap-4 text-muted-foreground text-sm">
-        <span>{sold.about}</span>
+        <span>{together(sold.about)}</span>
         {sold.today && (
           <span className="shrink-0 tabular-nums">{sold.today} today</span>
         )}
@@ -375,7 +376,7 @@ function AreaRow({ home }: { home: ScoutLead }) {
                     h.address
                   )}
                   <span className="block text-muted-foreground text-sm">
-                    {h.about}
+                    {together(h.about)}
                   </span>
                 </li>
               ))}
@@ -406,7 +407,7 @@ function AreaRow({ home }: { home: ScoutLead }) {
                     )}
                     {a.about && (
                       <span className="block text-muted-foreground text-sm">
-                        {a.about}
+                        {together(a.about)}
                       </span>
                     )}
                   </span>

@@ -1,7 +1,7 @@
 'use client';
 
 import type { EnquiryRow } from '@/lib/enquiry-queries';
-import { hasWords } from '@/lib/words';
+import { hasWords, together } from '@/lib/words';
 import Link from 'next/link';
 import { useKeptHere } from '../components/kept-here';
 import { Nothing } from '../components/nothing';
@@ -82,7 +82,7 @@ function Row({ row }: { row: EnquiryRow }) {
       <span className="@2xl:flex min-w-0 flex-1 @2xl:gap-6 [overflow-wrap:anywhere]">
         <span className="block @2xl:w-3/5">
           <span className="block font-semibold">{row.name}</span>
-          <span className="block">{row.place}</span>
+          <span className="block">{together(row.place)}</span>
         </span>
         <span className="@2xl:mt-0 mt-0.5 block @2xl:w-2/5 text-muted-foreground text-sm">
           {row.from}

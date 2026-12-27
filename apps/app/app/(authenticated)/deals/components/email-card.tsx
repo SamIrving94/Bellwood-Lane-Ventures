@@ -1,5 +1,6 @@
 import { type EmailCardData, gmailThreadUrl } from '@/lib/deal-email-view';
 import { ukWhen } from '@/lib/uk-time';
+import { together } from '@/lib/words';
 import { ChevronDownIcon, PaperclipIcon } from 'lucide-react';
 
 const PARTY: Record<string, string> = {
@@ -48,7 +49,7 @@ export function EmailCard({
   return (
     <article className="min-w-0 text-base leading-normal">
       <p className="text-muted-foreground text-sm">
-        From {who} · {ukWhen(new Date(email.sentAt))}
+        From {who} · {together(ukWhen(new Date(email.sentAt)))}
       </p>
       <h3 className="font-semibold [overflow-wrap:anywhere]">
         {email.subject || 'No subject'}

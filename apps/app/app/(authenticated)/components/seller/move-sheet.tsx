@@ -49,9 +49,11 @@ function Row({
         <span className="flex size-6 shrink-0 items-center justify-center">
           {mark}
         </span>
-        <span className="font-semibold text-base">{label}</span>
-        <span className="ml-auto text-right text-muted-foreground text-sm">
-          {now ? 'They are here now' : hint}
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 py-2">
+          <span className="font-semibold text-base">{label}</span>
+          <span className="text-muted-foreground text-sm">
+            {now ? 'They are here now' : hint}
+          </span>
         </span>
       </button>
     </li>

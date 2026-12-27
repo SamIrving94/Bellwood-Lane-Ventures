@@ -166,7 +166,7 @@ function About({
               aria-hidden
               className="mt-[0.2rem] size-4 shrink-0 text-warn-ink"
             />
-            {risksLine(card.risks)}
+            {together(risksLine(card.risks))}
           </span>
         )}
         {small.length > 0 && (

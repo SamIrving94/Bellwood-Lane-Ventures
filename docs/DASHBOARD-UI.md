@@ -32,7 +32,7 @@ Ant, on a phone, between calls. Sam, who wants it short and plain. So:
 | A row that opens a page | `LinkRow`. A person with Call and Email: `PersonRow` |
 | A row that opens in place | `FoldRow`, inside `Panel flush` |
 | Halves of a page | `Tabs` |
-| A long list | `SearchField`, "Show more", and `useKeptHere` so Back finds it as it was |
+| A long list | `SearchField`, "Show more", and `useKeptHere` so Back finds it as it was. Lists that scroll by themselves: `useKeptPlaces` |
 | An empty list | `Nothing`: why, and what to do about it |
 | A box to fill in | `form.tsx` (`TextField`, `AreaField`, `SelectField`, `MoneyField`), or the `field` class |
 | A form over the page | `FormPopUp`, opened by `PopUpButton` |
@@ -40,7 +40,7 @@ Ant, on a phone, between calls. Sam, who wants it short and plain. So:
 | A long page of settings | `SaveBar` |
 | A label | `Pill`. A warning or an answer on the page: `Note` |
 | Words that come and go | `tell(words, { hint, action })` (`notice.ts`). Never a toast library |
-| A row that is wider than a phone | `useFadeEnds`: the end that is cut off fades |
+| A row that is wider than a phone | `useFadeEnds`: the end that is cut off fades (`data-fade-down` for a list) |
 | The logo | `Wordmark`. It is drawn, and is the same "k." as the picture on the phone |
 | Buttons | `buttonStyle(main)`, `QUIET_BUTTON`, `BAR_BUTTON` (`seller/button-style.ts`). A quiet button on the edge of a page or a card is an `EDGE_BUTTON`, so that its words line up |
 | Written text with headings | `Prose`. `wholePage` when nothing else on the page has a heading |
@@ -77,7 +77,10 @@ red of the dot (`wax`) is only for the promise.
   yourself: that is how somebody got "Hi Mr".
 - **Dates and places stay whole.** `together()` and `glued()`
   (`lib/words.ts`) keep "Mon 28 Dec", "3 Orchard" and "ME7 2QT" on one line.
-  `Page`, `PopUp`, `Choice` and notices do it by themselves.
+  The shared parts do it by themselves when they are given plain words
+  (`Page`, `Section`, `FoldRow`, `LinkRow`, `Facts`, `PopUp`, notices). Do it
+  by hand for words you draw yourself. Join facts with a comma, not a dot: a
+  dot can be left alone at the end of a line.
 
 ## Saving
 
@@ -122,6 +125,9 @@ red of the dot (`wax`) is only for the promise.
   looks for it.
 - **`min-w-48` runs off a phone** at large text. `min-w-[min(100%,12rem)]`
   does not.
+- **A button that may not shrink pushes the page sideways** at large text.
+  `flex-none` and `whitespace-nowrap` both do it: add `max-w-full` and let the
+  words wrap. The shared button classes already do.
 - **Movement asks first.** `glideTo()` and `isCalm()` (`calm.ts`) keep still
   for somebody whose phone says "Reduce motion".
 - **A double tap is one tap.** `double-tap.tsx` stops the second half when what

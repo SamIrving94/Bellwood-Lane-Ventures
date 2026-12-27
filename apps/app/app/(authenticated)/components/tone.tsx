@@ -24,7 +24,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium text-sm',
+        'inline-flex max-w-full shrink-0 items-baseline gap-1.5 rounded-full px-2.5 py-0.5 font-medium text-sm',
         PILLS[tone],
         className
       )}

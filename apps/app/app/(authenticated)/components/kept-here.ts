@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 
 /**
  * What was typed or picked over a list, kept with this visit to the page. Go
@@ -16,6 +22,12 @@ const WAIT_MS = 300;
 type Kept = Record<string, unknown>;
 
 const read = (): Kept => window.history.state?.[KEY] ?? {};
+
+const keep = (what: Kept) =>
+  window.history.replaceState(
+    { ...window.history.state, [KEY]: { ...read(), ...what } },
+    ''
+  );
 
 export function useKeptHere<T extends string | number | null>(
   /** Its name on this page. */
@@ -39,14 +51,65 @@ export function useKeptHere<T extends string | number | null>(
     if (!looked || (read()[name] ?? start) === value) {
       return;
     }
-    const later = setTimeout(() => {
-      window.history.replaceState(
-        { ...window.history.state, [KEY]: { ...read(), [name]: value } },
-        ''
-      );
-    }, WAIT_MS);
+    const later = setTimeout(() => keep({ [name]: value }), WAIT_MS);
     return () => clearTimeout(later);
   });
 
   return [value, useCallback((to: T) => setValue(to), [])];
+}
+
+/** How far down each list is that scrolls by itself. */
+const placesIn = (el: HTMLElement) =>
+  Object.fromEntries(
+    [...el.querySelectorAll<HTMLElement>('[data-place]')].map((list) => [
+      list.dataset.place,
+      Math.round(list.scrollTop),
+    ])
+  );
+
+/**
+ * The same for where each list inside `root` was, when lists scroll by
+ * themselves (the columns of the board). The browser only remembers the page.
+ * Name each list with `data-place`.
+ */
+export function useKeptPlaces(root: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) {
+      return;
+    }
+    const was = (read().places ?? {}) as Record<string, number>;
+    for (const list of el.querySelectorAll<HTMLElement>('[data-place]')) {
+      list.scrollTop = was[list.dataset.place ?? ''] ?? 0;
+    }
+
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const save = () => {
+      if (later) {
+        clearTimeout(later);
+        later = undefined;
+        keep({ places: placesIn(el) });
+      }
+    };
+    const scrolled = () => {
+      clearTimeout(later);
+      later = setTimeout(save, WAIT_MS);
+    };
+    // A scroll does not bubble, so it is caught on its way down. A click may
+    // be on a link out of here, so what is still waiting is written first.
+    el.addEventListener('scroll', scrolled, { capture: true, passive: true });
+    el.addEventListener('click', save, true);
+    return () => {
+      clearTimeout(later);
+      el.removeEventListener('scroll', scrolled, true);
+      el.removeEventListener('click', save, true);
+    };
+  }, [root]);
+
+  // After every draw, as above.
+  useEffect(() => {
+    if (root.current && !read().places) {
+      keep({ places: placesIn(root.current) });
+    }
+  });
 }

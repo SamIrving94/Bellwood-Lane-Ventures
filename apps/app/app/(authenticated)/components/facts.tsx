@@ -1,4 +1,5 @@
 import type { Fact } from '@/lib/scout-facts';
+import { together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 
 /** Longer than this it is something to read, so it gets the whole line. */
@@ -34,7 +35,7 @@ export function Facts({
               f.warn && 'text-warn-ink'
             )}
           >
-            {f.value}
+            {together(f.value)}
             {f.note && (
               <span
                 className={cn(
@@ -42,7 +43,7 @@ export function Facts({
                   !f.warn && 'text-muted-foreground'
                 )}
               >
-                {f.note}
+                {together(f.note)}
               </span>
             )}
           </dd>

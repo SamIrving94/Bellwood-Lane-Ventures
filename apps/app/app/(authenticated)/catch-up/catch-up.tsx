@@ -1,6 +1,7 @@
 'use client';
 
 import type { SellerCardData } from '@/lib/seller-people';
+import { together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { CalendarIcon, ClockIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -68,17 +69,19 @@ function OneSeller({
           {seller.when && ` · ${seller.when}`}
         </p>
         <p className="mt-4 rounded-xl bg-muted/70 px-3.5 py-3 text-base [overflow-wrap:anywhere]">
-          {seller.line}
+          {together(seller.line)}
           {seller.small && (
             <span className="mt-1 block text-muted-foreground text-sm">
-              {seller.small}
+              {together(seller.small)}
             </span>
           )}
         </p>
         {seller.about && (
-          <p className="mt-3 text-base text-muted-foreground">{seller.about}</p>
+          <p className="mt-3 text-base text-muted-foreground">
+            {together(seller.about)}
+          </p>
         )}
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <CallButton seller={seller} main />
           <MessageLink seller={seller} label="Message" />
           <WhatsAppButton seller={seller} />

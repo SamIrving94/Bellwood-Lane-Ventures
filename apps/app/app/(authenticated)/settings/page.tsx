@@ -1,3 +1,4 @@
+import { glued } from '@/lib/words';
 import { currentUser } from '@repo/auth/server';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
@@ -33,7 +34,7 @@ async function StandingLine({
   const now: Standing | null = await STANDINGS[of](userId).catch(() => null);
   return (
     <Line row={row} look={now?.look}>
-      <span className="animate-appear">{now?.words ?? row.hint}</span>
+      <span className="animate-appear">{glued(now?.words ?? row.hint)}</span>
     </Line>
   );
 }

@@ -1,3 +1,4 @@
+import { together } from '@/lib/words';
 import { MailIcon, PhoneIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -35,7 +36,7 @@ export function PersonRow({
       </span>
       {line && (
         <span className="block text-muted-foreground text-sm leading-snug [overflow-wrap:anywhere]">
-          {line}
+          {together(line)}
         </span>
       )}
       {children}

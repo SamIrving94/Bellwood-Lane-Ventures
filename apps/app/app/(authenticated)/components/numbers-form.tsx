@@ -257,8 +257,8 @@ function NumberBox({
     under = `It was ${withUnit(row.now, row.unit)}.`;
   }
   return (
-    <div className="flex min-h-16 items-center justify-between gap-4 border-t py-2 first:border-t-0">
-      <div className="min-w-0 flex-1">
+    <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t py-2 first:border-t-0">
+      <div className="min-w-[min(100%,8rem)] flex-1">
         <label htmlFor={id} className="block font-medium">
           {row.label}
         </label>
@@ -276,7 +276,7 @@ function NumberBox({
           </p>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex max-w-full items-center gap-2">
         {pound && <span aria-hidden>£</span>}
         <input
           id={id}
@@ -287,9 +287,14 @@ function NumberBox({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={wrong ? true : undefined}
           aria-describedby={under ? `${id}-hint` : undefined}
-          className="field w-24! text-right tabular-nums"
+          className="field w-24! min-w-0 text-right tabular-nums"
         />
-        {after && <span className="w-14 text-sm">{after}</span>}
+        {after && (
+          // Boxes line up, until large text needs the room.
+          <span className="min-w-fit shrink-[99] basis-14 text-sm">
+            {after}
+          </span>
+        )}
       </div>
     </div>
   );

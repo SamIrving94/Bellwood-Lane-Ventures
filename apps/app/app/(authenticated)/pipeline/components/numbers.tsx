@@ -166,8 +166,8 @@ function Table({
   month,
 }: Record<'week' | 'month', PipelineNumbersResult>) {
   return (
-    <Panel flush className="@container">
-      <table className="w-full text-base">
+    <Panel flush className="@container overflow-x-auto">
+      <table className="w-full @max-[14rem]:text-sm text-base">
         <thead>
           <tr className="text-muted-foreground text-sm">
             <td />

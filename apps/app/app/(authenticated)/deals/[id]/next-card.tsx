@@ -225,9 +225,9 @@ function StageRow({
         onClick={() => setOpen(true)}
         className="group block w-full border-t px-5 pt-3.5 pb-4 text-left outline-offset-[-3px] hover:bg-accent/50 active:bg-accent"
       >
-        <span className="flex items-baseline gap-2">
+        <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold text-base">{now.label}</span>
-          <span className="text-muted-foreground text-sm">
+          <span className="whitespace-nowrap text-muted-foreground text-sm">
             {at + 1} of {STAGES.length}
           </span>
           <span className="ml-auto font-semibold text-link text-sm">Move</span>

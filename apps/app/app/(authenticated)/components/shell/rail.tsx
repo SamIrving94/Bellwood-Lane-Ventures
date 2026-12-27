@@ -13,6 +13,7 @@ import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { glideTo } from '../calm';
+import { useFadeEnds } from '../fade-ends';
 import { useFind } from '../find/find';
 import { useNeeds } from '../seller/needs-context';
 import { useTour } from '../tour/tour-provider';
@@ -75,7 +76,7 @@ function Badge({ count, small }: { count: number; small: boolean }) {
       className={cn(
         'flex items-center justify-center rounded-full bg-sidebar-foreground font-semibold text-sidebar tabular-nums',
         small
-          ? '-top-1.5 -right-2.5 absolute h-5 min-w-5 px-1 text-xs ring-2 ring-sidebar'
+          ? '-top-3 -right-4 absolute h-5 min-w-5 px-1 text-xs ring-2 ring-sidebar'
           : 'h-6 min-w-6 px-1.5 text-sm'
       )}
     >
@@ -254,6 +255,9 @@ function FindBox() {
 /** How long a group takes to open (`duration-200`), and a frame. */
 const OPENED_MS = 220;
 
+/** A row this far from the end of the list is clear of the fade there. */
+const CLEAR = 36;
+
 /** Scrolls the menu, only if it must, until this page's own row is in sight. */
 function showHere(list: HTMLElement | null) {
   const row = list?.querySelector('[aria-current=page]');
@@ -262,10 +266,10 @@ function showHere(list: HTMLElement | null) {
   }
   const at = row.getBoundingClientRect();
   const edge = list.getBoundingClientRect();
-  if (at.bottom > edge.bottom) {
-    list.scrollTop += at.bottom - edge.bottom + 8;
-  } else if (at.top < edge.top) {
-    list.scrollTop -= edge.top - at.top + 8;
+  if (at.bottom > edge.bottom - CLEAR) {
+    list.scrollTop += at.bottom - edge.bottom + CLEAR;
+  } else if (at.top < edge.top + CLEAR) {
+    list.scrollTop -= edge.top - at.top + CLEAR;
   }
 }
 
@@ -278,9 +282,9 @@ function showGroup(list: HTMLElement | null, label: string) {
   const at = group.getBoundingClientRect();
   const edge = list.getBoundingClientRect();
   const below = at.bottom - edge.bottom;
-  if (below > 0) {
+  if (below > -CLEAR) {
     list.scrollBy({
-      top: Math.min(below + 8, at.top - edge.top),
+      top: Math.min(below + CLEAR, at.top - edge.top - CLEAR),
       behavior: glideTo(),
     });
   }
@@ -288,6 +292,7 @@ function showGroup(list: HTMLElement | null, label: string) {
 
 export function Rail() {
   const list = useRef<HTMLDivElement>(null);
+  useFadeEnds(list);
   const { wide, setWide } = useFrame();
   const { count: needsCount } = useNeeds();
   const pathname = usePathname();
@@ -353,8 +358,8 @@ export function Rail() {
       </div>
       <div
         ref={list}
-        // A row that goes on under the foot fades out there. It is never cut.
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 pt-2 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)] [scrollbar-color:var(--sidebar-accent)_transparent] [scrollbar-width:thin]"
+        data-fade-down
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 pt-2 pb-6 [scrollbar-color:var(--sidebar-accent)_transparent] [scrollbar-width:thin]"
       >
         <ul className="flex flex-col gap-0.5">
           {MAIN_NAV.map((item) => (

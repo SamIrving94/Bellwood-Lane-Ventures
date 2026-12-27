@@ -1,3 +1,4 @@
+import { glued } from '@/lib/words';
 import type { ReactNode } from 'react';
 
 /** How to do something, one step at a time. */
@@ -23,7 +24,7 @@ export function Steps({
                 step.title ? 'text-base text-muted-foreground' : 'text-base'
               }
             >
-              {step.text}
+              {glued(step.text)}
             </div>
           </div>
         </li>

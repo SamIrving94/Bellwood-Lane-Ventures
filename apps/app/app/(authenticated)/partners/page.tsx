@@ -1,5 +1,6 @@
 import { readablePhone } from '@/lib/seller-people';
 import { shortDay } from '@/lib/uk-time';
+import { together } from '@/lib/words';
 import { brand } from '@repo/brand';
 import { database } from '@repo/database';
 import type { Metadata } from 'next';
@@ -16,6 +17,9 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 const MOST = 200;
+
+const sent = (count: number) =>
+  count === 1 ? '1 home or visit' : `${count} homes and visits`;
 
 /**
  * An agent gets a line here the first time they send a home through the
@@ -64,15 +68,14 @@ export default async function PartnersPage() {
                   a.phone && readablePhone(a.phone),
                 ]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .join(', ')}
                 phone={a.phone}
                 email={a.email}
               >
                 <span className="block text-muted-foreground text-sm leading-snug">
-                  {a.totalReferrals === 1
-                    ? '1 home or visit'
-                    : `${a.totalReferrals} homes and visits`}{' '}
-                  since {shortDay(a.createdAt, now)}
+                  {together(
+                    `${sent(a.totalReferrals)} since ${shortDay(a.createdAt, now)}`
+                  )}
                 </span>
                 <span className="-mb-2 -ml-2 block">
                   <CopyButton

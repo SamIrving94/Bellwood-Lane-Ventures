@@ -105,11 +105,15 @@ export function GuidePlayer({ steps }: { steps: GuideStep[] }) {
   );
 }
 
-/** True from the first time it is well in view. */
+/**
+ * True from the first time what gets tapped can be seen, clear of the bar at
+ * the foot of a phone. Any sooner, and it has played before you scroll to it.
+ */
 function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
   const [seen, setSeen] = useState(false);
   useEffect(() => {
-    if (!ref.current) {
+    const target = ref.current?.querySelector('[data-target]') ?? ref.current;
+    if (!target) {
       return;
     }
     const look = new IntersectionObserver(
@@ -119,9 +123,9 @@ function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
           look.disconnect();
         }
       },
-      { threshold: 0.6 }
+      { threshold: 0.6, rootMargin: '0px 0px -96px' }
     );
-    look.observe(ref.current);
+    look.observe(target);
     return () => look.disconnect();
   }, [ref]);
   return seen;
@@ -248,12 +252,14 @@ function MockWindow({
         // A round fingertip, which is as true of a phone as of a mouse.
         <span
           className={cn(
-            '-m-4 pointer-events-none absolute top-0 left-0 size-8 rounded-full border-2 border-foreground/50 bg-foreground/15 transition-[transform,opacity,scale,background-color] ease-in-out motion-reduce:hidden',
+            '-m-4 pointer-events-none absolute top-0 left-0 size-8 rounded-full border-2 border-foreground/50 bg-foreground/15 transition-[translate,opacity,scale,background-color] ease-in-out motion-reduce:hidden',
             phase === 'press' && 'scale-75 bg-foreground/35',
             phase === 'after' && 'opacity-0'
           )}
           style={{
-            transform: `translate(${pointer.x}px, ${pointer.y}px)`,
+            // Not `transform`: the press makes it smaller, and would shrink
+            // the way there with it.
+            translate: `${pointer.x}px ${pointer.y}px`,
             transitionDuration: `${MS.move}ms, 300ms, 150ms, 150ms`,
           }}
         />
@@ -269,6 +275,7 @@ function Screen({
   typed,
 }: { step: GuideStep; on: boolean; phase: Phase; typed: string }) {
   const lit = phase === 'press' || phase === 'after';
+  const title = step.screen.findIndex((el) => el.kind === 'heading');
   return (
     <div
       className={cn(
@@ -292,6 +299,7 @@ function Screen({
           >
             <MockPart
               el={el}
+              under={i > title}
               typed={
                 on && el.target && step.action === 'type' ? typed : undefined
               }

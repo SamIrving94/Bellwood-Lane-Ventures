@@ -1,3 +1,4 @@
+import { glued } from '@/lib/words';
 import type { ReactNode } from 'react';
 
 /** Something that is on or off, the whole line of it a tap. */
@@ -23,7 +24,7 @@ export function SwitchRow({
         </span>
         {hint && (
           <span className="mt-0.5 block text-muted-foreground text-sm">
-            {hint}
+            {glued(hint)}
           </span>
         )}
       </span>

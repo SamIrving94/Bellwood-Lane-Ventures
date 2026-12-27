@@ -162,8 +162,7 @@ const ScoutedHomePage = async ({
         title={address}
         intro={
           <>
-            {home.postcode}
-            <Standing />
+            <span className="mr-1">{home.postcode}</span> <Standing />
           </>
         }
         back={{ title: 'Scout', url: askHref(ask) }}

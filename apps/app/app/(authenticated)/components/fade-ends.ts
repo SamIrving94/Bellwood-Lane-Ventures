@@ -5,7 +5,7 @@ import { type RefObject, useEffect } from 'react';
 /**
  * A row that slides sideways fades at the end where there is more of it, so a
  * word cut in half reads as "slide me" and not as a mistake (`data-fade` in
- * styles.css).
+ * styles.css). A list that slides up and down says so: `data-fade-down`.
  */
 export function useFadeEnds(row: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -14,8 +14,12 @@ export function useFadeEnds(row: RefObject<HTMLElement | null>) {
       return;
     }
     const look = () => {
-      const before = el.scrollLeft > 1;
-      const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      const [at, seen, all] =
+        'fadeDown' in el.dataset
+          ? [el.scrollTop, el.clientHeight, el.scrollHeight]
+          : [el.scrollLeft, el.clientWidth, el.scrollWidth];
+      const before = at > 1;
+      const after = at + seen < all - 1;
       el.dataset.fade = `${before ? 'start' : ''} ${after ? 'end' : ''}`;
     };
     look();

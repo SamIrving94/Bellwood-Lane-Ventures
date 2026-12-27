@@ -109,7 +109,7 @@ const WIDE = 'hidden @xl:table-cell';
 
 function GroupTable({ rows }: { rows: [label: string, Report][] }) {
   return (
-    <div className="@container">
+    <div className="@container overflow-x-auto">
       <table className="w-full">
         <thead className="text-muted-foreground text-sm">
           <tr>

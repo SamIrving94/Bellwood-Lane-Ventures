@@ -10,7 +10,7 @@ import { REASONS } from '@/lib/seller-facts';
 import { readablePhone } from '@/lib/seller-people';
 import type { Tone } from '@/lib/tone';
 import { ukDateTime } from '@/lib/uk-time';
-import { calmAddress } from '@/lib/words';
+import { calmAddress, together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import Link from 'next/link';
 import { Panel } from '../../../(authenticated)/components/page-frame';
@@ -60,7 +60,7 @@ export function SummaryTable({
             <span className="block text-muted-foreground text-sm">{l.sub}</span>
           )}
           <span className="block @3xl:hidden font-normal text-muted-foreground text-sm">
-            {stagesInWords(l.stages)}
+            {together(stagesInWords(l.stages))}
           </span>
         </th>
         <td
@@ -79,7 +79,7 @@ export function SummaryTable({
     );
   };
   return (
-    <Panel flush className="@container">
+    <Panel flush className="@container overflow-x-auto">
       <table className="w-full text-base">
         <thead className="text-muted-foreground text-sm">
           <tr>
@@ -197,7 +197,9 @@ export function EnquiryTable({ rows, now }: { rows: ReportRow[]; now: Date }) {
                 <span className={UNDER}>{joined(r.form, r.landingPath)}</span>
               </td>
               <td className={STACK}>
-                <Pill tone={TONE[r.stage]}>{reportStageLabel(r.stage)}</Pill>
+                <Pill tone={TONE[r.stage]} className="whitespace-nowrap">
+                  {reportStageLabel(r.stage)}
+                </Pill>
                 {r.lostReason && r.stage === 'lost' && (
                   <span className={`${UNDER} mt-1`}>{r.lostReason}</span>
                 )}

@@ -468,7 +468,7 @@ html:has([data-save-bar]) {
   --fade-start: 0rem;
   --fade-end: 0rem;
   mask-image: linear-gradient(
-    to right,
+    var(--fade-way, to right),
     transparent,
     black var(--fade-start),
     black calc(100% - var(--fade-end)),
@@ -480,6 +480,9 @@ html:has([data-save-bar]) {
 }
 [data-fade~="end"] {
   --fade-end: 2rem;
+}
+[data-fade-down] {
+  --fade-way: to bottom;
 }
 
 @utility scrollbar-none {

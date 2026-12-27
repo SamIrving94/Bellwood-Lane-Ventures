@@ -1,4 +1,4 @@
-import { glued } from '@/lib/words';
+import { glued, together } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import { ChevronDownIcon, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -45,7 +45,7 @@ export function FoldRow({
         )}
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-base leading-snug">
-            {title}
+            {together(title)}
           </span>
           {status && (
             <span

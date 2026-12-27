@@ -1,3 +1,4 @@
+import { glued } from '@/lib/words';
 import { cn } from '@repo/design-system/lib/utils';
 import type { ReactNode } from 'react';
 import { Panel } from './page-frame';
@@ -25,7 +26,7 @@ export function Nothing({
       <p className="font-semibold text-lg">{title}</p>
       {hint && (
         <p className="max-w-md text-balance text-base text-muted-foreground">
-          {hint}
+          {glued(hint)}
         </p>
       )}
       {children && (
