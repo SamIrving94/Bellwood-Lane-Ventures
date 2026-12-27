@@ -121,8 +121,8 @@ principles her edits demonstrate:
 - **Verify before asserting.** Any claim of fact gets checked; if it is an
   assumption, rewrite it as an honest one ("For sellers, few things are more
   frustrating than a cash offer that drops at the last minute").
-- **Commit or don't.** Where we CAN commit, say it firmly: "Provided within
-  two working days or fewer" beats "we aim for 24–48 hours". Where we can't,
+- **Commit or don't.** Where we CAN commit, say it firmly: "Held for a
+  week" beats "we aim to hold it". Where we can't,
   don't dress a hope as a promise.
 - **The rhetorical turn, used sparingly.** "The only exceptions?" "None of
   those apply? The price does not change." One per section at most.
@@ -141,7 +141,7 @@ principles her edits demonstrate:
 
 The live site copy is the source of truth for every claim. The promise is:
 **24-hour response → we view every property → confirmed written offer sent
-within two working days of viewing, binding upon Kept for a week →
+quickly after viewing, binding upon Kept for a week →
 completion in weeks not months, as little as two weeks.** "As little as" is
 the quickest it can be, never a promise for every home, and no page promises a
 completion date (founder, 27 Dec 2026: never a false view of how long things

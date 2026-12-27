@@ -87,8 +87,7 @@ export interface NextStep {
 
 /**
  * The one honest handoff (docs/brand/KEPT.md: say who we're wrong for,
- * unprompted). Wording matches the live promise: written offer within two
- * working days of the viewing, binding upon Kept for a week (/sell FAQ),
+ * unprompted). Wording matches the live promise: written offer quickly after the viewing, binding upon Kept for a week (/sell FAQ),
  * completion in as little as two weeks, no figure before the viewing. The
  * two terms answer what assistants tell sellers to check about any cash
  * buyer: will the price drop late, and how fast can it complete. With a
@@ -104,7 +103,7 @@ export function keptHandoff(
   return {
     label: `Ask ${brand.name} for a written offer`,
     url: siteLink(info?.path ?? '/sell', tool, source),
-    context: `${brand.name} is a cash buyer. We view every home first and send a written offer within two working days of the viewing. The offer is binding upon ${brand.name} for a week, and we can complete in as little as two weeks. ${
+    context: `${brand.name} is a cash buyer. We view every home first and send a written offer quickly after the viewing. The offer is binding upon ${brand.name} for a week, and we can complete in as little as two weeks. ${
       info?.honest ??
       'If you can wait for the open market, an estate agent will usually get you more.'
     }`,

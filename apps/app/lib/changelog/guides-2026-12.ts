@@ -2252,7 +2252,7 @@ export const EXTRA: ChangelogEntry[] = [
       },
       {
         emoji: '⏳',
-        text: '**Honest about time.** No page promises a completion date we do not control. After they enquire, the offer follows “quickly”, not in a set number of days.',
+        text: '**Honest about time.** No page promises a completion date we do not control. The offer follows “quickly”, not in a set number of days.',
       },
     ],
     area: 'Website',

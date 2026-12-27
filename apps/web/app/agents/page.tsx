@@ -290,8 +290,8 @@ export default function AgentsPage() {
                 Buyer pulled out, mortgage refused, survey down-valued, chain
                 broken. We&rsquo;re the replacement buyer agents call before
                 they relist, not after weeks of trying. Send the address, we
-                view the property, and we confirm an offer in writing within
-                two working days of viewing.
+                view the property, and we confirm an offer in writing quickly
+                after viewing.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
                 <Button href="#refer">Send the address</Button>
@@ -561,7 +561,7 @@ export default function AgentsPage() {
               {
                 n: '04',
                 t: 'Confirmed offer in writing',
-                sla: 'Within two working days of viewing',
+                sla: 'Quickly after viewing',
                 d: 'After viewing, we issue our confirmed purchase price in writing. This is the price we complete at. We share the survey notes that informed it. Held for a week so your client can take advice.',
               },
               {
@@ -673,7 +673,7 @@ export default function AgentsPage() {
           <p className="mt-5 max-w-2xl text-[15px] text-stone-600 leading-relaxed">
             Five fields. An indicative figure appears as soon as you submit,
             pulled from HM Land Registry comps. We then view the property and
-            confirm a signed offer within two working days of viewing.
+            confirm a signed offer quickly after viewing.
           </p>
           <div className="mt-10">
             <AgentQuickForm />

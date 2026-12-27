@@ -106,7 +106,7 @@ const SEGMENT_BRIEF: Record<z.infer<typeof Body>['segment'], string> = {
   probate:
     'Executors and families selling an inherited home. Grieving, often doing this for the first time, sometimes from a distance. Landing page: /probate. Lead with closure and getting back to what matters. No numbers of any kind: no inheritance tax, no interest, no carrying costs, no council tax, no clock. Suggest a solicitor where the estate is complex.',
   chain_break:
-    'Sellers whose buyer has just pulled out, often with an onward purchase at risk. Landing page: /chain-break. Lead with certainty: one buyer, a viewing, a written offer within two working days of it, held for a week. State no faster timing than that.',
+    'Sellers whose buyer has just pulled out, often with an onward purchase at risk. Landing page: /chain-break. Lead with certainty: one buyer, a viewing, a written offer quickly after it, held for a week. State no faster timing than that.',
   separation:
     'Two people selling a shared home after a separation who need one clean decision and no drawn-out marketing. Landing page: /separation. Even-handed and neutral: no assumptions about fault, who is staying, or who wants what.',
   relocation:

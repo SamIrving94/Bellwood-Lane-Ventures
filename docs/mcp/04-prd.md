@@ -38,7 +38,7 @@ _Written: 2026-10-01. The brief called this "Sell or let?". Letting is out (foun
    - Every rule links to gov.uk.
    - Portals and generic chat don't do this. It's Kept's #1 segment, and it matches Keyhole's "evidence for the decision file" framing.
 3. **A real person and a written offer behind the button.**
-   - The handoff is credible: we view first, then send a written offer within two working days of the viewing, binding upon Kept for a week.
+   - The handoff is credible: we view first, then send a written offer quickly after the viewing, binding upon Kept for a week.
    - Most cash buyers lead with a number. We lead with a visit.
 4. **The agent channel, inside ChatGPT.**
    - An agent can refer a fall-through in one sentence and track it.

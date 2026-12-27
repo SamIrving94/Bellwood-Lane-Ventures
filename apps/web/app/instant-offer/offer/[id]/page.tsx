@@ -234,7 +234,7 @@ function NoOfferYet({ postcode }: { postcode: string }) {
       <p className="mt-5 text-[15px] text-stone-700 leading-relaxed">
         We have the request for {postcode}. We do not put a figure on a home
         before we have seen it. A person will be in touch to arrange a viewing,
-        and the written offer follows within two working days of it.
+        and the written offer follows quickly after it.
       </p>
     </div>
   );

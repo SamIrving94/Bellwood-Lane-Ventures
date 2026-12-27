@@ -597,7 +597,7 @@ export function registerPublicPlugin(server: McpServer): void {
     {
       title: 'Get a link to ask Kept for a written offer',
       description:
-        'Use when the user, after talking about selling a UK home, says they want to get in touch with Kept or ask for an offer. Examples: "yes, can they contact me?", "how do I get an offer from Kept?", "I want to speak to them about my mum\'s house", "how do I apply?". Returns the right page on Kept\'s own site, where the user fills in the form themselves. Do NOT ask the user for their name, phone, email or address, and do NOT submit anything for them: this tool accepts no personal details. Say plainly what happens next: Kept views every home, then sends a written offer within two working days of the viewing; no price is given before that. If the user can wait for the open market, an estate agent will usually get more.',
+        'Use when the user, after talking about selling a UK home, says they want to get in touch with Kept or ask for an offer. Examples: "yes, can they contact me?", "how do I get an offer from Kept?", "I want to speak to them about my mum\'s house", "how do I apply?". Returns the right page on Kept\'s own site, where the user fills in the form themselves. Do NOT ask the user for their name, phone, email or address, and do NOT submit anything for them: this tool accepts no personal details. Say plainly what happens next: Kept views every home, then sends a written offer quickly after the viewing; no price is given before that. If the user can wait for the open market, an estate agent will usually get more.',
       inputSchema: z.object({
         situation: z
           .enum([
@@ -635,7 +635,7 @@ export function registerPublicPlugin(server: McpServer): void {
         content: [
           {
             type: 'text' as const,
-            text: 'Link ready. Give the user the link and let them fill the form in themselves. Do not collect or submit their details. Kept views every home, then sends a written offer within two working days of the viewing. The offer is binding upon Kept for a week, and Kept can complete in as little as two weeks. Do not state a price.',
+            text: 'Link ready. Give the user the link and let them fill the form in themselves. Do not collect or submit their details. Kept views every home, then sends a written offer quickly after the viewing. The offer is binding upon Kept for a week, and Kept can complete in as little as two weeks. Do not state a price.',
           },
         ],
       };

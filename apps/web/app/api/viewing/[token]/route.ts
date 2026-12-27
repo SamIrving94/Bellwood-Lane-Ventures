@@ -129,7 +129,7 @@ export async function POST(
           : null,
         report.redFlags ? `Red flags: ${report.redFlags}` : null,
         `Vendor: ${report.vendorMotivation}.`,
-        'Review the report, then confirm or adjust the offer within the two-working-day promise.',
+        'Review the report, then confirm or adjust the offer quickly: that is what the seller was told.',
       ]
         .filter(Boolean)
         .join(' '),

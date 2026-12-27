@@ -8,8 +8,7 @@ import type { SituationValue } from '@/lib/situations';
  * the same template from the founder's own card copy for the /sell doors.
  *
  * One deliberate normalisation, flagged at implementation: the handoff's
- * homepage carries the NEWER promise chain (offer confirmed within two
- * working days of viewing, held for a week) while this template predated
+ * homepage carries the NEWER promise chain (offer confirmed quickly after viewing, held for a week) while this template predated
  * it, so every 72-hour / 24–48-hour string here is aligned to the homepage
  * promise. The backend lock in packages/instant-offer matches.
  *
@@ -188,7 +187,7 @@ export const SITUATION_CONTENT: Record<SituationKey, SituationContent> = {
     eyebrow: 'for sellers whose buyer pulled out',
     h1a: 'Your buyer pulled out.',
     h1b: 'The chain doesn’t have to break.',
-    sub: 'Months of work, undone weeks from the finish. Tell us the address today. We view the property, then we confirm an offer in writing within two working days of that viewing, and the price we write down is the price we complete at.',
+    sub: 'Months of work, undone weeks from the finish. Tell us the address today. We view the property, then we confirm an offer in writing quickly after that viewing, and the price we write down is the price we complete at.',
     fitTitle: 'We step in where your buyer stepped out.',
     fitBody:
       'Roughly a quarter of agreed sales in England and Wales never reach completion. When yours is one of them, the question is no longer what the house is worth in six months, it is whether your onward move survives the next three weeks.',

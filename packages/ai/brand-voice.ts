@@ -24,7 +24,7 @@ import { brand } from '@repo/brand';
  * backup" line, since a blanket ban would flag the promise itself.
  */
 export const KEPT_PROMISE =
-  'A reply within 24 hours, Monday to Friday. We view every property. A confirmed written offer within two working days of viewing, binding upon Kept for a week. Completion in weeks not months, as little as two weeks. No fees to the seller: they instruct their own solicitor and pay those costs, we pay ours.';
+  'A reply within 24 hours, Monday to Friday. We view every property. A confirmed written offer quickly after viewing, binding upon Kept for a week. Completion in weeks not months, as little as two weeks. No fees to the seller: they instruct their own solicitor and pay those costs, we pay ours.';
 
 /**
  * The three documented exceptions under which a confirmed price can change.

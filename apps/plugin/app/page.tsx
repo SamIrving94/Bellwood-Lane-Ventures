@@ -185,9 +185,9 @@ export default function Page() {
       <Section title={`About ${brand.name}`}>
         <p>
           {brand.name} is a cash buyer. We view every home first and send a
-          written offer within two working days of the viewing. If you can wait
-          for the open market, an estate agent will usually get you more, and
-          the tools say so.
+          written offer quickly after the viewing. If you can wait for the open
+          market, an estate agent will usually get you more, and the tools say
+          so.
         </p>
         <p>
           Questions or problems: <span style={code}>{brand.email}</span>

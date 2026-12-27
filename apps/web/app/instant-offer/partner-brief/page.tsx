@@ -95,7 +95,7 @@ export default function PartnerBriefPage() {
           {[
             {
               t: '1. Indicative offer, fast',
-              b: 'Submit the property details and receive an indicative offer range based on comparable sales and PropertyData. We confirm an offer in writing within two working days of viewing the property.',
+              b: 'Submit the property details and receive an indicative offer range based on comparable sales and PropertyData. We confirm an offer in writing quickly after viewing the property.',
             },
             {
               t: '2. No price cuts',
@@ -154,7 +154,7 @@ export default function PartnerBriefPage() {
           </li>
           <li>
             <strong>2.</strong> We send you the indicative offer, and we confirm
-            the price in writing within two working days of viewing.
+            the price in writing quickly after viewing.
           </li>
           <li>
             <strong>3.</strong> You present the offer to your seller using our

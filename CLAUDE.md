@@ -452,7 +452,7 @@ Run a task for one workspace with a filter, e.g.
   reword them. A call the seller books becomes the card's next step
   (`@repo/database/booked-call`), and so does a viewing. After a viewing the
   app asks how it went; "We want to buy it" books "Send the offer" two
-  working days after the viewing, which is the public promise, and only
+  working days after the viewing, which is our own target, and only
   sending it or closing the seller ends that step (`lib/viewing-step.ts`).
   `/catch-up` shows the quiet sellers one at a time; a person decides each
   one. Nothing closes by itself. Two people share the list: `/api/fresh` says
@@ -543,11 +543,12 @@ Run a task for one workspace with a filter, e.g.
   classifier and the seed script but never opened the area resolver.
 - **Public promises — live site copy is the source of truth.** The promise is:
   24-hour response (founder, 18 Oct 2026; was same-day) → we view every property → confirmed written offer sent
-  within two working days of viewing, binding upon Kept for a week →
-  completion in weeks not months, as little as two weeks. (Founder, 27 Dec 2026: once a
-  seller has enquired, the thank-you screen, their email and their own page
-  say the visit happens "if it looks right for you and for us" and the offer
-  follows "quickly", with no number of days.) (Updated with the
+  quickly after viewing, binding upon Kept for a week →
+  completion in weeks not months, as little as two weeks. (Founder, 27 Dec 2026: "quickly", never a
+  number of days, everywhere a seller reads it, and once they have enquired
+  the visit happens "if it looks right for you and for us". Two working days
+  stays as our OWN target: it sets the "Send the offer" step and the calendar
+  marker, and is never told to a seller.) (Updated with the
   signed-off Aug 2026 homepage copy; the backend `lockedUntil` in
   `packages/instant-offer` matches the week.) Never state faster SLAs
   (60-second figures, 4-hour signed offers) in vendor-facing, agent-facing,

@@ -531,7 +531,7 @@ async function priceQuote(
           // holiday line replaces it, as on the seller acknowledgement.
           isHolidayNoticeOn()
             ? HOLIDAY_ACK_DETAIL
-            : 'A person reads every referral and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, the written offer follows within two working days.',
+            : 'A person reads every referral and will be in touch within 24 hours, Monday to Friday, to arrange a viewing. No figure until we have seen the property; once we have, the written offer follows quickly.',
           '',
           brand.name,
           'Member of the Property Redress Scheme (PRS) · HMRC AML supervised',

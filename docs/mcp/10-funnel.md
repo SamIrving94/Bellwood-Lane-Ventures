@@ -49,7 +49,7 @@ _Last verified against the live site: 2026-11-29._ (Read from the site's source 
 2. **Value.** A free answer on their own figures: a plan, the money, the dates, a checklist.
 3. **Honest exit.** When an agent will get more, it says so. When the debt is bigger than the home, it stops (StepChange, Citizens Advice).
 4. **Ask.** "Ask Kept for a written offer": a link to the right situation page, on every answer, and from `get_enquiry_link` when the seller says they want Kept.
-5. **A person.** The seller fills in Kept's own form, with Kept's consent wording. A person replies within 24 hours, Monday to Friday, views the home first, and sends a written offer within two working days of the viewing.
+5. **A person.** The seller fills in Kept's own form, with Kept's consent wording. A person replies within 24 hours, Monday to Friday, views the home first, and sends a written offer quickly after the viewing.
 6. **Counted.** The link names the assistant, and the form saves it as the enquiry's source.
 
 ## Every Kept situation

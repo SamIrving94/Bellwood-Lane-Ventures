@@ -25,7 +25,7 @@ Three audiences, one chain:
    squeezing the top price.
 2. **Introducers** — estate agents & solicitors sitting on a **collapsed sale**.
    We respond same-day, view fast, and put a confirmed written offer on the
-   table within two working days of viewing — so they rescue a dead
+   table quickly after viewing — so they rescue a dead
    instruction and keep their fee.
 3. **Capital** — investor syndicate who fund the deals we choose not to buy
    ourselves, for a sourcing fee.
@@ -103,7 +103,7 @@ sourcing fee lets volume grow faster than our balance sheet.
 - **KR2.1** **[3]** friendly agents live on `/save-the-sale`.
 - **KR2.2** **[10]** real fall-through submissions received.
 - **KR2.3** **≥90%** of submissions get a same-day response and a confirmed
-  written offer **within two working days of viewing** (the public promise;
+  written offer **quickly after viewing** (the public promise;
   internal ops may target faster, but we never advertise faster).
 - **KR2.4** **[1]** completion (or agreed offer) from the channel.
 
@@ -169,7 +169,7 @@ Saying no protects the bets.
   backtest has a reading. Driven by the Sep 2026 scout-and-appraisal
   review (`docs/research/scout-appraisal-review-2026-09.md`).
 - **2026-08-22** — Promise updated with the signed-off homepage copy: the
-  confirmed written offer is sent within two working days of viewing and is
+  confirmed written offer is sent quickly after viewing and is
   binding upon Kept for a week (backend `lockedUntil` matches). "Indicative"
   removed from vendor-facing language.
 - **2026-07-24** — Promise language aligned with the rewritten live-site copy

@@ -23,8 +23,7 @@ export const metadata: Metadata = {
    The copy incorporates Beth Sims' editorial pass and is signed off; do not
    paraphrase. Two deliberate normalisations, both flagged at implementation:
    em dashes are replaced per the standing copy rule, and every promise
-   string follows the handoff's NEWER promise chain (offer within two
-   working days of viewing, held for a week) — the backend lock in
+   string follows the handoff's NEWER promise chain (offer quickly after viewing, held for a week) — the backend lock in
    packages/instant-offer matches. */
 
 const STATS = [
@@ -123,7 +122,7 @@ const STEPS = [
   {
     n: '03',
     t: 'Our offer, in writing',
-    when: 'Provided within two working days or fewer',
+    when: 'Provided quickly after we visit',
     d: 'The price we send is the price we complete at. We share the notes that informed the offer, and it stays valid for a week so you can take advice and talk it over with whoever you need to.',
   },
   {

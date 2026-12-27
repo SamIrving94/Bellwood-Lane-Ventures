@@ -8,7 +8,7 @@ import { brand } from '@repo/brand';
  */
 
 export const PROMISE =
-  'We reply within 24 hours. We view every property. We send a written offer within two working days of viewing, binding on Kept for a week. Completion in weeks, as little as two weeks. No agent fee, no fee to the seller. We never give a price before viewing.';
+  'We reply within 24 hours. We view every property. We send a written offer quickly after viewing, binding on Kept for a week. Completion in weeks, as little as two weeks. No agent fee, no fee to the seller. We never give a price before viewing.';
 
 const SELLER_PAGES: [string, string, string][] = [
   ['/sell', 'Sell your home', 'Start here: how selling to Kept works.'],
