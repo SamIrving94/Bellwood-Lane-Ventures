@@ -14,7 +14,7 @@
     "@next/bundle-analyzer": "15.5.29",
     "@prisma/nextjs-monorepo-workaround-plugin": "^6.4.1",
     "@t3-oss/env-core": "^0.12.0",
-    "@t3-oss/env-nextjs": "^0.12.0",
+    "@t3-oss/env-nextjs": "^0.13.11",
     "zod": "^3.25.76"
   }
 }
