@@ -9,7 +9,7 @@
   "dependencies": {
     "@logtail/next": "^0.1.7",
     "@sentry/nextjs": "^9.4.0",
-    "@t3-oss/env-nextjs": "^0.12.0",
+    "@t3-oss/env-nextjs": "^0.13.11",
     "react": "^19.0.0",
     "server-only": "^0.0.1",
     "zod": "^3.25.76"
