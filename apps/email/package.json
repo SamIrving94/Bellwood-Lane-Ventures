@@ -12,13 +12,13 @@
   "dependencies": {
     "@react-email/components": "0.0.33",
     "@repo/email": "workspace:*",
-    "react": "19.0.0",
+    "react": "19.3.1",
     "react-email": "3.0.7"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "@types/node": "22.13.9",
-    "@types/react": "19.0.10",
+    "@types/react": "19.3.4",
     "next": "15.5.29",
     "typescript": "^5.8.2"
   }
