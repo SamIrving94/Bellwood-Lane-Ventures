@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@posthog/mcp": "1.8.2",
     "@repo/brand": "workspace:*",
     "@repo/database": "workspace:*",
